@@ -1,0 +1,134 @@
+/**
+ * Contract access for Agon: typed reads (simulations, no fee) and assembled
+ * write transactions that any signer can finish: a Stellar keypair (keeper,
+ * scripts), a passkey smart account (kit.signAndSubmit) or a session key
+ * (signAuthEntryWithSigners + relay).
+ */
+import { contract, rpc, Keypair, SorobanDataBuilder } from "@stellar/stellar-sdk";
+import { SPECS } from "./specs.js";
+import { DEPLOYMENT } from "./deployment.js";
+import { TESTNET } from "./network.js";
+import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, explain } from "./errors.js";
+
+export type ContractName = "clash" | "rooms" | "royale" | "reflector";
+export type Tx<T = unknown> = contract.AssembledTransaction<T>;
+
+const ERRORS: Record<ContractName, Record<number, string>> = {
+  clash: CLASH_ERRORS,
+  rooms: ROOMS_ERRORS,
+  royale: ROYALE_ERRORS,
+  reflector: { 5: "InvalidTimestamp" },
+};
+
+export function contractId(name: Exclude<ContractName, "reflector">): string {
+  const id = DEPLOYMENT[name];
+  if (!id) throw new AgonError(`Setup required: no ${name} contract in deployments (run pnpm deploy:testnet)`);
+  return id;
+}
+
+export const server = new rpc.Server(TESTNET.rpcUrl);
+
+/** Unwraps a contract `Result` (ok value or a named contract error). */
+function unwrap<T>(v: unknown, errors: Record<number, string>): T {
+  if (v && typeof v === "object" && "isErr" in v && typeof (v as { isErr: unknown }).isErr === "function") {
+    const r = v as { isErr(): boolean; unwrap(): T; unwrapErr(): { message?: string; code?: number } };
+    if (r.isErr()) {
+      const err = r.unwrapErr();
+      if (typeof err?.code === "number") {
+        const name = errors[err.code] ?? `ContractError${err.code}`;
+        throw explain(`Error(Contract, #${err.code}) ${name}`, errors);
+      }
+      throw explain(err?.message ?? JSON.stringify(err), errors);
+    }
+    return r.unwrap();
+  }
+  return v as T;
+}
+
+export class Handle {
+  readonly client: contract.Client;
+  constructor(
+    readonly name: ContractName,
+    readonly id: string,
+    readonly source: string = TESTNET.readAccount,
+  ) {
+    this.client = new contract.Client(new contract.Spec(SPECS[name]), {
+      contractId: id,
+      rpcUrl: TESTNET.rpcUrl,
+      networkPassphrase: TESTNET.passphrase,
+      publicKey: source,
+    });
+  }
+
+  private method(m: string) {
+    const fn = (this.client as unknown as Record<string, unknown>)[m];
+    if (typeof fn !== "function") throw new AgonError(`${this.name} has no method ${m}`);
+    return fn as (args?: object, opts?: object) => Promise<Tx>;
+  }
+
+  get errors() {
+    return ERRORS[this.name];
+  }
+
+  /** Simulates a call and returns its value. */
+  async read<T>(m: string, args?: object): Promise<T> {
+    let tx: Tx;
+    try {
+      tx = await this.method(m)(args, { simulate: true });
+    } catch (e) {
+      throw explain(e, this.errors);
+    }
+    const sim = tx.simulation;
+    if (sim && rpc.Api.isSimulationError(sim)) throw explain(sim.error, this.errors);
+    return unwrap<T>(tx.result, this.errors);
+  }
+
+  /** Builds and simulates a write; throws a named error if the simulation fails. */
+  async build(m: string, args?: object): Promise<Tx> {
+    let tx: Tx;
+    try {
+      tx = await this.method(m)(args);
+    } catch (e) {
+      throw explain(e, this.errors);
+    }
+    const sim = tx.simulation;
+    if (sim && rpc.Api.isSimulationError(sim)) throw explain(sim.error, this.errors);
+    unwrap(tx.result, this.errors);
+    return tx;
+  }
+}
+
+export interface Sent<T> {
+  hash: string;
+  result: T;
+  ledger?: number;
+}
+
+/**
+ * Rent can grow between simulation and inclusion; testnet then fails with
+ * insufficient refundable fee. Adds 25% to the resource fee (unused fee is refunded).
+ */
+export function addFeeMargin(tx: Tx) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const t = tx as any;
+  const data = t.simulationData?.transactionData;
+  if (!data) return;
+  const fee = BigInt(data.resourceFee ?? 0);
+  t.simulationTransactionData = new SorobanDataBuilder(data).setResourceFee(fee + fee / 4n).build();
+}
+
+/** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). */
+export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
+  if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
+  addFeeMargin(tx);
+  const signer = contract.basicNodeSigner(kp, TESTNET.passphrase);
+  try {
+    const sent = await tx.signAndSend({ signTransaction: signer.signTransaction });
+    const resp = sent.getTransactionResponse as rpc.Api.GetSuccessfulTransactionResponse | undefined;
+    const hash = resp?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
+    const result = resp?.returnValue === undefined ? (undefined as T) : unwrap<T>(sent.result, h.errors);
+    return { hash, result, ledger: resp?.ledger };
+  } catch (e) {
+    throw explain(e, h.errors);
+  }
+}
