@@ -1,0 +1,24 @@
+{
+  "source": "https://api.drand.sh (quicknet)",
+  "fetched_at": "2026-12-17T14:16:59.236Z",
+  "rounds": [
+    {
+      "start_ts": 1797516300,
+      "round": 34904314,
+      "randomness": "781ace9924c69529bdfe7ee6fcacbd139877af1f703e00cdba299f00b0c7a57d",
+      "signature_uncompressed": "14a5173a2ce1adb8629c8890a1591e1a2c7db32b9dc1c9072c352abf1a330b4bb65025ed8623ae8e9c563774da36a149012552530f608181a075285ce6dc913690881824b418500cae96a57b2c2705232818b4d6ec7c751520553c45ca15ee8f"
+    },
+    {
+      "start_ts": 1797516600,
+      "round": 34904414,
+      "randomness": "410d065efcc9e068c71d60ad5babfb2360e350b2b65d7664b43f735441e62f98",
+      "signature_uncompressed": "16fc543cd374deaceaa347da2276e582c6b3325fba20d7cb7200501f46dc45f702c1df1fe5055817e3c666de1dbe703915331d5ab73f92d55140e5db68416f2fc8211f66f50fc48da490d3584ef193d38d4593f4bc49ad7bcb6a39e760940683"
+    },
+    {
+      "start_ts": 1797516900,
+      "round": 34904514,
+      "randomness": "edc2259fb1be7ca8cc4fea698a347a05a5db0d40c63f0e5b78e384c91dfa062c",
+      "signature_uncompressed": "0758c74ed7d64a8645902cb046243f4ce0f905acc5a68748cf9531b2e241989c3552a13b376276bc801f63f0eaa6c5fe17f090a17c03c76dc870a5670ebe10c01e8b2311d6de642d4ccefdd2fbcb1d54985545260903677ba0cf645038636076"
+    }
+  ]
+}

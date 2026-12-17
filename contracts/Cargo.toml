@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["clash", "rooms"]
+members = ["clash", "rooms", "royale"]
 
 [workspace.package]
 version = "0.1.0"
