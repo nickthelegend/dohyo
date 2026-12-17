@@ -23,4 +23,12 @@ Counts are from real runs on Dec 17 2026. Nothing that touches a chain is mocked
 
 ## UI QA
 
-Shots of the built `dist/` at 1440 and 390 px for 10 routes: 0 px overflow, 0 console errors, 44 px controls, text contrast ≥ 4.5:1. See the QA record in the hackathon workspace (`design-references/picks/agon.md`).
+Run on the built `dist/` (Clashy UI port, Dec 17) with Playwright on Chrome, for all 16 routes (landing, home, play hub and its four lobbies, clash, room, royale, squad, profile, player, leaderboard, 404), each after a scroll pass:
+
+- **Overflow:** 0 px horizontal overflow at 1440 and 390 px.
+- **Errors:** 0 console or page errors.
+- **Contrast:** every text node is at least 4.5:1 (3:1 for large text) against its background.
+- **Touch targets:** every control is 44 px or taller at 390 px with touch. Inline explorer links keep their line height and get a 44 px touch area through `a.link::after`.
+- **Reduced motion:** the landing's auto-advancing tabs, the floats and the marquee stop under `prefers-reduced-motion`.
+
+Screenshots are in the hackathon workspace, in `shots/stellar-ui-redo/agon/clashy-ui/`.
