@@ -1,0 +1,46 @@
+{
+  "network": "testnet",
+  "rpc": "https://soroban-testnet.stellar.org",
+  "deployer": "GDDJG3ZHJTFRH3Q4ZBX5SKCA3KKIB3KUYF6GIZQZQXPI6XKT5UADJ2RN",
+  "xlm": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+  "feeds": {
+    "crypto": "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
+    "fx": "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W"
+  },
+  "beacon": "CDZBPWVZRELKP7FWRLJAD7G7XQXWTVUVPYEFRIFI4RSJWWXUSOOU3ZD7",
+  "contracts": {
+    "clash": {
+      "contract": "CBEKQA2IRT6UGTTHQNOM7FIHVWWR7GMPSVN63ZDKB54MGCUGKZISMYVC",
+      "wasmHash": "2d91b53a9164382c435895a32a29229b067c4c07f9c2ad3b542f64c038ed746b",
+      "uploadTx": "2aeda011c6cb32a418cd92b6d2e9c4958134a42749d0b814b79ebd9f2243d4c3",
+      "deployTx": "f2c87bf4721d36e2ed7a3aa67dabd2881c773b8bce7e54ad3b7236001817318d",
+      "deployLedger": 6298740,
+      "deployedAt": "2026-12-17T14:22:35.827Z"
+    },
+    "rooms": {
+      "contract": "CD6KE3NFWY4GN3XWNPDKO7P32L3XWTRQG3WW2CQURKFSDESGCCPFJGFE",
+      "wasmHash": "6ce4237db49cfcd6436bbff1ab3ea9bc6b3859848af7acd80d014a6b007784e8",
+      "uploadTx": "9826f8568ae18f14a6da4110abbd55b898ec9851983ad6f49307ae1590a84229",
+      "deployTx": "34c0565b90c249b572d80a4861c597ad82f015593cf835e3eb0dc1c539da0889",
+      "deployLedger": 6298742,
+      "deployedAt": "2026-12-17T14:22:46.058Z"
+    },
+    "royale": {
+      "contract": "CAXDAAUDL7COYS55LQHRV4EIFY6ENEZW2T4DTWAH5LZZC76BLKR7GKKB",
+      "wasmHash": "f84387a864bb3a624d2e0c0dde93eedd9430509829b042802e12aa76dad99bee",
+      "uploadTx": "af0d18e55e8d1516bd0eeea467685719b80e6c0a0d0b58e3bfbe59a421df2555",
+      "deployTx": "7583c5c3b69d33e7d59c6f0cc468da67768f89098504df3a3b475be2db86802c",
+      "deployLedger": 6298744,
+      "deployedAt": "2026-12-17T14:22:56.308Z"
+    }
+  },
+  "history": [
+    {
+      "name": "clash",
+      "contract": "CCUQNXZOCZPCYOZLZWVYQF6EG5BQ64USYCJZZXMKUISX6AUB32URC5IF",
+      "uploadTx": "7f3175ecd8fa96350ead0ecc8449e7c589c763c6f966d5c627b33fa0a2ab346b",
+      "deployTx": "40da88b9c903741c5926b0a6cbf9d0c8a03adc1b683cac881ea275d98e7293d1",
+      "note": "first deploy; the script failed to decode its address and the run was repeated, so this instance is unused"
+    }
+  ]
+}
