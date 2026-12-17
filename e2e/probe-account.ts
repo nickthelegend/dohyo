@@ -1,0 +1,23 @@
+/** Probe: one passkey account end to end (create, deposit, session key). Prints the activity list. */
+import { chromium } from "@playwright/test";
+import { virtualAuthenticator } from "./authenticator.ts";
+import { waitText } from "./wait.ts";
+
+const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+page.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 300)); });
+await virtualAuthenticator(page);
+await page.goto(`${WEB}/me`);
+await page.getByLabel("Fighter name").fill("Probe");
+await page.getByRole("button", { name: "Create account" }).click();
+await waitText(page, "Room wallet");
+console.log("account", await page.locator("dd a").first().innerText());
+await waitText(page, "Funded from testnet friendbot", 120_000, "aside").catch((e) => console.log(e.message.slice(0, 400)));
+await page.getByRole("button", { name: "Deposit" }).click();
+await waitText(page, "Deposited 5 XLM", 120_000).catch((e) => console.log(e.message.slice(0, 600)));
+await page.getByRole("button", { name: "Start a 2-hour session" }).click();
+await waitText(page, "Session key added", 120_000).catch((e) => console.log(e.message.slice(0, 600)));
+console.log((await page.locator("aside").innerText()).slice(0, 1500));
+await page.screenshot({ path: "scripts/.live/probe-me.png" });
+await browser.close();

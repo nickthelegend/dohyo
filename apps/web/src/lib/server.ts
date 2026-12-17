@@ -1,0 +1,55 @@
+/** The Agon server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
+export const SERVER = (import.meta.env.VITE_AGON_SERVER ?? "http://localhost:8787").replace(/\/$/, "");
+
+async function j<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(SERVER + path, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  } catch {
+    throw new Error(`The Agon server at ${SERVER} is not reachable. Start it with pnpm server.`);
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((body && (body.error as string)) || `server ${res.status}`);
+  return body as T;
+}
+
+export interface Health {
+  ok: boolean;
+  relay: string | null;
+  keeper: string | null;
+  coach: boolean;
+}
+export interface ChatMessage {
+  id: number;
+  room: number;
+  author: string;
+  name: string;
+  text: string;
+  at: number;
+}
+export interface CoachStep {
+  tool: string;
+  input: unknown;
+  output: string;
+}
+export interface CoachReply {
+  ok: boolean;
+  model?: string;
+  answer?: string;
+  error?: string;
+  steps?: CoachStep[];
+}
+
+export const api = {
+  health: () => j<Health>("/health"),
+  names: () => j<Record<string, string>>("/names"),
+  setName: (address: string, name: string) => j<{ ok: true }>("/names", { method: "POST", body: JSON.stringify({ address, name }) }),
+  chat: (room: number) => j<ChatMessage[]>(`/chat/${room}`),
+  say: (room: number, author: string, text: string) => j<ChatMessage>(`/chat/${room}`, { method: "POST", body: JSON.stringify({ author, text }) }),
+  chatStream: (room: number) => new EventSource(`${SERVER}/chat/${room}/stream`),
+  coach: (question: string, context: Record<string, unknown>) => j<CoachReply>("/coach", { method: "POST", body: JSON.stringify({ question, context }) }),
+  keeper: () => j<{ keeper: string | null; log: { at: number; what: string; hash?: string; error?: string }[] }>("/keeper"),
+  cardUrl: (id: bigint | number) => `${SERVER}/card/clash/${id}.svg`,
+  get: <T,>(path: string) => j<T>(path),
+  post: <T,>(path: string, body: unknown) => j<T>(path, { method: "POST", body: JSON.stringify(body) }),
+};

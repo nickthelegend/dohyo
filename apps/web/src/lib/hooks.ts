@@ -1,0 +1,66 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+/** Wall clock in seconds, ticking every second. */
+export function useNow(): number {
+  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  useEffect(() => {
+    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return now;
+}
+
+export interface Loadable<T> {
+  data: T | undefined;
+  error: string | null;
+  loading: boolean;
+  reload: () => void;
+}
+
+/** Loads on mount and every `everyMs` (0 = once). Keeps the last good value while reloading. */
+export function usePoll<T>(fn: () => Promise<T>, deps: unknown[], everyMs = 0): Loadable<T> {
+  const [data, setData] = useState<T>();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const seq = useRef(0);
+  const run = useCallback(() => {
+    const me = ++seq.current;
+    setLoading(true);
+    fn().then(
+      (v) => {
+        if (me !== seq.current) return;
+        setData(v);
+        setError(null);
+        setLoading(false);
+      },
+      (e: unknown) => {
+        if (me !== seq.current) return;
+        setError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
+      },
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+  useEffect(() => {
+    run();
+    if (!everyMs) return;
+    const t = setInterval(run, everyMs);
+    return () => clearInterval(t);
+  }, [run, everyMs]);
+  return { data, error, loading, reload: run };
+}
+
+export function short(a?: string | null, n = 4): string {
+  if (!a) return "";
+  return `${a.slice(0, n)}…${a.slice(-n)}`;
+}
+
+export function clock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+export function utc(ts: number | bigint): string {
+  return new Date(Number(ts) * 1000).toISOString().slice(11, 16) + " UTC";
+}

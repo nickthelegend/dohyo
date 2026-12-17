@@ -1,0 +1,341 @@
+/**
+ * Passkey accounts: an OpenZeppelin smart account per player, created and
+ * signed with smart-account-kit. Every write is fee-sponsored by the Agon relay
+ * (the player signs only the Soroban auth entry). Rooms can also run on a
+ * session key: an Ed25519 key held by this browser, added to the account as a
+ * context rule that only covers calls to the Rooms contract and expires.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Address, Keypair, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
+import {
+  SmartAccountKit,
+  LocalStorageAdapter,
+  Ed25519Signer,
+  KNOWN_AUTH_DIGEST_SCHEMES,
+  createCallContractContext,
+  createEd25519Signer,
+  signAuthEntryWithSigners,
+  type ContextRule,
+} from "smart-account-kit";
+import { DEPLOYMENT, TESTNET, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
+import { SERVER, api } from "./server";
+
+export interface Activity {
+  label: string;
+  hash: string;
+  at: number;
+  via: "passkey" | "session";
+}
+
+export interface Session {
+  secret: string;
+  publicKey: string;
+  ruleId: number;
+  validUntil: number;
+  account: string;
+}
+
+interface WalletState {
+  kit: SmartAccountKit;
+  address: string | null;
+  credentialId: string | null;
+  name: string;
+  balance: bigint | null;
+  restoring: boolean;
+  busy: string | null;
+  error: string | null;
+  activity: Activity[];
+  session: Session | null;
+  create(name: string): Promise<void>;
+  connect(): Promise<void>;
+  disconnect(): Promise<void>;
+  /** Signs with the passkey and sends through the relay. Returns the tx hash. */
+  send(tx: Tx<unknown>, label: string): Promise<string>;
+  /** Signs with the Rooms session key (no passkey prompt) and relays. */
+  sendWithSession(tx: Tx<unknown>, label: string): Promise<string>;
+  startSession(hours: number): Promise<void>;
+  /** Sends XLM from the account (passkey) to any address. */
+  transfer(to: string, xlm: number, label: string): Promise<string>;
+  endSession(): void;
+  refresh(): void;
+  clearError(): void;
+}
+
+const Ctx = createContext<WalletState | null>(null);
+const LEDGER_SECONDS = 5;
+const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
+const rpcServer = new rpc.Server(TESTNET.rpcUrl);
+
+function makeKit() {
+  return new SmartAccountKit({
+    rpcUrl: TESTNET.rpcUrl,
+    networkPassphrase: TESTNET.passphrase,
+    accountWasmHash: TESTNET.oz.accountWasmHash,
+    webauthnVerifierAddress: TESTNET.oz.webauthnVerifier,
+    ed25519VerifierAddress: TESTNET.oz.ed25519Verifier,
+    relayerUrl: `${SERVER}/relay`,
+    rpName: "Agon",
+    storage: new LocalStorageAdapter(),
+    timeoutInSeconds: 60,
+  });
+}
+
+const actKey = (a: string) => `agon:activity:${a}`;
+const sessKey = (a: string) => `agon:session:${a}`;
+
+function loadActivity(a: string): Activity[] {
+  try {
+    return JSON.parse(localStorage.getItem(actKey(a)) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+function loadSession(a: string): Session | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(sessKey(a)) ?? "null") as Session | null;
+    return s && s.account === a ? s : null;
+  } catch {
+    return null;
+  }
+}
+
+function message(e: unknown): string {
+  const any = e as { message?: string; error?: { message?: string } };
+  const text = String(any?.error?.message ?? any?.message ?? e);
+  if (/NotAllowedError|The operation either timed out or was not allowed/.test(text)) return "The passkey prompt was cancelled or timed out.";
+  return text.length > 400 ? text.slice(0, 400) + "…" : text;
+}
+
+export function WalletProvider({ children }: { children: ReactNode }) {
+  const kit = useMemo(makeKit, []);
+  if (import.meta.env.DEV) (window as unknown as { __agonKit: SmartAccountKit }).__agonKit = kit;
+  const [address, setAddress] = useState<string | null>(null);
+  const [credentialId, setCredentialId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [balance, setBalance] = useState<bigint | null>(null);
+  const [restoring, setRestoring] = useState(true);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [session, setSession] = useState<Session | null>(null);
+  const addrRef = useRef<string | null>(null);
+
+  const adopt = useCallback((contractId: string, cred: string) => {
+    addrRef.current = contractId;
+    setAddress(contractId);
+    setCredentialId(cred);
+    setActivity(loadActivity(contractId));
+    setSession(loadSession(contractId));
+    api.names().then((n) => setName(n[contractId] ?? ""), () => undefined);
+  }, []);
+
+  const refresh = useCallback(() => {
+    const a = addrRef.current;
+    if (!a) return;
+    xlmBalance(a).then(setBalance, () => setBalance(null));
+  }, []);
+
+  useEffect(() => {
+    void kit
+      .connectWallet()
+      .then((r) => r && adopt(r.contractId, r.credentialId))
+      .catch(() => undefined)
+      .finally(() => setRestoring(false));
+  }, [kit, adopt]);
+
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 15_000);
+    return () => clearInterval(t);
+  }, [address, refresh]);
+
+  const record = useCallback((a: Activity) => {
+    const acct = addrRef.current;
+    if (!acct) return;
+    setActivity((prev) => {
+      const next = [a, ...prev].slice(0, 50);
+      localStorage.setItem(actKey(acct), JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const guard = useCallback(async <T,>(label: string, fn: () => Promise<T>): Promise<T> => {
+    setBusy(label);
+    setError(null);
+    try {
+      return await fn();
+    } catch (e) {
+      const m = message(e);
+      setError(m);
+      throw new Error(m);
+    } finally {
+      setBusy(null);
+    }
+  }, []);
+
+  const create = useCallback(
+    (display: string) =>
+      guard("Creating your passkey account", async () => {
+        const r = await kit.createWallet("Agon", display || "Agon fighter", {
+          autoSubmit: true,
+          autoFund: true,
+          nativeTokenContract: TESTNET.xlm,
+        });
+        if (r.submitResult && !r.submitResult.success) throw r.submitResult.error;
+        if (r.fundResult && !r.fundResult.success) throw r.fundResult.error;
+        adopt(r.contractId, r.credentialId);
+        if (r.submitResult?.success) record({ label: "Account created (OZ smart account)", hash: r.submitResult.hash, at: Date.now(), via: "passkey" });
+        if (r.fundResult?.success) record({ label: "Funded from testnet friendbot", hash: r.fundResult.hash, at: Date.now(), via: "passkey" });
+        if (display) await api.setName(r.contractId, display).catch(() => undefined);
+        setName(display);
+        refresh();
+      }),
+    [kit, guard, adopt, record, refresh],
+  );
+
+  const connect = useCallback(
+    () =>
+      guard("Waiting for your passkey", async () => {
+        const r = await kit.connectWallet({ prompt: true });
+        if (!r) throw new Error("No Agon account was found for that passkey.");
+        adopt(r.contractId, r.credentialId);
+      }),
+    [kit, guard, adopt],
+  );
+
+  const disconnect = useCallback(async () => {
+    await kit.disconnect();
+    addrRef.current = null;
+    setAddress(null);
+    setCredentialId(null);
+    setBalance(null);
+    setActivity([]);
+    setSession(null);
+  }, [kit]);
+
+  const send = useCallback(
+    (tx: Tx<unknown>, label: string) =>
+      guard(label, async () => {
+        const r = await kit.signAndSubmit(tx);
+        if (!r.success) throw r.error;
+        record({ label, hash: r.hash, at: Date.now(), via: "passkey" });
+        refresh();
+        return r.hash;
+      }),
+    [kit, guard, record, refresh],
+  );
+
+  const transfer = useCallback(
+    (to: string, xlm: number, label: string) =>
+      guard(label, async () => {
+        const r = await kit.transfer(TESTNET.xlm, to, xlm);
+        if (!r.success) throw r.error;
+        record({ label, hash: r.hash, at: Date.now(), via: "passkey" });
+        refresh();
+        return r.hash;
+      }),
+    [kit, guard, record, refresh],
+  );
+
+  const startSession = useCallback(
+    (hours: number) =>
+      guard("Adding a Rooms session key", async () => {
+        const acct = addrRef.current;
+        if (!acct) throw new Error("Connect your account first.");
+        const kp = Keypair.random();
+        const latest = await rpcServer.getLatestLedger();
+        const validUntil = latest.sequence + Math.round((hours * 3600) / LEDGER_SECONDS);
+        const tx = await kit.rules.add(
+          createCallContractContext(DEPLOYMENT.rooms!),
+          "Agon Rooms session",
+          [createEd25519Signer(TESTNET.oz.ed25519Verifier, kp.rawPublicKey())],
+          new Map(),
+          validUntil,
+        );
+        const rule = tx.result as ContextRule;
+        const r = await kit.signAndSubmitAdmin(tx);
+        if (!r.success) throw r.error;
+        const s: Session = { secret: kp.secret(), publicKey: kp.publicKey(), ruleId: Number(rule.id), validUntil, account: acct };
+        localStorage.setItem(sessKey(acct), JSON.stringify(s));
+        setSession(s);
+        record({ label: `Session key added (rule #${s.ruleId}, Rooms only)`, hash: r.hash, at: Date.now(), via: "passkey" });
+      }),
+    [kit, guard, record],
+  );
+
+  const endSession = useCallback(() => {
+    const acct = addrRef.current;
+    if (acct) localStorage.removeItem(sessKey(acct));
+    setSession(null);
+  }, []);
+
+  const sendWithSession = useCallback(
+    (tx: Tx<unknown>, label: string) =>
+      guard(label, async () => {
+        const acct = addrRef.current;
+        const s = session;
+        if (!acct || !s) throw new Error("No session key: start one, or sign with your passkey.");
+        const latest = await rpcServer.getLatestLedger();
+        if (latest.sequence >= s.validUntil) {
+          endSession();
+          throw new Error("Your session key has expired. Start a new one.");
+        }
+        const built = tx.built as Transaction;
+        const call = hostCall(built);
+        const signer = new Ed25519Signer(Keypair.fromSecret(s.secret), TESTNET.oz.ed25519Verifier);
+        const auth: string[] = [];
+        for (const a of call.auth) {
+          const entry = xdr.SorobanAuthorizationEntry.fromXDR(a, "base64");
+          const c = entry.credentials;
+          const mine = c.type === "sorobanCredentialsAddress" && Address.fromScAddress(c.address.address).toString() === acct;
+          if (!mine) {
+            auth.push(a);
+            continue;
+          }
+          const signed = await signAuthEntryWithSigners(entry, [signer], {
+            networkPassphrase: TESTNET.passphrase,
+            authDigestScheme: SCHEME,
+            contextRuleIds: [s.ruleId],
+            expiration: Math.min(latest.sequence + 60, s.validUntil),
+          });
+          auth.push(signed.toXDR("base64"));
+        }
+        const r = await relay(`${SERVER}/relay`, { func: call.func, auth });
+        record({ label, hash: r.data.hash, at: Date.now(), via: "session" });
+        refresh();
+        return r.data.hash;
+      }),
+    [guard, session, endSession, record, refresh],
+  );
+
+  const value: WalletState = {
+    kit,
+    address,
+    credentialId,
+    name,
+    balance,
+    restoring,
+    busy,
+    error,
+    activity,
+    session,
+    create,
+    connect,
+    disconnect,
+    send,
+    sendWithSession,
+    startSession,
+    transfer,
+    endSession,
+    refresh,
+    clearError: () => setError(null),
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useWallet(): WalletState {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useWallet outside WalletProvider");
+  return v;
+}
