@@ -16,3 +16,4 @@ playwright-report/
 .agon/
 contracts/target/
 scripts/.live/
+apps/server/data/

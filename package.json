@@ -17,7 +17,8 @@
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "server": "pnpm --filter @agon/server run start",
     "dev": "pnpm --filter @agon/web run dev",
-    "verify": "tsx scripts/verify-horizon.ts"
+    "verify": "tsx scripts/verify-horizon.ts",
+    "server:env": "tsx scripts/server-env.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
