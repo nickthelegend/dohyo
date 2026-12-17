@@ -132,3 +132,8 @@ export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promis
     throw explain(e, h.errors);
   }
 }
+
+/** The simulated return value of a built write, with a contract `Result` unwrapped (e.g. the new clash id). */
+export function resultOf<T>(tx: Tx): T {
+  return unwrap<T>(tx.result, {});
+}

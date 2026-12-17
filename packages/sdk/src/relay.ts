@@ -4,7 +4,7 @@
  * wraps the host function in a tx it pays for. Simulate with a source that is
  * not the player so the player's auth comes back as an address credential.
  */
-import { contract, xdr, Keypair, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
+import { Address, contract, xdr, Keypair, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { TESTNET } from "./network.js";
 import { AgonError } from "./errors.js";
 
@@ -29,6 +29,29 @@ export function hostCall(tx: Transaction | string): HostCall {
     func: op.func.toXDR("base64"),
     auth: (op.auth ?? []).map((a: xdr.SorobanAuthorizationEntry) => a.toXDR("base64")),
   };
+}
+
+/**
+ * The address an auth entry authorises for, across every address-credential
+ * variant (v1, V2 and with-delegates). Simulation on current testnet returns V2,
+ * so matching only the v1 type silently skips the entry.
+ */
+export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+  const c = a.credentials;
+  if (c.type === "sorobanCredentialsAddress") return Address.fromScAddress(c.address.address).toString();
+  if (c.type === "sorobanCredentialsAddressV2") return Address.fromScAddress(c.addressV2.address).toString();
+  if (c.type === "sorobanCredentialsAddressWithDelegates") return Address.fromScAddress(c.addressWithDelegates.addressCredentials.address).toString();
+  return null;
+}
+
+/**
+ * OZ smart accounts take one context rule id per auth context, and every node
+ * of the entry's invocation tree is a context (a deposit is rooms.deposit plus
+ * the XLM transfer under it, so two). Returns `ruleId` repeated that many times.
+ */
+export function ruleIdsFor(a: xdr.SorobanAuthorizationEntry, ruleId: number): number[] {
+  const count = (inv: xdr.SorobanAuthorizedInvocation): number => 1 + inv.subInvocations.reduce((n, s) => n + count(s), 0);
+  return Array.from({ length: count(a.rootInvocation) }, () => ruleId);
 }
 
 export async function relay(url: string, call: HostCall): Promise<RelayResponse & { data: NonNullable<RelayResponse["data"]> }> {
