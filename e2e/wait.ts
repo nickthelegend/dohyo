@@ -7,9 +7,11 @@ import type { Page } from "@playwright/test";
  */
 export async function waitText(page: Page, text: string | RegExp, timeoutMs = 180_000, root = "body"): Promise<string> {
   const end = Date.now() + timeoutMs;
+  // CSS text-transform changes innerText case, so every match ignores case.
+  const re = typeof text === "string" ? null : new RegExp(text.source, text.flags.includes("i") ? text.flags : text.flags + "i");
   for (;;) {
     const body = String(await page.evaluate(`document.querySelector(${JSON.stringify(root)})?.innerText ?? ""`));
-    if (typeof text === "string" ? body.toLowerCase().includes(text.toLowerCase()) : text.test(body)) return body;
+    if (re ? re.test(body) : body.toLowerCase().includes((text as string).toLowerCase())) return body;
     if (Date.now() > end) throw new Error(`timed out waiting for ${text}; page shows:\n${body.slice(0, 1500)}`);
     await page.waitForTimeout(1500);
   }
