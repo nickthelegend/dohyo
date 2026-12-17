@@ -7,3 +7,4 @@ export * from "./agon.js";
 export * from "./drand.js";
 export { DEPLOYMENT } from "./deployment.js";
 export * from "./relay.js";
+export * from "./events.js";
