@@ -1,0 +1,335 @@
+/**
+ * Agon's port of Clashy's styled kit (projects/clashy/app/src/ui/kit.tsx): the same pieces and names,
+ * rebuilt for the DOM. Every screen is built from these. The art they show is Agon's (docs/ART.md).
+ */
+import { useId, useState, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { stroopsToXlm, market as marketInfo } from "@agon/sdk";
+
+/* ---------- art ---------- */
+export const ART = {
+  mascot: "/art/mascot.webp",
+  win: "/art/mascot-win.webp",
+  ko: "/art/mascot-ko.webp",
+  empty: "/art/empty.webp",
+  mark: "/art/mark.webp",
+  hero: "/art/hero.webp",
+  clash: "/art/tile-clash.webp",
+  rooms: "/art/tile-rooms.webp",
+  royale: "/art/tile-royale.webp",
+  squads: "/art/tile-squads.webp",
+  trophy: "/art/trophy.webp",
+  crest: "/art/crest.webp",
+  banner: "/art/banner.webp",
+  radar: "/art/radar.webp",
+} as const;
+
+export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
+const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** A player's illustrated avatar, picked from their address so it never changes (Clashy's default pfps). */
+export function avatarOf(address?: string | null) {
+  return AVATARS[address ? hash(address) % AVATARS.length : 0];
+}
+export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
+  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address)} width={size} height={size} alt="" loading="lazy" />;
+  if (!ring) return img;
+  return <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{img}</span>;
+}
+
+/* ---------- money ---------- */
+/** "12.40 XLM" with the decimals dimmed, like Clashy's Money. */
+export function Money({ stroops, size = 26, unit = "XLM", shown = 2, className }: { stroops: bigint | number; size?: number; unit?: string; shown?: number; className?: string }) {
+  const s = stroopsToXlm(stroops, shown);
+  const [w, c] = s.split(".");
+  return (
+    <span className={`money t-num ${className ?? ""}`} style={{ fontSize: size, letterSpacing: -size * 0.035 }}>
+      {w}
+      {c !== undefined && <span className="cents">.{c}</span>}
+      {unit && <span className="cents" style={{ fontSize: Math.max(12, size * 0.46), marginLeft: size * 0.16 }}>{unit}</span>}
+    </span>
+  );
+}
+
+/* ---------- coins ---------- */
+const LOGO: Record<string, string> = {
+  BTC: "/coins/btc.png",
+  ETH: "/coins/eth.png",
+  SOL: "/coins/sol.png",
+  XRP: "/coins/xrp.png",
+  ADA: "/coins/ada.png",
+  AVAX: "/coins/avax.png",
+  LINK: "/coins/link.png",
+  UNI: "/coins/uni.png",
+  MATIC: "/coins/pol.png",
+  XAU: "/coins/gold.svg",
+  EUR: "/coins/eurusd.svg",
+  GBP: "/coins/gbpusd.svg",
+};
+const DISC: Record<string, [string, string]> = {
+  XLM: ["#0f0f12", "✦"],
+  DOT: ["#e6007a", "●"],
+  ATOM: ["#2e3148", "⚛"],
+  CHF: ["#d52b1e", "₣"],
+  CAD: ["#d52b1e", "$"],
+  MXN: ["#006847", "$"],
+  BRL: ["#007a2e", "R$"],
+  ARS: ["#2f6fa8", "$"],
+  THB: ["#2d2a4a", "฿"],
+};
+/** A market's real logo where we have it, else a coloured disc with its currency sign. */
+export function CoinToken({ sym, size = 36 }: { sym: string; size?: number }) {
+  if (sym === "XLM")
+    return (
+      <span className="coin" style={{ width: size, height: size, background: "#fff" }} aria-hidden="true">
+        <img src="/coins/xlm.svg" alt="" style={{ width: "70%", height: "70%", objectFit: "contain" }} />
+      </span>
+    );
+  if (LOGO[sym])
+    return (
+      <span className="coin" style={{ width: size, height: size, background: "#fff" }} aria-hidden="true">
+        <img src={LOGO[sym]} alt="" />
+      </span>
+    );
+  const [bg, g] = DISC[sym] ?? ["#2a2838", sym.slice(0, 1)];
+  return (
+    <span className="coin" style={{ width: size, height: size, background: bg, fontSize: size * (g.length > 1 ? 0.34 : 0.46) }} aria-hidden="true">
+      {g}
+    </span>
+  );
+}
+export function coinName(sym: string) {
+  try {
+    return marketInfo(sym).name;
+  } catch {
+    return sym;
+  }
+}
+
+/* ---------- small pieces ---------- */
+export const LiveDot = () => <span className="live-dot" aria-hidden="true" />;
+export function LivePill({ children = "LIVE" }: { children?: ReactNode }) {
+  return (
+    <span className="live-pill">
+      <LiveDot /> {children}
+    </span>
+  );
+}
+export function BackBtn({ to }: { to?: string }) {
+  const nav = useNavigate();
+  return (
+    <button className="back" aria-label="Back" onClick={() => (to ? nav(to) : history.length > 1 ? nav(-1) : nav("/play"))}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </button>
+  );
+}
+export function SectionHead({ title, more, to, onMore }: { title: ReactNode; more?: string; to?: string; onMore?: () => void }) {
+  return (
+    <div className="section-head">
+      <h2>{title}</h2>
+      {more && to ? (
+        <Link className="more" to={to}>
+          {more} ›
+        </Link>
+      ) : more ? (
+        <button className="more" onClick={onMore}>
+          {more} ›
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function UnderTabs<K extends string>({ items, value, onChange, label }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
+  return (
+    <div className="under-tabs" role="tablist" aria-label={label}>
+      {items.map((it) => (
+        <button key={it.key} role="tab" aria-selected={it.key === value} className={it.key === value ? "on" : ""} onClick={() => onChange(it.key)}>
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+export function Chips<K extends string | number>({ items, value, onChange, light, label }: { items: { key: K; label: ReactNode }[]; value: K; onChange: (k: K) => void; light?: boolean; label: string }) {
+  return (
+    <div className={`chips ${light ? "light" : ""}`} role="group" aria-label={label}>
+      {items.map((it) => (
+        <button key={String(it.key)} aria-pressed={it.key === value} onClick={() => onChange(it.key)}>
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** Clashy's stake picker: a dark track, the chosen option a white pill. */
+export function Seg<K extends string | number>({ items, value, onChange, label, sm }: { items: { key: K; label: ReactNode; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string; sm?: boolean }) {
+  return (
+    <div className={`seg ${sm ? "sm" : ""}`} role="group" aria-label={label}>
+      {items.map((it) => (
+        <button key={String(it.key)} aria-pressed={it.key === value} disabled={it.disabled} onClick={() => onChange(it.key)}>
+          {it.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+/** Up / Down, as Clashy's big Long / Short buttons. */
+export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; onChange: (up: boolean) => void; sm?: boolean; lockUp?: boolean; lockDown?: boolean }) {
+  return (
+    <div className={`dir ${sm ? "sm" : ""}`} role="group" aria-label="Direction">
+      <button className="u" aria-pressed={up} disabled={lockUp} onClick={() => onChange(true)}>
+        <span className="arr" aria-hidden="true">▲</span> Up
+      </button>
+      <button className="d" aria-pressed={!up} disabled={lockDown} onClick={() => onChange(false)}>
+        <span className="arr" aria-hidden="true">▼</span> Down
+      </button>
+    </div>
+  );
+}
+/** Clashy's "Pick a game" radio rows. */
+export function Choice({ on, onClick, icon, title, sub, tag }: { on: boolean; onClick: () => void; icon?: ReactNode; title: ReactNode; sub?: ReactNode; tag?: ReactNode }) {
+  return (
+    <button className="choice" aria-pressed={on} onClick={onClick}>
+      {icon && <span className="c-icon">{icon}</span>}
+      <span className="grow">
+        <span className="row" style={{ gap: 8 }}>
+          <span className="c-title">{title}</span>
+          {tag}
+        </span>
+        {sub && <span className="t-small" style={{ display: "block", marginTop: 2 }}>{sub}</span>}
+      </span>
+      <span className="radio" aria-hidden="true" />
+    </button>
+  );
+}
+
+/* ---------- states ---------- */
+export function Pending({ art = ART.empty, title, body, action }: { art?: string; title: string; body?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="pending">
+      <img src={art} alt="" width={112} height={112} loading="lazy" />
+      <div className="t-label">{title}</div>
+      {body && <p className="t-small">{body}</p>}
+      {action}
+    </div>
+  );
+}
+export function ErrorLine({ msg, onRetry }: { msg: string; onRetry?: () => void }) {
+  return (
+    <div className="err" role="alert">
+      <span className="x" aria-hidden="true">!</span>
+      <div className="grow">
+        <div>{msg}</div>
+        {onRetry && (
+          <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={onRetry}>
+            Retry
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+export function SkeletonRows({ n = 3, h = 70 }: { n?: number; h?: number }) {
+  return (
+    <div className="stack" style={{ gap: 8 }} role="status" aria-label="Loading from testnet">
+      {Array.from({ length: n }, (_, i) => (
+        <div key={i} className="skel" style={{ height: h }} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- charts (Clashy PriceChart: area, dashed start line, end label; crosshair on hover/touch) ---------- */
+export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (v: number) => v.toPrecision(6), ariaLabel }: { values: number[]; labels?: string[]; h?: number; color?: string; startAt?: number; fmt?: (v: number) => string; ariaLabel: string }) {
+  const id = useId().replace(/:/g, "");
+  const [hover, setHover] = useState<number | null>(null);
+  const W = 640;
+  if (values.length < 2) return <div className="skel" style={{ height: h }} />;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = (hi - lo || Math.abs(hi) * 0.001 || 1) * 0.12;
+  const L = lo - pad;
+  const H = hi + pad;
+  const x = (i: number) => 8 + (i * (W - 80)) / Math.max(1, values.length - 1);
+  const y = (v: number) => 10 + (1 - (v - L) / (H - L)) * (h - 20);
+  const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const last = values[values.length - 1];
+  const c = color ?? (last >= values[Math.min(startAt, values.length - 1)] ? "#30D158" : "#FF453A");
+  const sy = y(values[Math.min(startAt, values.length - 1)]);
+  const hi_ = hover ?? values.length - 1;
+  const move = (clientX: number, el: SVGSVGElement) => {
+    const r = el.getBoundingClientRect();
+    const px = ((clientX - r.left) / r.width) * W;
+    const i = Math.round(((px - 8) / (W - 80)) * (values.length - 1));
+    setHover(Math.max(0, Math.min(values.length - 1, i)));
+  };
+  return (
+    <svg
+      viewBox={`0 0 ${W} ${h}`}
+      height={h}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={ariaLabel}
+      onMouseMove={(e) => move(e.clientX, e.currentTarget)}
+      onMouseLeave={() => setHover(null)}
+      onTouchMove={(e) => move(e.touches[0].clientX, e.currentTarget)}
+      onTouchEnd={() => setHover(null)}
+    >
+      <defs>
+        <linearGradient id={`g${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={c} stopOpacity="0.35" />
+          <stop offset="1" stopColor={c} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
+      <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+      <text x="10" y={sy - 7} fill="#BDB3F7" fontSize="12" fontWeight="600">
+        start
+      </text>
+      <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
+      <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+      <g transform={`translate(${Math.min(W - 74, x(hi_) + 8)}, ${Math.max(2, Math.min(h - 24, y(values[hi_]) - 11))})`}>
+        <rect width="70" height="22" rx="7" fill={c} />
+        <text x="35" y="15" textAnchor="middle" fill="#03140A" fontSize="12" fontWeight="700">
+          {fmt(values[hi_])}
+        </text>
+      </g>
+      {hover !== null && labels?.[hover] && (
+        <text x={Math.min(W - 60, Math.max(4, x(hover) - 28))} y={h - 6} fill="#A0A0AA" fontSize="11">
+          {labels[hover]}
+        </text>
+      )}
+    </svg>
+  );
+}
+
+/* ---------- ranks (Agon's own thresholds, from on-chain wins) ---------- */
+export type Tier = "bronze" | "silver" | "gold" | "platinum" | "obsidian" | "diamond";
+export const RANKS: { t: Tier; label: string; at: number }[] = [
+  { t: "bronze", label: "Bronze", at: 0 },
+  { t: "silver", label: "Silver", at: 2 },
+  { t: "gold", label: "Gold", at: 6 },
+  { t: "platinum", label: "Platinum", at: 12 },
+  { t: "obsidian", label: "Obsidian", at: 25 },
+  { t: "diamond", label: "Diamond", at: 50 },
+];
+export function tierOf(wins: number): Tier {
+  return [...RANKS].reverse().find((r) => wins >= r.at)!.t;
+}
+export function RankBadge({ wins, size = 40 }: { wins: number; size?: number }) {
+  const t = tierOf(wins);
+  return <img src={`/art/rank-${t}.webp`} width={size} height={size} alt={`${t} rank`} title={`${t[0].toUpperCase()}${t.slice(1)} · ${wins} on-chain wins`} style={{ objectFit: "contain" }} />;
+}
+
+/** Balance pill (Clashy's top-right wallet pill). */
+export function BalancePill({ balance, signedIn }: { balance: bigint | null; signedIn: boolean }) {
+  return (
+    <Link to="/me" className="pill" aria-label={signedIn ? "Your account balance" : "Sign in"}>
+      <span className={`dot ${signedIn ? "" : "off"}`} />
+      {!signedIn ? "Sign in" : balance === null ? "…" : `${stroopsToXlm(balance, 2)} XLM`}
+    </Link>
+  );
+}
