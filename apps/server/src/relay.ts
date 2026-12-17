@@ -12,7 +12,7 @@
 import {
   Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey, SorobanDataBuilder,
 } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -28,14 +28,6 @@ export function allowedTargets(): Set<string> {
 }
 
 /** The address an auth entry authorises for (any address-credential variant), or null for source-account auth. */
-export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
-  const c = a.credentials;
-  if (c.type === "sorobanCredentialsAddress") return Address.fromScAddress(c.address.address).toString();
-  if (c.type === "sorobanCredentialsAddressV2") return Address.fromScAddress(c.addressV2.address).toString();
-  if (c.type === "sorobanCredentialsAddressWithDelegates") return Address.fromScAddress(c.addressWithDelegates.addressCredentials.address).toString();
-  return null;
-}
-
 /** Why a host function is refused, or null if the relay sponsors it. */
 export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], targets = allowedTargets()): string | null {
   const t = func.type;

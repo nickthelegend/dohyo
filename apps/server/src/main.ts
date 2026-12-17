@@ -83,7 +83,7 @@ const server = createServer(async (req, res) => {
     if (p === "/relay" && req.method === "POST") {
       if (!relay) return send(res, 503, { success: false, error: "Setup required: AGON_RELAYER_SECRET is not set", code: "SETUP" });
       const r = await relay.handle(await body(req));
-      console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 300)}`);
+      console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
     }
 
