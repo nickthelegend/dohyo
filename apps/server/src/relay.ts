@@ -27,6 +27,15 @@ export function allowedTargets(): Set<string> {
   return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, TESTNET.xlm].filter(Boolean) as string[]);
 }
 
+/** The address an auth entry authorises for (any address-credential variant), or null for source-account auth. */
+export function credentialAddress(a: xdr.SorobanAuthorizationEntry): string | null {
+  const c = a.credentials;
+  if (c.type === "sorobanCredentialsAddress") return Address.fromScAddress(c.address.address).toString();
+  if (c.type === "sorobanCredentialsAddressV2") return Address.fromScAddress(c.addressV2.address).toString();
+  if (c.type === "sorobanCredentialsAddressWithDelegates") return Address.fromScAddress(c.addressWithDelegates.addressCredentials.address).toString();
+  return null;
+}
+
 /** Why a host function is refused, or null if the relay sponsors it. */
 export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], targets = allowedTargets()): string | null {
   const t = func.type;
@@ -34,12 +43,10 @@ export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
     const target = Address.fromScAddress(func.invokeContract.contractAddress).toString();
     if (targets.has(target)) return null;
     // A smart account calling itself (kit admin ops such as adding a session-key rule).
-    const self = auth.some((a) => {
-      const c = a.credentials;
-      return c.type === "sorobanCredentialsAddress" && Address.fromScAddress(c.address.address).toString() === target;
-    });
+    const self = auth.some((a) => credentialAddress(a) === target);
     if (self && StrKey.isValidContract(target)) return null;
-    return `relay does not sponsor calls to ${target}`;
+    const who = auth.map((a) => `${a.credentials.type}:${credentialAddress(a) ?? "-"}`).join(", ");
+    return `relay does not sponsor calls to ${target}${who ? ` (auth: ${who})` : ""}`;
   }
   if (func.type === "hostFunctionTypeCreateContractV2" || func.type === "hostFunctionTypeCreateContract") {
     const exe = func.type === "hostFunctionTypeCreateContractV2" ? func.createContractV2.executable : func.createContract.executable;
