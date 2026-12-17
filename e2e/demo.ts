@@ -54,10 +54,13 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
   if (headed) await page.evaluate(`window.moveTo(${x}, 0)`).catch(() => undefined);
   await page.goto(`${WEB}/me`);
   await page.getByLabel("Fighter name").fill(name);
-  await page.getByRole("button", { name: "Create account" }).click();
+  await page.getByRole("button", { name: "Create my passkey account" }).click();
   await waitText(page, "Room wallet", 180_000);
-  const address = (await page.locator("dd a").first().innerText()).trim();
-  await waitText(page, "Funded from testnet friendbot", 120_000, "aside");
+  // The profile links the account on stellar.expert; the wallet tab lists its transactions.
+  const href = (await page.locator('a[href*="/contract/C"]').first().getAttribute("href")) ?? "";
+  const address = href.split("/").pop() ?? "";
+  await page.getByRole("tab", { name: "Wallet & keys" }).click();
+  await waitText(page, "Funded from testnet friendbot", 120_000);
   log(name, "passkey account created and funded", address);
   return { name, page, address };
 }
@@ -105,12 +108,12 @@ async function main() {
   let clashPath = "";
   if (only.has("clash")) {
     await ada.page.goto(`${WEB}/play/clash`);
-    await ada.page.getByLabel("Stake (XLM each)").fill("2");
-    await clickAndWait(ada, /Lock 2 XLM and open/, /Waiting for a challenger/);
+    await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM", exact: true }).click();
+    await clickAndWait(ada, /Find a rival · 2 XLM/, /Waiting for a rival/);
     clashPath = new URL(ada.page.url()).pathname;
     log("Ada", "opened clash", clashPath);
     await bo.page.goto(`${WEB}${clashPath}`);
-    await clickAndWait(bo, /Lock 2.00 XLM and fight/, /Fight starts|Live/);
+    await clickAndWait(bo, /Lock 2.00 XLM and fight/, /Bell in|Matched|Live/);
     log("Bo", "joined clash", clashPath);
   }
 
@@ -118,6 +121,7 @@ async function main() {
   if (only.has("room")) {
     for (const p of [ada, bo]) {
       await p.page.goto(`${WEB}/me`);
+      await p.page.getByRole("tab", { name: "Wallet & keys" }).click();
       await clickAndWait(p, "Deposit", /Deposited 5 XLM/);
       log(p.name, "deposited 5 XLM to the room wallet");
     }
@@ -126,12 +130,12 @@ async function main() {
     await roomInWindow(75);
     await ada.page.goto(`${WEB}/rooms/1`);
     await waitText(ada.page, "Room wallet");
-    await ada.page.getByRole("button", { name: "▲ Up" }).first().click();
+    await ada.page.getByRole("button", { name: "Up", exact: true }).first().click();
     await clickAndWait(ada, /Bet 1 XLM Up/, /You're in/);
     log("Ada", "bet 1 XLM Up with the session key (no passkey prompt)");
     await bo.page.goto(`${WEB}/rooms/1`);
     await waitText(bo.page, "Room wallet");
-    await bo.page.getByRole("button", { name: "▼ Down" }).first().click();
+    await bo.page.getByRole("button", { name: "Down", exact: true }).first().click();
     await clickAndWait(bo, /Bet 1 XLM Down/, /You're in/);
     log("Bo", "bet 1 XLM Down with his passkey");
   }
@@ -140,8 +144,8 @@ async function main() {
   let royalePath = "";
   if (only.has("royale") && cy) {
     await ada.page.goto(`${WEB}/play/royale`);
-    await ada.page.getByLabel("Max fighters").selectOption("3");
-    await ada.page.getByRole("button", { name: /Enter for 1 XLM/ }).first().click();
+    await ada.page.getByRole("group", { name: "Seats" }).getByRole("button", { name: "3", exact: true }).click();
+    await ada.page.getByRole("button", { name: /Host · 1 XLM/ }).first().click();
     await ada.page.waitForURL(/\/royale\/\d+/, { timeout: 150_000 }).catch(async () => {
       throw new Error(`[Ada] royale did not open: ${(await errorShown(ada)) ?? "no page error"}`);
     });
@@ -159,7 +163,7 @@ async function main() {
   if (only.has("squad") && cy) {
     await ada.page.goto(`${WEB}/play/squads`);
     await ada.page.getByLabel("Squad name").fill("Iron Lotus");
-    await clickAndWait(ada, "Form squad", /open slot/);
+    await clickAndWait(ada, "Start squad", /open slot/);
     squadPath = new URL(ada.page.url()).pathname;
     log("Ada", "formed squad", squadPath);
     for (const p of [bo, cy]) {
@@ -190,12 +194,12 @@ async function main() {
   // ---------------- Outcomes ----------------
   if (clashPath) {
     await ada.page.goto(`${WEB}${clashPath}`);
-    await waitText(ada.page, /Knockout|Draw|Void/, 15 * 60_000);
-    log("Ada", "clash settled", (await ada.page.locator(".vs").innerText()).replace(/\s+/g, " ").slice(0, 200));
+    await waitText(ada.page, /You won|You lost|Draw|Dead heat|Void/, 15 * 60_000);
+    log("Ada", "clash settled", (await ada.page.locator(".duel").innerText()).replace(/\s+/g, " ").slice(0, 200));
   }
   if (only.has("room")) {
     await ada.page.goto(`${WEB}/rooms/1`);
-    await waitText(ada.page, /▲ Up\s|▼ Down\s|refunded/, 15 * 60_000, ".table");
+    await waitText(ada.page, /Up won|Down won|refunded/, 15 * 60_000);
     log("Ada", "room round settled");
   }
   if (royalePath) {
