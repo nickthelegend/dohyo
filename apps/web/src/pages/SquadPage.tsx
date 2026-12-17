@@ -1,14 +1,19 @@
+/**
+ * One squad, in Clashy's squad screen layout (app/src/app/squads/[id].tsx): crest and name, the vault card
+ * with its big balance, the three members, "fight as the squad" and the signing inbox as votes. The vault is
+ * an OpenZeppelin smart account on testnet; the proposal inbox is off-chain and its signatures are checked
+ * on chain.
+ */
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { Agon, contractUrl, market, nextBoundary, stroopsToXlm, xlmToStroops, xlmBalance } from "@agon/sdk";
-import { FighterCard, fighterArt } from "../components/hud";
+import { useParams } from "react-router-dom";
+import { contractUrl, market, nextBoundary, stroopsToXlm, xlmToStroops, xlmBalance } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { cosign, myMember, propose, type Proposal, type Squad } from "../lib/squad";
 import { usePoll, useNow, utc } from "../lib/hooks";
-import { AccountGate, ErrorBox, Loading, MarketSelect, TxLink, Who, Xlm } from "../components/common";
-
-const agon = new Agon();
+import { AccountGate, CoinPicker, ErrorBox, Loading, TxLink, Who } from "../components/common";
+import { ART, Avatar, BackBtn, BalancePill, DirPick, Money, Pending, Seg, SkeletonRows } from "../components/ui";
+import { agon } from "../lib/arena";
 
 export default function SquadPage() {
   const { id = "" } = useParams();
@@ -17,7 +22,10 @@ export default function SquadPage() {
   if (sq.loading && !sq.data) return <Loading label="Loading squad" />;
   if (sq.error)
     return (
-      <div className="wrap" style={{ padding: "32px var(--side)" }}>
+      <div className="page narrow">
+        <div className="title-row">
+          <BackBtn to="/play/squads" />
+        </div>
         <ErrorBox error={sq.error} onRetry={sq.reload} />
       </div>
     );
@@ -42,55 +50,75 @@ function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
     }
   };
   return (
-    <div className="wrap" style={{ paddingBottom: 48 }}>
-      <div className="pagehead">
-        <div className="label">
-          <Link to="/play/squads">Squads</Link> · 2-of-3 passkey vault
-        </div>
-        <h1>{s.name}</h1>
+    <div className="page">
+      <div className="title-row">
+        <BackBtn to="/play/squads" />
+        <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <div className="split">
-        <div className="stack" style={{ gap: 20 }}>
-          <section className="card">
-            <div className="card-head">
-              <span className="label">Members</span>
-              <span className="dim" style={{ fontSize: 12 }}>each signs with their own passkey</span>
+      <div className="row" style={{ gap: 14, marginTop: 4 }}>
+        <img src={ART.crest} alt="" width={84} height={84} />
+        <div className="grow" style={{ minWidth: 0 }}>
+          <h1 className="t-title lines-1">{s.name}</h1>
+          <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: "wrap" }}>
+            <span className={`chip-tag ${s.vault ? "up" : ""}`}>{s.vault ? "vault live · 2 of 3" : `forming ${s.members.length}/3`}</span>
+            {member && <span className="chip-tag you">your squad</span>}
+          </div>
+        </div>
+      </div>
+      <div className="cols areas" style={{ marginTop: 16 }}>
+        <div className="a-top">
+          {s.vault ? (
+            <Vault s={s} />
+          ) : (
+            <section className="hero-card war" style={{ cursor: "default" }}>
+              <img className="hc-art" src={ART.squads} alt="" width={110} height={110} />
+              <div className="hc-body">
+                <div className="hc-title">Vault deploys at 3</div>
+                <p className="hc-sub">Three passkeys, one OpenZeppelin smart account with a 2-of-3 threshold. Share this page's link; each friend joins with their own passkey account.</p>
+              </div>
+            </section>
+          )}
+        </div>
+        <div className="a-rest stack" style={{ gap: 12 }}>
+          <section className="card pad">
+            <div className="row between">
+              <h2 className="t-h2">Members</h2>
+              <span className="t-small">each signs with their own passkey</span>
             </div>
-            <div className="roster" style={{ padding: 16, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+            <div className="list" style={{ marginTop: 6 }}>
               {[0, 1, 2].map((i) => {
                 const m = s.members[i];
                 return m ? (
-                  <FighterCard
-                    key={i}
-                    img={fighterArt(i)}
-                    tone={m.address === w.address ? "volt" : undefined}
-                    name={<Who a={m.address} you={w.address} />}
-                    sub={`passkey ${m.credentialId.slice(0, 8)}…`}
-                    status={s.vault ? <span className="tag live">signer</span> : null}
-                  />
+                  <div key={i} className="lrow">
+                    <Avatar address={m.address} size={44} ring={m.address === w.address ? "you" : undefined} />
+                    <span className="grow" style={{ minWidth: 0 }}>
+                      <Who a={m.address} you={w.address} />
+                      <span className="t-small num" style={{ display: "block" }}>passkey {m.credentialId.slice(0, 8)}…</span>
+                    </span>
+                    {s.vault && <span className="chip-tag up">signer</span>}
+                  </div>
                 ) : (
-                  <div key={i} className="slot-open">
-                    <span className="dim label">open slot {i + 1}/3</span>
+                  <div key={i} className="lrow" style={{ opacity: 0.6 }}>
+                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed #3a3a44", background: "transparent" }} />
+                    <span className="t-small grow">open slot {i + 1}/3</span>
                   </div>
                 );
               })}
             </div>
             {!s.vault && (
-              <div className="card-body stack" style={{ borderTop: "1px solid var(--line)" }}>
-                <p className="muted" style={{ margin: 0, fontSize: 14 }}>
-                  Share this page's link. Each friend signs in with their own passkey account and joins.
-                </p>
+              <div style={{ marginTop: 12 }}>
                 <AccountGate why="Join with your passkey account.">
                   {!member && s.members.length < 3 && (
-                    <button className="btn primary" disabled={busy} onClick={() => act(async () => api.post(`/squads/${s.id}/join`, { member: await myMember(w.kit, w.address!, w.name) }))}>
+                    <button className="btn block" disabled={busy} onClick={() => act(async () => api.post(`/squads/${s.id}/join`, { member: await myMember(w.kit, w.address!, w.name) }))}>
                       Join this squad
                     </button>
                   )}
                   {member && s.members.length === 3 && (
-                    <button className="btn primary" disabled={busy} onClick={() => act(() => api.post(`/squads/${s.id}/deploy`, {}))}>
+                    <button className="btn block" disabled={busy} onClick={() => act(() => api.post(`/squads/${s.id}/deploy`, {}))}>
                       {busy ? <span className="spinner" /> : null} Deploy the vault
                     </button>
                   )}
+                  {member && s.members.length < 3 && <p className="t-small" style={{ textAlign: "center" }}>You're in. Waiting for {3 - s.members.length} more.</p>}
                 </AccountGate>
               </div>
             )}
@@ -98,10 +126,15 @@ function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
           {s.vault && <Proposals s={s} />}
           {err && <ErrorBox error={err} />}
         </div>
-        <aside className="stack sticky" style={{ gap: 20 }}>
-          {s.vault ? <Vault s={s} /> : <section className="card pad muted">The vault deploys once three members are in.</section>}
-          {s.vault && member && <SquadClash s={s} />}
-        </aside>
+        <div className="side a-act stack" style={{ gap: 12 }}>
+          {s.vault && member ? (
+            <SquadClash s={s} />
+          ) : s.vault ? (
+            <section className="card pad">
+              <Pending art={ART.squads} title="Members only" body="Only this squad's three members can propose and sign its fights." />
+            </section>
+          ) : null}
+        </div>
       </div>
     </div>
   );
@@ -113,43 +146,33 @@ function Vault({ s }: { s: Squad }) {
   const [amt, setAmt] = useState("5");
   const member = s.members.some((m) => m.address === w.address);
   return (
-    <section className="card">
-      <div className="card-head">
-        <span className="label">Vault</span>
-        <span className="tag live">2 of 3</span>
-      </div>
-      <div className="card-body stack" style={{ gap: 12 }}>
-        <div className="vault-top">
-          <img className="vault-seal" src="/art/ui/squad-seal.png" alt="" />
-          <div>
-            <div className="label">Vault balance</div>
-            <div className="vault-bal">{bal.data === undefined ? "…" : <Xlm v={bal.data} />}</div>
-            <div className="dim" style={{ fontSize: 12 }}>any 2 of 3 passkeys move it</div>
-          </div>
-        </div>
-        <dl className="kv">
+    <section className="hero-card war" style={{ cursor: "default" }}>
+      <img className="hc-art" src={ART.trophy} alt="" width={110} height={110} />
+      <div className="hc-body">
+        <div className="t-caps" style={{ color: "var(--brand-soft)", fontSize: 11.5 }}>Squad vault</div>
+        <div style={{ marginTop: 4 }}>{bal.data === undefined ? bal.error ? <span className="t-small">balance unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 140, height: 40 }} /> : <Money stroops={bal.data} size={40} />}</div>
+        <p className="hc-sub">Any two of the three passkeys move it.</p>
+        <dl className="kv" style={{ marginTop: 10 }}>
           <dt>Address</dt>
           <dd>
-            <a href={contractUrl(s.vault)} target="_blank" rel="noreferrer">
+            <a className="link" href={contractUrl(s.vault)} target="_blank" rel="noreferrer">
               {s.vault.slice(0, 10)}…
             </a>
           </dd>
-          <dt>Balance</dt>
-          <dd>{bal.data === undefined ? "…" : <Xlm v={bal.data} />}</dd>
           <dt>Deployed</dt>
           <dd>
             <TxLink hash={s.deployTx} />
           </dd>
         </dl>
-        {member && (
-          <div className="row">
-            <input className="input" style={{ maxWidth: 110 }} inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
-            <button className="btn grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
-              Fund vault
-            </button>
-          </div>
-        )}
       </div>
+      {member && (
+        <div className="hc-actions row" style={{ gap: 8 }}>
+          <input className="input" style={{ maxWidth: 110 }} inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
+          <button className="btn grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
+            Fund vault
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -187,39 +210,37 @@ function SquadClash({ s }: { s: Squad }) {
     }
   };
   return (
-    <section className="card">
-      <div className="card-head">
-        <span className="label">Fight as the squad</span>
+    <section className="card pad">
+      <h2 className="t-h2">Fight as the squad</h2>
+      <div style={{ marginTop: 12 }}>
+        <Seg label="Action" value={mode} onChange={setMode} items={[{ key: "open", label: "Open" }, { key: "join", label: "Join" }]} />
       </div>
-      <div className="card-body stack" style={{ gap: 12 }}>
-        <div className="seg" role="group" aria-label="Action">
-          <button aria-pressed={mode === "open"} onClick={() => setMode("open")}>
-            Open
-          </button>
-          <button aria-pressed={mode === "join"} onClick={() => setMode("join")}>
-            Join
-          </button>
+      {mode === "join" && (
+        <>
+          <div className="field-label">Clash number</div>
+          <input className="input" placeholder="Clash #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Clash number" />
+        </>
+      )}
+      <div className="field-label">Coin</div>
+      <CoinPicker value={sym} onChange={setSym} label="Squad coin" />
+      <div className="field-label">Call</div>
+      <DirPick up={up} onChange={setUp} sm />
+      {mode === "open" && (
+        <>
+          <div className="field-label">Stake (XLM)</div>
+          <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />
+        </>
+      )}
+      <button className="btn block" style={{ marginTop: 14 }} onClick={() => void go()}>
+        Propose
+      </button>
+      <p className="note left">Proposing signs nothing. The stake leaves the vault only when two members' passkeys sign the same authorisation.</p>
+      {ok && <div className="ok" style={{ marginTop: 10 }}>{ok}</div>}
+      {err && (
+        <div style={{ marginTop: 10 }}>
+          <ErrorBox error={err} />
         </div>
-        {mode === "join" && <input className="input" placeholder="Clash #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Clash number" />}
-        <MarketSelect value={sym} onChange={setSym} />
-        <div className="seg" role="group" aria-label="Direction">
-          <button className="up" aria-pressed={up} onClick={() => setUp(true)}>
-            ▲ Up
-          </button>
-          <button className="down" aria-pressed={!up} onClick={() => setUp(false)}>
-            ▼ Down
-          </button>
-        </div>
-        {mode === "open" && <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />}
-        <button className="btn primary block" onClick={() => void go()}>
-          Propose
-        </button>
-        <p className="dim" style={{ margin: 0, fontSize: 13 }}>
-          Proposing signs nothing. The stake leaves the vault only when two members' passkeys sign the same authorisation.
-        </p>
-        {ok && <div className="okbox">{ok}</div>}
-        {err && <ErrorBox error={err} />}
-      </div>
+      )}
     </section>
   );
 }
@@ -244,38 +265,47 @@ function Proposals({ s }: { s: Squad }) {
     }
   };
   return (
-    <section className="card">
-      <div className="card-head">
-        <span className="label">Signing inbox</span>
-        <span className="tag">off-chain inbox · on-chain check</span>
+    <section className="card pad">
+      <div className="row between">
+        <h2 className="t-h2">Squad votes</h2>
+        <span className="chip-tag">off-chain inbox · on-chain check</span>
       </div>
       {list.loading && !list.data ? (
-        <Loading />
+        <div style={{ marginTop: 10 }}>
+          <SkeletonRows n={2} />
+        </div>
       ) : list.error ? (
-        <div className="card-body">
+        <div style={{ marginTop: 10 }}>
           <ErrorBox error={list.error} onRetry={list.reload} />
         </div>
       ) : list.data!.length === 0 ? (
-        <div className="card-body dim">No proposals yet. A member proposes a fight; two passkeys sign it.</div>
+        <Pending art={ART.squads} title="No proposals yet" body="A member proposes a fight; two passkeys sign it." />
       ) : (
-        <div className="card-body stack" style={{ gap: 12 }}>
+        <div className="stack" style={{ gap: 10, marginTop: 12 }}>
           {list.data!.map((pr) => (
-            <div key={pr.id} className="card" style={{ padding: 14 }}>
-              <div className="row between wrap-row">
-                <b>{pr.summary}</b>
-                {pr.status === "submitted" ? <span className="tag live">sent</span> : pr.status === "failed" ? <span className="tag red">failed</span> : <span className="tag amber">{pr.signers.length}/2 signed</span>}
+            <div key={pr.id} className="card" style={{ padding: 14, background: "var(--s2)" }}>
+              <div className="row between top" style={{ gap: 10 }}>
+                <b style={{ minWidth: 0, overflowWrap: "anywhere" }}>{pr.summary}</b>
+                {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">failed</span> : <span className="chip-tag opp">{pr.signers.length}/2 signed</span>}
               </div>
-              <div className="dim" style={{ fontSize: 13, marginTop: 4 }}>
-                proposed by <Who a={pr.createdBy} /> · signed by {pr.signers.length ? pr.signers.map((a) => <Who key={a} a={a} />).reduce((x, y) => <>{x}, {y}</>) : "nobody yet"}
+              <div className="splitbar" style={{ marginTop: 10 }} aria-hidden="true">
+                <i className="u" style={{ width: `${Math.min(2, pr.signers.length) * 50}%` }} />
+              </div>
+              <div className="t-small" style={{ marginTop: 6 }}>
+                proposed by <Who a={pr.createdBy} strong={false} /> · signed by {pr.signers.length ? pr.signers.map((a) => <Who key={a} a={a} strong={false} />).reduce((x, y) => <>{x}, {y}</>) : "nobody yet"}
               </div>
               {pr.hash && (
                 <div style={{ marginTop: 6 }}>
                   <TxLink hash={pr.hash} />
                 </div>
               )}
-              {pr.error && <ErrorBox error={pr.error} />}
+              {pr.error && (
+                <div style={{ marginTop: 6 }}>
+                  <ErrorBox error={pr.error} />
+                </div>
+              )}
               {pr.status === "collecting" && me && !pr.signers.includes(me.address) && (
-                <button className="btn sm primary" style={{ marginTop: 8 }} disabled={!!busy} onClick={() => void sign(pr)}>
+                <button className="btn sm block" style={{ marginTop: 10 }} disabled={!!busy} onClick={() => void sign(pr)}>
                   {busy === pr.id ? <span className="spinner" /> : null} Sign with my passkey
                 </button>
               )}
@@ -284,7 +314,7 @@ function Proposals({ s }: { s: Squad }) {
         </div>
       )}
       {err && (
-        <div className="card-body">
+        <div style={{ marginTop: 10 }}>
           <ErrorBox error={err} />
         </div>
       )}
