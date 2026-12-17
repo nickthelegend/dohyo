@@ -1,6 +1,8 @@
 /** High-level Agon API: one object per contract, reads plus write builders. */
 import { Buffer } from "buffer";
-import { Handle, contractId, type Tx } from "./chain.js";
+import { Account, Address, Contract, TransactionBuilder, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Handle, contractId, server, type Tx } from "./chain.js";
+import { AgonError } from "./errors.js";
 import { TESTNET, RESOLUTION } from "./network.js";
 import type {
   Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, Side, Standing,
@@ -186,4 +188,15 @@ export function nextBoundary(leadSeconds = 30, nowSec = Math.floor(Date.now() / 
 
 export function statusOf(s: { tag: string } | string): string {
   return typeof s === "string" ? s : s.tag;
+}
+
+/** XLM balance (stroops) of any account or contract, read from the native SAC. */
+export async function xlmBalance(address: string): Promise<bigint> {
+  const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    .addOperation(new Contract(TESTNET.xlm).call("balance", new Address(address).toScVal()))
+    .setTimeout(30)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new AgonError(`balance read failed: ${sim.error}`);
+  return BigInt(scValToNative(sim.result!.retval) as bigint);
 }
