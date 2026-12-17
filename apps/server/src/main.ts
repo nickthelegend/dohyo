@@ -10,9 +10,10 @@ import { existsSync } from "node:fs";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import { Relay } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
-import { Store, type ChatMessage, type Proposal, type Squad } from "./store.ts";
+import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember } from "./store.ts";
 import { coach, coachAvailable } from "./coach.ts";
 import { clashCard } from "./cards.ts";
+import { deployVault } from "./squads.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -32,6 +33,11 @@ const keeperKp = key("AGON_KEEPER_SECRET");
 const relay = relayKp ? new Relay(relayKp) : null;
 const keeper = keeperKp ? new Keeper(keeperKp) : null;
 if (keeper && process.env.AGON_KEEPER !== "off") keeper.start();
+
+function memberOf(m: Partial<SquadMember> | undefined): SquadMember | null {
+  if (!m || !isAccount(String(m.address)) || !/^[0-9a-f]{130}$/.test(String(m.publicKey)) || !/^[\w-]{16,512}$/.test(String(m.credentialId))) return null;
+  return { address: String(m.address), name: clean(String(m.name ?? ""), 24), credentialId: String(m.credentialId), publicKey: String(m.publicKey) };
+}
 
 const streams = new Map<number, Set<ServerResponse>>();
 
@@ -77,6 +83,7 @@ const server = createServer(async (req, res) => {
     if (p === "/relay" && req.method === "POST") {
       if (!relay) return send(res, 503, { success: false, error: "Setup required: AGON_RELAYER_SECRET is not set", code: "SETUP" });
       const r = await relay.handle(await body(req));
+      console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 300)}`);
       return send(res, r.success ? 200 : 400, r);
     }
 
@@ -127,20 +134,37 @@ const server = createServer(async (req, res) => {
     // --- squads (registry + 2-of-3 signing inbox; the vault itself is on chain) ---
     if (p === "/squads" && req.method === "GET") return send(res, 200, store.data.squads);
     if (p === "/squads" && req.method === "POST") {
-      const b = await body<Squad>(req);
-      if (!StrKey.isValidContract(b.vault) || !Array.isArray(b.members) || b.members.length !== 3) return send(res, 400, { error: "a squad is a vault contract and 3 members" });
-      const s: Squad = {
-        id: randomUUID().slice(0, 8),
-        name: clean(b.name, 24) || "Squad",
-        vault: b.vault,
-        members: b.members.map((m) => ({ address: m.address, name: clean(m.name, 24), credentialId: clean(m.credentialId, 200), publicKey: clean(m.publicKey, 130) })),
-        threshold: 2,
-        deployTx: clean(b.deployTx, 64),
-        createdAt: Date.now(),
-      };
+      // A forming squad: the creator's passkey signer goes in first.
+      const b = await body<{ name: string; member: SquadMember }>(req);
+      const m = memberOf(b.member);
+      if (!m) return send(res, 400, { error: "a member is an account address, a display name, a passkey credential id and its 65-byte public key (hex)" });
+      const s: Squad = { id: randomUUID().slice(0, 8), name: clean(b.name, 32) || "Unnamed squad", vault: "", members: [m], threshold: 2, deployTx: "", createdAt: Date.now() };
       store.data.squads.push(s);
       store.save();
       return send(res, 200, s);
+    }
+    const sqj = /^\/squads\/([\w-]+)\/(join|deploy)$/.exec(p);
+    if (sqj && req.method === "POST") {
+      const squad = store.data.squads.find((s) => s.id === sqj[1]);
+      if (!squad) return send(res, 404, { error: "no such squad" });
+      if (squad.vault) return send(res, 400, { error: "this squad's vault is already deployed" });
+      if (sqj[2] === "join") {
+        const m = memberOf((await body<{ member: SquadMember }>(req)).member);
+        if (!m) return send(res, 400, { error: "bad member" });
+        if (squad.members.some((x) => x.address === m.address || x.credentialId === m.credentialId)) return send(res, 400, { error: "already a member" });
+        if (squad.members.length >= 3) return send(res, 400, { error: "squad is full" });
+        squad.members.push(m);
+        store.save();
+        return send(res, 200, squad);
+      }
+      if (squad.members.length !== 3) return send(res, 400, { error: "a squad needs exactly 3 members before its vault is deployed" });
+      if (!relayKp) return send(res, 503, { error: "Setup required: AGON_RELAYER_SECRET is not set" });
+      const d = await deployVault(relayKp, squad.id, squad.members, squad.threshold);
+      squad.vault = d.vault;
+      squad.deployTx = d.hash;
+      store.save();
+      console.log(`squad ${squad.id} vault ${d.vault} ${d.hash}`);
+      return send(res, 200, squad);
     }
     const sq = /^\/squads\/([\w-]+)(?:\/proposals(?:\/([\w-]+))?)?$/.exec(p);
     if (sq) {

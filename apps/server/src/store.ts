@@ -22,6 +22,7 @@ export interface SquadMember {
 export interface Squad {
   id: string;
   name: string;
+  /** Empty until the three members are in and the vault is deployed. */
   vault: string;
   members: SquadMember[];
   threshold: number;
