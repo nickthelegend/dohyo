@@ -63,13 +63,10 @@ importers:
       '@agon/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@fontsource/monaspace-krypton':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/saira-condensed':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/saira-semi-condensed':
+      '@fontsource-variable/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource-variable/readex-pro':
         specifier: ^5.3.1
         version: 5.3.1
       '@noble/curves':
@@ -398,14 +395,11 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource/monaspace-krypton@5.3.1':
-    resolution: {integrity: sha512-oOdXaqX/IIqaWkXDcpU4F5Hz6xW6Ncn1TB8WJef+CPnLs14wqUGfAKXrUG42Iik1vHIc23nqkD5tubk2vQ+XOQ==}
+  '@fontsource-variable/inter@5.3.2':
+    resolution: {integrity: sha512-uCZvVMkXSHx/ZIfx4ahVFFH1iyI+Lm2utPI5X12NXXfoAjWBm50tC6N9clm5vBrAl0Fm0sa5Vrnr1qYGcEs67A==}
 
-  '@fontsource/saira-condensed@5.3.1':
-    resolution: {integrity: sha512-wLoIr2uA0RN34A68F3iMm2eH+ut5KmrgI289wHuljowuCCztBa67Vceg91AiyLucbO4ya6+3ih1IAhxUKOJ2eQ==}
-
-  '@fontsource/saira-semi-condensed@5.3.1':
-    resolution: {integrity: sha512-vaWmCUfM03j5477mCdAFerg510n8brZox895HCBm4LowR9stePJNcxJ9EBaNMIlk/gx7zv3a7B70NhHT04ZEBw==}
+  '@fontsource-variable/readex-pro@5.3.1':
+    resolution: {integrity: sha512-tYuNncdsbfN/r/LyeiU7Qytq7TmNsEVBI1sjUPvEvYdUgUxrWYt9HDNWZMZuY9uBluQN2pV3g89U2xzhb1lBWw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1616,11 +1610,9 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.0
 
-  '@fontsource/monaspace-krypton@5.3.1': {}
+  '@fontsource-variable/inter@5.3.2': {}
 
-  '@fontsource/saira-condensed@5.3.1': {}
-
-  '@fontsource/saira-semi-condensed@5.3.1': {}
+  '@fontsource-variable/readex-pro@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:
