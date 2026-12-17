@@ -167,11 +167,11 @@ function BetForm({ room, lockTs, round, onDone }: { room: Room; lockTs: number; 
         <span className="mono">{est === null ? "needs bets on both sides" : `${stroopsToXlm(est)} XLM`}</span>
       </div>
       {bal.data !== undefined && bal.data < v ? (
-        <button className="btn primary block" disabled={!!w.busy} onClick={() => deposit().catch(() => undefined)}>
+        <button className="btn primary block" disabled={!!w.busy} onClick={() => deposit().catch(w.report)}>
           Deposit 5 XLM to the room wallet
         </button>
       ) : (
-        <button className={`btn lg block ${up ? "primary" : "red"}`} disabled={!!w.busy || v <= 0n} onClick={() => bet().catch(() => undefined)}>
+        <button className={`btn lg block ${up ? "primary" : "red"}`} disabled={!!w.busy || v <= 0n} onClick={() => bet().catch(w.report)}>
           {w.busy ? <span className="spinner" /> : null} Bet {amount || 0} XLM {up ? "Up" : "Down"}
         </button>
       )}
@@ -294,7 +294,7 @@ function RecentRounds({ room, lock }: { room: Room; lock: number }) {
                       ) : st === "Refunded" ? (
                         <span className="muted">refunded{r.stale ? " (no price)" : ""}</span>
                       ) : ended ? (
-                        <button className="btn sm" disabled={!!w.busy || !w.address} onClick={() => settle(l).catch(() => undefined)}>
+                        <button className="btn sm" disabled={!!w.busy || !w.address} onClick={() => settle(l).catch(w.report)}>
                           Settle
                         </button>
                       ) : (

@@ -211,7 +211,7 @@ function JoinCard({ c, onDone }: { c: Clash; onDone: () => void }) {
             You fight as <b>{c.b.market.symbol}</b> <span className={c.b.up ? "up" : "down"}>{c.b.up ? "up" : "down"}</span>.
           </p>
         )}
-        <button className="btn red lg block" disabled={!!w.busy || !!invited} onClick={() => join().catch(() => undefined)}>
+        <button className="btn red lg block" disabled={!!w.busy || !!invited} onClick={() => join().catch(w.report)}>
           Lock {stroopsToXlm(c.stake)} XLM and fight
         </button>
         <SignNote />
@@ -265,7 +265,7 @@ function Actions({ c, now, start, end, onDone }: { c: Clash; now: number; start:
               Anyone can settle once Reflector has the end price. {keeper.data?.keeper ? "Agon's keeper also settles automatically." : ""}
             </p>
             <AccountGate why="Settling needs a signed transaction.">
-              <button className="btn primary block" disabled={!!w.busy} onClick={() => settle().catch(() => undefined)}>
+              <button className="btn primary block" disabled={!!w.busy} onClick={() => settle().catch(w.report)}>
                 Settle now
               </button>
             </AccountGate>
@@ -273,7 +273,7 @@ function Actions({ c, now, start, end, onDone }: { c: Clash; now: number; start:
         )}
         {st === "Matched" && now < end + 20 && <p className="dim" style={{ margin: 0, fontSize: 13 }}>Settles after the end boundary once Reflector publishes it (usually under a minute).</p>}
         {canCancel && w.address && (
-          <button className="btn ghost block" disabled={!!w.busy} onClick={() => cancel().catch(() => undefined)}>
+          <button className="btn ghost block" disabled={!!w.busy} onClick={() => cancel().catch(w.report)}>
             {st === "Open" ? "Cancel and refund" : "Refund (oracle never answered)"}
           </button>
         )}

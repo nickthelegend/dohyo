@@ -8,7 +8,7 @@
 import { p256 } from "@noble/curves/nist.js";
 import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, hostCall, type Tx } from "@agon/sdk";
+import { TESTNET, credentialAddress, ruleIdsFor, hostCall, type Tx } from "@agon/sdk";
 import { api } from "./server";
 
 export interface SquadMember {
@@ -93,12 +93,6 @@ export function passkeySigner(m: SquadMember): AuthDigestSigner {
   };
 }
 
-function credAddress(e: xdr.SorobanAuthorizationEntry): string | null {
-  const c = e.credentials;
-  if (c.type === "sorobanCredentialsAddress") return Address.fromScAddress(c.address.address).toString();
-  return null;
-}
-
 /** Turns a built call into a squad proposal: the vault's entry (unsigned) plus any other entries. */
 export async function propose(squad: Squad, tx: Tx<unknown>, summary: string, createdBy: string): Promise<Proposal> {
   const call = hostCall(tx.built!);
@@ -106,7 +100,7 @@ export async function propose(squad: Squad, tx: Tx<unknown>, summary: string, cr
   const otherAuth: string[] = [];
   for (const a of call.auth) {
     const e = xdr.SorobanAuthorizationEntry.fromXDR(a, "base64");
-    if (credAddress(e) === squad.vault) auth = a;
+    if (credentialAddress(e) === squad.vault) auth = a;
     else otherAuth.push(a);
   }
   if (!auth) throw new Error("This call doesn't need the squad vault's authorisation.");
@@ -116,7 +110,7 @@ export async function propose(squad: Squad, tx: Tx<unknown>, summary: string, cr
     func: call.func,
     auth,
     otherAuth,
-    contextRuleIds: [DEFAULT_RULE],
+    contextRuleIds: ruleIdsFor(xdr.SorobanAuthorizationEntry.fromXDR(auth, "base64"), DEFAULT_RULE),
     expiration: latest.sequence + 720, // ~1 hour for the other members to sign
     signers: [],
     createdBy,

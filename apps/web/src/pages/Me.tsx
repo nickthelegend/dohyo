@@ -36,7 +36,7 @@ function Account() {
     await w.send(tx, dir === "deposit" ? `Deposited ${amount} XLM to your room wallet` : `Withdrew ${amount} XLM from your room wallet`);
     room.reload();
   };
-  const wrapErr = (p: Promise<unknown>) => p.catch(() => undefined);
+  const wrapErr = (p: Promise<unknown>) => p.catch(w.report);
 
   return (
     <div className="split" style={{ paddingBottom: 48 }}>

@@ -138,7 +138,7 @@ function Vault({ s }: { s: Squad }) {
         {member && (
           <div className="row">
             <input className="input" style={{ maxWidth: 110 }} inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
-            <button className="btn grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(() => undefined)}>
+            <button className="btn grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
               Fund vault
             </button>
           </div>

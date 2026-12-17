@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, ruleIdsFor, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -59,6 +59,8 @@ interface WalletState {
   endSession(): void;
   refresh(): void;
   clearError(): void;
+  /** Shows any error from a page action (simulation failures happen before signing). */
+  report(e: unknown): void;
 }
 
 const Ctx = createContext<WalletState | null>(null);
@@ -287,8 +289,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const auth: string[] = [];
         for (const a of call.auth) {
           const entry = xdr.SorobanAuthorizationEntry.fromXDR(a, "base64");
-          const c = entry.credentials;
-          const mine = c.type === "sorobanCredentialsAddress" && Address.fromScAddress(c.address.address).toString() === acct;
+          const mine = credentialAddress(entry) === acct;
           if (!mine) {
             auth.push(a);
             continue;
@@ -296,7 +297,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const signed = await signAuthEntryWithSigners(entry, [signer], {
             networkPassphrase: TESTNET.passphrase,
             authDigestScheme: SCHEME,
-            contextRuleIds: [s.ruleId],
+            contextRuleIds: ruleIdsFor(entry, s.ruleId),
             expiration: Math.min(latest.sequence + 60, s.validUntil),
           });
           auth.push(signed.toXDR("base64"));
@@ -330,6 +331,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     endSession,
     refresh,
     clearError: () => setError(null),
+    report: (e: unknown) => setError(message(e)),
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

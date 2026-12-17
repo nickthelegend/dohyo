@@ -12,6 +12,7 @@ import {
   type Clash,
   type Royale,
   type Room,
+  resultOf,
 } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
@@ -177,7 +178,7 @@ function OpenClash() {
     const a = { market: { feed: market(sym).feed, symbol: sym }, up };
     const b = mode === "open" ? undefined : mode === "mirror" ? { market: a.market, up: !up } : { market: { feed: market(oSym).feed, symbol: oSym }, up: oUp };
     const tx = await agon.clash.open({ creator: w.address!, a, b, stake: xlmToStroops(stake), startTs: start, rounds, invited: invite.trim() || undefined });
-    const id = BigInt(tx.result as unknown as bigint);
+    const id = BigInt(resultOf<bigint>(tx));
     await w.send(tx, `Opened clash #${id}: ${sym} ${up ? "up" : "down"}, ${stake} XLM`);
     nav(`/clash/${id}`);
   };
@@ -259,7 +260,7 @@ function OpenClash() {
         <p className="dim" style={{ margin: 0, fontSize: 13 }}>
           Start {utc(start)}, end {utc(start + rounds * RESOLUTION)}. Scores are each corner's % move between those two Reflector prices, signed by direction. Higher score takes {stroopsToXlm(xlmToStroops(stake || "0") * 2n)} XLM; a tie or a missing price refunds both.
         </p>
-        <button className="btn primary lg block" disabled={!!w.busy} onClick={() => submit().catch(() => undefined)}>
+        <button className="btn primary lg block" disabled={!!w.busy} onClick={() => submit().catch(w.report)}>
           {w.busy ? <span className="spinner" /> : null} Lock {stake || 0} XLM and open
         </button>
         <SignNote />
@@ -346,7 +347,7 @@ function CreateRoom() {
   const [period, setPeriod] = useState(300);
   const submit = async () => {
     const tx = await agon.rooms.createRoom(w.address!, name.trim() || `${sym} · ${period / 60} min`, { feed: market(sym).feed, symbol: sym }, period);
-    const id = Number(tx.result as unknown as number);
+    const id = Number(resultOf<number>(tx));
     await w.send(tx, `Created room #${id}`);
     nav(`/rooms/${id}`);
   };
@@ -375,7 +376,7 @@ function CreateRoom() {
             </button>
           ))}
         </div>
-        <button className="btn primary block" disabled={!!w.busy} onClick={() => submit().catch(() => undefined)}>
+        <button className="btn primary block" disabled={!!w.busy} onClick={() => submit().catch(w.report)}>
           Create room
         </button>
         <SignNote />
@@ -466,7 +467,7 @@ function CreateRoyale() {
     const markets = pool.map((s) => ({ feed: market(s).feed, symbol: s }));
     const idx = pick ? pool.indexOf(pick) : -1;
     const tx = await agon.royale.create({ creator: w.address!, stake: xlmToStroops(stake), startTs: start, maxPlayers: Math.min(max, pool.length), pool: markets, pick: idx >= 0 ? idx : undefined });
-    const id = BigInt(tx.result as unknown as bigint);
+    const id = BigInt(resultOf<bigint>(tx));
     await w.send(tx, `Started royale #${id} (${stake} XLM entry)`);
     nav(`/royale/${id}`);
   };
@@ -535,7 +536,7 @@ function CreateRoyale() {
         <p className="dim" style={{ margin: 0, fontSize: 13 }}>
           Unpicked fighters are dealt assets by a drand quicknet round committed now and published after joining closes (Lathra's on-chain BLS beacon). Each 5-minute boundary knocks out the lowest score; ties are broken by the same drand seed.
         </p>
-        <button className="btn primary lg block" disabled={!!w.busy || pool.length < 2} onClick={() => submit().catch(() => undefined)}>
+        <button className="btn primary lg block" disabled={!!w.busy || pool.length < 2} onClick={() => submit().catch(w.report)}>
           Enter for {stake || 0} XLM
         </button>
         <SignNote />

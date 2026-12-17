@@ -165,7 +165,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
             ))}
           </select>
         </div>
-        <button className="btn primary lg block" disabled={!!w.busy} onClick={() => join().catch(() => undefined)}>
+        <button className="btn primary lg block" disabled={!!w.busy} onClick={() => join().catch(w.report)}>
           Enter for {stroopsToXlm(r.stake)} XLM
         </button>
         <SignNote />
@@ -228,12 +228,12 @@ function Keeper({ r, now, start, nextKo, onDone }: { r: Royale; now: number; sta
           Starting and each knockout are permissionless calls. Agon's keeper makes them on time; anyone can, if it doesn't.
         </p>
         {canStart && (
-          <button className="btn block" disabled={!!w.busy || !w.address} onClick={() => run("start").catch(() => undefined)}>
+          <button className="btn block" disabled={!!w.busy || !w.address} onClick={() => run("start").catch(w.report)}>
             Deal now
           </button>
         )}
         {canAdvance && (
-          <button className="btn block" disabled={!!w.busy || !w.address} onClick={() => run("advance").catch(() => undefined)}>
+          <button className="btn block" disabled={!!w.busy || !w.address} onClick={() => run("advance").catch(w.report)}>
             Run the knockout
           </button>
         )}
