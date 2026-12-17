@@ -1,0 +1,25 @@
+{
+  "name": "agon",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "build": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test",
+    "test:testnet": "pnpm --filter @agon/sdk run test:testnet",
+    "test:contracts": "cd contracts && CARGO_TARGET_DIR=target cargo test --release -j 2",
+    "build:contracts": "cd contracts && CARGO_TARGET_DIR=target stellar contract build",
+    "fixtures:drand": "tsx scripts/fetch-drand-fixtures.ts",
+    "deploy:testnet": "tsx scripts/deploy-testnet.ts",
+    "server": "pnpm --filter @agon/server run start",
+    "dev": "pnpm --filter @agon/web run dev",
+    "verify": "tsx scripts/verify-horizon.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^25.0.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}
