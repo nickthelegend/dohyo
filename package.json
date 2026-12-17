@@ -19,7 +19,8 @@
     "dev": "pnpm --filter @agon/web run dev",
     "verify": "tsx scripts/verify-horizon.ts",
     "server:env": "tsx scripts/server-env.ts",
-    "demo": "tsx e2e/demo.ts"
+    "demo": "tsx e2e/demo.ts",
+    "proof": "tsx scripts/record-proof.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
