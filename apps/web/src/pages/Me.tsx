@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Agon, xlmToStroops, stroopsToXlm, contractUrl } from "@agon/sdk";
+import { FighterCard, Permissions, RankBadge, tierOf } from "../components/hud";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll } from "../lib/hooks";
@@ -118,6 +119,11 @@ function Account() {
             {w.session ? <span className="tag live">active</span> : <span className="tag">off</span>}
           </div>
           <div className="card-body stack">
+            <Permissions
+                title="What this key can do"
+                can={["Bet Up or Down in any room", "Run until its expiry ledger", "Be forgotten by this browser at any time"]}
+                cant={["Withdraw or transfer XLM", "Touch Clash, Royale or squad vaults", "Outlive its expiry ledger"]}
+              />
             {w.session ? (
               <>
                 <dl className="kv">
@@ -150,8 +156,16 @@ function Account() {
         <section className="card">
           <div className="card-head">
             <span className="label">Record</span>
+            {clash.data && <RankBadge wins={clash.data.wins + (royale.data?.wins ?? 0)} size={32} />}
           </div>
           <div className="card-body">
+            <FighterCard
+              img="/art/kit/fighter-salute.png"
+              tone="volt"
+              name={w.name || "Unnamed fighter"}
+              sub={clash.data ? `${tierOf(clash.data.wins + (royale.data?.wins ?? 0))} rank · ${clash.data.wins + (royale.data?.wins ?? 0)} on-chain wins` : "reading the contracts…"}
+            />
+            <div style={{ height: 14 }} />
             {clash.loading && !clash.data ? (
               <Loading />
             ) : clash.error ? (

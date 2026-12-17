@@ -6,7 +6,7 @@
   --line: #23272d;
   --line-hi: #343a42;
   --steel: #9aa3ad;
-  --steel-dim: #6b737c;
+  --steel-dim: #868e97;
   --ink: #e8ebee;
   --volt: #c8ff2e;
   --volt-ink: #0b0d04;
@@ -15,8 +15,8 @@
   --crimson-dim: rgba(255, 59, 74, 0.12);
   --amber: #ffb020;
   --display: "Saira Condensed", "Arial Narrow", sans-serif;
-  --body: "Saira Variable", "Saira", system-ui, sans-serif;
-  --mono: "Chivo Mono", ui-monospace, monospace;
+  --body: "Saira Semi Condensed", system-ui, sans-serif;
+  --mono: "Monaspace Krypton", ui-monospace, monospace;
   --r: 4px;
   --r-card: 6px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -325,7 +325,7 @@ textarea {
 .btn.red {
   background: var(--crimson);
   border-color: var(--crimson);
-  color: #fff;
+  color: var(--volt-ink);
 }
 .btn.ghost {
   background: transparent;
@@ -395,7 +395,7 @@ textarea {
 }
 .seg button.down[aria-pressed="true"] {
   background: var(--crimson);
-  color: #fff;
+  color: var(--volt-ink);
 }
 
 /* ---------- cards ---------- */

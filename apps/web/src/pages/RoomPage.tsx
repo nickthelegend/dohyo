@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Agon, DEPLOYMENT, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round, type PricePoint } from "@agon/sdk";
+import { Podium, RankBadge } from "../components/hud";
 import { useWallet } from "../lib/wallet";
 import { api, type ChatMessage } from "../lib/server";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
@@ -107,7 +108,9 @@ function Pools({ r }: { r?: Round }) {
 
 function BetForm({ room, lockTs, round, onDone }: { room: Room; lockTs: number; round?: Round; onDone: () => void }) {
   const w = useWallet();
-  const [up, setUp] = useState(true);
+  // The market cards in the lobby link here with ?side=up or ?side=down.
+  const [params] = useSearchParams();
+  const [up, setUp] = useState(params.get("side") !== "down");
   const [amount, setAmount] = useState("1");
   const bal = usePoll(() => agon.rooms.balance(w.address!), [w.address, w.activity.length], 15_000);
   const mine = usePoll(() => agon.rooms.betOf(room.id, lockTs, w.address!), [room.id, lockTs, w.address, w.activity.length], 15_000);
@@ -346,6 +349,21 @@ function Leaderboard({ room }: { room: Room }) {
           Settled rounds put players here: rounds, wins and net XLM for this season.
         </Empty>
       ) : (
+        <>
+        <div style={{ padding: 16, borderBottom: "1px solid var(--line)" }}>
+          <Podium
+            rows={board.data!.rows.map((s) => {
+              const net = s.stats.returned - s.stats.staked;
+              return {
+                key: s.player,
+                who: <Who a={s.player} you={w.address} />,
+                wins: s.stats.wins,
+                value: <span className={net > 0n ? "up" : net < 0n ? "down" : ""}>{net > 0n ? "+" : ""}{stroopsToXlm(net)} XLM</span>,
+                sub: `${s.stats.wins}/${s.stats.rounds} rounds won`,
+              };
+            })}
+          />
+        </div>
         <div className="scroll-x">
           <table className="table">
             <thead>
@@ -364,7 +382,10 @@ function Leaderboard({ room }: { room: Room }) {
                   <tr key={s.player}>
                     <td className="mono">{i + 1}</td>
                     <td>
-                      <Who a={s.player} you={w.address} />
+                      <span className="row" style={{ gap: 8 }}>
+                        <RankBadge wins={s.stats.wins} size={24} />
+                        <Who a={s.player} you={w.address} />
+                      </span>
                     </td>
                     <td className="num">{s.stats.rounds}</td>
                     <td className="num">{s.stats.wins}</td>
@@ -378,6 +399,7 @@ function Leaderboard({ room }: { room: Room }) {
             </tbody>
           </table>
         </div>
+        </>
       )}
     </section>
   );

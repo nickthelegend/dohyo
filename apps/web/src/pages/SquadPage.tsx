@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Agon, contractUrl, market, nextBoundary, stroopsToXlm, xlmToStroops, xlmBalance } from "@agon/sdk";
+import { FighterCard, fighterArt } from "../components/hud";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { cosign, myMember, propose, type Proposal, type Squad } from "../lib/squad";
@@ -55,24 +56,21 @@ function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
               <span className="label">Members</span>
               <span className="dim" style={{ fontSize: 12 }}>each signs with their own passkey</span>
             </div>
-            <div className="grid cols-3" style={{ padding: 16, gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))" }}>
+            <div className="roster" style={{ padding: 16, gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
               {[0, 1, 2].map((i) => {
                 const m = s.members[i];
-                return (
-                  <div key={i} className="card" style={{ padding: 14, borderStyle: m ? "solid" : "dashed", minHeight: 110 }}>
-                    <img src="/art/mascot.png" alt="" style={{ width: 44, height: 44, objectFit: "contain", opacity: m ? 1 : 0.25 }} />
-                    {m ? (
-                      <>
-                        <div style={{ marginTop: 6 }}>
-                          <Who a={m.address} you={w.address} />
-                        </div>
-                        <div className="dim mono" style={{ fontSize: 11 }}>passkey {m.credentialId.slice(0, 8)}…</div>
-                      </>
-                    ) : (
-                      <div className="label" style={{ marginTop: 6 }}>
-                        open slot
-                      </div>
-                    )}
+                return m ? (
+                  <FighterCard
+                    key={i}
+                    img={fighterArt(i)}
+                    tone={m.address === w.address ? "volt" : undefined}
+                    name={<Who a={m.address} you={w.address} />}
+                    sub={`passkey ${m.credentialId.slice(0, 8)}…`}
+                    status={s.vault ? <span className="tag live">signer</span> : null}
+                  />
+                ) : (
+                  <div key={i} className="slot-open">
+                    <span className="dim label">open slot {i + 1}/3</span>
                   </div>
                 );
               })}
@@ -121,6 +119,14 @@ function Vault({ s }: { s: Squad }) {
         <span className="tag live">2 of 3</span>
       </div>
       <div className="card-body stack" style={{ gap: 12 }}>
+        <div className="vault-top">
+          <img className="vault-seal" src="/art/ui/squad-seal.png" alt="" />
+          <div>
+            <div className="label">Vault balance</div>
+            <div className="vault-bal">{bal.data === undefined ? "…" : <Xlm v={bal.data} />}</div>
+            <div className="dim" style={{ fontSize: 12 }}>any 2 of 3 passkeys move it</div>
+          </div>
+        </div>
         <dl className="kv">
           <dt>Address</dt>
           <dd>

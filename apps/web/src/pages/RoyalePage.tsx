@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Agon, DEPLOYMENT, RESOLUTION, TESTNET, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
+import { FighterCard, PrizeCard, StripeMeter, fighterArt } from "../components/hud";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
@@ -48,24 +49,6 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           </div>
           <h1>{title}</h1>
         </div>
-        <div className="row" style={{ gap: 12 }}>
-          <div className="card" style={{ padding: "10px 18px", textAlign: "center" }}>
-            <div className="label">Pot</div>
-            <div className="timer">{stroopsToXlm(pot, 1)}</div>
-          </div>
-          {st === "Open" && now < start && (
-            <div className="card" style={{ padding: "10px 18px", textAlign: "center" }}>
-              <div className="label">Joins close</div>
-              <div className="timer">{clock(start - now)}</div>
-            </div>
-          )}
-          {st === "Live" && (
-            <div className="card" style={{ padding: "10px 18px", textAlign: "center" }}>
-              <div className="label">Next knockout</div>
-              <div className="timer">{now < nextKo ? clock(nextKo - now) : "now"}</div>
-            </div>
-          )}
-        </div>
       </div>
 
       <div className="split">
@@ -77,13 +60,13 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
               </span>
               <span className="dim" style={{ fontSize: 12 }}>score = % move since {utc(start)}</span>
             </div>
-            <div className="grid cols-3" style={{ padding: 16, gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
-              {ordered.map((e) => (
-                <FighterTile key={e.player} e={e} r={r} you={e.player === w.address} />
+            <div className="roster" style={{ padding: 16 }}>
+              {ordered.map((e, i) => (
+                <FighterTile key={e.player} i={i} e={e} r={r} you={e.player === w.address} />
               ))}
               {st === "Open" &&
                 Array.from({ length: Math.max(0, r.max_players - r.entries.length) }).map((_, i) => (
-                  <div key={i} className="card" style={{ padding: 14, borderStyle: "dashed", minHeight: 120, display: "grid", placeItems: "center" }}>
+                  <div key={i} className="slot-open">
                     <span className="dim label">open slot</span>
                   </div>
                 ))}
@@ -92,6 +75,21 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           <Draw r={r} />
         </div>
         <aside className="stack sticky" style={{ gap: 20 }}>
+          <PrizeCard
+            label="Pot · winner takes all"
+            amount={<>{stroopsToXlm(pot, 1)} <span className="dim" style={{ fontSize: 22 }}>XLM</span></>}
+            sub={`${r.entries.length} × ${stroopsToXlm(r.stake)} XLM entries`}
+            art="/art/ui/step-paid.png"
+            rows={[
+              { icon: "team", k: "Fighters", v: <StripeMeter total={r.max_players} filled={st === "Open" ? r.entries.length : alive.length} tone={st === "Open" ? "volt" : "crimson"} label={st === "Open" ? `${r.entries.length} of ${r.max_players} entered` : `${alive.length} standing`} /> },
+              st === "Open" && now < start
+                ? { icon: "timer", k: "Joins close", v: clock(start - now) }
+                : st === "Live"
+                  ? { icon: "skull", k: "Next knockout", v: now < nextKo ? clock(nextKo - now) : "now" }
+                  : { icon: "trophy", k: "Status", v: st },
+              { icon: "bolt", k: "Deal", v: `drand round ${String(r.draw_round)}` },
+            ]}
+          />
           {st === "Open" && now < start && !mine && r.entries.length < r.max_players && (
             <AccountGate why="Enter with a passkey account.">
               <JoinRoyale r={r} onDone={reload} />
@@ -111,27 +109,30 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   );
 }
 
-function FighterTile({ e, r, you }: { e: Entry; r: Royale; you: boolean }) {
+function FighterTile({ e, r, you, i }: { e: Entry; r: Royale; you: boolean; i: number }) {
   const st = statusOf(r.status);
   const out = e.out_round > 0;
   const winner = r.winner === e.player;
   const sym = e.slot === UNDEALT ? "?" : r.pool[e.slot].symbol;
   const pct = Number(e.score) / 1e7;
   return (
-    <div className="card" style={{ padding: 14, opacity: out ? 0.5 : 1, borderColor: winner ? "var(--volt)" : you ? "var(--line-hi)" : undefined, position: "relative" }}>
-      <div className="row between">
-        <span style={{ fontFamily: "var(--display)", fontWeight: 800, fontSize: 28 }}>{sym}</span>
-        {winner ? <span className="tag live">winner</span> : out ? <span className="tag red">KO r{e.out_round}</span> : st === "Live" ? <span className="tag live">in</span> : null}
-      </div>
-      <div style={{ fontSize: 14, marginTop: 4 }}>
-        <Who a={e.player} you={you ? e.player : null} />
-      </div>
-      <div className="row between" style={{ marginTop: 8 }}>
-        <span className="dim" style={{ fontSize: 12 }}>{e.slot === UNDEALT ? "to be dealt" : e.picked ? "picked" : "dealt by drand"}</span>
-        <span className={`mono ${pct > 0 ? "up" : pct < 0 ? "down" : ""}`}>{st === "Open" ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(3)}%`}</span>
-      </div>
-      {e.place > 0 && <div className="dim mono" style={{ fontSize: 12, marginTop: 4 }}>place {e.place}</div>}
-    </div>
+    <FighterCard
+      img={fighterArt(i, winner ? "flex" : out ? "cry" : undefined)}
+      tone={winner || you ? "volt" : out ? "crimson" : undefined}
+      dim={out}
+      status={winner ? <span className="tag live">winner</span> : out ? <span className="tag red">KO r{e.out_round}</span> : st === "Live" ? <span className="tag live">in</span> : null}
+      name={
+        <>
+          {sym} <span className={`mono ${pct > 0 ? "up" : pct < 0 ? "down" : "dim"}`} style={{ fontSize: 13 }}>{st === "Open" ? "" : `${pct >= 0 ? "+" : ""}${pct.toFixed(3)}%`}</span>
+        </>
+      }
+      sub={
+        <>
+          <Who a={e.player} you={you ? e.player : null} /> · {e.slot === UNDEALT ? "to be dealt" : e.picked ? "picked" : "drand"}
+          {e.place > 0 ? ` · #${e.place}` : ""}
+        </>
+      }
+    />
   );
 }
 

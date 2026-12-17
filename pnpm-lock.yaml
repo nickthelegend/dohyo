@@ -23,6 +23,12 @@ importers:
       '@types/node':
         specifier: ^25.0.0
         version: 25.9.13
+      smart-account-kit:
+        specifier: 0.11.1
+        version: 0.11.1
+      smart-account-kit-bindings:
+        specifier: 0.6.0
+        version: 0.6.0(@stellar/stellar-sdk@17.5.0)
       tsx:
         specifier: ^4.21.0
         version: 4.23.16
@@ -57,13 +63,13 @@ importers:
       '@agon/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
-      '@fontsource-variable/saira':
-        specifier: ^5.3.1
-        version: 5.3.1
-      '@fontsource/chivo-mono':
+      '@fontsource/monaspace-krypton':
         specifier: ^5.3.1
         version: 5.3.1
       '@fontsource/saira-condensed':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/saira-semi-condensed':
         specifier: ^5.3.1
         version: 5.3.1
       '@noble/curves':
@@ -392,14 +398,14 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource-variable/saira@5.3.1':
-    resolution: {integrity: sha512-bryeUeS7jdNZqt70K0DuigSiZorfhnBtpCdR0gAgBlf1eOYUYwGA3gJVpQHoKRXj/rwv5KWKrlDU+r7YmNcOng==}
-
-  '@fontsource/chivo-mono@5.3.1':
-    resolution: {integrity: sha512-1sOJSSYGP4VVWlR79vDszvS60kZNtjR3l4ATuYSEgnVF2Sfb10sVn7TN8awM9/cHB17oHzyYBEczZ0g99OMqeQ==}
+  '@fontsource/monaspace-krypton@5.3.1':
+    resolution: {integrity: sha512-oOdXaqX/IIqaWkXDcpU4F5Hz6xW6Ncn1TB8WJef+CPnLs14wqUGfAKXrUG42Iik1vHIc23nqkD5tubk2vQ+XOQ==}
 
   '@fontsource/saira-condensed@5.3.1':
     resolution: {integrity: sha512-wLoIr2uA0RN34A68F3iMm2eH+ut5KmrgI289wHuljowuCCztBa67Vceg91AiyLucbO4ya6+3ih1IAhxUKOJ2eQ==}
+
+  '@fontsource/saira-semi-condensed@5.3.1':
+    resolution: {integrity: sha512-vaWmCUfM03j5477mCdAFerg510n8brZox895HCBm4LowR9stePJNcxJ9EBaNMIlk/gx7zv3a7B70NhHT04ZEBw==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1610,11 +1616,11 @@ snapshots:
     optionalDependencies:
       '@noble/hashes': 2.5.0
 
-  '@fontsource-variable/saira@5.3.1': {}
-
-  '@fontsource/chivo-mono@5.3.1': {}
+  '@fontsource/monaspace-krypton@5.3.1': {}
 
   '@fontsource/saira-condensed@5.3.1': {}
+
+  '@fontsource/saira-semi-condensed@5.3.1': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

@@ -18,6 +18,7 @@ import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { AccountGate, Empty, ErrorBox, Loading, MarketSelect, SignNote, Who, Xlm } from "../components/common";
 import Squads from "./Squads";
+import { BellClock, Countdown, MarketCard, StripeMeter, TagChip } from "../components/hud";
 
 const agon = new Agon();
 const TABS = ["clash", "rooms", "royale", "squads"] as const;
@@ -35,12 +36,18 @@ export default function Play() {
   const t = (TABS as readonly string[]).includes(tab) ? (tab as TabName) : "clash";
   return (
     <div className="wrap">
-      <div className="pagehead">
-        <div className="label">Lobby · Stellar testnet</div>
-        <h1>{t === "clash" ? "Clash" : t === "rooms" ? "Rooms" : t === "royale" ? "Royale" : "Squads"}</h1>
-        <p className="muted" style={{ margin: "8px 0 0", maxWidth: "62ch" }}>
-          {BLURB[t]}
-        </p>
+      <div className="pagehead lobbyhead">
+        <div>
+          <div className="row wrap-row" style={{ gap: 8, marginBottom: 12 }}>
+            <TagChip k="Lobby" v={t} tone="volt" />
+            <TagChip k="Net" v="Stellar testnet" />
+          </div>
+          <h1>{t === "clash" ? "Clash" : t === "rooms" ? "Rooms" : t === "royale" ? "Royale" : "Squads"}</h1>
+          <p className="muted" style={{ margin: "8px 0 0", maxWidth: "62ch" }}>
+            {BLURB[t]}
+          </p>
+        </div>
+        <BellClock compact />
       </div>
       <nav className="tabs" aria-label="Lobby">
         {TABS.map((k) => (
@@ -65,7 +72,10 @@ export function sideLabel(s: { market: { symbol: string }; up: boolean }) {
   return (
     <span>
       <b style={{ fontFamily: "var(--display)", fontSize: 18, letterSpacing: "0.04em" }}>{s.market.symbol}</b>{" "}
-      <span className={s.up ? "up" : "down"}>{s.up ? "▲ up" : "▼ down"}</span>
+      <span className={s.up ? "up" : "down"} style={{ whiteSpace: "nowrap" }}>
+        {s.up ? "▲" : "▼"}
+        <span className="hide-sm"> {s.up ? "up" : "down"}</span>
+      </span>
     </span>
   );
 }
@@ -81,12 +91,55 @@ function StatusTag({ c, now }: { c: Clash; now: number }) {
   return <span className="tag">cancelled</span>;
 }
 
+/** The next fight to watch: the newest clash still open or not yet settled. */
+function FeaturedFight({ list, now }: { list: Clash[]; now: number }) {
+  const c = list.find((x) => {
+    const st = statusOf(x.status);
+    return (st === "Open" && now < Number(x.start_ts)) || st === "Matched";
+  });
+  if (!c) return null;
+  const st = statusOf(c.status);
+  const start = Number(c.start_ts);
+  const end = start + c.rounds * RESOLUTION;
+  const label = st === "Open" ? "Joins close in" : now < start ? "Bell in" : now < end ? "Final bell in" : "Settling";
+  const sec = st === "Open" || now < start ? start - now : end - now;
+  return (
+    <Link to={`/clash/${c.id}`} className="featured" aria-label={`Featured fight: clash #${c.id}`}>
+      <div className="featured-side a">
+        <img src="/art/kit/fighter-angry.png" alt="" />
+        <div>
+          <div className="label">Corner A</div>
+          <div className="featured-asset">{sideLabel(c.a)}</div>
+          <Who a={c.creator} />
+        </div>
+      </div>
+      <div className="featured-mid">
+        <TagChip k="Featured" v={`#${String(c.id)}`} tone="volt" />
+        {sec > 0 ? <Countdown label={label} sec={sec} /> : <span className="tag amber">settling</span>}
+        <span className="mono dim" style={{ fontSize: 12 }}>
+          {stroopsToXlm(c.stake)} XLM each · {c.rounds * 5} min
+        </span>
+      </div>
+      <div className="featured-side b">
+        <div style={{ textAlign: "right" }}>
+          <div className="label">Corner B</div>
+          <div className="featured-asset">{c.b_open && !c.joiner ? <span className="dim">open seat</span> : sideLabel(c.b)}</div>
+          <Who a={c.joiner} />
+        </div>
+        <img src={`/art/kit/fighter-${c.joiner ? "angry" : "salute"}.png`} alt="" className={c.joiner ? "" : "ghost"} />
+      </div>
+    </Link>
+  );
+}
+
 function ClashLobby() {
   const now = useNow();
   const w = useWallet();
   const list = usePoll(() => agon.clash.list(0n, 25), [w.activity.length], 15_000);
   return (
     <div className="split">
+      <div className="stack" style={{ gap: 16 }}>
+      {list.data && <FeaturedFight list={list.data} now={now} />}
       <section className="card">
         <div className="card-head">
           <span className="label">Fight card</span>
@@ -151,6 +204,7 @@ function ClashLobby() {
           </div>
         )}
       </section>
+      </div>
       <aside className="sticky">
         <AccountGate why="You need an account to open a challenge.">
           <OpenClash />
@@ -271,11 +325,42 @@ function OpenClash() {
 
 /* ------------------------------ Rooms ------------------------------ */
 
+const PERIODS = [0, 300, 900, 3600] as const;
+
 function RoomsLobby() {
   const w = useWallet();
   const list = usePoll(() => agon.rooms.rooms(0, 25), [w.activity.length], 30_000);
+  const [period, setPeriod] = useState<number>(0);
+  const [sym, setSym] = useState<string>("");
+  const all = list.data ?? [];
+  const symbols = [...new Set(all.map((r) => r.market.symbol))].sort();
+  const shown = all.filter((r) => (!period || Number(r.period) === period) && (!sym || r.market.symbol === sym));
   return (
-    <div className="split">
+    <div className="rooms-layout">
+      <nav className="rail" aria-label="Filter rooms">
+        <div className="rail-group">
+          <div className="label">Duration</div>
+          {PERIODS.map((p) => (
+            <button key={p} className="rail-item" aria-pressed={period === p} onClick={() => setPeriod(p)}>
+              {p ? `${p / 60} min` : "All"}
+              <span className="mono dim">{all.filter((r) => !p || Number(r.period) === p).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="rail-group">
+          <div className="label">Market</div>
+          <button className="rail-item" aria-pressed={!sym} onClick={() => setSym("")}>
+            All markets
+            <span className="mono dim">{all.length}</span>
+          </button>
+          {symbols.map((m) => (
+            <button key={m} className="rail-item" aria-pressed={sym === m} onClick={() => setSym(m)}>
+              {m}/USD
+              <span className="mono dim">{all.filter((r) => r.market.symbol === m).length}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
       <div>
         {list.loading && !list.data ? (
           <Loading />
@@ -287,9 +372,15 @@ function RoomsLobby() {
               Create the first room: one market, a round every 5, 15 or 60 minutes.
             </Empty>
           </div>
+        ) : shown.length === 0 ? (
+          <div className="card">
+            <Empty title="No rooms match" art="/art/room.png" action={<button className="btn sm" onClick={() => { setPeriod(0); setSym(""); }}>Clear filters</button>}>
+              Nothing on chain with that duration and market yet. Create it on the right.
+            </Empty>
+          </div>
         ) : (
           <div className="grid cols-2">
-            {list.data!.map((r) => (
+            {shown.map((r) => (
               <RoomCard key={r.id} room={r} />
             ))}
           </div>
@@ -309,33 +400,21 @@ function RoomCard({ room }: { room: Room }) {
   const period = Number(room.period);
   const lock = Math.ceil((now + 1) / period) * period;
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
-  const last = usePoll(() => agon.oracle.last(room.market), [room.market.symbol], 60_000);
-  const upP = round.data ? Number(round.data.up_pool) : 0;
-  const dnP = round.data ? Number(round.data.down_pool) : 0;
-  const tot = upP + dnP;
+  const hist = usePoll(() => agon.oracle.history(room.market, 2), [room.market.symbol], 60_000);
+  const [p0, p1] = hist.data ?? [];
+  const change = p0 && p1 ? ((Number(p0.price) - Number(p1.price)) / Number(p1.price)) * 100 : undefined;
   return (
-    <Link to={`/rooms/${room.id}`} className="card" style={{ textDecoration: "none", display: "block" }}>
-      <div className="card-body stack" style={{ gap: 10 }}>
-        <div className="row between">
-          <span className="tag">{period / 60} min rounds</span>
-          <span className="tag amber">locks {clock(lock - now)}</span>
-        </div>
-        <div style={{ fontFamily: "var(--display)", fontWeight: 800, fontSize: 26, textTransform: "uppercase", lineHeight: 1.05 }}>{room.name}</div>
-        <div className="row between">
-          <span className="muted">{room.market.symbol} / USD</span>
-          <span className="mono">{last.data ? `$${(Number(last.data.price) / 1e14).toPrecision(6)}` : "…"}</span>
-        </div>
-        <div className="poolbar" aria-hidden="true">
-          <i className="u" style={{ width: tot ? `${(upP / tot) * 100}%` : "50%", opacity: tot ? 1 : 0.25 }} />
-          <i className="d" style={{ width: tot ? `${(dnP / tot) * 100}%` : "50%", opacity: tot ? 1 : 0.25 }} />
-        </div>
-        <div className="row between" style={{ fontSize: 13 }}>
-          <span className="up mono">▲ {stroopsToXlm(BigInt(upP))} XLM</span>
-          <span className="dim">{round.data ? `${round.data.bettors.length} in` : ""}</span>
-          <span className="down mono">{stroopsToXlm(BigInt(dnP))} XLM ▼</span>
-        </div>
-      </div>
-    </Link>
+    <MarketCard
+      to={`/rooms/${room.id}`}
+      symbol={room.market.symbol}
+      title={room.name}
+      period={`${period / 60} min rounds`}
+      upPool={round.data ? Number(round.data.up_pool) / 1e7 : 0}
+      downPool={round.data ? Number(round.data.down_pool) / 1e7 : 0}
+      price={p0 ? `$${(Number(p0.price) / 1e14).toPrecision(6)}` : hist.error ? "price unavailable" : "…"}
+      change={change}
+      lockIn={clock(lock - now)}
+    />
   );
 }
 
@@ -428,6 +507,7 @@ function RoyaleLobby() {
                     </span>
                     <span className="muted">fighters</span>
                   </div>
+                  <StripeMeter total={r.max_players} filled={r.entries.length} label={`${r.entries.length} of ${r.max_players} fighters`} />
                   <div className="row between" style={{ fontSize: 14 }}>
                     <span className="muted">Pot</span>
                     <Xlm v={r.stake * BigInt(r.entries.length)} />

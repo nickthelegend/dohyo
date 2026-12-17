@@ -5,6 +5,7 @@ import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, utc, clock, short } from "../lib/hooks";
 import { AccountGate, ContractLink, Empty, ErrorBox, Loading, MarketSelect, SignNote, Who, Xlm } from "../components/common";
+import { Countdown } from "../components/hud";
 import { Coach } from "../components/Coach";
 
 const agon = new Agon();
@@ -106,12 +107,7 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
 }
 
 function TimerBlock({ label, sec }: { label: string; sec: number }) {
-  return (
-    <div className="card" style={{ padding: "10px 18px", textAlign: "center" }}>
-      <div className="label">{label}</div>
-      <div className="timer">{clock(sec)}</div>
-    </div>
-  );
+  return <Countdown label={label} sec={sec} />;
 }
 
 function Corner(props: {
@@ -129,8 +125,13 @@ function Corner(props: {
 }) {
   const { which, side, who, you, move, hp, live, final, won } = props;
   const color = which === "a" ? "var(--volt)" : "var(--crimson)";
+  const mood = final && won ? "flex" : final && !won && who ? "cry" : who ? "angry" : "salute";
   return (
     <div className={`corner ${which}`}>
+      <div className={`corner-art ${who ? "" : "empty"}`} aria-hidden="true">
+        {final && won && <img className="ko-burst" src="/art/kit/ko-burst.png" alt="" />}
+        <img className="corner-fighter" src={`/art/kit/fighter-${mood}.png`} alt="" />
+      </div>
       <div className="hp" role="meter" aria-label={`Corner ${which.toUpperCase()} health`} aria-valuenow={Math.round(hp)} aria-valuemin={0} aria-valuemax={100}>
         <i style={{ width: `${hp}%` }} />
       </div>
