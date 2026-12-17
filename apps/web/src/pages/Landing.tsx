@@ -79,7 +79,7 @@ function ArenaStats() {
 const MODES: { k: string; art: string; t: string; icon: IconName; d: string; meta: string }[] = [
   { k: "clash", art: "/art/clash.png", t: "Clash", icon: "swords", d: "1v1 escrow. Equal stakes, two corners, one Reflector start and end price each. A tie or a missing price refunds both.", meta: "2 fighters · 5–60 min" },
   { k: "rooms", art: "/art/room.png", t: "Rooms", icon: "up", d: "Parimutuel Up/Down rounds every 5, 15 or 60 minutes. A session key plays every round without a passkey prompt.", meta: "open pool · leaderboard" },
-  { k: "royale", art: "/art/royale.png", t: "Royale", icon: "crown", d: "Up to 16 fighters with an asset each, dealt by drand. The worst performer is knocked out at every boundary.", meta: "3–16 fighters · drand" },
+  { k: "royale", art: "/art/royale.png", t: "Royale", icon: "crown", d: "Up to 16 fighters with an asset each, dealt by drand. The worst performer is knocked out at every boundary.", meta: "2–16 fighters · drand" },
   { k: "squads", art: "/art/squad.png", t: "Squads", icon: "team", d: "Three players share a 2-of-3 passkey vault and fight as one corner. Two members sign before anything moves.", meta: "3 members · 2-of-3" },
 ];
 
@@ -89,7 +89,7 @@ const FAQ: [string, string][] = [
   ["What if the oracle misses a boundary?", "Then there is no fair result, so both corners are refunded. The fight shows as void on the fight card."],
   ["How does Royale stay fair?", "Fighters are dealt their assets from a drand quicknet round published after entries close, checked on chain through Lathra's BLS beacon contract."],
   ["What can a session key do?", "Only place Rooms bets from your account, until the expiry you chose. It cannot withdraw, transfer, or touch Clash, Royale or squad vaults. Your smart account enforces that rule, not Agon."],
-  ["Who pays the fees?", "Agon's relay pays testnet fees, and only for calls to Agon's own three contracts. Your passkey still signs every authorisation."],
+  ["Who pays the fees?", "Agon's relay pays testnet fees for four things only: calls to the Clash, Rooms and Royale contracts, XLM transfers, OpenZeppelin account deploys, and your account's own admin calls such as adding a session key. Your passkey still signs every authorisation."],
 ];
 
 export default function Landing() {

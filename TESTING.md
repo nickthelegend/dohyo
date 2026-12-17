@@ -1,0 +1,26 @@
+# Testing
+
+Counts are from real runs on Dec 17 2026. Nothing that touches a chain is mocked: contract tests run in the Soroban test host with the **real Reflector and Lathra beacon WASMs** (`contracts/fixtures/`) and real drand quicknet rounds. The testnet suite and the demo hit Stellar testnet, Reflector, drand and Horizon live.
+
+| Suite | Command | Tests | What it covers |
+|---|---|---|---|
+| Clash contract | `pnpm test:contracts` | 16 | up beats down and the winner takes both, my coin vs your coin on relative move, gold vs bitcoin across two feeds, exact tie refunds, joins close at the start boundary, early or double settle refused, a stale oracle voids, corner and cancel rules, fighter auth, stats, long fights read only two boundaries |
+| Rooms contract | `pnpm test:contracts` | 13 | three-player pro-rata split, rounding dust paid out, flat and one-sided rounds refund, bets close at lock, one side per round, stale oracle refunds, withdraw pays only the player, a bet moves no tokens (so a Rooms-scoped key can sign it), full rounds, seasons |
+| Royale contract | `pnpm test:contracts` | 11 | 3-player deal by drand to the last one standing, start needs the committed round (verified through the real Lathra beacon WASM), the draw round is unpublished at creation, ties for last broken by drand, stale oracle voids, join and create rules, lone creator refunded, 16 players run 15 knockouts |
+| SDK unit | `pnpm test` | 11 | auth-credential variants and per-context rule ids against a **real testnet auth entry** (`packages/sdk/test/fixtures`), drand timing, price/score/XLM units |
+| Server | `pnpm test` | 6 | relay policy: sponsors Agon contracts, XLM SAC, OZ account deploys and account self-calls; refuses everything else |
+| SDK live testnet | `pnpm test:testnet` | 4 | reads Agon contract events from Soroban RPC, Reflector XLM history, settled clash #4, fetches and BLS-verifies drand round 34906014 |
+| **Total** | | **61** | |
+
+## End-to-end on testnet
+
+| Check | Command | Result |
+|---|---|---|
+| Three-player live demo | `pnpm demo` (server + web running) | Dec 17 15:22–15:40 UTC: Clash #4 knockout, Rooms round with a session-key bet and a passkey bet, Royale #2 with 3 fighters to the last one standing, squad 2-of-3 vault deploy, fund and a clash opened with 2 passkey signatures |
+| Smart-account probe | `npx tsx scripts/probe-account.ts` | fresh OZ account deploys, deposits and bets through the relay |
+| Every recorded tx on Horizon | `pnpm verify` | **43/43** successful |
+| Haiku coach | `POST /coach` | `claude-haiku-5-5` answered about clash #4 after one visible `get_clash` tool call |
+
+## UI QA
+
+Shots of the built `dist/` at 1440 and 390 px for 10 routes: 0 px overflow, 0 console errors, 44 px controls, text contrast ≥ 4.5:1. See the QA record in the hackathon workspace (`design-references/picks/agon.md`).

@@ -27,7 +27,6 @@ export function allowedTargets(): Set<string> {
   return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, TESTNET.xlm].filter(Boolean) as string[]);
 }
 
-/** The address an auth entry authorises for (any address-credential variant), or null for source-account auth. */
 /** Why a host function is refused, or null if the relay sponsors it. */
 export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], targets = allowedTargets()): string | null {
   const t = func.type;
