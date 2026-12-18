@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-17T15:47:50.733Z",
+  "written": "2026-12-18T05:14:36.254Z",
   "network": "testnet",
   "transactions": [
     {
@@ -219,8 +219,188 @@
       "at": "2026-12-17T15:40:39Z"
     },
     {
+      "label": "Clash #6 opened, 2.00 XLM a corner",
+      "hash": "8ecb681e762f2a56fd4c11d4b09f53a7b6fdb37dd54426f5b6afecf181e3d00d",
+      "ledger": 6309071,
+      "at": "2026-12-18T04:43:30Z"
+    },
+    {
+      "label": "Clash #6 matched",
+      "hash": "45bf214c652c952c6eb2e8d4f17c4ce09cc4a1cc777bd29273157124be8d9c2e",
+      "ledger": 6309074,
+      "at": "2026-12-18T04:43:45Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "978efc058489f432993644b47a172f49f2054bc82574121523b00c9a999fe5e3",
+      "ledger": 6309075,
+      "at": "2026-12-18T04:43:50Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "9ee9139662a620e90fd3c7d895b85e70eb2929d9f9276b90128d6f3375e0122a",
+      "ledger": 6309078,
+      "at": "2026-12-18T04:44:05Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Up",
+      "hash": "b1524dfe188782ac8a6a85de0673661ecd30f0ec5041c43411a09ec5ee47676a",
+      "ledger": 6309091,
+      "at": "2026-12-18T04:45:10Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Down",
+      "hash": "b4e799e290493c17950c24080d6960e857282cca03ba715e4aa8173c71606e88",
+      "ledger": 6309094,
+      "at": "2026-12-18T04:45:25Z"
+    },
+    {
+      "label": "Royale #3 opened, entry 1.00 XLM",
+      "hash": "0357cc55012cf7dcae0aff4f14b7bda26a962880ea5d5f43b109307148fbcfbc",
+      "ledger": 6309101,
+      "at": "2026-12-18T04:46:00Z"
+    },
+    {
+      "label": "Royale #3: fighter entered",
+      "hash": "c95d472215cdd6dcb63d5e26c17d8f088e0d9393c72f44ef61468b98194594b0",
+      "ledger": 6309104,
+      "at": "2026-12-18T04:46:15Z"
+    },
+    {
+      "label": "Royale #3: fighter entered",
+      "hash": "563c1bdf66598a17c1fb9aaa1292cc13cb3e7aa3d925477c4551edb95d400396",
+      "ledger": 6309108,
+      "at": "2026-12-18T04:46:35Z"
+    },
+    {
+      "label": "Royale #3 dealt by drand",
+      "hash": "9fb708d600e86bf92440191ea2ed820be655d4d238506b3b9caaf462e8d01ffa",
+      "ledger": 6309153,
+      "at": "2026-12-18T04:50:20Z"
+    },
+    {
+      "label": "Clash #6 knockout",
+      "hash": "e216aa968859ab1d1d60cdea79383ce5a10bbaebf205125e60d4e147e9626334",
+      "ledger": 6309159,
+      "at": "2026-12-18T04:50:50Z"
+    },
+    {
+      "label": "Clash #7 opened, 2.00 XLM a corner",
+      "hash": "f641db79de50f8dfa3474aee0b77ea14369b5993e0f134441959a342b57c6d1a",
+      "ledger": 6309188,
+      "at": "2026-12-18T04:53:15Z"
+    },
+    {
+      "label": "Clash #7 matched",
+      "hash": "32ce723de533d503a7f9d2a5791ea7d2b0303d1c1481bf24ebc8b43ff68a87f6",
+      "ledger": 6309191,
+      "at": "2026-12-18T04:53:30Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "83e8739e8438d8eb4c81bf85583d05aa450ba85dc748a6d9753d422df01f77e6",
+      "ledger": 6309192,
+      "at": "2026-12-18T04:53:35Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "ec7ab9eb382a52f820b324d65e41d1ade83ff1e3f6dab9fa19ecb3e297d9172b",
+      "ledger": 6309198,
+      "at": "2026-12-18T04:54:05Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Up",
+      "hash": "f6da30485439d09595dacc96e7174cf05c7c876d4ffd3da67126ffcd127a508c",
+      "ledger": 6309212,
+      "at": "2026-12-18T04:55:15Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Down",
+      "hash": "206c08f58b013a0b2e0ac59e1273b12ec226121b40f7ba200ba447c028b9876d",
+      "ledger": 6309215,
+      "at": "2026-12-18T04:55:30Z"
+    },
+    {
+      "label": "Room #1 round settled, pool 2.00 XLM",
+      "hash": "c9af7fa2311018236b9c4b19c259624a5542f1830e58da9e83c79b04b585dfb5",
+      "ledger": 6309216,
+      "at": "2026-12-18T04:55:35Z"
+    },
+    {
+      "label": "Royale #3: knockout",
+      "hash": "5027111127bac42070d473ede1331f9ba04a94213aeb2542cc261dbeaa533e72",
+      "ledger": 6309217,
+      "at": "2026-12-18T04:55:40Z"
+    },
+    {
+      "label": "Royale #4 opened, entry 1.00 XLM",
+      "hash": "97f655370292b5bbe18f1f0824464e32ef4c3f02f0d6e0cd933c18703d8a58bb",
+      "ledger": 6309219,
+      "at": "2026-12-18T04:55:50Z"
+    },
+    {
+      "label": "Royale #4: fighter entered",
+      "hash": "6ae1ae9933ec13a394d9581028b3b435f8b8dd5b86e709ec53cda15724ffa3f3",
+      "ledger": 6309222,
+      "at": "2026-12-18T04:56:05Z"
+    },
+    {
+      "label": "Royale #4: fighter entered",
+      "hash": "7d70f489d62aacf9781a5a9669c9ad860607c718f4440f9e680a201cd6f86491",
+      "ledger": 6309225,
+      "at": "2026-12-18T04:56:20Z"
+    },
+    {
+      "label": "Clash #8 opened, 2.00 XLM a corner",
+      "hash": "7e572cdfa68353517f0f282800cd7c7a78066ad26c308776e193ed2ef52a7a84",
+      "ledger": 6309262,
+      "at": "2026-12-18T04:59:25Z"
+    },
+    {
+      "label": "Royale #4 dealt by drand",
+      "hash": "061ba3810fae67f3c3c506e347c77743ee74537b00defb176accc92b2c7fc1be",
+      "ledger": 6309273,
+      "at": "2026-12-18T05:00:20Z"
+    },
+    {
+      "label": "Royale #3: knockout; Royale #3: last one standing; Royale #3 ended",
+      "hash": "b04b271b0a04001baacc30e65fb2889a95c1564478c88fa880f605188f9dfd84",
+      "ledger": 6309276,
+      "at": "2026-12-18T05:00:35Z"
+    },
+    {
+      "label": "Clash #7 knockout",
+      "hash": "41316ee06d86e265d61cdd7a5bf9570820d6e1eba45044939d0f32ac23f90489",
+      "ledger": 6309279,
+      "at": "2026-12-18T05:00:50Z"
+    },
+    {
+      "label": "Room #1 round settled, pool 2.00 XLM",
+      "hash": "73e4b2121aa8be278f81ad1bbd1edd7af0bedaecbb60023f43a62b1896ff11d3",
+      "ledger": 6309336,
+      "at": "2026-12-18T05:05:35Z"
+    },
+    {
+      "label": "Royale #4: knockout",
+      "hash": "e3a943dfa5b6cb9fec64c03f3ace79098ff24339423778d968746e43a1e7c90a",
+      "ledger": 6309337,
+      "at": "2026-12-18T05:05:40Z"
+    },
+    {
+      "label": "Royale #4: knockout; Royale #4: last one standing; Royale #4 ended",
+      "hash": "549d251a3d3c5e7dd848527fa1010f917135f4426a18c1e4b4a3bcc20b578277",
+      "ledger": 6309396,
+      "at": "2026-12-18T05:10:35Z"
+    },
+    {
       "label": "Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
       "hash": "f27864765e4c56f22d278b8409b09ff3df63d3fd9691a051c5b6c90399190cb6",
+      "ledger": 0,
+      "at": ""
+    },
+    {
+      "label": "Squad Iron Lotus (Dec 18 demo re-run): 2-of-3 passkey vault CBPQCD7UUDBY2HRQND4GQOADDVDCRAMQNULLTZKQ6VMQPTANKAJHLN3C deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
+      "hash": "726d0093113b8186f9f7800c3948fe5b4b6b18cd74d47d92b877f6e817f45ee1",
       "ledger": 0,
       "at": ""
     }

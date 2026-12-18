@@ -92,6 +92,36 @@ Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63T
 | 42 | Royale #2: knockout; Royale #2: last one standing; Royale #2 ended | [`8a4282af9f86…`](https://stellar.expert/explorer/testnet/tx/8a4282af9f8614447a95916ead2f827e98dbeb0648c5cbf1defb015127c05fa9) | keeper; Ada (XRP) last one standing |
 | 43 | Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2) | [`f27864765e4c…`](https://stellar.expert/explorer/testnet/tx/f27864765e4c56f22d278b8409b09ff3df63d3fd9691a051c5b6c90399190cb6) |  |
 
+### Re-run, Dec 18 2026 (after the web motion commit)
+
+`AGON_WEB=http://localhost:5202 pnpm demo`, 04:52 to 05:10 UTC, against a production build of the web app. Players: Ada `CCOVCR7C…6UMZ`, Bo `CB5CS3DU…4CVHO`, Cy `CA5EL35B…LLFM4`. Every step passed; each hash below is `successful` on Horizon. An earlier attempt the same morning (04:42) stopped at the demo script's own check after the vault was funded: the check looked for "5.00 XLM" with a space, and the Clashy-layout vault card renders "5.00" and "XLM" in separate spans. The check now accepts both; the transactions of that attempt (clash #6, royale #3, a second vault) are real and are in `deployments/proof.json` too.
+
+| # | What | Tx |
+|---|---|---|
+| 1 | Ada: OZ passkey account created | [`b111e2a25eff…`](https://stellar.expert/explorer/testnet/tx/b111e2a25eff6c300d2709039941a8506541e5c022c4f5fd5245803f3c151d55) |
+| 2 | Bo: OZ passkey account created | [`b3f767fdacc2…`](https://stellar.expert/explorer/testnet/tx/b3f767fdacc2875560625d9799e539118629a8ec16580c6a48639441e506e243) |
+| 3 | Cy: OZ passkey account created | [`b86c91d074e9…`](https://stellar.expert/explorer/testnet/tx/b86c91d074e93ccd3b21169a1c25a9c999b480badf9cc19d99d631edf9cbf037) |
+| 4 | Clash #7 opened by Ada, XLM up, 2 XLM a corner | [`f641db79de50…`](https://stellar.expert/explorer/testnet/tx/f641db79de50f8dfa3474aee0b77ea14369b5993e0f134441959a342b57c6d1a) |
+| 5 | Clash #7 matched by Bo | [`32ce723de533…`](https://stellar.expert/explorer/testnet/tx/32ce723de533d503a7f9d2a5791ea7d2b0303d1c1481bf24ebc8b43ff68a87f6) |
+| 6 | Ada: 5 XLM into her room wallet | [`83e8739e8438…`](https://stellar.expert/explorer/testnet/tx/83e8739e8438d8eb4c81bf85583d05aa450ba85dc748a6d9753d422df01f77e6) |
+| 7 | Bo: 5 XLM into his room wallet | [`ec7ab9eb382a…`](https://stellar.expert/explorer/testnet/tx/ec7ab9eb382a52f820b324d65e41d1ade83ff1e3f6dab9fa19ecb3e297d9172b) |
+| 8 | Ada: Rooms session key added (context rule, Rooms only) | [`90be62a17dc6…`](https://stellar.expert/explorer/testnet/tx/90be62a17dc6d8c643dadd108dd7b80b88bc56b304b37ce0064085c3a4015ea3) |
+| 9 | Room #1: Ada 1 XLM Up with the session key (no passkey prompt) | [`f6da30485439…`](https://stellar.expert/explorer/testnet/tx/f6da30485439d09595dacc96e7174cf05c7c876d4ffd3da67126ffcd127a508c) |
+| 10 | Room #1: Bo 1 XLM Down with his passkey | [`206c08f58b01…`](https://stellar.expert/explorer/testnet/tx/206c08f58b013a0b2e0ac59e1273b12ec226121b40f7ba200ba447c028b9876d) |
+| 11 | Royale #4 opened by Ada, 1 XLM entry | [`97f655370292…`](https://stellar.expert/explorer/testnet/tx/97f655370292b5bbe18f1f0824464e32ef4c3f02f0d6e0cd933c18703d8a58bb) |
+| 12 | Royale #4: Bo enters | [`6ae1ae9933ec…`](https://stellar.expert/explorer/testnet/tx/6ae1ae9933ec13a394d9581028b3b435f8b8dd5b86e709ec53cda15724ffa3f3) |
+| 13 | Royale #4: Cy enters | [`7d70f489d62a…`](https://stellar.expert/explorer/testnet/tx/7d70f489d62aacf9781a5a9669c9ad860607c718f4440f9e680a201cd6f86491) |
+| 14 | Squad Iron Lotus: 2-of-3 passkey vault `CBPQCD…HLN3C` deployed | [`726d0093113b…`](https://stellar.expert/explorer/testnet/tx/726d0093113b8186f9f7800c3948fe5b4b6b18cd74d47d92b877f6e817f45ee1) |
+| 15 | Ada: 5 XLM into the squad vault | [`6d3d028367bc…`](https://stellar.expert/explorer/testnet/tx/6d3d028367bc58d4de00df6722b0bf7a20b03fe2662287d6079ec6580b4673c0) |
+| 16 | Clash #8 opened from the vault (Ada's and Bo's passkeys, relay submits) | [`7e572cdfa683…`](https://stellar.expert/explorer/testnet/tx/7e572cdfa68353517f0f282800cd7c7a78066ad26c308776e193ed2ef52a7a84) |
+| 17 | Royale #4 dealt by drand (keeper) | [`061ba3810fae…`](https://stellar.expert/explorer/testnet/tx/061ba3810fae67f3c3c506e347c77743ee74537b00defb176accc92b2c7fc1be) |
+| 18 | Clash #7 settled: knockout (keeper) | [`41316ee06d86…`](https://stellar.expert/explorer/testnet/tx/41316ee06d86e265d61cdd7a5bf9570820d6e1eba45044939d0f32ac23f90489) |
+| 19 | Room #1 05:00 round settled, pool 2.00 XLM (keeper) | [`73e4b2121aa8…`](https://stellar.expert/explorer/testnet/tx/73e4b2121aa8be278f81ad1bbd1edd7af0bedaecbb60023f43a62b1896ff11d3) |
+| 20 | Royale #4: knockout (keeper) | [`e3a943dfa5b6…`](https://stellar.expert/explorer/testnet/tx/e3a943dfa5b6cb9fec64c03f3ace79098ff24339423778d968746e43a1e7c90a) |
+| 21 | Royale #4: last one standing, ended (keeper) | [`549d251a3d3c…`](https://stellar.expert/explorer/testnet/tx/549d251a3d3c5e7dd848527fa1010f917135f4426a18c1e4b4a3bcc20b578277) |
+
+After both Dec 18 runs, `pnpm proof` and `pnpm verify`: **73/73 successful** (6 deployment transactions, 65 contract-event transactions from the Dec 17 and Dec 18 runs, 2 squad vault deploys).
+
 ## Verify it yourself
 
 ```bash

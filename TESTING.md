@@ -18,7 +18,8 @@ Counts are from real runs on Dec 17 2026. Nothing that touches a chain is mocked
 |---|---|---|
 | Three-player live demo | `pnpm demo` (server + web running) | Dec 17 15:22–15:40 UTC: Clash #4 knockout, Rooms round with a session-key bet and a passkey bet, Royale #2 with 3 fighters to the last one standing, squad 2-of-3 vault deploy, fund and a clash opened with 2 passkey signatures |
 | Smart-account probe | `npx tsx scripts/probe-account.ts` | fresh OZ account deploys, deposits and bets through the relay |
-| Every recorded tx on Horizon | `pnpm verify` | **43/43** successful |
+| Three-player live demo, re-run | `AGON_WEB=http://localhost:5202 pnpm demo` | Dec 18 04:52–05:10 UTC after the web motion commit: Clash #7 knockout, a session-key bet and a passkey bet settled in Room #1, Royale #4 with 3 fighters to the last one standing, squad vault deploy, fund and Clash #8 opened with 2 passkey signatures. The 04:42 attempt stopped at the script's own "5.00 XLM" text check (the vault card renders "5.00XLM"); the check was fixed |
+| Every recorded tx on Horizon | `pnpm verify` | **73/73** successful (after the Dec 18 runs) |
 | Haiku coach | `POST /coach` | `claude-haiku-5-5` answered about clash #4 after one visible `get_clash` tool call |
 
 ## UI QA

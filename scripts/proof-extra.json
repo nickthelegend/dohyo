@@ -1,3 +1,10 @@
 [
-  { "label": "Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2)", "hash": "f27864765e4c56f22d278b8409b09ff3df63d3fd9691a051c5b6c90399190cb6" }
+  {
+    "label": "Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
+    "hash": "f27864765e4c56f22d278b8409b09ff3df63d3fd9691a051c5b6c90399190cb6"
+  },
+  {
+    "label": "Squad Iron Lotus (Dec 18 demo re-run): 2-of-3 passkey vault CBPQCD7UUDBY2HRQND4GQOADDVDCRAMQNULLTZKQ6VMQPTANKAJHLN3C deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
+    "hash": "726d0093113b8186f9f7800c3948fe5b4b6b18cd74d47d92b877f6e817f45ee1"
+  }
 ]

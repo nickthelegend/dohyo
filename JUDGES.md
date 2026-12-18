@@ -5,7 +5,7 @@
 pnpm install
 pnpm verify
 ```
-It looks up all 43 transactions (3 WASM uploads, 3 deploys, and every Clash/Rooms/Royale event transaction from the live demo, plus the squad vault deploy) on `horizon-testnet.stellar.org`. All must be `successful`.
+It looks up all 73 transactions (3 WASM uploads, 3 deploys, every Clash/Rooms/Royale event transaction from the Dec 17 and Dec 18 live demo runs, plus the two squad vault deploys) on `horizon-testnet.stellar.org`. All must be `successful`.
 
 ## 2. Read the chain yourself
 ```bash

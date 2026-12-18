@@ -24,7 +24,7 @@ Agon turns price moves into fights. Two players stake equal XLM and each backs a
 
 ## Proof
 - Contracts: Clash `CBEKQA…SMYVC`, Rooms `CD6KE3…CPFJGFE`, Royale `CAXDAA…7GKKB` (full IDs and links in README).
-- 43 transactions from the live three-player demo, every one verified on Horizon with `pnpm verify`.
+- 73 transactions from the live three-player demo runs (Dec 17 and Dec 18) and the deployment, every one verified on Horizon with `pnpm verify`.
 - 61 tests (40 contract with the real Reflector and beacon WASMs, 11 SDK unit, 6 server, 4 live testnet).
 
 ## Reuse disclosure
