@@ -40,7 +40,7 @@ export function Avatar({ address, size = 40, ring, className }: { address?: stri
 /* ---------- money ---------- */
 /** "12.40 XLM" with the decimals dimmed, like Clashy's Money. */
 export function Money({ stroops, size = 26, unit = "XLM", shown = 2, className }: { stroops: bigint | number; size?: number; unit?: string; shown?: number; className?: string }) {
-  // Counts up from 0 the first time it is on screen; later balance changes show at once.
+  // Counts up from 0 if on screen at first render (see useCountUp); later balance changes show at once.
   const [ref, n] = useCountUp(Number(stroops));
   const s = stroopsToXlm(Math.round(n), shown);
   const [w, c] = s.split(".");
