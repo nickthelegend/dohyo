@@ -74,6 +74,9 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
         <BackBtn to="/play/clash" />
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
+      <div className="banner scene" style={{ marginBottom: 12 }}>
+        <img src={ART.clashScene} alt="" width={1280} height={853} />
+      </div>
 
       <section className="duel" aria-label={`Clash ${c.id}`}>
         {done ? (
@@ -83,6 +86,9 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
             <div style={{ display: "flex", justifyContent: "center" }}>
               {ph === "live" ? <LivePill /> : <span className="live-pill" style={{ background: "var(--s2)", color: "var(--muted)" }}>{ph === "open" ? "OPEN CHALLENGE" : ph === "waiting" ? "MATCHED" : ph === "settling" ? "SETTLING" : ph === "expired" ? "EXPIRED" : "CANCELLED"}</span>}
             </div>
+            {ph === "waiting" || ph === "settling" || ph === "expired" ? (
+              <img className="duel-art float" src={ph === "waiting" ? ART.wait : ph === "settling" ? ART.bell : ART.refund} alt="" width={96} height={96} style={{ marginTop: 10 }} />
+            ) : null}
             {sec > 0 ? (
               <>
                 <div className={`count ${sec >= 600 ? "small" : ""}`} role="timer" aria-label={`${countLabel} ${clock(sec)}`}>
@@ -128,6 +134,7 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
         )}
         {ph === "open" && youA && (
           <div className="card pad" style={{ textAlign: "center" }}>
+            <img className="state-art float" src={ART.search} alt="" width={96} height={96} />
             <div className="t-label">Waiting for a rival</div>
             <p className="t-small" style={{ marginTop: 4 }}>Send this page to a friend. Their passkey locks the same {stroopsToXlm(c.stake)} XLM and the fight starts at {utc(start)}.</p>
             <CopyLink label="Copy challenge link" />
@@ -179,7 +186,7 @@ function Result({ c, you, aMove, bMove }: { c: Clash; you: string | null; aMove:
   const inIt = !!you && (you === c.creator || you === c.joiner);
   const won = !!c.winner && c.winner === you;
   const lost = inIt && !!c.winner && !won;
-  const art = c.winner ? (won ? ART.win : lost ? ART.ko : ART.trophy) : ART.empty;
+  const art = c.winner ? (won ? ART.win : lost ? ART.ko : ART.trophy) : c.stale || st === "Refunded" ? ART.refund : ART.draw;
   const title = !c.winner ? (c.stale ? "Void" : st === "Refunded" ? "Dead heat" : "Draw") : won ? "You won" : lost ? "You lost" : `${nameOf(names, c.winner)} won`;
   return (
     <div>
@@ -264,7 +271,7 @@ function JoinCard({ c, onDone }: { c: Clash; onDone: () => void }) {
   return (
     <section className="card pad">
       <div className="row between">
-        <h2 className="t-h2">Take the other corner</h2>
+        <h2 className="t-h2 row" style={{ gap: 8 }}><img src={ART.escrow} alt="" width={40} height={40} loading="lazy" />Take the other corner</h2>
         <Xlm v={c.stake} />
       </div>
       {invited ? (
@@ -310,7 +317,7 @@ function Actions({ c, now, start, end, onDone, names }: { c: Clash; now: number;
   return (
     <section className="card pad">
       <div className="row between">
-        <h2 className="t-h2">Settlement</h2>
+        <h2 className="t-h2 row" style={{ gap: 8 }}><img src={ART.reflector} alt="" width={40} height={40} loading="lazy" />Settlement</h2>
         <ContractLink id={DEPLOYMENT.clash!} />
       </div>
       <dl className="kv" style={{ marginTop: 12 }}>

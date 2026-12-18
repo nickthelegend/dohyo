@@ -126,7 +126,7 @@ function Profile({ address, own }: { address: string; own: boolean }) {
         ) : history.loading && !history.data ? (
           <div className="skel" style={{ height: 160 }} />
         ) : settled.length === 0 ? (
-          <Pending art={ART.empty} title="No settled fights yet" body={own ? "Your P&L line starts with your first settled clash." : "This player has no settled clashes."} />
+          <Pending art={ART.laurel} title="No settled fights yet" body={own ? "Your P&L line starts with your first settled clash." : "This player has no settled clashes."} />
         ) : (
           <AreaChart values={pnl} labels={pnlLabels} h={160} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Cumulative clash result, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
         )}
@@ -194,7 +194,7 @@ function History({ list, now }: { list: Loadable<Clash[]>; now: number }) {
   if (!all.length)
     return (
       <div className="card flat" style={{ marginTop: 10 }}>
-        <Pending art={ART.radar} title="No clashes yet" body="Open one from Play and it shows here." action={<Link className="btn sm" to="/play/clash">Open a clash</Link>} />
+        <Pending art={ART.search} title="No clashes yet" body="Open one from Play and it shows here." action={<Link className="btn sm" to="/play/clash">Open a clash</Link>} />
       </div>
     );
   return (

@@ -744,6 +744,7 @@ function Footer() {
     [1, 3, ART.trophy],
     [8, 3, ART.rooms],
     [11, 4, ART.mascot],
+    [9, 4, ART.wave],
   ];
   return (
     <footer className="foot">

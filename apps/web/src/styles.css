@@ -1898,3 +1898,10 @@ a.link::after {
   height: 44px;
   transform: translateY(-50%);
 }
+
+/* ---------- more generated art (Dec 18): a short scene banner above a fight or room ---------- */
+.banner.scene { height: 120px; margin-top: 6px; }
+.banner.scene img { object-position: 50% 55%; }
+@media (min-width: 768px) { .banner.scene { height: 156px; } }
+.duel-art { display: block; margin: 0 auto 6px; width: 96px; height: 96px; object-fit: contain; }
+.state-art { display: block; margin: 0 auto 8px; width: 96px; height: 96px; object-fit: contain; }

@@ -49,7 +49,7 @@ function NotFound() {
   return (
     <div className="page narrow">
       <div className="pending" style={{ minHeight: "50vh", justifyContent: "center" }}>
-        <img src={ART.ko} alt="" width={140} height={140} />
+        <img className="float" src={ART.lost} alt="Glaux holding a blank map upside down" width={140} height={140} />
         <div className="t-title">Knocked out</div>
         <p className="t-small">There is no page here.</p>
         <Link className="btn" to="/play">

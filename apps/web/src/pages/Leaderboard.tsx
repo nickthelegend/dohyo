@@ -89,8 +89,13 @@ export default function Leaderboard() {
         </>
       )}
 
-      <h2 className="t-h2" style={{ marginTop: 26 }}>The ladder</h2>
-      <p className="t-small">Ranks by on-chain wins (clashes plus royales).</p>
+      <div className="row between" style={{ marginTop: 26, gap: 12 }}>
+        <div>
+          <h2 className="t-h2">The ladder</h2>
+          <p className="t-small">Ranks by on-chain wins (clashes plus royales).</p>
+        </div>
+        <img className="float" src={ART.rankUp} alt="" width={72} height={72} loading="lazy" />
+      </div>
       <div className="ladder" role="list" style={{ marginTop: 10 }}>
         {RANKS.map((r) => (
           <div key={r.t} role="listitem" className={`rung ${w.address && tierOf(myWins) === r.t ? "on" : ""}`}>

@@ -77,7 +77,7 @@ export default function Squads() {
         </div>
       ) : top.length === 0 ? (
         <div className="card flat" style={{ marginTop: 10 }}>
-          <Pending art={ART.squads} title="No squad vaults yet" body="Form one: you plus two friends, each with their own passkey account." />
+          <Pending art={ART.cheer} title="No squad vaults yet" body="Form one: you plus two friends, each with their own passkey account." />
         </div>
       ) : (
         <div className="card" style={{ marginTop: 12, paddingBottom: 0, overflow: "hidden" }}>

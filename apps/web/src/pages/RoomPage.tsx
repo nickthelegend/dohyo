@@ -48,7 +48,10 @@ function RoomView({ room }: { room: Room }) {
         <BackBtn to="/play/rooms" />
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <div className="row" style={{ gap: 12, marginTop: 6 }}>
+      <mm.div {...reveal(0)} className="banner scene">
+        <img src={ART.arena} alt="" width={1280} height={853} />
+      </mm.div>
+      <div className="row" style={{ gap: 12, marginTop: 10 }}>
         <CoinToken sym={room.market.symbol} size={44} />
         <div className="grow">
           <h1 className="t-h2 lines-1" style={{ fontSize: 20 }}>{room.name}</h1>
@@ -64,7 +67,7 @@ function RoomView({ room }: { room: Room }) {
         <div className="side a-act stack" style={{ gap: 12 }}>
           <section className="card pad">
             <div className="row between">
-              <h2 className="t-h2">Round locking {utc(lockTs)}</h2>
+              <h2 className="t-h2 row" style={{ gap: 8 }}><img className="float" src={ART.sundial} alt="" width={36} height={36} />Round locking {utc(lockTs)}</h2>
               <span className="chip-tag opp num">{clock(lockTs - now)}</span>
             </div>
             <div style={{ marginTop: 12 }}>
@@ -249,7 +252,7 @@ function RecentRounds({ room, lock }: { room: Room; lock: number }) {
           <ErrorBox error={rounds.error} onRetry={rounds.reload} />
         </div>
       ) : played.length === 0 ? (
-        <Pending art={ART.radar} title="No recent rounds" body="Nobody played the last six rounds. Bets on the next round show here once it locks." />
+        <Pending art={ART.emptyRing} title="No recent rounds" body="Nobody played the last six rounds. Bets on the next round show here once it locks." />
       ) : (
         <div className="list" style={{ marginTop: 6 }}>
           {played.map(({ l, r, mine }) => {

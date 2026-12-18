@@ -36,7 +36,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
   return (
     <section className="card pad">
       <div className="row" style={{ gap: 10 }}>
-        <img src={ART.mascot} alt="" width={40} height={40} />
+        <img src={busy ? ART.think : ART.mascot} alt="" width={40} height={40} />
         <span className="grow">
           <span className="t-h2" style={{ display: "block" }}>Coach</span>
           <span className="t-small">Claude Haiku · read-only tools</span>
@@ -44,10 +44,12 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
       </div>
       {health.error ? (
         <div style={{ marginTop: 10 }}>
+          <img className="state-art float" src={ART.storm} alt="" width={96} height={96} loading="lazy" />
           <ErrorBox error={`The Agon server isn't reachable, so the coach is off: ${health.error}`} />
         </div>
       ) : health.data && !health.data.coach ? (
         <div style={{ marginTop: 10 }}>
+          <img className="state-art float" src={ART.setup} alt="" width={96} height={96} loading="lazy" />
           <ErrorBox error="Setup required: the server has no ANTHROPIC_API_KEY, so the coach is off. Everything else works without it." />
         </div>
       ) : (

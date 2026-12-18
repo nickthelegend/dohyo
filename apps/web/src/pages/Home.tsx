@@ -140,7 +140,7 @@ export default function Home() {
       {tab === "results" ? (
         list.data && !results.length ? (
           <div className="card flat" style={{ marginTop: 10 }}>
-            <Pending art={ART.empty} title="No results yet" body="Settled clashes show here with both scores." />
+            <Pending art={ART.laurel} title="No results yet" body="Settled clashes show here with both scores." />
           </div>
         ) : (
           <div style={{ marginTop: 10 }}>{results.map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)}</div>

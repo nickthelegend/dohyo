@@ -131,7 +131,7 @@ function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
             <SquadClash s={s} />
           ) : s.vault ? (
             <section className="card pad">
-              <Pending art={ART.squads} title="Members only" body="Only this squad's three members can propose and sign its fights." />
+              <Pending art={ART.seal} title="Members only" body="Only this squad's three members can propose and sign its fights." />
             </section>
           ) : null}
         </div>
@@ -279,7 +279,7 @@ function Proposals({ s }: { s: Squad }) {
           <ErrorBox error={list.error} onRetry={list.reload} />
         </div>
       ) : list.data!.length === 0 ? (
-        <Pending art={ART.squads} title="No proposals yet" body="A member proposes a fight; two passkeys sign it." />
+        <Pending art={ART.scroll} title="No proposals yet" body="A member proposes a fight; two passkeys sign it." />
       ) : (
         <div className="stack" style={{ gap: 10, marginTop: 12 }}>
           {list.data!.map((pr) => (

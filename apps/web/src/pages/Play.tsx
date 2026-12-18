@@ -323,7 +323,7 @@ function ClashLobby() {
         open.map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)
       ) : (
         <div className="card flat">
-          <Pending art={ART.radar} title="No open challenges" body="Yours will be the first one on the board. Share its link so a friend can take the other corner." />
+          <Pending art={ART.search} title="No open challenges" body="Yours will be the first one on the board. Share its link so a friend can take the other corner." />
         </div>
       )}
       <SectionHead title="All clashes" />
@@ -376,7 +376,7 @@ function RoomsLobby() {
               <ErrorBox error={list.error} onRetry={list.reload} />
             ) : all.length === 0 ? (
               <div className="card flat">
-                <Pending art={ART.rooms} title="No rooms yet" body="Create the first room: one market, a round every 5, 15 or 60 minutes." />
+                <Pending art={ART.emptyRing} title="No rooms yet" body="Create the first room: one market, a round every 5, 15 or 60 minutes." />
               </div>
             ) : shown.length === 0 ? (
               <div className="card flat">
@@ -574,7 +574,7 @@ function RoyaleHost() {
         <ErrorBox error={list.error} onRetry={list.reload} />
       ) : !list.data!.length ? (
         <div className="card flat">
-          <Pending art={ART.royale} title="No royales yet" body="Host the first table." />
+          <Pending art={ART.emptyBracket} title="No royales yet" body="Host the first table." />
         </div>
       ) : (
         list.data!.map((r, i) => <RoyaleRow key={String(r.id)} r={r} now={now} i={i} />)

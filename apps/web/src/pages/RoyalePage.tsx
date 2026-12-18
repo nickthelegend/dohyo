@@ -118,7 +118,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           )}
           {mine && (
             <section className="card pad row" style={{ gap: 12 }}>
-              {mine.slot === UNDEALT ? <img src={ART.radar} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
+              {mine.slot === UNDEALT ? <img src={ART.amphora} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
               <span className="grow">
                 <span className="t-small" style={{ display: "block" }}>Your fighter</span>
                 <span className="t-h2">{mine.slot === UNDEALT ? "Waiting for the deal" : r.pool[mine.slot].symbol}</span>
@@ -175,7 +175,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
       <div className="field-label">Your coin</div>
       <div className="coin-grid" role="radiogroup" aria-label="Your coin">
         <button aria-pressed={pick < 0} onClick={() => setPick(-1)}>
-          <img src={ART.radar} alt="" width={28} height={28} />
+          <img src={ART.amphora} alt="" width={28} height={28} />
           drand
         </button>
         {r.pool.map((m, i) => (
