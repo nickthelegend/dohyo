@@ -14,6 +14,7 @@ import { phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "./common";
 import { scriptedKind } from "../lib/demo";
 import { ART, Avatar, LiveDot } from "./ui";
+import { Dot, MLink, Pill, reveal, useGlide } from "./motion";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "home" },
@@ -45,6 +46,7 @@ export function TabBar() {
           </Link>
         ) : (
           <Link key={t.to} to={t.to} className={`tab ${on === t.to ? "on" : ""}`} aria-label={t.label} aria-current={on === t.to ? "page" : undefined}>
+            {on === t.to && <Dot id="tab-dot" />}
             <img src={`/art/tab-${t.icon}.webp`} alt="" width={31} height={31} />
           </Link>
         ),
@@ -97,18 +99,29 @@ export function Sidebar() {
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} title={collapsed ? t.label : undefined}>
+            {on === t.to && <Pill id="side-pill" />}
             <img src={`/art/tab-${t.icon}.webp`} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
           </Link>
         ))}
         <div className="nav-gap" />
         <NavLink to="/leaderboard" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} title={collapsed ? "Leaderboard" : undefined}>
-          <img src={ART.trophy} alt="" width={26} height={26} />
-          <span className="nav-label">Leaderboard</span>
+          {({ isActive }) => (
+            <>
+              {isActive && <Pill id="side-pill" />}
+              <img src={ART.trophy} alt="" width={26} height={26} />
+              <span className="nav-label">Leaderboard</span>
+            </>
+          )}
         </NavLink>
         <NavLink to="/play/royale" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} title={collapsed ? "Royale" : undefined}>
-          <img src={ART.royale} alt="" width={26} height={26} />
-          <span className="nav-label">Royale</span>
+          {({ isActive }) => (
+            <>
+              {isActive && <Pill id="side-pill" />}
+              <img src={ART.royale} alt="" width={26} height={26} />
+              <span className="nav-label">Royale</span>
+            </>
+          )}
         </NavLink>
       </nav>
       <div style={{ flex: 1 }} />
@@ -140,6 +153,7 @@ export function RightRail() {
     ...all.filter((c) => phaseOf(c, now) === "won").map((c) => ({ c, tag: "done" as const })),
   ].slice(0, 7);
   const deployed = (squads.data ?? []).filter((s) => s.vault);
+  const glide = useGlide();
   // Scripted accounts keep their label here too.
   const label = (a?: string | null) => `${nameOf(names, a)}${scriptedKind(a) === "demo" ? " (demo)" : scriptedKind(a) === "probe" ? " (probe)" : ""}`;
   return (
@@ -161,10 +175,10 @@ export function RightRail() {
           <div className="skel" style={{ height: 120 }} />
         ) : rows.length ? (
           <div className="stack" style={{ gap: 2 }}>
-            {rows.map(({ c, tag }) => {
+            {rows.map(({ c, tag }, i) => {
               const who = tag === "done" && c.winner ? c.winner : c.creator;
               return (
-                <Link key={String(c.id)} to={`/clash/${c.id}`} className="row" style={{ padding: "6px 0", minHeight: 44 }}>
+                <MLink key={String(c.id)} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className="row" style={{ padding: "6px 0", minHeight: 44 }}>
                   <Avatar address={who} size={30} />
                   <span className="grow">
                     <span className="t-small lines-1" style={{ display: "block", color: "var(--ink)", fontWeight: 600 }}>
@@ -185,7 +199,7 @@ export function RightRail() {
                       +{stroopsToXlm(c.stake, 0)}
                     </span>
                   )}
-                </Link>
+                </MLink>
               );
             })}
           </div>

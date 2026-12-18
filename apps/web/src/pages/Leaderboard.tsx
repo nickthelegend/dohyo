@@ -10,6 +10,7 @@ import { usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers, type Ranked } from "../lib/arena";
 import { ErrorBox, Who, useNames, nameOf } from "../components/common";
 import { ART, Avatar, BackBtn, BalancePill, Pending, RANKS, RankBadge, SkeletonRows, tierOf } from "../components/ui";
+import { CountUp, MLink, reveal } from "../components/motion";
 
 export default function Leaderboard() {
   const w = useWallet();
@@ -105,7 +106,7 @@ export default function Leaderboard() {
 
 function Row({ p, i, you }: { p: Ranked; i: number; you: boolean }) {
   return (
-    <Link to={`/u/${p.player}`} className="lrow">
+    <MLink {...reveal(i)} to={`/u/${p.player}`} className="lrow">
       <span className="t-label num" style={{ width: 26, color: i < 3 ? "var(--gold)" : undefined }}>{i + 1}</span>
       <Avatar address={p.player} size={38} ring={you ? "you" : undefined} />
       <span className="grow" style={{ minWidth: 0 }}>
@@ -116,9 +117,9 @@ function Row({ p, i, you }: { p: Ranked; i: number; you: boolean }) {
         </span>
       </span>
       <span style={{ textAlign: "right" }}>
-        <span className="t-num" style={{ display: "block" }}>{p.points}</span>
+        <span className="t-num" style={{ display: "block" }}><CountUp value={p.points} format={(n) => String(Math.round(n))} /></span>
         <span className="t-small">pts</span>
       </span>
-    </Link>
+    </MLink>
   );
 }

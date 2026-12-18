@@ -14,6 +14,7 @@ import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, Xlm, useNa
 import { ART, AreaChart, Avatar, BackBtn, BalancePill, CoinToken, DirPick, Pending, RankBadge, Seg, SkeletonRows, coinName } from "../components/ui";
 import { Coach } from "../components/Coach";
 import { Link } from "react-router-dom";
+import { CountUp, m as mm, reveal, useGlide } from "../components/motion";
 
 export default function RoomPage() {
   const { id = "" } = useParams();
@@ -105,12 +106,12 @@ function Pools({ r }: { r?: Round }) {
       <div className="grid2">
         <div className="stat">
           <div className="k up">▲ Up pool</div>
-          <div className="v">{stroopsToXlm(r.up_pool)} XLM</div>
+          <div className="v"><CountUp value={up} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
           <div className="t-small" style={{ fontSize: 12 }}>{up && dn ? `pays ${(tot / up).toFixed(2)}x` : "—"}</div>
         </div>
         <div className="stat" style={{ textAlign: "right" }}>
           <div className="k down">Down pool ▼</div>
-          <div className="v">{stroopsToXlm(r.down_pool)} XLM</div>
+          <div className="v"><CountUp value={dn} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
           <div className="t-small" style={{ fontSize: 12 }}>{up && dn ? `pays ${(tot / dn).toFixed(2)}x` : "—"}</div>
         </div>
       </div>
@@ -373,6 +374,7 @@ function Leaderboard({ room }: { room: Room }) {
 function Chat({ room }: { room: Room }) {
   const w = useWallet();
   const names = useNames();
+  const glide = useGlide();
   const [msgs, setMsgs] = useState<ChatMessage[]>([]);
   const [err, setErr] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -414,11 +416,11 @@ function Chat({ room }: { room: Room }) {
         {msgs.map((m) => {
           const mine = m.author === w.address;
           return (
-            <div key={m.id} className={`bubble ${mine ? "mine" : ""}`}>
+            <mm.div key={m.id} {...reveal(0)} layout={glide} className={`bubble ${mine ? "mine" : ""}`}>
               {!mine && <div className="who">{nameOf(names, m.author)}</div>}
               {m.text}
               <span className="at">{new Date(m.at).toISOString().slice(11, 16)}</span>
-            </div>
+            </mm.div>
           );
         })}
       </div>

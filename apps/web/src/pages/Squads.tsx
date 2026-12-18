@@ -12,6 +12,7 @@ import { myMember, type Squad } from "../lib/squad";
 import { usePoll } from "../lib/hooks";
 import { AccountGate, ErrorBox } from "../components/common";
 import { ART, Avatar, BackBtn, BalancePill, Pending, SkeletonRows } from "../components/ui";
+import { MLink, reveal } from "../components/motion";
 
 export default function Squads() {
   const w = useWallet();
@@ -110,8 +111,8 @@ export default function Squads() {
       <div className="t-caps dim" style={{ margin: "22px 4px 4px", fontSize: 11.5 }}>All squads</div>
       {list.data && all.length > 0 ? (
         <div className="list">
-          {all.map((s) => (
-            <SquadRow key={s.id} s={s} bal={vaults.data?.get(s.id)} />
+          {all.map((s, i) => (
+            <SquadRow key={s.id} s={s} bal={vaults.data?.get(s.id)} i={i} />
           ))}
         </div>
       ) : list.data ? (
@@ -127,9 +128,9 @@ export default function Squads() {
   );
 }
 
-function SquadRow({ s, bal }: { s: Squad; bal?: bigint }) {
+function SquadRow({ s, bal, i = 0 }: { s: Squad; bal?: bigint; i?: number }) {
   return (
-    <Link to={`/squads/${s.id}`} className="lrow">
+    <MLink {...reveal(i)} to={`/squads/${s.id}`} className="lrow">
       <span style={{ display: "flex" }} aria-hidden="true">
         {s.members.map((m, i) => (
           <span key={m.address} style={{ marginLeft: i ? -12 : 0 }}>
@@ -145,7 +146,7 @@ function SquadRow({ s, bal }: { s: Squad; bal?: bigint }) {
       </span>
       {s.vault ? <span className="chip-tag up">2 of 3</span> : <span className="chip-tag">forming</span>}
       <span className="chev" style={{ color: "var(--muted)" }}>›</span>
-    </Link>
+    </MLink>
   );
 }
 

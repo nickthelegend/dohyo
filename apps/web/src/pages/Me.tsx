@@ -14,6 +14,7 @@ import { scriptedKind } from "../lib/demo";
 import { AccountGate, ErrorBox, SignNote, TxLink, useNames, nameOf } from "../components/common";
 import { VersusRow } from "../components/clash-bits";
 import { ART, AreaChart, Avatar, BackBtn, BalancePill, Money, Pending, RANKS, RankBadge, SectionHead, SkeletonRows, UnderTabs, tierOf } from "../components/ui";
+import { CountUp, m, reveal, useGlide } from "../components/motion";
 
 export default function Me() {
   const w = useWallet();
@@ -103,15 +104,15 @@ function Profile({ address, own }: { address: string; own: boolean }) {
       <div className="grid3" style={{ marginTop: 14 }}>
         <div className="stat card">
           <div className="k">Account</div>
-          <div className="v">{bal.data === undefined ? "…" : stroopsToXlm(bal.data, 1)}</div>
+          <div className="v">{bal.data === undefined ? "…" : <CountUp value={Number(bal.data)} format={(n) => stroopsToXlm(Math.round(n), 1)} />}</div>
         </div>
         <div className="stat card">
           <div className="k">Room wallet</div>
-          <div className="v">{room.data === undefined ? "…" : stroopsToXlm(room.data, 1)}</div>
+          <div className="v">{room.data === undefined ? "…" : <CountUp value={Number(room.data)} format={(n) => stroopsToXlm(Math.round(n), 1)} />}</div>
         </div>
         <div className="stat card">
           <div className="k">Clash net</div>
-          <div className={`v ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : `${net > 0n ? "+" : ""}${stroopsToXlm(net, 1)}`}</div>
+          <div className={`v ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : ""}${stroopsToXlm(Math.round(n), 1)}`} />}</div>
         </div>
       </div>
 
@@ -198,8 +199,8 @@ function History({ list, now }: { list: Loadable<Clash[]>; now: number }) {
     );
   return (
     <div style={{ marginTop: 10 }}>
-      {all.slice(0, 20).map((c) => (
-        <VersusRow key={String(c.id)} c={c} now={now} />
+      {all.slice(0, 20).map((c, i) => (
+        <VersusRow key={String(c.id)} c={c} now={now} i={i} />
       ))}
       {all.length > 20 && <p className="t-small">Showing the newest 20 of {all.length}.</p>}
       {all.some((c) => phaseOf(c, now) === "settling") && <p className="note">Fights past their bell settle once Reflector publishes the closing price.</p>}
@@ -209,6 +210,7 @@ function History({ list, now }: { list: Loadable<Clash[]>; now: number }) {
 
 function Account() {
   const w = useWallet();
+  const glide = useGlide();
   const address = w.address!;
   const room = usePoll(() => agon.rooms.balance(address), [address, w.activity.length], 20_000);
   const [amount, setAmount] = useState("5");
@@ -336,8 +338,8 @@ function Account() {
           <p className="t-small" style={{ marginTop: 8 }}>Nothing yet. Every action you take shows here with its testnet hash.</p>
         ) : (
           <div className="list" style={{ marginTop: 6 }}>
-            {w.activity.map((a) => (
-              <div key={a.hash + a.at} className="lrow">
+            {w.activity.map((a, i) => (
+              <m.div key={a.hash + a.at} {...reveal(i)} layout={glide} className="lrow">
                 <span className="grow" style={{ minWidth: 0 }}>
                   <span style={{ display: "block", fontSize: 14 }}>{a.label}</span>
                   <span className="t-small">
@@ -345,7 +347,7 @@ function Account() {
                   </span>
                 </span>
                 <TxLink hash={a.hash} />
-              </div>
+              </m.div>
             ))}
           </div>
         )}

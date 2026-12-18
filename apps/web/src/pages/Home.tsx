@@ -143,7 +143,7 @@ export default function Home() {
             <Pending art={ART.empty} title="No results yet" body="Settled clashes show here with both scores." />
           </div>
         ) : (
-          <div style={{ marginTop: 10 }}>{results.map((c) => <VersusRow key={String(c.id)} c={c} now={now} />)}</div>
+          <div style={{ marginTop: 10 }}>{results.map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)}</div>
         )
       ) : (
         <Events now={now} />

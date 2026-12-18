@@ -6,6 +6,7 @@ import { clashEnd, phaseOf } from "../lib/arena";
 import { useNames, nameOf } from "./common";
 import { Avatar, CoinToken, LiveDot } from "./ui";
 import { scriptedKind } from "../lib/demo";
+import { MLink, reveal, useGlide, usePress } from "./motion";
 
 export function ago(sec: number, now: number) {
   const s = Math.max(0, now - sec);
@@ -32,7 +33,9 @@ function Name({ a, win }: { a?: string | null; win?: boolean }) {
 }
 
 /** One clash as Clashy's VersusRow: both faces, the coin, the stake and how it ended (or that it is live). */
-export function VersusRow({ c, now }: { c: Clash; now: number }) {
+export function VersusRow({ c, now, i = 0 }: { c: Clash; now: number; i?: number }) {
+  const glide = useGlide();
+  const press = usePress();
   const ph = phaseOf(c, now);
   const aWon = ph === "won" && c.winner === c.creator;
   const bWon = ph === "won" && !!c.joiner && c.winner === c.joiner;
@@ -54,7 +57,7 @@ export function VersusRow({ c, now }: { c: Clash; now: number }) {
       <span>{ph}</span>
     );
   return (
-    <Link to={`/clash/${c.id}`} className="vs-row" aria-label={`Clash ${c.id}`}>
+    <MLink {...reveal(i)} {...press} layout={glide} to={`/clash/${c.id}`} className="vs-row" aria-label={`Clash ${c.id}`}>
       <span className="vs-faces" aria-hidden="true">
         <Avatar address={c.creator} size={42} className={aWon ? "win" : ""} />
         {c.joiner ? <Avatar address={c.joiner} size={42} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 30, width: 42, height: 42, border: "2px dashed #3a3a44", background: "#0c0c10" }} />}
@@ -80,6 +83,6 @@ export function VersusRow({ c, now }: { c: Clash; now: number }) {
           <span className="t-small">{ph === "void" ? "void" : "draw"}</span>
         ) : null}
       </span>
-    </Link>
+    </MLink>
   );
 }

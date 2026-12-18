@@ -14,6 +14,7 @@ import { VersusRow } from "../components/clash-bits";
 import { ART, Avatar, BackBtn, BalancePill, Chips, Choice, CoinToken, DirPick, LiveDot, Pending, SectionHead, Seg, SkeletonRows } from "../components/ui";
 import Squads from "./Squads";
 import { scriptedKind } from "../lib/demo";
+import { MLink, m, reveal, usePress } from "../components/motion";
 
 const TABS = ["clash", "rooms", "royale", "squads"] as const;
 type TabName = (typeof TABS)[number];
@@ -128,7 +129,7 @@ function Arena() {
       ) : list.error && !list.data ? (
         <ErrorBox error={list.error} onRetry={list.reload} />
       ) : live.length ? (
-        live.slice(0, 4).map((c) => <VersusRow key={String(c.id)} c={c} now={now} />)
+        live.slice(0, 4).map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)
       ) : (
         <div className="card flat">
           <div className="row" style={{ gap: 12 }}>
@@ -174,7 +175,7 @@ function Arena() {
       )}
 
       <SectionHead title="Recent results" />
-      {settled.length ? settled.map((c) => <VersusRow key={String(c.id)} c={c} now={now} />) : list.data ? <p className="t-small">No settled clashes yet.</p> : null}
+      {settled.length ? settled.map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />) : list.data ? <p className="t-small">No settled clashes yet.</p> : null}
     </div>
   );
 }
@@ -319,7 +320,7 @@ function ClashLobby() {
       ) : list.error && !list.data ? (
         <ErrorBox error={list.error} onRetry={list.reload} />
       ) : open.length ? (
-        open.map((c) => <VersusRow key={String(c.id)} c={c} now={now} />)
+        open.map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)
       ) : (
         <div className="card flat">
           <Pending art={ART.radar} title="No open challenges" body="Yours will be the first one on the board. Share its link so a friend can take the other corner." />
@@ -383,8 +384,8 @@ function RoomsLobby() {
               </div>
             ) : (
               <div className="grid2" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 300px), 1fr))" }}>
-                {shown.map((r) => (
-                  <RoomCard key={r.id} room={r} />
+                {shown.map((r, i) => (
+                  <RoomCard key={r.id} room={r} i={i} />
                 ))}
               </div>
             )}
@@ -400,7 +401,7 @@ function RoomsLobby() {
   );
 }
 
-function RoomCard({ room }: { room: Room }) {
+function RoomCard({ room, i = 0 }: { room: Room; i?: number }) {
   const now = useNow();
   const period = Number(room.period);
   const lock = Math.ceil((now + 1) / period) * period;
@@ -413,7 +414,7 @@ function RoomCard({ room }: { room: Room }) {
   const tot = up + dn;
   const upPct = tot > 0 ? Math.round((up / tot) * 100) : 50;
   return (
-    <article className="card" style={{ padding: 16 }}>
+    <m.article {...reveal(i)} className="card" style={{ padding: 16 }}>
       <Link to={`/rooms/${room.id}`} className="row" style={{ gap: 12 }}>
         <CoinToken sym={room.market.symbol} size={44} />
         <span className="grow">
@@ -444,7 +445,7 @@ function RoomCard({ room }: { room: Room }) {
         <span className="num">pool {tot.toFixed(2)} XLM</span>
         <span className="down">{tot > 0 ? `${100 - upPct}% Down` : ""}</span>
       </div>
-    </article>
+    </m.article>
   );
 }
 
@@ -576,13 +577,14 @@ function RoyaleHost() {
           <Pending art={ART.royale} title="No royales yet" body="Host the first table." />
         </div>
       ) : (
-        list.data!.map((r) => <RoyaleRow key={String(r.id)} r={r} now={now} />)
+        list.data!.map((r, i) => <RoyaleRow key={String(r.id)} r={r} now={now} i={i} />)
       )}
     </div>
   );
 }
 
-function RoyaleRow({ r, now }: { r: Royale; now: number }) {
+function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: number }) {
+  const press = usePress();
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
   const tag =
@@ -598,7 +600,7 @@ function RoyaleRow({ r, now }: { r: Royale; now: number }) {
       <span>{st.toLowerCase()}</span>
     );
   return (
-    <Link to={`/royale/${r.id}`} className="vs-row">
+    <MLink {...reveal(i)} {...press} to={`/royale/${r.id}`} className="vs-row">
       <span style={{ display: "flex" }} aria-hidden="true">
         {r.entries.slice(0, 4).map((e, i) => (
           <span key={e.player} style={{ marginLeft: i ? -14 : 0 }}>
@@ -617,6 +619,6 @@ function RoyaleRow({ r, now }: { r: Royale; now: number }) {
         <span className="t-num gold" style={{ display: "block" }}>{stroopsToXlm(r.stake * BigInt(r.entries.length), 1)} XLM</span>
         <span className="t-small">pot</span>
       </span>
-    </Link>
+    </MLink>
   );
 }

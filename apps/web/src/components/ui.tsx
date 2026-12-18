@@ -5,6 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stroopsToXlm, market as marketInfo } from "@agon/sdk";
+import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
 export const ART = {
@@ -39,10 +40,12 @@ export function Avatar({ address, size = 40, ring, className }: { address?: stri
 /* ---------- money ---------- */
 /** "12.40 XLM" with the decimals dimmed, like Clashy's Money. */
 export function Money({ stroops, size = 26, unit = "XLM", shown = 2, className }: { stroops: bigint | number; size?: number; unit?: string; shown?: number; className?: string }) {
-  const s = stroopsToXlm(stroops, shown);
+  // Counts up from 0 the first time it is on screen; later balance changes show at once.
+  const [ref, n] = useCountUp(Number(stroops));
+  const s = stroopsToXlm(Math.round(n), shown);
   const [w, c] = s.split(".");
   return (
-    <span className={`money t-num ${className ?? ""}`} style={{ fontSize: size, letterSpacing: -size * 0.035 }}>
+    <span ref={ref} className={`money t-num ${className ?? ""}`} style={{ fontSize: size, letterSpacing: -size * 0.035 }}>
       {w}
       {c !== undefined && <span className="cents">.{c}</span>}
       {unit && <span className="cents" style={{ fontSize: Math.max(12, size * 0.46), marginLeft: size * 0.16 }}>{unit}</span>}
@@ -165,10 +168,12 @@ export function Chips<K extends string | number>({ items, value, onChange, light
 }
 /** Clashy's stake picker: a dark track, the chosen option a white pill. */
 export function Seg<K extends string | number>({ items, value, onChange, label, sm }: { items: { key: K; label: ReactNode; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string; sm?: boolean }) {
+  const pill = useId();
   return (
-    <div className={`seg ${sm ? "sm" : ""}`} role="group" aria-label={label}>
+    <div className={`seg has-pill ${sm ? "sm" : ""}`} role="group" aria-label={label}>
       {items.map((it) => (
         <button key={String(it.key)} aria-pressed={it.key === value} disabled={it.disabled} onClick={() => onChange(it.key)}>
+          {it.key === value && <Pill id={`seg-${pill}`} />}
           {it.label}
         </button>
       ))}

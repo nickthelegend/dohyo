@@ -3,6 +3,7 @@ import { api, type CoachReply } from "../lib/server";
 import { usePoll } from "../lib/hooks";
 import { ErrorBox } from "./common";
 import { ART } from "./ui";
+import { Landed } from "./motion";
 
 /**
  * Optional coach, laid out as Clashy's bot chat: Claude Haiku on the Agon server, answering from live
@@ -68,7 +69,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
                 <span className="spinner" /> Reading the oracle and the contract…
               </div>
             )}
-            {reply?.answer && <div className="bubble" style={{ whiteSpace: "pre-wrap" }}>{reply.answer}</div>}
+            {reply?.answer && <Landed key={reply.answer} className="bubble"><span style={{ whiteSpace: "pre-wrap" }}>{reply.answer}</span></Landed>}
           </div>
           {!asked && (
             <div className="chips suggest" style={{ marginTop: 6 }}>

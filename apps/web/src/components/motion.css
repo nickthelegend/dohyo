@@ -1,0 +1,10 @@
+/* Motion only: the gliding indicator behind the active segment, sidebar item and tab, and its reduced-motion guard. Colours are the existing ones. */
+.seg.has-pill button, .sidebar .nav-item, .tabbar .tab { position: relative; isolation: isolate; }
+.seg.has-pill button[aria-pressed="true"] { background: transparent; }
+.seg.has-pill .m-pill { background: var(--ink); border-radius: 12px; }
+.sidebar .nav-item.on { background: transparent; }
+.sidebar .m-pill { background: var(--s2); border-radius: 12px; }
+.m-pill { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* The tab bar's live dot becomes a real element so it can glide between tabs. */
+.tabbar .tab.on::after { content: none; }
+.tabbar .m-dot { position: absolute; inset: auto auto 2px calc(50% - 2.5px); width: 5px; height: 5px; border-radius: 3px; background: var(--brand); pointer-events: none; }

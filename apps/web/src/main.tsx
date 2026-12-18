@@ -5,6 +5,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/readex-pro";
 import App from "./App";
 import "./styles.css";
+import "./components/motion.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
