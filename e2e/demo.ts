@@ -176,7 +176,7 @@ async function main() {
     log("Ada", "deployed the 2-of-3 vault");
     await ada.page.getByLabel("XLM to send to the vault").fill("5");
     await clickAndWait(ada, "Fund vault", /Sent 5 XLM to squad/i, 120_000).catch(async () => {
-      await waitText(ada.page, /5\.00 XLM/, 60_000);
+      await waitText(ada.page, /5\.00\s*XLM/, 60_000);
     });
     log("Ada", "funded the vault with 5 XLM");
     await ada.page.getByRole("button", { name: "Propose" }).click();
