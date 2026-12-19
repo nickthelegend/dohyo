@@ -19,12 +19,12 @@ The app screens follow Clashy's app layout (see the disclosure below), reading A
 
 ![Clashy's arena screen next to Agon's play screen, before Agon's Dec 19 recolour](docs/screens/clashy-vs-agon-play.jpg)
 
-*The layout comparison above predates Agon's own palette (Dec 19); the screens below are current.*
+*The layout comparison above predates Agon's own palette (Dec 19); the screens below are current, shot Dec 19 with the Agon server running.*
 
 | Landing | Play |
 |---|---|
 | ![Agon landing page](docs/screens/landing.jpg) | ![Play hub with clash, rooms, royale and squads](docs/screens/play.jpg) |
-| **Settled clash #4** (Reflector's own window) | **Room #1** (round card, pools, podium) |
+| **Settled clash #4** (start and end prices the contract stored) | **Room #1** (round card, pools, podium) |
 | ![Clash #4 result: a 4 XLM pot paid to the winner](docs/screens/clash-result.jpg) | ![Trading room XLM 5 min](docs/screens/room.jpg) |
 
 Ada, Bo and Cy are the scripted browser players of `pnpm demo` and are labelled "demo player" everywhere they appear.
@@ -183,6 +183,13 @@ Only work from Dec 14 to 29 2026 should be scored. Agon was written in this wind
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.
 - **Art:** new for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model (via the Codex CLI); recoloured to Agon's black, cyan and gold palette on Dec 19. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+
+## What's real vs BLOCKED
+
+- **Real, on Stellar testnet:** the Clash, Rooms and Royale contracts (the WASM built from this repo hashes to what is deployed), every transaction in the tables above (`pnpm verify`), passkey smart accounts, the Rooms session key, the 2-of-3 squad vaults, Reflector settlement, drand dealing through Lathra's beacon, the keeper and the fee relay.
+- **Off-chain, and labelled so in the app:** room chat, the squad registry and signing inbox, and display names live in the Agon server's JSON file (`apps/server/data/`, gitignored). A freshly cloned server starts empty, so the demo's squad page says "no such squad" there even though its vault is on chain (links above).
+- **Needs a key:** the Haiku coach needs `ANTHROPIC_API_KEY` on the server; without it the panel says "Setup required". The relay needs the `agon-relayer` testnet identity (`pnpm server:env`).
+- **BLOCKED:** nothing. The two items below are left out on purpose, not blocked.
 
 ## Not included
 
