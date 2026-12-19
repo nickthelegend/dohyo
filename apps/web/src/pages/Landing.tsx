@@ -284,8 +284,9 @@ function Live() {
             {list.error && !list.data && <p className="lx-empty">Couldn't read the Clash contract: {list.error}</p>}
             {!list.data && !list.error && <div className="skel" style={{ height: 260, borderRadius: 16 }} />}
             {list.data && !rows.length && <p className="lx-empty">No clashes on the contract yet.</p>}
-            {rows.map((c, i) => (
-              <VersusRow key={String(c.id)} c={c} now={now} i={i} />
+            {/* i={8} skips the reveal: these rows show the moment the contract read lands. */}
+            {rows.map((c) => (
+              <VersusRow key={String(c.id)} c={c} now={now} i={8} />
             ))}
           </div>
           <div className="lx-panel">

@@ -24,7 +24,7 @@
   z-index: 50;
   background: var(--brand);
   color: var(--on-brand);
-  padding: 10px 14px;
+  padding: 12px 14px;
   border-radius: 10px;
   font-weight: 600;
 }
@@ -914,7 +914,7 @@
 .lx-foot-cols a {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
+  min-height: 44px;
   color: var(--muted);
   font-size: 14.5px;
 }
