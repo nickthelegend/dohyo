@@ -393,7 +393,11 @@ p {
 }
 .nav-item.on {
   background: var(--s2);
-  color: var(--ink);
+  color: var(--brand-soft);
+}
+/* the active sidebar item carries a cyan lane marker (the gliding pill from motion.css) */
+.sidebar .m-pill {
+  box-shadow: inset 3px 0 0 var(--brand);
 }
 .nav-item img {
   width: 26px;
@@ -497,9 +501,10 @@ p {
   color: #fff;
 }
 .btn.opp {
-  background: var(--opp);
-  color: var(--on-opp);
-  box-shadow: 0 8px 26px rgba(228, 220, 198, 0.38);
+  /* Clashy's "fight" button; in Agon v2 every action is cyan, marble only marks the rival's corner */
+  background: var(--brand);
+  color: var(--on-brand);
+  box-shadow: 0 8px 26px rgba(25, 230, 245, 0.28);
 }
 .btn.gold {
   background: var(--gold);
