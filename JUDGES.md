@@ -11,7 +11,7 @@ It looks up all 73 transactions (3 WASM uploads, 3 deploys, every Clash/Rooms/Ro
 ```bash
 pnpm test:testnet
 ```
-Reads Agon's contract events from Soroban RPC, Reflector's XLM prices and settled clash #4, and BLS-verifies the drand round Royale #2 was dealt from.
+Queries Agon's contract events in Soroban RPC's retention window (about a day on testnet, so a quiet day can return none), finds the clash #4 settle call to the Clash contract on Horizon, reads Reflector's XLM prices and settled clash #4, and BLS-verifies the drand round Royale #2 was dealt from.
 
 ## 3. What to open on stellar.expert
 - **Clash #4 settle**, a Reflector-priced knockout paid in one tx: [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece)
