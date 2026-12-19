@@ -27,7 +27,7 @@ const tools: Anthropic.Tool[] = [
   },
   {
     name: "get_clash",
-    description: "Reads one Agon Clash from the testnet contract: corners, stake, start, rounds, status and (after settlement) the scores.",
+    description: "Reads one Agon Clash from the testnet contract: corners and their players, stake, start, rounds, status and (after settlement) the start and end prices the contract stored and the scores.",
     input_schema: { type: "object", properties: { id: { type: "integer" } }, required: ["id"], additionalProperties: false },
   },
   {
@@ -55,13 +55,18 @@ async function run(name: string, input: Record<string, unknown>): Promise<string
     return JSON.stringify({
       id: Number(c.id),
       a: `${c.a.market.symbol} ${c.a.up ? "up" : "down"}`,
+      a_player: c.creator,
       b: `${c.b.market.symbol} ${c.b.up ? "up" : "down"}`,
+      b_player: c.joiner ?? null,
       stake_xlm: stroopsToXlm(c.stake),
       start: new Date(Number(c.start_ts) * 1000).toISOString(),
       minutes: c.rounds * 5,
       status: statusOf(c.status),
+      a_prices_usd: c.a_start > 0n ? { start: priceToNumber(c.a_start), end: priceToNumber(c.a_end) } : null,
+      b_prices_usd: c.b_start > 0n ? { start: priceToNumber(c.b_start), end: priceToNumber(c.b_end) } : null,
       a_score: c.a_score ? scorePct(c.a_score) : null,
       b_score: c.b_score ? scorePct(c.b_score) : null,
+      scores_note: "A corner's score is its asset's % move signed by its call: an up call scores the move, a down call scores minus the move. Higher score wins.",
       winner: c.winner ?? null,
     });
   }
