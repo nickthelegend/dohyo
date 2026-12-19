@@ -47,6 +47,11 @@ export const ART = {
   laurel: "/art/laurel-empty.webp",
   arena: "/art/arena-night.webp",
   clashScene: "/art/clash-scene.webp",
+  // Landing v2 (Dec 19): new scenes in the black, cyan and laurel-gold set.
+  stadium: "/art/stadium.webp",
+  scale: "/art/stakes-scale.webp",
+  oracle: "/art/oracle-lighthouse.webp",
+  podium: "/art/podium.webp",
 } as const;
 
 export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
