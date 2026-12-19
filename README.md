@@ -15,15 +15,17 @@ Every player is an **OpenZeppelin smart account unlocked by a passkey** (no exte
 
 ## Screens
 
-The web UI is a port of Clashy's app and landing (see the disclosure below), reading Agon's live testnet contracts. The art is new for Agon: anime cel style, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)).
+The app screens follow Clashy's app layout (see the disclosure below), reading Agon's live testnet contracts. The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Agon's own: anime cel style, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)).
 
-![Clashy's arena screen next to Agon's play screen](docs/screens/clashy-vs-agon-play.jpg)
+![Clashy's arena screen next to Agon's play screen, before Agon's Dec 19 recolour](docs/screens/clashy-vs-agon-play.jpg)
+
+*The layout comparison above predates Agon's own palette (Dec 19); the screens below are current.*
 
 | Landing | Play |
 |---|---|
 | ![Agon landing page](docs/screens/landing.jpg) | ![Play hub with clash, rooms, royale and squads](docs/screens/play.jpg) |
 | **Settled clash #4** (Reflector's own window) | **Room #1** (round card, pools, podium) |
-| ![Clash result: Bo won 4 XLM pot](docs/screens/clash-result.jpg) | ![Trading room XLM 5 min](docs/screens/room.jpg) |
+| ![Clash #4 result: a 4 XLM pot paid to the winner](docs/screens/clash-result.jpg) | ![Trading room XLM 5 min](docs/screens/room.jpg) |
 
 Ada, Bo and Cy are the scripted browser players of `pnpm demo` and are labelled "demo player" everywhere they appear.
 
@@ -154,7 +156,7 @@ contracts/rooms      parimutuel rounds, room wallet, leaderboard  13 tests
 contracts/royale     drand-dealt knockout via Lathra's beacon     11 tests
 packages/sdk         @agon/sdk: typed reads/builders, oracle, drand, relay helpers, events
 apps/server          fee relay (Agon contracts only), keeper, squads inbox, chat, cards, Haiku coach
-apps/web             React + Vite app on a port of Clashy's UI kit, new anime art (passkeys via smart-account-kit)
+apps/web             React + Vite app on a port of Clashy's UI kit, Agon's own palette, landing and anime art (passkeys via smart-account-kit)
 e2e                  live three-player demo (Playwright + virtual authenticators)
 docs                 ART.md (art direction, asset list), screens/
 scripts              deploy, proof, Horizon verify, account probe
@@ -164,11 +166,11 @@ scripts              deploy, proof, Horizon verify, account probe
 
 Only work from Dec 14 to 29 2026 should be scored. Agon was written in this window, in this repo. What came from elsewhere:
 
-- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design tokens (black, lavender `#AB9FF2`, pink rival `#F0468C`, gold), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, the chat bubbles, and the landing page (`apps/web/src/landing.css` is a scoped copy of Clashy's landing stylesheet: nav, inline-art headline over a product card, "Get matched. Make the call. Win at the bell.", the coloured feature rail, the mode marquee, the join band and the art-grid footer). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
+- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (stadium hero, live Reflector price band, the four steps of a clash, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
 - **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Agon does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.
-- **Art:** new for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with ChatGPT's image model (via the Codex CLI). Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+- **Art:** new for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model (via the Codex CLI); recoloured to Agon's black, cyan and gold palette on Dec 19. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
 
 ## Not included
 
