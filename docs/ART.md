@@ -68,7 +68,6 @@ medium, palette and silhouette.
 | `mascot-win.webp` | 640² | Clash result when you win; landing podium |
 | `mascot-ko.webp` | 640² | Clash result when you lose |
 | `mark.webp`, `mark-512.png`, `icon-64.png` | 512² / 64² | Wordmark, favicon, touch icon |
-| `hero.webp` | 1300 wide | Two anime fighters bump fists over a price line (the v1 landing hero; kept, not used by the v2 landing) |
 | `og.jpg` | 1200×800 | Social card (Glaux in a fighting stance) |
 | `banner.webp` | 1400 wide | Profile banner: a trophy shelf |
 | `tile-clash.webp` | 640² transparent | Clash mode and landing step 1: a cyan and a marble gauntlet meeting |

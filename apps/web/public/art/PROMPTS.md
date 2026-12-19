@@ -1,6 +1,6 @@
 # Agon art prompts
 
-Every v1 image in this folder was generated with ChatGPT's image model (through the Codex CLI image tool, `gpt-6.2-astra`) from the prompts below, then trimmed, resized and converted to WebP (`hero.webp` is cropped to its right 70%; `og.jpg`, `mark-512.png` and `icon-64.png` are derived from `og` and `mark`). Art direction: [docs/ART.md](../../../../docs/ART.md).
+Every v1 image in this folder was generated with ChatGPT's image model (through the Codex CLI image tool, `gpt-6.2-astra`) from the prompts below, then trimmed, resized and converted to WebP (`og.jpg`, `mark-512.png` and `icon-64.png` are derived from `og` and `mark`). Art direction: [docs/ART.md](../../../../docs/ART.md).
 
 ## mascot.png
 
@@ -50,7 +50,7 @@ Square 1024x1024. Design a bold, simple original emblem derived from the referen
 Original 2D hand-inked anime fighting-game illustration, premium character-select splash art. Crisp #160F33 deep-indigo ink with varied line weight, clean silhouettes, flat two-tone cel shading, one hard shadow tone and one sharp white specular highlight. Sparse subtle halftone dots only in shadows. Palette: lavender #AB9FF2, hot magenta #F0468C, gold #FFC94A, cool white #F7F7F8, shadow indigo #2A2350. No 3D, clay, plasticine, plush, glossy render, chibi blob proportions, sticker border or white outline halo. No text, letters, watermark, real brands, existing logos or real people.
 ````
 
-## hero.png
+## hero.png (the v1 landing hero; its file was removed on Dec 19, unused since the v2 landing)
 
 ````text
 Landscape 1536x1024, fully opaque website hero illustration. Night arena. Reserve the entire left third as calm nearly uniform deep indigo-black #07060C for a future headline. Concentrate all action, lights and bright marks in the right two thirds. Two original adult anime fighters face each other suspended mid-air: the left fighter has a lavender jacket and lavender energy aura, the right fighter has a magenta jacket and magenta aura. Their outstretched fists meet at a sharp white-gold impact flash. Dynamic bent legs, powerful readable opposing silhouettes. Below them a few faint stylized rising and falling price-line streaks double as angular speed lines, no axes or labels. Dark stadium and distant lavender floodlights behind the action. No lettering.

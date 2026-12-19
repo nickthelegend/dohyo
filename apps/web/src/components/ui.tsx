@@ -14,7 +14,6 @@ export const ART = {
   ko: "/art/mascot-ko.webp",
   empty: "/art/empty.webp",
   mark: "/art/mark.webp",
-  hero: "/art/hero.webp",
   clash: "/art/tile-clash.webp",
   rooms: "/art/tile-rooms.webp",
   royale: "/art/tile-royale.webp",
