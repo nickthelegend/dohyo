@@ -136,17 +136,29 @@ See [JUDGES.md](JUDGES.md) for a 5-minute tour and [TESTING.md](TESTING.md) for 
 
 ## Run it locally
 
+Needs Node 22.12+, pnpm 10, the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) (tested with 30.1) and, only for `pnpm build:contracts` / `pnpm test:contracts`, Rust with the `wasm32v1-none` target. `pnpm demo` drives the Google Chrome you have installed (Playwright `channel: "chrome"`).
+
 ```bash
 pnpm install
 pnpm build:contracts && pnpm test:contracts   # optional: the contracts are already deployed
 stellar keys generate agon-relayer --network testnet --fund
 stellar keys generate agon-keeper --network testnet --fund
 pnpm server:env      # copies those two testnet identities into apps/server/.env (gitignored); prints no secrets
-pnpm server          # relay, keeper, squads inbox, chat, share cards, coach on :8787
-pnpm dev             # web on :5190
+pnpm run server      # terminal 1: relay, keeper, squads inbox, chat, share cards, coach on :8787
+pnpm dev             # terminal 2: web on http://localhost:5190
 ```
 
-The coach is optional: export `ANTHROPIC_API_KEY` (or point `AGON_ANTHROPIC_ENV` at an env file holding it) before `pnpm server`. Without it the coach panel says "Setup required" and the rest works.
+Keep the `run`: plain `pnpm server` is pnpm's own store-server command and starts nothing. Without the Agon server the app still reads the chain, but Squads, names and chat show "offline" and passkey sign-in has no fee relay.
+
+**Other ports.** If 8787 or 5190 is taken, move both sides together:
+
+```bash
+AGON_SERVER_PORT=8797 pnpm run server
+AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev
+AGON_WEB=http://localhost:5191 AGON_SERVER=http://localhost:8797 pnpm demo   # the live three-player demo
+```
+
+The coach is optional: export `ANTHROPIC_API_KEY` (or point `AGON_ANTHROPIC_ENV` at an env file holding it) before `pnpm run server`. Without it the coach panel says "Setup required" and the rest works.
 
 ## Layout
 
