@@ -14,7 +14,7 @@ import { phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "./common";
 import { scriptedKind } from "../lib/demo";
 import { ART, Avatar, LiveDot } from "./ui";
-import { Dot, MLink, Pill, reveal, useGlide } from "./motion";
+import { Dot, MLink, Pill, useGlide } from "./motion";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "home" },
@@ -178,7 +178,7 @@ export function RightRail() {
             {rows.map(({ c, tag }, i) => {
               const who = tag === "done" && c.winner ? c.winner : c.creator;
               return (
-                <MLink key={String(c.id)} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className="row" style={{ padding: "6px 0", minHeight: 44 }}>
+                <MLink key={String(c.id)} layout={glide} to={`/clash/${c.id}`} className="row" style={{ padding: "6px 0", minHeight: 44 }}>
                   <Avatar address={who} size={30} />
                   <span className="grow">
                     <span className="t-small lines-1" style={{ display: "block", color: "var(--ink)", fontWeight: 600 }}>
