@@ -91,7 +91,7 @@ export default function Home() {
       )}
 
       {w.address && (
-        <section className="card pad" style={{ marginTop: 14, background: "#14101C", border: "1px solid #2a2340" }}>
+        <section className="card pad" style={{ marginTop: 14, background: "var(--t-brand)", border: "1px solid var(--t-brand-line)" }}>
           <div className="t-small">Your balance</div>
           <div style={{ marginTop: 2 }}>{w.balance === null ? <span className="skel" style={{ display: "inline-block", width: 160, height: 40 }} /> : <Money stroops={w.balance} size={40} />}</div>
           <div className="row t-small" style={{ gap: 6, marginTop: 4, flexWrap: "wrap" }}>
@@ -113,10 +113,10 @@ export default function Home() {
       <SectionHead title="Featured modes" />
       <div className="feat-row" role="list">
         {[
-          { to: "/play/clash", art: ART.clash, t: "Clash", s: "1v1 · 5–60 min", bg: "#14101C" },
-          { to: "/play/rooms", art: ART.rooms, t: "Rooms", s: "Up/down rounds", bg: "#0F1020" },
-          { to: "/play/royale", art: ART.royale, t: "Royale", s: "Up to 16 fighters", bg: "#1A1406" },
-          { to: "/play/squads", art: ART.squads, t: "Squads", s: "2-of-3 vault", bg: "#160F1C" },
+          { to: "/play/clash", art: ART.clash, t: "Clash", s: "1v1 · 5–60 min", bg: "#03161B" },
+          { to: "/play/rooms", art: ART.rooms, t: "Rooms", s: "Up/down rounds", bg: "#061317" },
+          { to: "/play/royale", art: ART.royale, t: "Royale", s: "Up to 16 fighters", bg: "#120F06" },
+          { to: "/play/squads", art: ART.squads, t: "Squads", s: "2-of-3 vault", bg: "#100F0B" },
         ].map((m) => (
           <Link key={m.to} to={m.to} className="feat" role="listitem" style={{ background: m.bg }}>
             <img src={m.art} alt="" width={84} height={84} />

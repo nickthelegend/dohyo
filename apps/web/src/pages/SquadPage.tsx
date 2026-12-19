@@ -99,7 +99,7 @@ function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
                   </div>
                 ) : (
                   <div key={i} className="lrow" style={{ opacity: 0.6 }}>
-                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed #3a3a44", background: "transparent" }} />
+                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed var(--s4)", background: "transparent" }} />
                     <span className="t-small grow">open slot {i + 1}/3</span>
                   </div>
                 );

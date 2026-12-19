@@ -51,7 +51,7 @@ export default function Leaderboard() {
                 if (!p)
                   return (
                     <div key={i} className={`${cls} empty`}>
-                      <span className="av" style={{ width: 48, height: 48, border: "2px dashed #3a3a44", background: "transparent" }} />
+                      <span className="av" style={{ width: 48, height: 48, border: "2px dashed var(--s4)", background: "transparent" }} />
                       <div className="who dim">open</div>
                       <div className="step">{i + 1}</div>
                     </div>
@@ -70,7 +70,7 @@ export default function Leaderboard() {
           </div>
 
           {w.address && (
-            <div className="card row" style={{ marginTop: 12, gap: 12, border: "1.5px solid var(--brand)", background: "#17151f" }}>
+            <div className="card row" style={{ marginTop: 12, gap: 12, border: "1.5px solid var(--brand)", background: "var(--t-brand)" }}>
               <span className="t-label num" style={{ width: 34 }}>{meIdx >= 0 ? `#${meIdx + 1}` : "—"}</span>
               <Avatar address={w.address} size={40} ring="you" />
               <span className="grow" style={{ minWidth: 0 }}>

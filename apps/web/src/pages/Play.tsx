@@ -155,7 +155,7 @@ function Arena() {
       ) : top.length ? (
         <div className="grid3">
           {top.map((p, i) => (
-            <Link key={p.player} to={`/u/${p.player}`} className="card" style={{ textAlign: "center", padding: "14px 8px", background: i === 0 ? "#1b1708" : undefined, border: i === 0 ? "1px solid #4a3b10" : "1px solid transparent" }}>
+            <Link key={p.player} to={`/u/${p.player}`} className="card" style={{ textAlign: "center", padding: "14px 8px", background: i === 0 ? "var(--t-gold)" : undefined, border: i === 0 ? "1px solid var(--t-gold-line)" : "1px solid transparent" }}>
               <div className={i === 0 ? "gold" : "muted"} style={{ fontWeight: 600 }}>#{i + 1}</div>
               <div style={{ margin: "6px auto 0", width: 52 }}>
                 <Avatar address={p.player} size={52} />
@@ -227,7 +227,7 @@ function ClashLobby() {
             Back a coin and call it. Your rival takes a corner; Reflector's prices at the bell decide.
           </p>
         </div>
-        <span style={{ width: 92, height: 92, borderRadius: 22, background: "#0b0a12", display: "grid", placeItems: "center", flexShrink: 0 }}>
+        <span style={{ width: 92, height: 92, borderRadius: 22, background: "var(--s3)", display: "grid", placeItems: "center", flexShrink: 0 }}>
           <img src={ART.clash} alt="" width={78} height={78} />
         </span>
       </div>
@@ -357,7 +357,7 @@ function RoomsLobby() {
             Up or down on one market, a round every 5, 15 or 60 minutes. Winners split the whole pool pro rata.
           </p>
         </div>
-        <span style={{ width: 92, height: 92, borderRadius: 22, background: "#0b0a12", display: "grid", placeItems: "center", flexShrink: 0 }}>
+        <span style={{ width: 92, height: 92, borderRadius: 22, background: "var(--s3)", display: "grid", placeItems: "center", flexShrink: 0 }}>
           <img src={ART.rooms} alt="" width={78} height={78} />
         </span>
       </div>
@@ -507,7 +507,7 @@ function RoyaleHost() {
     <div className="page narrow">
       <Top />
       <div style={{ textAlign: "center" }}>
-        <span style={{ display: "inline-grid", placeItems: "center", width: 132, height: 132, borderRadius: 30, background: "#0b0a12" }}>
+        <span style={{ display: "inline-grid", placeItems: "center", width: 132, height: 132, borderRadius: 30, background: "var(--s3)" }}>
           <img className="float" src={ART.royale} alt="" width={116} height={116} />
         </span>
         <h1 className="t-title" style={{ fontSize: 36, marginTop: 10 }}>Royale</h1>

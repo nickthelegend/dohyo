@@ -114,7 +114,7 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
           <div className="tug-bar" role="meter" aria-label="Who is ahead" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(aShare)}>
             <i style={{ width: `${aShare}%` }} />
           </div>
-          {c.joiner ? <Avatar address={c.joiner} size={48} ring={youB ? "you" : "opp"} /> : <span className="av" style={{ width: 54, height: 54, border: "2px dashed #3a3a44", background: "#0c0c10" }} aria-label="Open seat" />}
+          {c.joiner ? <Avatar address={c.joiner} size={48} ring={youB ? "you" : "opp"} /> : <span className="av" style={{ width: 54, height: 54, border: "2px dashed var(--s4)", background: "var(--s3)" }} aria-label="Open seat" />}
         </div>
 
         <div className="duel-sides">

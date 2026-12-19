@@ -60,7 +60,7 @@ export function VersusRow({ c, now, i = 0 }: { c: Clash; now: number; i?: number
     <MLink {...reveal(i)} {...press} layout={glide} to={`/clash/${c.id}`} className="vs-row" aria-label={`Clash ${c.id}`}>
       <span className="vs-faces" aria-hidden="true">
         <Avatar address={c.creator} size={42} className={aWon ? "win" : ""} />
-        {c.joiner ? <Avatar address={c.joiner} size={42} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 30, width: 42, height: 42, border: "2px dashed #3a3a44", background: "#0c0c10" }} />}
+        {c.joiner ? <Avatar address={c.joiner} size={42} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 30, width: 42, height: 42, border: "2px dashed var(--s4)", background: "var(--s3)" }} />}
       </span>
       <span className="grow">
         <span className="lines-1" style={{ display: "block", fontSize: 15 }}>

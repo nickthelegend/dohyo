@@ -87,7 +87,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
               {st === "Open" &&
                 Array.from({ length: Math.max(0, r.max_players - r.entries.length) }).map((_, i) => (
                   <div key={i} className="lrow" style={{ opacity: 0.55 }}>
-                    <span className="av" style={{ width: 40, height: 40, border: "2px dashed #3a3a44", background: "transparent" }} />
+                    <span className="av" style={{ width: 40, height: 40, border: "2px dashed var(--s4)", background: "transparent" }} />
                     <span className="t-small grow">Open seat</span>
                   </div>
                 ))}
@@ -97,7 +97,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         </div>
 
         <div className="side a-act stack" style={{ gap: 12 }}>
-          <section className="card pad" style={{ background: "#15110a", border: "1px solid #3d3010" }}>
+          <section className="card pad" style={{ background: "var(--t-gold)", border: "1px solid var(--t-gold-line)" }}>
             <div className="t-caps" style={{ color: "var(--gold-ink)", fontSize: 11.5 }}>Pot · winner takes all</div>
             <div style={{ marginTop: 6 }}>
               <Money stroops={pot} size={40} className="gold" />

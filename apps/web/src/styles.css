@@ -1,28 +1,46 @@
 /*
- * Agon on Clashy's UI. Tokens, type scale, radii and components are ported from Clashy's app
- * (projects/clashy/app/src/ui/tokens.ts and ui/kit.tsx): pure black, no outlined cards, a soft lavender
- * accent with dark text on it, the opponent in pink, big bold headlines, grey supporting text, list rows on
- * hairlines. Only the art is Agon's own (docs/ART.md).
+ * Agon v2 on Clashy's layout. Layouts, type scale, radii and components are still the port of Clashy's app
+ * (projects/clashy/app/src/ui/tokens.ts and ui/kit.tsx); the colours are Agon's own since Dec 19:
+ * a near-black stadium ground, ONE action colour (electric cyan, "your corner"), marble for the rival's
+ * corner, laurel gold only for winners, pots and trophies, and green/red only for price up/down.
  */
 :root {
-  --bg: #000000;
-  --s1: #121214;
-  --s2: #1e1c25;
-  --s3: #0e0e12;
-  --line: #1e1e22;
-  --ink: #f7f7f8;
-  --muted: #a0a0aa;
-  --dim: #868690;
-  --brand: #ab9ff2;
-  --on-brand: #160f33;
-  --brand-soft: #bdb3f7;
-  --opp: #f0468c;
+  --bg: #000507;
+  --s1: #09151a;
+  --s2: #12222a;
+  --s3: #061013;
+  --s4: #1a2d35;
+  --line: #142429;
+  --ink: #eef9fa;
+  --muted: #9db0b5;
+  --dim: #7f9398;
+  /* your corner and every action */
+  --brand: #19e6f5;
+  --on-brand: #001a1e;
+  --brand-soft: #7af0f9;
+  --brand-deep: #0b8fa0;
+  --brand-glow: rgba(25, 230, 245, 0.3);
+  --t-brand: #03161b;
+  --t-brand-line: #0d3a43;
+  /* the rival's corner: marble */
+  --opp: #e4dcc6;
+  --on-opp: #16130b;
+  --opp-bg: rgba(228, 220, 198, 0.13);
+  --t-opp: #100f0b;
+  --t-opp-line: #36322a;
+  /* price moves only */
   --up: #30d158;
   --down: #ff453a;
+  --down-btn: var(--down-btn);
   --up-bg: rgba(48, 209, 88, 0.14);
   --down-bg: rgba(255, 69, 58, 0.14);
-  --gold: #ffc94a;
-  --gold-ink: #ffd66b;
+  /* winners, pots and trophies only */
+  --gold: #d4af37;
+  --gold-ink: #e6c65c;
+  --on-gold: #1c1503;
+  --gold-bg: rgba(212, 175, 55, 0.14);
+  --t-gold: #120f06;
+  --t-gold-line: #3a2f10;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", Inter, system-ui, sans-serif;
   --display: "Readex Pro Variable", "Readex Pro", var(--font);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -285,7 +303,7 @@ p {
   background: var(--brand);
   display: grid;
   place-items: center;
-  box-shadow: 0 4px 14px rgba(171, 159, 242, 0.3);
+  box-shadow: 0 4px 14px var(--brand-glow);
   transition: transform 0.18s var(--ease);
 }
 .tab-play:active {
@@ -371,7 +389,7 @@ p {
   padding: 0;
 }
 .nav-item:hover {
-  background: #0e0e10;
+  background: var(--s3);
 }
 .nav-item.on {
   background: var(--s2);
@@ -475,18 +493,18 @@ p {
   color: #03140a;
 }
 .btn.short {
-  background: #d92b22;
+  background: var(--down-btn);
   color: #fff;
 }
 .btn.opp {
-  background: #d62e6e; /* deeper than --opp so white text keeps 4.5:1 */
-  color: #fff;
-  box-shadow: 0 8px 26px rgba(240, 70, 140, 0.38);
+  background: var(--opp);
+  color: var(--on-opp);
+  box-shadow: 0 8px 26px rgba(228, 220, 198, 0.38);
 }
 .btn.gold {
   background: var(--gold);
-  color: #241a00;
-  box-shadow: 0 8px 26px rgba(255, 201, 74, 0.3);
+  color: var(--on-gold);
+  box-shadow: 0 8px 26px rgba(212, 175, 55, 0.3);
 }
 .btn.glass {
   background: rgba(255, 255, 255, 0.1);
@@ -508,7 +526,7 @@ p {
   width: 40px;
   height: 40px;
   border-radius: 20px;
-  background: #15151b;
+  background: var(--s1);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -566,14 +584,14 @@ p {
   height: 28px;
   padding: 0 12px;
   border-radius: 14px;
-  background: rgba(240, 70, 140, 0.16);
-  color: #ff9acb;
+  background: rgba(25, 230, 245, 0.14);
+  color: var(--brand-soft);
   font-weight: 700;
   font-size: 13px;
   letter-spacing: 0.5px;
 }
 .live-pill .live-dot {
-  background: var(--opp);
+  background: var(--brand);
 }
 .chip-tag {
   display: inline-flex;
@@ -588,16 +606,16 @@ p {
   white-space: nowrap;
 }
 .chip-tag.you {
-  background: rgba(171, 159, 242, 0.18);
+  background: rgba(25, 230, 245, 0.18);
   color: var(--brand-soft);
 }
 .chip-tag.demo {
-  background: rgba(255, 201, 74, 0.14);
+  background: var(--gold-bg);
   color: var(--gold-ink);
 }
 .chip-tag.opp {
-  background: rgba(240, 70, 140, 0.16);
-  color: #ff9acb;
+  background: var(--opp-bg);
+  color: var(--opp);
 }
 .chip-tag.up {
   background: var(--up-bg);
@@ -679,8 +697,8 @@ p {
   position: relative;
   overflow: hidden;
   border-radius: 30px;
-  background: #14101c;
-  border: 1.5px solid #3a2340;
+  background: var(--t-brand);
+  border: 1.5px solid var(--t-brand-line);
   display: block;
   transition: transform 0.18s var(--ease);
 }
@@ -695,15 +713,15 @@ p {
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(240, 70, 140, 0.22), transparent 68%);
+  background: radial-gradient(circle, rgba(25, 230, 245, 0.2), transparent 68%);
   pointer-events: none;
 }
 .hero-card.war {
-  background: #0f1020;
-  border-color: #2a2f55;
+  background: var(--t-opp);
+  border-color: var(--t-opp-line);
 }
 .hero-card.war::before {
-  background: radial-gradient(circle, rgba(171, 159, 242, 0.22), transparent 68%);
+  background: radial-gradient(circle, rgba(228, 220, 198, 0.16), transparent 68%);
 }
 .hero-card .hc-body {
   position: relative;
@@ -723,7 +741,7 @@ p {
   letter-spacing: -1.2px;
 }
 .hero-card .hc-sub {
-  color: #c9c3d6;
+  color: var(--muted);
   font-size: 13.5px;
   line-height: 18px;
   margin-top: 4px;
@@ -758,8 +776,8 @@ p {
   gap: 12px;
   border-radius: 24px;
   padding: 12px;
-  background: #160f1c;
-  border: 1px solid #3a2340;
+  background: var(--t-opp);
+  border: 1px solid var(--t-brand-line);
   transition: transform 0.18s var(--ease);
 }
 .strip:active {
@@ -774,20 +792,20 @@ p {
 .strip .s-title {
   font-weight: 600;
   font-size: 21px;
-  color: #ff9acb;
+  color: var(--opp);
   letter-spacing: -0.3px;
 }
 .strip.gold {
-  background: #1a1406;
-  border-color: #3d3010;
+  background: var(--t-gold);
+  border-color: var(--t-gold-line);
 }
 .strip.gold .s-title,
 .strip.gold .chev {
   color: var(--gold-ink);
 }
 .strip.blue {
-  background: #0f1020;
-  border-color: #2a2f55;
+  background: var(--t-brand);
+  border-color: var(--t-brand-line);
 }
 .strip.blue .s-title,
 .strip.blue .chev {
@@ -795,7 +813,7 @@ p {
 }
 .chev {
   font-weight: 600;
-  color: #ff9acb;
+  color: var(--opp);
   font-size: 18px;
 }
 
@@ -843,14 +861,14 @@ p {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #111116;
+  background: var(--s1);
   border-radius: 20px;
   padding: 12px;
   margin-bottom: 8px;
   transition: transform 0.16s var(--ease), background 0.15s;
 }
 .vs-row:hover {
-  background: #15151c;
+  background: var(--s1);
 }
 .vs-row:active {
   transform: scale(0.98);
@@ -864,7 +882,7 @@ p {
 .vs-faces .av {
   position: absolute;
   top: 0;
-  border: 2px solid #111116;
+  border: 2px solid var(--s1);
 }
 .vs-faces .av:nth-child(2) {
   left: 30px;
@@ -932,13 +950,13 @@ p {
 }
 .choice[aria-pressed="true"],
 .choice[aria-checked="true"] {
-  background: #1e1c28;
+  background: var(--s2);
 }
 .choice .radio {
   width: 24px;
   height: 24px;
   border-radius: 12px;
-  background: #26262c;
+  background: var(--s4);
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -964,7 +982,7 @@ p {
   width: 60px;
   height: 52px;
   border-radius: 14px;
-  background: #17171c;
+  background: var(--s2);
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -1150,7 +1168,7 @@ p {
   box-shadow: 0 10px 30px rgba(48, 209, 88, 0.32);
 }
 .dir button.d[aria-pressed="true"] {
-  background: #d92b22;
+  background: var(--down-btn);
   color: #fff;
   box-shadow: 0 10px 30px rgba(255, 69, 58, 0.32);
 }
@@ -1188,7 +1206,7 @@ p {
 }
 .coin-grid button[aria-pressed="true"] {
   border-color: var(--brand);
-  background: #1e1c28;
+  background: var(--s2);
 }
 .coin-grid button:disabled {
   opacity: 0.3;
@@ -1337,7 +1355,7 @@ a.lrow:hover .t-label {
 }
 .skel {
   border-radius: 20px;
-  background: linear-gradient(90deg, #111114 0%, #1a1a1f 50%, #111114 100%);
+  background: linear-gradient(90deg, var(--s1) 0%, var(--s2) 50%, var(--s1) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.3s linear infinite;
 }
@@ -1514,7 +1532,7 @@ a.lrow:hover .t-label {
 }
 .pod.p1 .step {
   background: var(--gold);
-  color: #2a1f00;
+  color: var(--on-gold);
   height: 74px;
 }
 .pod.p2 .step {
@@ -1530,7 +1548,7 @@ a.lrow:hover .t-label {
   margin-bottom: -6px;
 }
 .pod.empty .step {
-  background: #0c0c0f;
+  background: var(--s3);
   color: var(--dim);
 }
 .ladder {
@@ -1553,7 +1571,7 @@ a.lrow:hover .t-label {
 }
 .rung.on {
   border-color: var(--brand);
-  background: #17151f;
+  background: var(--t-brand);
 }
 .rung img {
   width: 44px;
@@ -1572,7 +1590,7 @@ a.lrow:hover .t-label {
   border-radius: 22px;
   overflow: hidden;
   height: 168px;
-  background: #0b0a14;
+  background: var(--s3);
 }
 .banner img {
   width: 100%;
@@ -1628,7 +1646,7 @@ a.lrow:hover .t-label {
   margin-bottom: 2px;
 }
 .bubble.mine .who {
-  color: #3b2f7a;
+  color: #0a4f58;
 }
 .bubble .at {
   font-size: 10.5px;
@@ -1841,14 +1859,14 @@ a.lrow:hover .t-label {
   background: conic-gradient(var(--opp), var(--brand), var(--opp));
 }
 .story-ring .av {
-  border: 3px solid #000;
+  border: 3px solid var(--bg);
 }
 .story-coin {
   position: absolute;
   right: -2px;
   bottom: -2px;
   border-radius: 50%;
-  border: 2px solid #000;
+  border: 2px solid var(--bg);
   line-height: 0;
 }
 .story-n {

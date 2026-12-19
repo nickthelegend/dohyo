@@ -1,6 +1,6 @@
 /**
- * Share cards: an SVG fight card rendered from the clash as stored on chain, in the app's Clashy palette
- * (black, lavender corner A, pink corner B). Scores are green when positive and red when negative.
+ * Share cards: an SVG fight card rendered from the clash as stored on chain, in the app's palette
+ * (near-black, electric cyan corner A, marble corner B, laurel gold for the winner). Scores are green when positive and red when negative.
  */
 import { Agon, scorePct, statusOf, stroopsToXlm, formatUsd } from "@agon/sdk";
 
@@ -19,23 +19,23 @@ export async function clashCard(id: bigint, names: Record<string, string>): Prom
   const head = st === "Settled" ? "KO" : st === "Refunded" ? (c.stale ? "VOID" : "DRAW") : st.toUpperCase();
   const corner = (x: number, label: string, side: { market: { symbol: string }; up: boolean }, score: bigint, s0: bigint, s1: bigint, won: boolean, color: string) => `
   <g transform="translate(${x},150)">
-    <text font-size="22" fill="#a0a0aa" font-family="Inter, Arial" letter-spacing="3">${esc(label.toUpperCase())}</text>
-    <text y="70" font-size="64" font-weight="800" fill="${won ? color : "#f7f7f8"}" font-family="Inter, Arial">${esc(side.market.symbol)} ${side.up ? "▲" : "▼"}</text>
-    ${done && !c.stale ? `<text y="120" font-size="32" fill="${score > 0n ? "#30d158" : score < 0n ? "#ff453a" : "#f7f7f8"}" font-family="JetBrains Mono, monospace">${esc(scorePct(score))}</text>
-    <text y="160" font-size="20" fill="#a0a0aa" font-family="JetBrains Mono, monospace">${esc(formatUsd(s0))} → ${esc(formatUsd(s1))}</text>` : ""}
-    ${won ? `<text y="210" font-size="26" font-weight="800" fill="#ffc94a" font-family="Inter, Arial" letter-spacing="4">WINNER</text>` : ""}
+    <text font-size="22" fill="#9db0b5" font-family="Inter, Arial" letter-spacing="3">${esc(label.toUpperCase())}</text>
+    <text y="70" font-size="64" font-weight="800" fill="${won ? color : "#eef9fa"}" font-family="Inter, Arial">${esc(side.market.symbol)} ${side.up ? "▲" : "▼"}</text>
+    ${done && !c.stale ? `<text y="120" font-size="32" fill="${score > 0n ? "#30d158" : score < 0n ? "#ff453a" : "#eef9fa"}" font-family="JetBrains Mono, monospace">${esc(scorePct(score))}</text>
+    <text y="160" font-size="20" fill="#9db0b5" font-family="JetBrains Mono, monospace">${esc(formatUsd(s0))} → ${esc(formatUsd(s1))}</text>` : ""}
+    ${won ? `<text y="210" font-size="26" font-weight="800" fill="#d4af37" font-family="Inter, Arial" letter-spacing="4">WINNER</text>` : ""}
   </g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#000000"/>
-  <rect x="0" y="0" width="600" height="630" fill="#ab9ff2" opacity="0.08"/>
-  <rect x="600" y="0" width="600" height="630" fill="#f0468c" opacity="0.08"/>
-  <rect x="0" y="0" width="1200" height="6" fill="#ab9ff2"/>
-  <rect x="600" y="0" width="600" height="6" fill="#f0468c"/>
-  <text x="60" y="80" font-size="30" font-weight="800" font-style="italic" fill="#f7f7f8" font-family="Inter, Arial" letter-spacing="-1">agon</text>
-  <text x="1140" y="80" text-anchor="end" font-size="24" fill="#a0a0aa" font-family="JetBrains Mono, monospace">CLASH #${c.id} · ${c.rounds * 5} MIN · ${esc(stroopsToXlm(c.stake))} XLM</text>
-  ${corner(60, nameA, c.a, c.a_score, c.a_start, c.a_end, aWon, "#ab9ff2")}
-  ${corner(660, nameB, c.b, c.b_score, c.b_start, c.b_end, bWon, "#f0468c")}
-  <text x="600" y="330" text-anchor="middle" font-size="44" font-weight="900" fill="#f7f7f8" font-family="Inter, Arial">${esc(head)}</text>
-  <text x="60" y="590" font-size="20" fill="#a0a0aa" font-family="Inter, Arial">Settled on Stellar testnet by Reflector boundary prices</text>
+  <rect width="1200" height="630" fill="#000507"/>
+  <rect x="0" y="0" width="600" height="630" fill="#19e6f5" opacity="0.08"/>
+  <rect x="600" y="0" width="600" height="630" fill="#e4dcc6" opacity="0.08"/>
+  <rect x="0" y="0" width="1200" height="6" fill="#19e6f5"/>
+  <rect x="600" y="0" width="600" height="6" fill="#e4dcc6"/>
+  <text x="60" y="80" font-size="30" font-weight="800" font-style="italic" fill="#eef9fa" font-family="Inter, Arial" letter-spacing="-1">agon</text>
+  <text x="1140" y="80" text-anchor="end" font-size="24" fill="#9db0b5" font-family="JetBrains Mono, monospace">CLASH #${c.id} · ${c.rounds * 5} MIN · ${esc(stroopsToXlm(c.stake))} XLM</text>
+  ${corner(60, nameA, c.a, c.a_score, c.a_start, c.a_end, aWon, "#19e6f5")}
+  ${corner(660, nameB, c.b, c.b_score, c.b_start, c.b_end, bWon, "#e4dcc6")}
+  <text x="600" y="330" text-anchor="middle" font-size="44" font-weight="900" fill="#eef9fa" font-family="Inter, Arial">${esc(head)}</text>
+  <text x="60" y="590" font-size="20" fill="#9db0b5" font-family="Inter, Arial">Settled on Stellar testnet by Reflector boundary prices</text>
 </svg>`;
 }

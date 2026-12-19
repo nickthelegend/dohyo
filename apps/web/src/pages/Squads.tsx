@@ -88,7 +88,7 @@ export default function Squads() {
               if (!s)
                 return (
                   <div key={i} className={`pod ${p} empty`}>
-                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed #3a3a44", background: "transparent" }} />
+                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed var(--s4)", background: "transparent" }} />
                     <div className="who dim">Your squad?</div>
                     <div className="pts">spot open</div>
                     <div className="step">{i + 1}</div>

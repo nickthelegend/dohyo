@@ -117,7 +117,7 @@ export function CoinToken({ sym, size = 36 }: { sym: string; size?: number }) {
         <img src={LOGO[sym]} alt="" />
       </span>
     );
-  const [bg, g] = DISC[sym] ?? ["#2a2838", sym.slice(0, 1)];
+  const [bg, g] = DISC[sym] ?? ["#16262c", sym.slice(0, 1)];
   return (
     <span className="coin" style={{ width: size, height: size, background: bg, fontSize: size * (g.length > 1 ? 0.34 : 0.46) }} aria-hidden="true">
       {g}
@@ -314,12 +314,12 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
       </defs>
       <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
       <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-      <text x="10" y={sy - 7} fill="#BDB3F7" fontSize="12" fontWeight="600">
+      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="12" fontWeight="600">
         start
       </text>
       <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
-      <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
+      <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000507" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
       <g transform={`translate(${Math.min(W - 74, x(hi_) + 8)}, ${Math.max(2, Math.min(h - 24, y(values[hi_]) - 11))})`}>
         <rect width="70" height="22" rx="7" fill={c} />
         <text x="35" y="15" textAnchor="middle" fill="#03140A" fontSize="12" fontWeight="700">
@@ -327,7 +327,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
         </text>
       </g>
       {hover !== null && labels?.[hover] && (
-        <text x={Math.min(W - 60, Math.max(4, x(hover) - 28))} y={h - 6} fill="#A0A0AA" fontSize="11">
+        <text x={Math.min(W - 60, Math.max(4, x(hover) - 28))} y={h - 6} fill="#9DB0B5" fontSize="11">
           {labels[hover]}
         </text>
       )}
