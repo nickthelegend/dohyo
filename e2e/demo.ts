@@ -14,6 +14,9 @@
  * is simulated; a failure stops the run with the page's own error.
  *
  *   AGON_WEB=http://localhost:5190 pnpm tsx e2e/demo.ts [--headed] [--only clash,room,royale,squad]
+ *
+ * AGON_SERVER is the Agon server the web app talks to (default http://localhost:8787,
+ * or http://localhost:$AGON_SERVER_PORT); keep it equal to the web build's VITE_AGON_SERVER.
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
@@ -21,6 +24,7 @@ import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const SERVER = (process.env.AGON_SERVER ?? `http://localhost:${process.env.AGON_SERVER_PORT ?? 8787}`).replace(/\/$/, "");
 const headed = process.argv.includes("--headed");
 const onlyArg = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const only = new Set((onlyArg ?? "clash,room,royale,squad").split(","));
@@ -187,7 +191,7 @@ async function main() {
     await bo.page.goto(`${WEB}${squadPath}`);
     await clickAndWait(bo, "Sign with my passkey", /\bsent\b/i, 180_000);
     log("Bo", "signed the proposal (2 of 2); relay submitted");
-    const props = (await bo.page.evaluate(`fetch("http://localhost:8787${squadPath}/proposals").then(r => r.json())`)) as { hash?: string; status: string }[];
+    const props = (await bo.page.evaluate(`fetch(${JSON.stringify(SERVER + squadPath + "/proposals")}).then(r => r.json())`)) as { hash?: string; status: string }[];
     record.squadProposal = props[0];
   }
 
