@@ -122,8 +122,8 @@ function Fight({ c, now, reload }: { c: Clash; now: number; reload: () => void }
           <Corner side={bSide} who={c.joiner ?? null} move={bMove} you={youB} live={b} done={done} startPx={c.b_start} endPx={c.b_end} stale={c.stale} />
         </div>
 
-        <PriceCard side={c.a} start={start} end={end} now={now} />
-        {bSide && bSide.market.symbol !== c.a.market.symbol && <PriceCard side={bSide} start={start} end={end} now={now} />}
+        <PriceCard side={c.a} start={start} end={end} now={now} stored={done && !c.stale && c.a_start > 0n} />
+        {bSide && bSide.market.symbol !== c.a.market.symbol && <PriceCard side={bSide} start={start} end={end} now={now} stored={done && !c.stale && c.b_start > 0n} />}
       </section>
 
       <div className="stack" style={{ gap: 12, marginTop: 18 }}>
@@ -203,7 +203,7 @@ function Result({ c, you, aMove, bMove }: { c: Clash; you: string | null; aMove:
   );
 }
 
-function PriceCard({ side, start, end, now }: { side: Side; start: number; end: number; now: number }) {
+function PriceCard({ side, start, end, now, stored }: { side: Side; start: number; end: number; now: number; stored: boolean }) {
   // Live: Reflector's latest records. Over: the fight's own window, read boundary by boundary.
   const over = now >= end;
   const hist = usePoll(
@@ -231,7 +231,13 @@ function PriceCard({ side, start, end, now }: { side: Side; start: number; end: 
       {hist.error ? (
         <ErrorBox error={hist.error} onRetry={hist.reload} />
       ) : hist.data && vals.length < 2 ? (
-        <p className="t-small" style={{ padding: "40px 0", textAlign: "center" }}>Reflector has no records for this window yet.</p>
+        <p className="t-small" style={{ padding: "40px 24px", textAlign: "center" }}>
+          {!over
+            ? "Reflector has no records for this window yet."
+            : stored
+              ? "Reflector's rolling history no longer covers this window. The start and end prices above are the ones the contract stored when it settled."
+              : "Reflector's rolling history no longer covers this window."}
+        </p>
       ) : (
         <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={200} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records; the dashed line is the start price`} />
       )}
