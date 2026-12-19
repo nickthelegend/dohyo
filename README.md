@@ -148,7 +148,7 @@ pnpm run server      # terminal 1: relay, keeper, squads inbox, chat, share card
 pnpm dev             # terminal 2: web on http://localhost:5190
 ```
 
-Keep the `run`: plain `pnpm server` is pnpm's own store-server command and starts nothing. Without the Agon server the app still reads the chain, but Squads, names and chat show "offline" and passkey sign-in has no fee relay.
+Keep the `run`: plain `pnpm server` is pnpm's own store-server command and starts nothing. Without the Agon server the app still reads the chain, but squads, the coach and share cards say the server isn't reachable, and passkey sign-in has no fee relay.
 
 **Other ports.** If 8787 or 5190 is taken, move both sides together:
 

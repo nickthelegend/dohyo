@@ -25,7 +25,7 @@ Agon turns price moves into fights. Two players stake equal XLM and each backs a
 ## Proof
 - Contracts: Clash `CBEKQA…SMYVC`, Rooms `CD6KE3…CPFJGFE`, Royale `CAXDAA…7GKKB` (full IDs and links in README).
 - 73 transactions from the live three-player demo runs (Dec 17 and Dec 18) and the deployment, every one verified on Horizon with `pnpm verify`.
-- 61 tests (40 contract with the real Reflector and beacon WASMs, 11 SDK unit, 6 server, 4 live testnet).
+- 62 tests (40 contract with the real Reflector and beacon WASMs, 11 SDK unit, 6 server, 5 live testnet), all re-run from a clean clone on Dec 19 ([JUDGE-FRESH-CLONE.md](JUDGE-FRESH-CLONE.md)).
 
 ## Reuse disclosure
 The app screens are ported from Nick's earlier Clashy game (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Agon's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Agon's modes. No Clashy contracts, server code, data or art is reused: Agon's art is new (anime cel style in black, cyan and laurel gold, docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. All Agon code was written Dec 17 2026.
