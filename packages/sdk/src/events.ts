@@ -73,6 +73,9 @@ function describe(kind: string, action: string, d: Record<string, unknown>): { t
   return { text: `${kind} ${action}` };
 }
 
+/** The ledger a getEvents cursor points at (the top 32 bits of its event id). */
+export const cursorLedger = (cursor: string) => Number(BigInt(cursor.split("-")[0]) >> 32n);
+
 /**
  * The newest contract events across the Agon contracts, newest first.
  * Looks back `ledgers` ledgers (about 5 s each; RPC keeps roughly 7 days).
@@ -83,10 +86,11 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
   // RPC also scans a bounded ledger range per call, so never start before the contracts existed.
   const start = Math.max(health.oldestLedger + 1, FIRST_DEPLOY_LEDGER, latest.sequence - ledgers);
   const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "season", "squads"] as const).map(contractId) }];
-  // getEvents pages forward from the start ledger, so walk the pages and keep the tail.
+  // getEvents pages forward and scans a bounded stretch of ledgers per call, so a quiet stretch comes back
+  // empty with more to read behind it. Walk until the cursor reaches the newest ledger, and keep the tail.
   let page = await server.getEvents({ startLedger: start, filters, limit: 200 });
   let events = page.events as rpc.Api.EventResponse[];
-  for (let i = 0; i < 10 && page.events.length > 0; i++) {
+  for (let i = 0; i < 12 && cursorLedger(page.cursor) < latest.sequence - 1; i++) {
     page = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
     events = events.concat(page.events as rpc.Api.EventResponse[]).slice(-400);
   }
