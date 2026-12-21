@@ -1,0 +1,87 @@
+/**
+ * Screenshots of every route, signed out and signed in, at 1440 and 390 px, plus the QA numbers that go
+ * with them (horizontal overflow, console and page errors). The signed-in pass creates one real passkey
+ * account on testnet with Chrome's virtual authenticator.
+ *
+ *   AGON_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390]
+ */
+import { chromium, type BrowserContext, type Page } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import { virtualAuthenticator } from "./authenticator.ts";
+import { waitText } from "./wait.ts";
+
+const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const out = process.argv[2];
+if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/shots.ts <out-dir> [--only=a,b] [--signed-in]");
+mkdirSync(out, { recursive: true });
+const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const only = arg("only")?.split(",");
+const signedIn = process.argv.includes("--signed-in");
+const widths = (arg("widths") ?? "1440,390").split(",").map(Number);
+const SQUAD = arg("squad") ?? process.env.AGON_SHOT_SQUAD ?? "";
+
+const ROUTES: [string, string][] = [
+  ["landing", "/"],
+  ["home", "/home"],
+  ["play", "/play"],
+  ["play-clash", "/play/clash"],
+  ["play-rooms", "/play/rooms"],
+  ["play-royale", "/play/royale"],
+  ["play-squads", "/play/squads"],
+  ["clash-4", "/clash/4"],
+  ["clash-8", "/clash/8"],
+  ["rooms-1", "/rooms/1"],
+  ["royale-4", "/royale/4"],
+  ...(SQUAD ? ([["squad", `/squads/${SQUAD}`]] as [string, string][]) : []),
+  ["me", "/me"],
+  ["player", "/u/CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6"],
+  ["leaderboard", "/leaderboard"],
+  ["404", "/nowhere/at-all"],
+  ...((arg("extra") ?? "").split(",").filter(Boolean).map((x) => x.split("=") as [string, string])),
+];
+
+async function shoot(ctx: BrowserContext, w: number, tag: string) {
+  const page = await ctx.newPage();
+  await page.setViewportSize({ width: w, height: w < 600 ? 844 : 900 });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && errors.push(`console ${m.text().slice(0, 200)}`));
+  for (const [name, path] of ROUTES) {
+    if (only && !only.includes(name)) continue;
+    errors.length = 0;
+    await page.goto(WEB + path, { waitUntil: "domcontentloaded" });
+    // Keep the renderer busy while the testnet reads land, then settle.
+    for (let i = 0; i < 9; i++) {
+      await page.waitForTimeout(1000);
+      await page.evaluate("1");
+    }
+    const over = await page.evaluate("document.documentElement.scrollWidth - innerWidth");
+    const file = `${out}/${name}${tag}-${w}.jpg`;
+    await page.screenshot({ path: file, type: "jpeg", quality: 88 });
+    await page.screenshot({ path: `${out}/${name}${tag}-${w}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
+    console.log(`${name}${tag}-${w}: overflow ${over}, errors ${errors.length}${errors.length ? " " + errors.slice(0, 3).join(" | ") : ""}`);
+  }
+  await page.close();
+}
+
+async function signIn(ctx: BrowserContext): Promise<Page> {
+  const page = await ctx.newPage();
+  await virtualAuthenticator(page);
+  await page.goto(`${WEB}/me`);
+  await page.getByLabel("Fighter name").first().fill("Ada");
+  await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
+  await waitText(page, "Room wallet", 180_000);
+  await page.waitForTimeout(4000);
+  return page;
+}
+
+const browser = await chromium.launch({ channel: "chrome" });
+for (const w of widths) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: w < 600 ? 2 : 1, hasTouch: w < 600 });
+  let keep: Page | null = null;
+  if (signedIn) keep = await signIn(ctx);
+  await shoot(ctx, w, signedIn ? "-in" : "");
+  await keep?.close();
+  await ctx.close();
+}
+await browser.close();
