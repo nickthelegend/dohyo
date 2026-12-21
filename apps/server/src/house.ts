@@ -30,8 +30,8 @@ const JOIN_MARGIN = 8;
 const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
 const IDLE_MS = 10 * 60_000;
-/** Markets that move enough in five minutes to make a fight. */
-const HOUSE_MARKETS = FIGHT_MARKETS.filter((m) => ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI", "XAU"].includes(m.symbol));
+/** Coins that trade often enough to make five minutes worth watching. */
+const HOUSE_MARKETS = FIGHT_MARKETS.filter((m) => ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "LINK"].includes(m.symbol));
 
 export interface HouseLog {
   at: string;
@@ -219,14 +219,12 @@ export class House {
     if (list.some((c) => Number(c.start_ts) === bell && statusOf(c.status) === "Matched")) return;
     const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
     const b = pickSide({ a, b: a, b_open: true });
-    this.once(`show:${bell}`, this.talos, `opened an exhibition against ${this.milon.name} for the next bell`, async () => {
-      const t = this.talos;
-      const { hash, result: id } = await t.send<bigint>(t.agon.clash.h, () =>
-        t.agon.clash.open({ creator: t.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: this.milon.address }),
+    const { milon, talos } = this;
+    this.once(`show:${bell}`, milon, "called out Talos for an exhibition at the next bell", async () => {
+      const { hash, result: id } = await milon.send<bigint>(milon.agon.clash.h, () =>
+        milon.agon.clash.open({ creator: milon.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: talos.address }),
       );
-      this.once(`clash:${id}`, this.milon, `joined exhibition clash #${id}`, () =>
-        this.milon.send(this.milon.agon.clash.h, () => this.milon.agon.clash.join(id, this.milon.address, b)),
-      );
+      this.once(`clash:${id}`, talos, `took exhibition clash #${id}`, () => talos.send(talos.agon.clash.h, () => talos.agon.clash.join(id, talos.address, b)));
       return { hash };
     });
   }

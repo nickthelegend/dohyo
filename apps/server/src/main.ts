@@ -16,6 +16,7 @@ import { coach, coachAvailable } from "./coach.ts";
 import { clashCard } from "./cards.ts";
 import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
 import { House } from "./house.ts";
+import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
@@ -26,6 +27,8 @@ if (anthropicEnv && existsSync(anthropicEnv)) process.loadEnvFile(anthropicEnv);
 
 const PORT = Number(process.env.AGON_SERVER_PORT ?? 8787);
 const store = new Store(process.env.AGON_DATA ?? fileURLToPath(new URL("../data/agon.json", import.meta.url)));
+
+const crowd = new Crowd();
 
 const keys = loadKeys(process.env.AGON_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
 const relayKp = keys.RELAYER;
@@ -134,6 +137,14 @@ const server = createServer(async (req, res) => {
       if (!house?.ready) return send(res, 503, { error: house?.error ?? "The house bots aren't ready yet. Try again in a few seconds." });
       const b = await body<{ passes: Record<string, string> }>(req);
       return send(res, 200, { hashes: await house.fillSquad(BigInt(fill[1]), b.passes ?? {}) });
+    }
+
+    // --- who is watching a clash (off-chain, in memory) ---
+    const watch = /^\/watch\/(\d{1,12})$/.exec(p);
+    if (watch && req.method === "POST") {
+      const b = await body<{ viewer?: string; cheer?: number }>(req);
+      if (!/^[a-z0-9]{8,32}$/.test(b.viewer ?? "")) return send(res, 400, { error: "bad viewer id" });
+      return send(res, 200, b.cheer === 0 || b.cheer === 1 ? crowd.cheer(watch[1], b.viewer!, b.cheer) : crowd.see(watch[1], b.viewer!));
     }
 
     // --- display names (off-chain) ---
