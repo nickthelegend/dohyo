@@ -864,3 +864,691 @@ details.panel[open] > summary {
 .vs-row {
   padding: 14px;
 }
+
+/* ---------- the clash lobby ---------- */
+.big-title {
+  font-size: clamp(40px, 5.4cqi, 60px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.big-title + .lead-text {
+  margin-top: 10px;
+}
+.lobby {
+  margin-top: 8px;
+}
+@container (min-width: 780px) {
+  .cols.lobby {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 34px;
+  }
+}
+.hint {
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 10px;
+  max-width: 62ch;
+}
+.lobby-terms {
+  gap: 0 18px;
+}
+@container (max-width: 640px) {
+  .lobby-terms {
+    grid-template-columns: 1fr;
+  }
+}
+.bout {
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--s1);
+  padding: 0 18px 16px;
+}
+.bout-art {
+  position: relative;
+  margin: 0 -18px;
+  height: 232px;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  padding-top: 18px;
+  isolation: isolate;
+}
+.bout-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 74%;
+  z-index: -1;
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+.bout-art b {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.bout-art span {
+  font-size: 15px;
+  margin-top: 4px;
+}
+.bout-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.bout-sides > div {
+  min-width: 0;
+}
+.bout-sides > div:last-child {
+  text-align: right;
+}
+.bout-sides b {
+  display: block;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+.bout-sides > div:first-child b {
+  color: var(--brand);
+}
+.bout-sides > div:last-child b {
+  color: var(--opp);
+}
+.bout-sides span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15.5px;
+}
+.bout-sides i {
+  font-style: normal;
+}
+.bout .sum {
+  margin-bottom: 14px;
+}
+.bout + .panel {
+  margin-top: 12px;
+}
+.rows2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 8px 12px;
+}
+.rows2 .vs-row {
+  margin-bottom: 0;
+}
+
+/* ---------- scene headers: one big picture that is the page's opening, with the words on its dark side ---------- */
+.scene-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  margin-top: 14px;
+  min-height: 400px;
+  display: grid;
+  align-items: center;
+  padding: 34px 36px;
+  background: #000507;
+}
+.scene-head > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 100% 46%;
+  z-index: -2;
+}
+.scene-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgba(0, 5, 7, 0.88) 0, rgba(0, 5, 7, 0.55) 38%, rgba(0, 5, 7, 0) 62%);
+}
+.sh-body {
+  max-width: 520px;
+}
+.sh-body h1 {
+  font-size: clamp(42px, 6.4cqi, 74px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  text-wrap: balance;
+}
+.sh-body h1 + .lead-text {
+  margin-top: 12px;
+}
+.scene-head .lead-text {
+  color: #c3d2d6;
+}
+.season .money {
+  color: var(--gold-ink);
+}
+.sh-line {
+  margin-top: 18px;
+  font-size: 15px;
+  color: #b4c5ca;
+  line-height: 1.7;
+}
+.sh-line b {
+  color: var(--ink);
+}
+.sh-act {
+  margin-top: 18px;
+  max-width: 440px;
+}
+@container (max-width: 700px) {
+  .scene-head {
+    padding: 0 18px 20px;
+    min-height: 0;
+    align-items: end;
+  }
+  .scene-head > img {
+    height: auto;
+    bottom: auto;
+    aspect-ratio: 4 / 3;
+    object-position: 88% 50%;
+  }
+  .scene-head::before {
+    background: linear-gradient(180deg, rgba(0, 5, 7, 0) 18cqi, rgba(0, 5, 7, 0.74) 52cqi, #000507 74cqi);
+  }
+  .sh-body {
+    padding-top: 48cqi;
+  }
+  .season .money {
+    font-size: 58px !important;
+  }
+}
+
+/* ---------- board ---------- */
+.board-cols {
+  margin-top: 6px;
+}
+@container (min-width: 780px) {
+  .cols.board-cols {
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 28px;
+  }
+  .board-cols > .side {
+    margin-top: 16px;
+  }
+}
+.podium.big {
+  margin-top: 22px;
+  gap: 12px;
+}
+.podium.big .who {
+  font-size: 18px;
+}
+.podium.big .pts {
+  font-size: 15.5px;
+}
+.podium.big .chip-tag {
+  margin-top: 3px;
+}
+.podium.big .step {
+  border-radius: 20px 20px 0 0;
+  font-size: 28px;
+}
+.podium.big .p1 .step {
+  height: 112px;
+  font-size: 40px;
+}
+.podium.big .p2 .step {
+  height: 78px;
+}
+.podium.big .p3 .step {
+  height: 56px;
+}
+.prize {
+  font-size: 14px;
+  color: var(--muted);
+}
+.p1 .prize {
+  color: var(--gold-ink);
+}
+.lrow.you {
+  background: var(--t-brand);
+  box-shadow: 0 0 0 1px var(--t-brand-line);
+  border-radius: 14px;
+  padding-inline: 10px;
+  margin-inline: -10px;
+}
+.you-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+  padding: 12px 16px;
+  border-radius: 20px;
+  background: var(--t-brand);
+  border: 1px solid var(--t-brand-line);
+  font-size: 15.5px;
+}
+.points {
+  margin: 12px 0;
+}
+.points > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.points > div:first-child {
+  border-top: 0;
+}
+.points dd {
+  margin: 0;
+  font-weight: 700;
+}
+.sub-line {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.wide .ladder {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+.wide .rung img {
+  width: 72px;
+  height: 72px;
+}
+.rung .n {
+  font-size: 15px;
+}
+
+.stage.full {
+  min-height: clamp(440px, 55vh, 560px);
+}
+.st-scene img.fists {
+  opacity: 0.6;
+}
+.is-live .st-note,
+.is-settling .st-note,
+.is-won .st-note {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 16px;
+  background: rgba(0, 5, 7, 0.68);
+}
+/* the coin picker: eleven coins and a twelfth tile for the rest */
+.coin-grid:has(.more-coins) {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+@container (max-width: 520px) {
+  .coin-grid:has(.more-coins) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.more-coins {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  border-radius: 14px;
+  background: var(--s1);
+  border: 1.5px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.more-coins.on {
+  border-color: var(--brand);
+  background: var(--t-brand);
+}
+.more-coins .dots {
+  height: 32px;
+  line-height: 32px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+.more-coins select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.more-coins:focus-within {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+/* scene heads: the picture keeps its whole subject on the right */
+@container (min-width: 701px) {
+  .scene-head {
+    min-height: 452px;
+  }
+  .scene-head > img {
+    left: auto;
+    right: 0;
+    width: 76%;
+    object-position: 100% 42%;
+    mask-image: linear-gradient(90deg, transparent, #000 26%);
+  }
+}
+.podium.big .pts {
+  margin-top: 5px;
+}
+
+/* ---------- squads ---------- */
+.squads {
+  display: grid;
+  gap: 10px;
+}
+.squad-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--s1);
+}
+.squad-card b {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+}
+.faces {
+  display: flex;
+  flex-shrink: 0;
+}
+.faces > * + * {
+  margin-left: -16px;
+}
+.faces .av {
+  border: 3px solid var(--s1);
+  box-sizing: content-box;
+}
+.seat {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px dashed var(--s4);
+  background: var(--s3);
+  box-sizing: border-box;
+}
+.sq-num {
+  text-align: right;
+  display: grid;
+  flex-shrink: 0;
+}
+.sq-num span {
+  font-size: 14px;
+  color: var(--muted);
+}
+.squad-money {
+  margin-top: 14px;
+}
+.members {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.member {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  padding: 22px 12px 18px;
+  border-radius: 24px;
+  background: var(--s1);
+  text-align: center;
+  min-width: 0;
+}
+.member.you {
+  background: var(--t-brand);
+  box-shadow: inset 0 0 0 1px var(--t-brand-line);
+}
+.member b {
+  font-size: 19px;
+  max-width: 100%;
+}
+.member.empty {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--s2);
+  color: var(--muted);
+}
+.member.empty .seat {
+  width: 72px;
+  height: 72px;
+}
+@container (max-width: 520px) {
+  .squad-card {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .faces .av,
+  .faces .seat {
+    width: 44px;
+    height: 44px;
+  }
+  .member {
+    padding: 14px 6px;
+  }
+  .member b {
+    font-size: 16px;
+  }
+  .members {
+    gap: 8px;
+  }
+}
+
+/* ---------- play hub and lobbies ---------- */
+.mode.lead {
+  min-height: 380px;
+  padding: 24px;
+}
+.mode.lead b {
+  font-size: clamp(44px, 7cqi, 64px);
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.mode.lead > span {
+  font-size: 17px;
+  line-height: 1.45;
+  max-width: 52ch;
+  margin-top: 8px;
+}
+.mode i.btn {
+  font-style: normal;
+  align-self: flex-start;
+  margin-top: 16px;
+}
+.sh-clock {
+  font-size: 40px;
+  letter-spacing: -0.04em;
+  margin-right: 6px;
+  vertical-align: -5px;
+}
+@container (min-width: 701px) {
+  .scene-head.short {
+    min-height: 340px;
+  }
+  .scene-head.short > img {
+    object-position: 100% 62%;
+  }
+}
+.room-card {
+  padding: 18px;
+  border-radius: 24px;
+}
+.spark {
+  display: block;
+  width: 100%;
+  height: 72px;
+  margin-top: 12px;
+}
+.gold-panel {
+  background: var(--t-gold);
+  border: 1px solid var(--t-gold-line);
+}
+@container (max-width: 520px) {
+  .mode.lead {
+    min-height: 340px;
+    padding: 18px;
+  }
+  .mode i.btn {
+    align-self: stretch;
+  }
+}
+
+.seats {
+  display: flex;
+  gap: 5px;
+  margin-top: 16px;
+  max-width: 360px;
+}
+.seats i {
+  flex: 1;
+  height: 9px;
+  border-radius: 5px;
+  background: rgba(212, 175, 55, 0.24);
+}
+.seats i.on {
+  background: var(--gold);
+}
+.lrow.ko .av {
+  filter: grayscale(1) brightness(0.6);
+}
+.lrow.ko .coin {
+  opacity: 0.45;
+}
+.room-head h1 {
+  margin-top: 18px;
+}
+@container (min-width: 701px) {
+  .scene-head.room-head {
+    min-height: 300px;
+  }
+}
+
+/* ---------- profile ---------- */
+.scene-head.prof .sh-body {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.prof-rank {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.big-net {
+  font-size: 46px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+.big-net i {
+  font-style: normal;
+  font-size: 20px;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+.kv.big {
+  font-size: 16px;
+  row-gap: 10px;
+}
+
+.mode {
+  box-shadow: 0 0 0 1px rgba(236, 248, 250, 0.09);
+}
+.mode.lead {
+  min-height: 440px;
+}
+.mode.lead img {
+  object-position: 50% 0 !important;
+}
+.mode.lead::after {
+  background: linear-gradient(180deg, rgba(0, 5, 7, 0) 34%, rgba(0, 5, 7, 0.86) 66%, rgba(0, 5, 7, 0.96) 100%);
+}
+.sh-body h1 {
+  max-width: 6.7em;
+  overflow-wrap: break-word;
+}
+.squad-card .grow,
+.squad-card .grow .t-small {
+  min-width: 0;
+  display: block;
+}
+.panel {
+  min-width: 0;
+}
+.panel .pod .step {
+  background: var(--s3);
+}
+.panel .pod.p1 .step {
+  background: var(--gold);
+}
+.cols > * {
+  min-width: 0;
+}
+.cols.join {
+  margin-top: 14px;
+  align-items: stretch;
+}
+.cols.join > .scene-head {
+  margin-top: 0;
+}
+.cols.join > .card {
+  justify-content: center;
+}
+@container (min-width: 780px) {
+  .cols.join {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+  .rung {
+    flex: 1;
+  }
+}
+@container (min-width: 701px) {
+  .scene-head.short > img,
+  .scene-head.prof > img {
+    width: 66%;
+    mask-image: linear-gradient(90deg, transparent 4%, #000 44%);
+  }
+  .scene-head.prof {
+    min-height: 372px;
+  }
+  .scene-head.prof > img {
+    object-position: 100% 50%;
+  }
+}
+@container (max-width: 700px) {
+  .scene-head.prof .sh-body {
+    padding-top: 40cqi;
+  }
+  .fighter .coin {
+    display: none;
+  }
+}
+@container (max-width: 520px) {
+  .mode.lead {
+    min-height: 420px;
+  }
+  .mode.lead img {
+    object-position: 74% 0 !important;
+  }
+  .modes .mode {
+    min-height: 216px;
+  }
+  .modes .mode::after {
+    background: linear-gradient(180deg, rgba(0, 5, 7, 0) 18%, rgba(0, 5, 7, 0.9) 58%);
+  }
+}
+
+@container (min-width: 780px) {
+  .cols.join .sh-body {
+    max-width: 350px;
+  }
+}

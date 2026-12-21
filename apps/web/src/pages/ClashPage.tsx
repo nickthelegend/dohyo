@@ -220,7 +220,7 @@ function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: 
     await w.send(await agon.clash.cancel(c.id), `Cancelled clash #${c.id}`);
     reload();
   };
-  const settledTx = keeper.data?.log.find((l) => l.hash && new RegExp(`settled clash #${c.id}\\b`).test(l.what))?.hash;
+  const settledTx = keeper.data?.log.find((l) => l.hash && l.action === `settle clash #${c.id}`)?.hash;
   const decided = ph === "won" || ph === "draw" || ph === "void";
   const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = [
     { t: "Both stakes locked", s: c.joiner ? `${pot} XLM sits in the contract` : ph === "open" ? `Needs a rival before ${utc(start)}` : "Nobody took the corner", on: c.joiner ? "done" : ph === "open" ? "now" : "next" },

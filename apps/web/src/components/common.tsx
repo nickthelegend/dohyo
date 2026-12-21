@@ -166,15 +166,19 @@ export function CoinPicker({ value, onChange, label, taken }: { value: string; o
             {s}
           </button>
         ))}
+        <label className={`more-coins ${QUICK.includes(value) ? "" : "on"}`}>
+          {QUICK.includes(value) ? <span className="dots" aria-hidden="true">•••</span> : <CoinToken sym={value} size={32} />}
+          {QUICK.includes(value) ? "More" : value}
+          <select aria-label={`${label}: more markets`} value={QUICK.includes(value) ? "" : value} onChange={(e) => e.target.value && onChange(e.target.value)}>
+            <option value="">More markets…</option>
+            {more.map((m) => (
+              <option key={m.symbol} value={m.symbol} disabled={taken?.includes(m.symbol)}>
+                {m.symbol} · {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <select className="select" aria-label={`${label}: more markets`} value={QUICK.includes(value) ? "" : value} onChange={(e) => e.target.value && onChange(e.target.value)}>
-        <option value="">More markets…</option>
-        {more.map((m) => (
-          <option key={m.symbol} value={m.symbol} disabled={taken?.includes(m.symbol)}>
-            {m.symbol} · {m.name}
-          </option>
-        ))}
-      </select>
     </div>
   );
 }
@@ -192,7 +196,7 @@ export function AccountGate({ children, why }: { children: ReactNode; why: strin
       </span>
       <h2 className="t-title" style={{ fontSize: 26 }}>Pick your name</h2>
       <p className="t-small" style={{ maxWidth: "40ch" }}>
-        {why} Your account is an OpenZeppelin smart account on Stellar testnet, unlocked by a passkey on this device. No seed phrase, no extension; Agon's relay pays the network fees.
+        {why} One passkey makes a smart account on Stellar testnet. No seed phrase, no extension, and Agon pays the network fees.
       </p>
       <label className="input-at" style={{ width: "100%" }}>
         <span className="sr-only">Fighter name</span>

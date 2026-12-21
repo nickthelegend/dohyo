@@ -66,7 +66,7 @@ function NotFound() {
 }
 
 /** Screens with their own side column take the rail's space; the feed screens keep it. */
-const isWide = (path: string) => !/^\/(home|play|play\/rooms|rooms\/\d+)\/?$/.test(path);
+const isWide = (path: string) => !/^\/(home|play)\/?$/.test(path);
 
 /** Clashy's tabs layout: sidebar + column + rail on desktop, column + tab bar on phones. */
 function Shell() {

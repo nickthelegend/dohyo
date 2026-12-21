@@ -7,10 +7,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, TESTNET, contractUrl, priceToNumber, recentEvents, stroopsToXlm, txUrl } from "@agon/sdk";
-import { usePoll, useNow, short } from "../lib/hooks";
-import { agon, phaseOf, useClashes } from "../lib/arena";
+import { usePoll, useNow, clock, short } from "../lib/hooks";
+import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "../components/common";
 import { VersusRow, ago } from "../components/clash-bits";
+import { pct, signCls, useRace } from "../lib/live";
 import { Wordmark } from "../components/shell";
 import { ART, CoinToken } from "../components/ui";
 import { m, reveal } from "../components/motion";
@@ -52,24 +53,23 @@ function Hero() {
       <div className="lx-hero-shade" aria-hidden="true" />
       <div className="lx-wrap lx-hero-in">
         <div className="lx-hero-copy">
-          <p className="lx-eyebrow">PvP price game · Stellar testnet</p>
           <h1 id="lx-h1" className="lx-h1">
             Call the price.
             <br />
             <span>Beat your rival.</span>
           </h1>
           <p className="lx-lede">
-            Pick a coin, say up or down, and put in the same testnet XLM as your opponent. When time runs out, the contract reads Reflector's price itself and pays the better call. No house takes the other side, and nobody referees.
+            Pick a coin, say up or down, and put in the same testnet XLM as your opponent. When time runs out, the contract reads Reflector's price itself and pays the better call both stakes. Agon keeps nothing and referees nothing.
           </p>
           <div className="lx-ctas">
             <Link className="lx-btn lx-btn-lg" to="/home">
-              Open the app <span aria-hidden="true">→</span>
+              Fight now <span aria-hidden="true">→</span>
             </Link>
             <a className="lx-btn lx-btn-lg lx-ghost" href="#how">
               How a clash works
             </a>
           </div>
-          <p className="lx-note">Testnet only, no real money. Sign in with a passkey: no seed phrase, no extension.</p>
+          <p className="lx-note">Testnet only, no real money. No rival around? Talos, our house bot, takes your fight within a minute.</p>
         </div>
         <HeroTicket />
       </div>
@@ -77,20 +77,23 @@ function Hero() {
   );
 }
 
-/** The newest clash on the Clash contract, as a fight ticket. */
+/** The fight worth watching on the Clash contract: a live one, else the last one that was decided. */
 function HeroTicket() {
   const now = useNow();
   const names = useNames();
   const list = useClashes(0, 30_000);
-  const c = (list.data ?? []).find((x) => ["live", "open", "waiting"].includes(phaseOf(x, now))) ?? list.data?.[0];
+  const pick = (...want: string[]) => (list.data ?? []).find((x) => want.includes(phaseOf(x, now)));
+  const c = pick("live") ?? pick("waiting", "settling") ?? pick("won") ?? list.data?.[0];
+  const race = useRace(c, now);
   const ph = c ? phaseOf(c, now) : null;
-  const label = ph === "won" ? "settled" : ph === "live" ? "live now" : ph;
+  const label = !c || !ph ? "" : ph === "won" ? "settled" : ph === "live" ? `${clock(clashEnd(c) - now)} left` : ph === "waiting" ? `starts in ${clock(Number(c.start_ts) - now)}` : ph === "settling" ? "Reflector is deciding" : ph;
   const bOpen = c && c.b_open && !c.joiner;
+  const lead = c && ph === "won" ? (c.winner === c.creator ? "a" : "b") : race.aNow === null || race.bNow === null ? "" : race.aNow >= race.bNow ? "a" : "b";
   return (
     <aside className="lx-ticket" aria-label="Newest clash on the Clash contract">
       <div className="lx-ticket-top">
-        <span className="lx-mono">{c ? `CLASH #${c.id}` : "CLASH"}</span>
-        {c && <span className={`lx-status ${ph === "live" || ph === "open" ? "on" : ""}`}>{label}</span>}
+        <b>{c ? `${ph === "won" ? "Last fight" : ph === "live" ? "Live now" : "Next fight"}, clash #${c.id}` : "Clash"}</b>
+        {c && <span className={`lx-status num ${ph === "live" ? "on" : ""}`}>{label}</span>}
       </div>
       {list.error && !list.data ? (
         <p className="lx-ticket-empty">Couldn't read Stellar testnet right now: {list.error}</p>
@@ -99,18 +102,17 @@ function HeroTicket() {
       ) : (
         <>
           <div className="lx-corners">
-            <div className="lx-corner a">
-              <span className="lx-corner-k">Corner A</span>
+            <div className={`lx-corner a ${lead === "a" ? "lead" : ""}`}>
               <span className="lx-corner-pick">
                 <CoinToken sym={c.a.market.symbol} size={26} /> {c.a.market.symbol} <b className={c.a.up ? "up" : "down"}>{c.a.up ? "▲" : "▼"}</b>
               </span>
+              <span className={`lx-corner-pct num ${signCls(race.aNow)}`}>{pct(race.aNow)}</span>
               <span className="lx-corner-who">{nameOf(names, c.creator)}</span>
             </div>
             <span className="lx-vs" aria-hidden="true">
               vs
             </span>
-            <div className="lx-corner b">
-              <span className="lx-corner-k">Corner B</span>
+            <div className={`lx-corner b ${lead === "b" ? "lead" : ""}`}>
               {bOpen ? (
                 <span className="lx-corner-pick dim">Open seat</span>
               ) : (
@@ -118,6 +120,7 @@ function HeroTicket() {
                   <CoinToken sym={c.b.market.symbol} size={26} /> {c.b.market.symbol} <b className={c.b.up ? "up" : "down"}>{c.b.up ? "▲" : "▼"}</b>
                 </span>
               )}
+              <span className={`lx-corner-pct num ${signCls(race.bNow)}`}>{pct(race.bNow)}</span>
               <span className="lx-corner-who">{c.joiner ? nameOf(names, c.joiner) : "anyone can join"}</span>
             </div>
           </div>
@@ -127,12 +130,12 @@ function HeroTicket() {
             </span>
             <span>{c.rounds * 5} min fight</span>
             <Link to={`/clash/${c.id}`} className="lx-link">
-              Watch <span aria-hidden="true">→</span>
+              {ph === "won" ? "See how" : "Watch"} <span aria-hidden="true">→</span>
             </Link>
           </div>
         </>
       )}
-      <span className="lx-src">Read from the Clash contract on testnet</span>
+      <span className="lx-src">{ph === "won" ? "Decided by Reflector's prices, paid by the contract" : "Moves are a live preview. Reflector's price at the bell decides."}</span>
     </aside>
   );
 }
@@ -205,7 +208,6 @@ function How() {
     <section className="lx-sec" id="how" aria-labelledby="how-h">
       <div className="lx-wrap">
         <div className="lx-head">
-          <p className="lx-eyebrow">How a clash works</p>
           <h2 id="how-h">Four steps. One winner. All on chain.</h2>
         </div>
         <ol className="lx-lanes">
@@ -231,9 +233,14 @@ function Live() {
   const now = useNow();
   const counts = usePoll(
     async () => {
-      const [clashes, rooms, royales] = await Promise.all([agon.clash.count(), agon.rooms.rooms(0, 50), agon.royale.list(0n, 20)]);
+      const [clashes, rooms, royales, season] = await Promise.all([
+        agon.clash.count(),
+        agon.rooms.rooms(0, 50),
+        agon.royale.list(0n, 20),
+        agon.season.season().then((n) => agon.season.summary(n)),
+      ]);
       const royaleMax = royales.reduce((mx, r) => (Number(r.id) > mx ? Number(r.id) : mx), 0);
-      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax };
+      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, pot: `${stroopsToXlm(season.pot, 0)} XLM` };
     },
     [],
     60_000,
@@ -241,20 +248,18 @@ function Live() {
   const list = useClashes(0, 20_000);
   const ev = usePoll(() => recentEvents(8), [], 60_000);
   const rows = (list.data ?? []).slice(0, 4);
-  const stats: [string, number | undefined, string][] = [
+  const stats: [string, number | string | undefined, string][] = [
     ["Clashes opened", counts.data?.clashes, "Clash contract"],
     ["Rooms", counts.data?.rooms, "Rooms contract"],
     ["Royales", counts.data?.royales, "Royale contract"],
+    ["This week's prize pot", counts.data?.pot, "Season contract"],
   ];
   return (
     <section className="lx-sec lx-live" id="live" aria-labelledby="live-h">
       <div className="lx-wrap">
         <div className="lx-head">
-          <p className="lx-eyebrow">
-            <span className="lx-pulse" aria-hidden="true" /> Live from the contracts
-          </p>
           <h2 id="live-h">Real fights, read straight from testnet.</h2>
-          <p>Nothing here is a sample. Ada, Bo and Cy are demo players driven by Agon's browser script, and the app labels them so. Everyone else is a real passkey account.</p>
+          <p>Nothing here is a sample. Talos, Milon and Atalanta are house bots playing with their own testnet XLM. Ada, Bo and Cy are demo players from our browser script. The app labels both wherever they appear.</p>
         </div>
         <div className="lx-stats">
           {stats.map(([k, v, src]) => (
@@ -323,48 +328,40 @@ function Live() {
 /* ---------- modes ---------- */
 
 const MODES = [
-  { to: "/play/clash", art: ART.clash, name: "Clash", line: "1v1. Two corners, equal stakes, 5 to 60 minutes. The better call takes the pot." },
-  { to: "/play/rooms", art: ART.rooms, name: "Rooms", line: "Up or down on one market every round. Winners split the pool; a session key bets without a prompt." },
-  { to: "/play/royale", art: ART.royale, name: "Royale", line: "Up to 16 fighters, each dealt a coin by drand. The worst mover is knocked out at every bell." },
-  { to: "/play/squads", art: ART.squads, name: "Squads", line: "Three players share a 2-of-3 passkey vault and fight as one corner." },
+  { to: "/play/clash", art: ART.faceoff, at: "50% 20%", name: "Clash", line: "Two corners, equal stakes, 5 to 60 minutes. The better call takes the pot." },
+  { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "Up or down, every round. A two-hour session key bets without asking you each time." },
+  { to: "/play/royale", art: ART.ring, at: "50% 40%", name: "Royale", line: "Up to 16 fighters, each dealt a coin by drand. The worst mover goes out at every bell." },
+  { to: "/play/squads", art: ART.vault, at: "82% 40%", name: "Squads", line: "Three friends share a vault. Two passkeys open a fight, and the vault wins or loses as one." },
 ];
 
 function Modes() {
   return (
     <section className="lx-sec lx-modes" id="modes" aria-labelledby="modes-h">
       <div className="lx-wrap lx-modes-in">
-        <div>
-          <div className="lx-head left">
-            <p className="lx-eyebrow">Four ways to fight</p>
-            <h2 id="modes-h">
-              Fight a friend.
-              <br />
-              <span>Not the house.</span>
-            </h2>
-            <p>Most price games put you against a pool that keeps your loss. On Agon a person sits on the other side, the contracts hold the stakes, and Reflector's prices decide.</p>
-          </div>
-          <div className="lx-mode-list">
-            {MODES.map((x, i) => (
-              <m.div key={x.name} {...reveal(i)}>
-                <Link to={x.to} className="lx-mode">
-                  <img src={x.art} alt="" width={64} height={64} loading="lazy" />
-                  <span className="lx-mode-tx">
-                    <b>{x.name}</b>
-                    <span>{x.line}</span>
-                  </span>
-                  <span className="lx-mode-go" aria-hidden="true">
-                    →
-                  </span>
-                </Link>
-              </m.div>
-            ))}
-          </div>
+        <div className="lx-head left">
+          <h2 id="modes-h">
+            Fight a friend.
+            <br />
+            <span>Or fight Talos.</span>
+          </h2>
+          <p>Most price games put you against a pool that keeps your loss. On Agon somebody puts up the same stake as you, and it goes to whoever called it better.</p>
+          <p>When no friend is around, a house bot takes the other corner with its own testnet XLM. It locks its call before the bell like you do, and it can't win the season's prize.</p>
+          <figure className="lx-modes-art">
+            <img src={ART.podium} alt="" width={640} height={640} loading="lazy" />
+            <img className="lx-modes-glaux float" src={ART.win} alt="" width={640} height={640} loading="lazy" />
+          </figure>
         </div>
-        <figure className="lx-modes-art">
-          <img src={ART.podium} alt="" width={640} height={640} loading="lazy" />
-          <img className="lx-modes-glaux float" src={ART.win} alt="" width={640} height={640} loading="lazy" />
-          <figcaption>Illustration: Glaux, Agon's mascot, on the podium.</figcaption>
-        </figure>
+        <div className="lx-scenes">
+          {MODES.map((x, i) => (
+            <m.div key={x.name} {...reveal(i)}>
+              <Link to={x.to} className="mode">
+                <img src={x.art} alt="" loading="lazy" style={{ objectPosition: x.at }} />
+                <b>{x.name}</b>
+                <span>{x.line}</span>
+              </Link>
+            </m.div>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -375,7 +372,9 @@ function Modes() {
 const PROOF_TX: [string, string, string][] = [
   ["Clash #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
   ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
-  ["Squad vault opens a clash", "Two of three passkeys sign", "de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260"],
+  ["Talos takes a player's clash", "The house bot joins 48 seconds before the bell", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
+  ["Squad vault opens a clash", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
+  ["Season pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
 ];
 
@@ -384,6 +383,8 @@ function Proof() {
     ["Clash", DEPLOYMENT.clash, true],
     ["Rooms", DEPLOYMENT.rooms, true],
     ["Royale", DEPLOYMENT.royale, true],
+    ["Season", DEPLOYMENT.season, true],
+    ["Squads", DEPLOYMENT.squads, true],
     ["Reflector crypto feed", TESTNET.feeds.crypto, false],
     ["Reflector FX + gold feed", TESTNET.feeds.fx, false],
     ["drand beacon (Lathra)", TESTNET.beacon, false],
@@ -393,7 +394,6 @@ function Proof() {
     <section className="lx-sec lx-proof" id="proof" aria-labelledby="proof-h">
       <div className="lx-wrap">
         <div className="lx-head">
-          <p className="lx-eyebrow">Proof</p>
           <h2 id="proof-h">Don't trust us. Read the chain.</h2>
           <p>At settlement the Clash contract calls Reflector's <code>price(asset, timestamp)</code> for the exact start and end of the fight. Nobody submits a price, and anyone can call settle.</p>
         </div>
@@ -451,11 +451,12 @@ function Proof() {
 
 const FAQ: [string, string][] = [
   ["Is this real money?", "No. Agon runs on Stellar testnet only. Stakes are testnet XLM from Friendbot, and every action is still a real Soroban transaction you can open on stellar.expert."],
+  ["Who are Talos and Milon?", "House bots, run by Agon's server and declared as bots on the Season contract. They play with their own testnet XLM so there is always someone to fight. They see no price before you do, pay the same stake, and earn no season points."],
   ["Who decides who won?", "The contract does. At settlement it calls Reflector's price(asset, timestamp) for the exact start and end boundaries. Nobody submits a price, and anyone can call settle."],
   ["What if the oracle misses a boundary?", "Then there is no fair result, so both corners are refunded. The fight shows as void."],
   ["How does Royale stay fair?", "Fighters are dealt their coins from a drand quicknet round published after entries close, checked on chain through Lathra's BLS beacon contract."],
   ["What can a session key do?", "Only place Rooms bets from your account, until the expiry you chose. It cannot withdraw, transfer, or touch Clash, Royale or squad vaults. Your smart account enforces that rule, not Agon."],
-  ["Who pays the fees?", "Agon's relay pays testnet fees for calls to the Clash, Rooms and Royale contracts, XLM transfers, OpenZeppelin account deploys, and your account's own admin calls such as adding a session key. Your passkey still signs every authorisation."],
+  ["Who pays the fees?", "Agon's relay pays testnet fees for calls to Agon's five contracts, XLM transfers, OpenZeppelin account deploys, and your account's own admin calls such as adding a session key. Your passkey still signs every authorisation."],
 ];
 
 function Questions() {
@@ -463,8 +464,7 @@ function Questions() {
     <section className="lx-sec" id="faq" aria-labelledby="faq-h">
       <div className="lx-wrap lx-faq-in">
         <div className="lx-head left">
-          <p className="lx-eyebrow">Questions</p>
-          <h2 id="faq-h">No house. No referee.</h2>
+          <h2 id="faq-h">Fair questions.</h2>
         </div>
         <div className="lx-faq">
           {FAQ.map(([q, a]) => (
@@ -541,7 +541,7 @@ function Footer() {
       </div>
       <div className="lx-wrap lx-fine">
         <span>Agon · Stellar Hacks: Full Orbit · Stellar testnet only, no real money · MIT</span>
-        <span>Prices: Reflector. Randomness: drand quicknet via Lathra's beacon. App layout ported from Clashy; art generated with OpenAI's image model.</span>
+        <span>Prices: Reflector. Randomness: drand quicknet via Lathra's beacon. App layout ported from Clashy; art generated with ChatGPT.</span>
       </div>
     </footer>
   );

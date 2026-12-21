@@ -165,11 +165,13 @@ export function BackBtn({ to }: { to?: string }) {
     </button>
   );
 }
-export function SectionHead({ title, more, to, onMore }: { title: ReactNode; more?: string; to?: string; onMore?: () => void }) {
+export function SectionHead({ title, more, to, onMore, note }: { title: ReactNode; more?: string; to?: string; onMore?: () => void; note?: string }) {
   return (
     <div className="section-head">
       <h2>{title}</h2>
-      {more && to ? (
+      {note ? (
+        <span className="t-small">{note}</span>
+      ) : more && to ? (
         <Link className="more" to={to}>
           {more} ›
         </Link>

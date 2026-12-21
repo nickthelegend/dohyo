@@ -53,8 +53,7 @@ export function reveal(i: number) {
   const still = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return {
     initial: still ? { opacity: 0 } : { opacity: 0, y: 8 },
-    whileInView: still ? { opacity: 1 } : { opacity: 1, y: 0 },
-    viewport: { once: true, margin: "0px 0px -24px 0px" },
+    animate: still ? { opacity: 1 } : { opacity: 1, y: 0 },
     transition: { duration: 0.24, ease: EASE_OUT, delay: i * 0.04 },
   } as const;
 }

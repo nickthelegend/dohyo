@@ -9,8 +9,8 @@ import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who } from "../components/common";
-import { ART, Avatar, BackBtn, BalancePill, CoinToken, LivePill, Money } from "../components/ui";
+import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, nameOf, useNames } from "../components/common";
+import { ART, Avatar, BackBtn, BalancePill, CoinToken, LiveDot, Money } from "../components/ui";
 
 export default function RoyalePage() {
   const { id = "" } = useParams();
@@ -32,6 +32,7 @@ export default function RoyalePage() {
 function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const w = useWallet();
   const now = useNow();
+  const names = useNames();
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
   const nextKo = start + (r.round + 1) * RESOLUTION;
@@ -64,21 +65,33 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         <BackBtn to="/play/royale" />
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <div className="cols areas" style={{ marginTop: 8 }}>
-        <section className="duel a-top" style={{ paddingTop: 4 }}>
-            <img className="float" src={st === "Finished" ? ART.trophy : ART.royale} alt="" width={130} height={130} style={{ margin: "0 auto", display: "block" }} />
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 8 }}>{st === "Live" ? <LivePill /> : <span className="live-pill" style={{ background: "var(--s2)", color: "var(--muted)" }}>ROYALE #{String(r.id)}</span>}</div>
-            <h1 className="t-title" style={{ fontSize: 34, marginTop: 8 }}>{title}</h1>
-            <p className="t-small">{sub}</p>
-        </section>
-
-        <div className="a-rest stack" style={{ gap: 12 }}>
-          <section className="card pad">
-            <div className="row between">
-              <h2 className="t-h2">
-                Fighters {r.entries.length}/{r.max_players}
-              </h2>
-              <span className="t-small">score = % move since {utc(start)}</span>
+      <section className="scene-head">
+        <img src={ART.ring} alt="" width={1536} height={1024} />
+        <div className="sh-body">
+          <p className="sh-line" style={{ marginTop: 0 }}>
+            {st === "Live" && <LiveDot />} Royale #{String(r.id)}, {r.entries.length} of {r.max_players} seats
+          </p>
+          <h1>{title}</h1>
+          <p className="lead-text">{sub}</p>
+          <div style={{ marginTop: 18 }}>
+            <Money stroops={pot} size={58} className="gold" />
+          </div>
+          <p className="sh-line" style={{ marginTop: 2 }}>
+            {st === "Finished" ? `went to ${nameOf(names, r.winner)}` : `in the pot, ${stroopsToXlm(r.stake)} XLM each`}
+          </p>
+          <div className="seats" role="img" aria-label={st === "Open" ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`}>
+            {Array.from({ length: st === "Open" ? r.max_players : r.entries.length }).map((_, i) => (
+              <i key={i} className={i < (st === "Open" ? r.entries.length : alive.length) ? "on" : ""} />
+            ))}
+          </div>
+        </div>
+      </section>
+      <div className="cols areas fight-cols">
+        <div className="a-top">
+          <section className="panel">
+            <div className="row between wrap" style={{ gap: 6 }}>
+              <h2>{st === "Finished" ? "How it ended" : st === "Live" ? "Who's still standing" : "Fighters"}</h2>
+              {st !== "Open" && <span className="t-small">% move since {utc(start)}</span>}
             </div>
             <div className="list" style={{ marginTop: 6 }}>
               {ordered.map((e) => (
@@ -86,47 +99,32 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
               ))}
               {st === "Open" &&
                 Array.from({ length: Math.max(0, r.max_players - r.entries.length) }).map((_, i) => (
-                  <div key={i} className="lrow" style={{ opacity: 0.55 }}>
-                    <span className="av" style={{ width: 40, height: 40, border: "2px dashed var(--s4)", background: "transparent" }} />
-                    <span className="t-small grow">Open seat</span>
+                  <div key={i} className="lrow">
+                    <span className="seat" style={{ width: 52, height: 52 }} />
+                    <span className="grow muted">Open seat</span>
                   </div>
                 ))}
             </div>
           </section>
-          <Draw r={r} />
         </div>
-
-        <div className="side a-act stack" style={{ gap: 12 }}>
-          <section className="card pad" style={{ background: "var(--t-gold)", border: "1px solid var(--t-gold-line)" }}>
-            <div className="t-caps" style={{ color: "var(--gold-ink)", fontSize: 11.5 }}>Pot · winner takes all</div>
-            <div style={{ marginTop: 6 }}>
-              <Money stroops={pot} size={40} className="gold" />
-            </div>
-            <div className="t-small" style={{ marginTop: 4 }}>
-              {r.entries.length} × {stroopsToXlm(r.stake)} XLM entries · <ContractLink id={DEPLOYMENT.royale!} />
-            </div>
-            <div className="seats" aria-label={st === "Open" ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`} style={{ display: "flex", gap: 4, marginTop: 14 }}>
-              {Array.from({ length: r.max_players }).map((_, i) => (
-                <i key={i} style={{ flex: 1, height: 8, borderRadius: 4, background: i < (st === "Open" ? r.entries.length : alive.length) ? "var(--gold)" : "#3a3220" }} />
-              ))}
-            </div>
-          </section>
+        <div className="side a-act">
           {st === "Open" && now < start && !mine && r.entries.length < r.max_players && (
             <AccountGate why="Enter with a passkey account.">
               <JoinRoyale r={r} onDone={reload} />
             </AccountGate>
           )}
           {mine && (
-            <section className="card pad row" style={{ gap: 12 }}>
+            <section className="panel row" style={{ gap: 12 }}>
               {mine.slot === UNDEALT ? <img src={ART.amphora} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
               <span className="grow">
                 <span className="t-small" style={{ display: "block" }}>Your fighter</span>
                 <span className="t-h2">{mine.slot === UNDEALT ? "Waiting for the deal" : r.pool[mine.slot].symbol}</span>
               </span>
-              <span className={`chip-tag ${mine.out_round ? "down" : st === "Finished" ? "up" : "you"}`}>{mine.out_round ? `KO r${mine.out_round}` : st === "Finished" ? "champion" : "standing"}</span>
+              <span className={`chip-tag ${mine.out_round ? "down" : st === "Finished" ? "up" : "you"}`}>{mine.out_round ? `out in round ${mine.out_round}` : st === "Finished" ? "champion" : "standing"}</span>
             </section>
           )}
           <Keeper r={r} now={now} start={start} nextKo={nextKo} onDone={reload} />
+          <Draw r={r} />
         </div>
       </div>
     </div>
@@ -140,8 +138,8 @@ function FighterRow({ e, r, you }: { e: Entry; r: Royale; you: boolean }) {
   const sym = e.slot === UNDEALT ? null : r.pool[e.slot].symbol;
   const pct = Number(e.score) / 1e7;
   return (
-    <div className="lrow" style={{ opacity: out ? 0.55 : 1 }}>
-      <Avatar address={e.player} size={40} ring={winner ? "gold" : you ? "you" : undefined} />
+    <div className={`lrow fighter ${out ? "ko" : ""}`}>
+      <Avatar address={e.player} size={52} ring={winner ? "gold" : you ? "you" : undefined} />
       <span className="grow" style={{ minWidth: 0 }}>
         <Who a={e.player} you={you ? e.player : null} />
         <span className="t-small lines-1" style={{ display: "block" }}>
@@ -149,12 +147,12 @@ function FighterRow({ e, r, you }: { e: Entry; r: Royale; you: boolean }) {
           {e.place > 0 ? ` · #${e.place}` : ""}
         </span>
       </span>
-      {sym && <CoinToken sym={sym} size={28} />}
-      <span style={{ textAlign: "right", minWidth: 74 }}>
+      {sym && <CoinToken sym={sym} size={34} />}
+      <span style={{ textAlign: "right", minWidth: 92 }}>
         <span className={`t-num ${st === "Open" ? "dim" : pct > 0 ? "up" : pct < 0 ? "down" : ""}`} style={{ display: "block" }}>
-          {st === "Open" ? "—" : `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(3)}%`}
+          {st === "Open" ? "" : `${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(3)}%`}
         </span>
-        {winner ? <span className="chip-tag up">winner</span> : out ? <span className="chip-tag down">KO r{e.out_round}</span> : st === "Live" ? <span className="chip-tag">in</span> : null}
+        {winner ? <span className="chip-tag up">winner</span> : out ? <span className="chip-tag down">out in round {e.out_round}</span> : st === "Live" ? <span className="chip-tag">in</span> : null}
       </span>
     </div>
   );
@@ -170,8 +168,8 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
     onDone();
   };
   return (
-    <section className="card pad">
-      <h2 className="t-h2">Enter</h2>
+    <section className="panel">
+      <h2>Enter</h2>
       <div className="field-label">Your coin</div>
       <div className="coin-grid" role="radiogroup" aria-label="Your coin">
         <button aria-pressed={pick < 0} onClick={() => setPick(-1)}>
@@ -197,9 +195,9 @@ function Draw({ r }: { r: Royale }) {
   const seeded = r.seed && r.seed.length && [...r.seed].some((b) => b !== 0);
   const hex = seeded ? Array.from(r.seed, (b) => b.toString(16).padStart(2, "0")).join("") : "";
   return (
-    <section className="card pad">
+    <section className="panel">
       <div className="row between">
-        <h2 className="t-h2">The draw</h2>
+        <h2>The draw</h2>
         <ContractLink id={TESTNET.beacon} />
       </div>
       <dl className="kv" style={{ marginTop: 12 }}>
@@ -235,12 +233,12 @@ function Keeper({ r, now, start, nextKo, onDone }: { r: Royale; now: number; sta
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   return (
-    <section className="card pad">
+    <section className="panel">
       <div className="row between">
-        <h2 className="t-h2">Referee</h2>
-        <span className={`chip-tag ${keeper.data?.keeper ? "up" : ""}`}>{keeper.data?.keeper ? "Agon keeper on" : keeper.error ? "server offline" : "no keeper"}</span>
+        <h2>Referee</h2>
+        <span className={`chip-tag ${keeper.data?.keeper ? "up" : ""}`}>{keeper.data?.keeper ? "keeper on" : "no keeper"}</span>
       </div>
-      <p className="t-small" style={{ marginTop: 6 }}>Dealing and each knockout are permissionless calls. Agon's keeper makes them on time; anyone can if it doesn't.</p>
+      <p className="t-small" style={{ marginTop: 6 }}>Dealing and each knockout are permissionless calls. Agon's keeper makes them on time; anyone can if it doesn't. <ContractLink id={DEPLOYMENT.royale!} /></p>
       {canStart && (
         <button className="btn block" style={{ marginTop: 12 }} disabled={!!w.busy || !w.address} onClick={() => run("start").catch(w.report)}>
           Deal now

@@ -65,7 +65,9 @@ export function Wordmark({ size = 26 }: { size?: number }) {
 export function Sidebar() {
   const { pathname } = useLocation();
   const nav = useNavigate();
-  const on = tabOf(pathname);
+  // Royale and Leaderboard have their own rows here, so Play isn't lit as well.
+  const royale = /^\/(play\/)?royale/.test(pathname);
+  const on = royale || pathname.startsWith("/leaderboard") ? "" : tabOf(pathname);
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem("agon:sidebar") === "collapsed";
@@ -112,15 +114,11 @@ export function Sidebar() {
             </>
           )}
         </NavLink>
-        <NavLink to="/play/royale" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} title={collapsed ? "Royale" : undefined}>
-          {({ isActive }) => (
-            <>
-              {isActive && <Pill id="side-pill" />}
-              <img src={ART.royale} alt="" width={26} height={26} />
-              <span className="nav-label">Royale</span>
-            </>
-          )}
-        </NavLink>
+        <Link to="/play/royale" className={`nav-item ${royale ? "on" : ""}`} aria-current={royale ? "page" : undefined} title={collapsed ? "Royale" : undefined}>
+          {royale && <Pill id="side-pill" />}
+          <img src={ART.royale} alt="" width={26} height={26} />
+          <span className="nav-label">Royale</span>
+        </Link>
       </nav>
       <div style={{ flex: 1 }} />
       {collapsed ? (

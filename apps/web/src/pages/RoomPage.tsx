@@ -10,6 +10,7 @@ import { useWallet } from "../lib/wallet";
 import { api, type ChatMessage } from "../lib/server";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
+import { useTick } from "../lib/live";
 import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, Xlm, useNames, nameOf } from "../components/common";
 import { ART, AreaChart, Avatar, BackBtn, BalancePill, CoinToken, DirPick, Pending, RankBadge, Seg, SkeletonRows, coinName } from "../components/ui";
 import { Coach } from "../components/Coach";
@@ -41,6 +42,8 @@ function RoomView({ room }: { room: Room }) {
   const lockTs = target && target >= lock ? target : lock;
   const round = usePoll(() => agon.rooms.round(room.id, lockTs), [room.id, lockTs, w.activity.length], 10_000);
   const hist = usePoll(() => agon.oracle.history(room.market, 24), [room.market.symbol, Math.floor(now / 60)], 0);
+  const tick = useTick(room.market.symbol);
+  const price = tick?.price ?? (hist.data?.[0] ? priceToNumber(hist.data[0].price) : null);
 
   return (
     <div className="page">
@@ -48,27 +51,33 @@ function RoomView({ room }: { room: Room }) {
         <BackBtn to="/play/rooms" />
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <mm.div {...reveal(0)} className="banner scene">
-        <img src={ART.arena} alt="" width={1280} height={853} />
-      </mm.div>
-      <div className="row" style={{ gap: 12, marginTop: 10 }}>
-        <CoinToken sym={room.market.symbol} size={44} />
-        <div className="grow">
-          <h1 className="t-h2 lines-1" style={{ fontSize: 20 }}>{room.name}</h1>
-          <div className="t-small lines-1">
-            {coinName(room.market.symbol)} · room #{room.id} · {period / 60}-minute rounds · <ContractLink id={DEPLOYMENT.rooms!} />
+      <section className="scene-head short room-head">
+        <img src={ART.arena} alt="" width={1536} height={1024} />
+        <div className="sh-body">
+          <div className="row" style={{ gap: 12 }}>
+            <CoinToken sym={room.market.symbol} size={48} />
+            <span>
+              <b style={{ display: "block", fontSize: 22, letterSpacing: "-0.4px" }}>{room.name}</b>
+              <span className="t-small">
+                {coinName(room.market.symbol)}, {period / 60}-minute rounds
+              </span>
+            </span>
           </div>
+          <h1 className="num">{price === null ? "…" : `$${price.toPrecision(6)}`}</h1>
+          <p className="sh-line">
+            Round locks in <b className="num sh-clock">{clock(lock - now)}</b>
+          </p>
         </div>
-      </div>
-      <div className="cols areas" style={{ marginTop: 14 }}>
+      </section>
+      <div className="cols areas fight-cols">
         <div className="a-top">
           <PriceCard room={room} hist={hist.data} error={hist.error} />
         </div>
         <div className="side a-act stack" style={{ gap: 12 }}>
-          <section className="card pad">
+          <section className="panel">
             <div className="row between">
-              <h2 className="t-h2 row" style={{ gap: 8 }}><img className="float" src={ART.sundial} alt="" width={36} height={36} />Round locking {utc(lockTs)}</h2>
-              <span className="chip-tag opp num">{clock(lockTs - now)}</span>
+              <h2>Round locking {utc(lockTs)}</h2>
+              <span className="num" style={{ fontSize: 20, fontWeight: 700 }}>{clock(lockTs - now)}</span>
             </div>
             <div style={{ marginTop: 12 }}>
               <Seg sm label="Which round" value={lockTs - lock} onChange={(k) => setTarget(lock + k)} items={[0, 1, 2].map((k) => ({ key: k * period, label: k === 0 ? "Next" : `+${k}` }))} />
@@ -110,12 +119,12 @@ function Pools({ r }: { r?: Round }) {
         <div className="stat">
           <div className="k up">▲ Up pool</div>
           <div className="v"><CountUp value={up} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
-          <div className="t-small" style={{ fontSize: 12 }}>{up && dn ? `pays ${(tot / up).toFixed(2)}x` : "—"}</div>
+          <div className="t-small">{up && dn ? `pays ${(tot / up).toFixed(2)}x` : "—"}</div>
         </div>
         <div className="stat" style={{ textAlign: "right" }}>
           <div className="k down">Down pool ▼</div>
           <div className="v"><CountUp value={dn} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
-          <div className="t-small" style={{ fontSize: 12 }}>{up && dn ? `pays ${(tot / dn).toFixed(2)}x` : "—"}</div>
+          <div className="t-small">{up && dn ? `pays ${(tot / dn).toFixed(2)}x` : "—"}</div>
         </div>
       </div>
       <div className="t-small">{r.bettors.length ? `${r.bettors.length} player${r.bettors.length > 1 ? "s" : ""} in this round` : "No bets yet in this round."}</div>
@@ -188,7 +197,7 @@ function BetForm({ room, lockTs, round, onDone }: { room: Room; lockTs: number; 
       )}
       <SignNote session={useSession} />
       {!useSession && (
-        <Link to="/me" className="link" style={{ fontSize: 13.5, textAlign: "center", minHeight: 36, display: "grid", placeItems: "center" }}>
+        <Link to="/me" className="link" style={{ fontSize: 14.5, textAlign: "center", minHeight: 36, display: "grid", placeItems: "center" }}>
           Start a Rooms session key to skip the passkey prompt ›
         </Link>
       )}
@@ -202,21 +211,15 @@ function PriceCard({ room, hist, error }: { room: Room; hist?: PricePoint[]; err
   const first = pts[0];
   const chg = last && first ? ((Number(last.price) - Number(first.price)) / Number(first.price)) * 100 : 0;
   const vals = pts.map((p) => priceToNumber(p.price));
-  const [w, c] = last ? priceToNumber(last.price).toPrecision(6).split(".") : ["…", ""];
   return (
-    <section>
-      <div className="t-hero" style={{ fontSize: 46 }}>
-        ${w}
-        {c && <span className="dim">.{c}</span>}
-      </div>
-      <div className="row t-small" style={{ marginTop: 4, gap: 8 }}>
-        {last && <span className={`chip-tag ${chg >= 0 ? "up" : "down"}`}>{`${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(3)}%`}</span>}
-        <span>
-          <span className="live-dot" style={{ display: "inline-block", background: "var(--up)", marginRight: 6 }} />
-          Reflector testnet · {pts.length} five-minute records{last ? ` · latest ${utc(last.timestamp)}` : ""}
+    <section className="panel">
+      <div className="row between wrap" style={{ gap: 8 }}>
+        <h2>Reflector's prices</h2>
+        <span className="t-small">
+          {last && <b className={chg >= 0 ? "up" : "down"}>{`${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(3)}%`}</b>} over {pts.length} records, one every five minutes{last ? `, latest ${utc(last.timestamp)}` : ""}
         </span>
       </div>
-      <div className="chart-card">{error ? <ErrorBox error={error} /> : <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} h={220} startAt={0} fmt={(v) => v.toPrecision(5)} ariaLabel={`${room.market.symbol} price over the last ${pts.length} Reflector records`} />}</div>
+      <div className="chart-card">{error ? <ErrorBox error={error} /> : <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} h={280} startAt={0} fmt={(v) => v.toPrecision(5)} ariaLabel={`${room.market.symbol} price over the last ${pts.length} Reflector records`} />}</div>
     </section>
   );
 }
@@ -238,9 +241,9 @@ function RecentRounds({ room, lock }: { room: Room; lock: number }) {
   };
   const played = rounds.data?.filter((x) => x.r.bettors.length > 0) ?? [];
   return (
-    <section className="card pad">
+    <section className="panel">
       <div className="row between">
-        <h2 className="t-h2">Recent rounds</h2>
+        <h2>Recent rounds</h2>
         <span className="t-small">last 6 locks</span>
       </div>
       {rounds.loading && !rounds.data ? (
@@ -304,10 +307,13 @@ function Leaderboard({ room }: { room: Room }) {
   }, [room.id, w.activity.length], 30_000);
   const rows = board.data?.rows ?? [];
   return (
-    <section className="card pad">
+    <section className="panel">
       <div className="row between">
-        <h2 className="t-h2">Leaderboard</h2>
-        <span className="t-small">{board.data ? `season ${board.data.season} · on chain` : ""}</span>
+        <h2>Leaderboard</h2>
+        <span className="t-small">
+          {board.data ? "this week, " : ""}
+          <ContractLink id={DEPLOYMENT.rooms!} />
+        </span>
       </div>
       {board.loading && !board.data ? (
         <div style={{ marginTop: 10 }}>
@@ -409,10 +415,10 @@ function Chat({ room }: { room: Room }) {
     }
   };
   return (
-    <section className="card pad">
+    <section className="panel">
       <div className="row between">
-        <h2 className="t-h2">Room chat</h2>
-        <span className="chip-tag">off-chain · Agon server</span>
+        <h2>Room chat</h2>
+        <span className="t-small">kept on Agon's server, not on chain</span>
       </div>
       <div className="chat-list" ref={list} style={{ marginTop: 10 }} aria-live="polite">
         {msgs.length === 0 && !err && <p className="t-small" style={{ textAlign: "center", padding: "18px 0" }}>No messages yet. Say something to the room.</p>}

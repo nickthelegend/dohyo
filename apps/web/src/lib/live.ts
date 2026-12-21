@@ -168,9 +168,12 @@ export function useRace(c: Clash | undefined, now: number): Race {
   const bs = final ? Number(c.b_score) / 1e7 : null;
   const close = (pts: Pt[], score: number | null): Pt[] =>
     score === null ? pts : [...(pts.length ? pts.filter((p) => p.t < span - 5) : [{ t: 0, v: 0 }]), { t: span, v: score }];
+  // A quiet coin hasn't traded for a while: its line holds level up to now, so both corners end together.
+  const at = Math.max(0, Math.min(now, end) - start);
+  const hold = (pts: Pt[]): Pt[] => (pts.length && !final && live && pts[pts.length - 1].t < at ? [...pts, { t: at, v: pts[pts.length - 1].v }] : pts);
   return {
-    a: close(a, as),
-    b: close(b, bs),
+    a: close(hold(a), as),
+    b: close(hold(b), bs),
     aNow: as ?? a[a.length - 1]?.v ?? null,
     bNow: bs ?? b[b.length - 1]?.v ?? null,
     final,

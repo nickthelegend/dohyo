@@ -10,8 +10,7 @@ import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, short, utc, type Loadable } from "../lib/hooks";
 import { agon, allClashes, phaseOf } from "../lib/arena";
-import { scriptedKind } from "../lib/demo";
-import { AccountGate, ErrorBox, SignNote, TxLink, useNames, nameOf } from "../components/common";
+import { AccountGate, ErrorBox, KindTag, SignNote, TxLink, useNames, nameOf } from "../components/common";
 import { VersusRow } from "../components/clash-bits";
 import { ART, AreaChart, Avatar, BackBtn, BalancePill, Money, Pending, RANKS, RankBadge, SectionHead, SkeletonRows, UnderTabs, tierOf } from "../components/ui";
 import { CountUp, m, reveal, useGlide } from "../components/motion";
@@ -19,14 +18,46 @@ import { CountUp, m, reveal, useGlide } from "../components/motion";
 export default function Me() {
   const w = useWallet();
   return (
-    <div className="page narrow">
+    <div className="page">
       <div className="title-row">
         <h1 className="t-title">Profile</h1>
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <div style={{ marginTop: 14 }}>
-        <AccountGate why="Create an account to fight.">{w.address && <Profile address={w.address} own />}</AccountGate>
+      {w.address ? <Profile address={w.address} own /> : <SignedOut />}
+    </div>
+  );
+}
+
+/** No account yet: what a profile holds, and the one step that makes one. */
+function SignedOut() {
+  return (
+    <>
+      <div className="cols join">
+        <section className="scene-head">
+          <img src={ART.faceoff} alt="" />
+          <div className="sh-body">
+            <h1>Step into the ring</h1>
+            <p className="lead-text">Pick a name and make a passkey. You get a Stellar testnet account with test XLM in it, so your first fight costs nothing real.</p>
+          </div>
+        </section>
+        <AccountGate why="">{null}</AccountGate>
       </div>
+      <SectionHead title="Six ranks, by wins on chain" more="Leaderboard" to="/leaderboard" />
+      <Ladder />
+    </>
+  );
+}
+
+function Ladder({ tier }: { tier?: string }) {
+  return (
+    <div className="ladder" role="list" aria-label="Ranks by on-chain wins">
+      {RANKS.map((r) => (
+        <div key={r.t} role="listitem" className={`rung ${r.t === tier ? "on" : ""}`} aria-current={r.t === tier ? "true" : undefined}>
+          <img src={`/art/rank-${r.t}.webp`} alt="" />
+          <div className="n">{r.label}</div>
+          <div className="t-small">{r.at}+ wins</div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -36,7 +67,7 @@ export function PlayerPage() {
   const w = useWallet();
   const valid = /^[CG][A-Z2-7]{55}$/.test(address);
   return (
-    <div className="page narrow">
+    <div className="page">
       <div className="title-row">
         <BackBtn to="/leaderboard" />
         <BalancePill balance={w.balance} signedIn={!!w.address} />
@@ -56,10 +87,11 @@ function Profile({ address, own }: { address: string; own: boolean }) {
   const clash = usePoll(() => agon.clash.stats(address), [address, dep]);
   const royale = usePoll(() => agon.royale.stats(address), [address, dep]);
   const history = usePoll(async () => (await allClashes()).filter((c) => c.creator === address || c.joiner === address), [address, dep], 60_000);
+  const season = usePoll(async () => agon.season.score(await agon.season.season(), address), [address, dep], 60_000);
   const [tab, setTab] = useState<"clashes" | "wallet">("clashes");
   const wins = (clash.data?.wins ?? 0) + (royale.data?.wins ?? 0);
   const tier = tierOf(wins);
-  const kind = scriptedKind(address);
+  const next = RANKS.find((r) => r.at > wins);
   const name = own ? w.name || nameOf(names, address) : nameOf(names, address);
   const net = clash.data ? clash.data.returned - clash.data.staked : null;
   const worth = bal.data !== undefined && room.data !== undefined ? bal.data + room.data : undefined;
@@ -70,131 +102,144 @@ function Profile({ address, own }: { address: string; own: boolean }) {
   const pnl = [0, ...settled.map((c) => (run += c.winner ? (c.winner === address ? 1 : -1) * Number(c.stake) / 1e7 : 0))];
   const pnlLabels = ["start", ...settled.map((c) => `#${c.id} · ${utc(Number(c.settled_at))}`)];
 
+  const record = clash.data && royale.data;
   return (
     <div>
-      <div className="banner">
+      <section className="scene-head prof">
         <img src={ART.banner} alt="" />
-      </div>
-      <div className="prof-head">
-        <Avatar address={address} size={96} ring={own ? "you" : "gold"} />
-        <div className="row" style={{ gap: 8, paddingBottom: 6 }}>
-          <RankBadge wins={wins} size={40} />
-          {own && (
-            <button className="btn sm ghost" onClick={() => w.disconnect()}>
-              Sign out
-            </button>
-          )}
+        <div className="sh-body">
+          <Avatar address={address} size={128} ring={own ? "you" : "gold"} />
+          <h1>{name}</h1>
+          <div className="row wrap" style={{ gap: 8 }}>
+            {own && <span className="chip-tag you">you</span>}
+            <KindTag a={address} />
+            <a className="link t-small num" href={contractUrl(address)} target="_blank" rel="noreferrer">
+              {short(address, 6)}
+            </a>
+            {own && (
+              <button className="btn sm ghost" onClick={() => w.disconnect()}>
+                Sign out
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-      <div className="prof-name">{name}</div>
-      <div className="row" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-        <a className="t-small link num" href={contractUrl(address)} target="_blank" rel="noreferrer">
-          {short(address, 6)} ↗
-        </a>
-        <span className="chip-tag" style={{ textTransform: "capitalize" }}>{tier} rank</span>
-        {kind === "demo" && <span className="chip-tag demo">demo player (browser script)</span>}
-        {kind === "probe" && <span className="chip-tag demo">probe account</span>}
-        {own && <span className="chip-tag you">you</span>}
-      </div>
+      </section>
 
-      <div className="t-small" style={{ marginTop: 18 }}>Net worth</div>
-      <div>{worth === undefined ? bal.error ? <span className="t-small">unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 180, height: 44 }} /> : <Money stroops={worth} size={44} />}</div>
-      <div className="t-small">account + room wallet, on testnet</div>
+      <div className="cols fight-cols">
+        <div className="stack" style={{ gap: 14 }}>
+          <section className="panel">
+            <div className="row between wrap" style={{ gap: 8, alignItems: "flex-end" }}>
+              <div>
+                <h2>Won and lost in clashes</h2>
+                <div className={`big-net num ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>
+                  {net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : ""}${stroopsToXlm(Math.round(n), 1)}`} />} <i>XLM</i>
+                </div>
+              </div>
+              <span className="t-small">
+                {settled.length} settled {settled.length === 1 ? "fight" : "fights"}
+              </span>
+            </div>
+            {history.error ? (
+              <ErrorBox error={history.error} onRetry={history.reload} />
+            ) : history.loading && !history.data ? (
+              <div className="skel" style={{ height: 240, marginTop: 10 }} />
+            ) : settled.length === 0 ? (
+              <Pending
+                art={ART.laurel}
+                title="No settled fights yet"
+                body={own ? "Take one five-minute fight and this line starts to move." : "This fighter hasn't finished a clash."}
+                action={
+                  own ? (
+                    <Link className="btn" to="/play/clash">
+                      Find a rival
+                    </Link>
+                  ) : undefined
+                }
+              />
+            ) : (
+              <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Cumulative clash result, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
+            )}
+          </section>
 
-      <div className="grid3" style={{ marginTop: 14 }}>
-        <div className="stat card">
-          <div className="k">Account</div>
-          <div className="v">{bal.data === undefined ? "…" : <CountUp value={Number(bal.data)} format={(n) => stroopsToXlm(Math.round(n), 1)} />}</div>
-        </div>
-        <div className="stat card">
-          <div className="k">Room wallet</div>
-          <div className="v">{room.data === undefined ? "…" : <CountUp value={Number(room.data)} format={(n) => stroopsToXlm(Math.round(n), 1)} />}</div>
-        </div>
-        <div className="stat card">
-          <div className="k">Clash net</div>
-          <div className={`v ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : ""}${stroopsToXlm(Math.round(n), 1)}`} />}</div>
-        </div>
-      </div>
-
-      <div className="chart-card" style={{ marginTop: 12 }}>
-        <div className="row between" style={{ marginBottom: 4 }}>
-          <span className="t-label">Clash P&amp;L</span>
-          <span className="t-small">{settled.length} settled fights · XLM</span>
-        </div>
-        {history.error ? (
-          <ErrorBox error={history.error} onRetry={history.reload} />
-        ) : history.loading && !history.data ? (
-          <div className="skel" style={{ height: 160 }} />
-        ) : settled.length === 0 ? (
-          <Pending art={ART.laurel} title="No settled fights yet" body={own ? "Your P&L line starts with your first settled clash." : "This player has no settled clashes."} />
-        ) : (
-          <AreaChart values={pnl} labels={pnlLabels} h={160} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Cumulative clash result, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
-        )}
-      </div>
-
-      <div className="grid2" style={{ marginTop: 12 }}>
-        <div className="card" style={{ padding: 14 }}>
-          <div className="t-small">Clashes</div>
-          {clash.error ? (
-            <ErrorBox error={clash.error} onRetry={clash.reload} />
+          {own ? (
+            <section>
+              <UnderTabs
+                label="Profile sections"
+                value={tab}
+                onChange={setTab}
+                items={[
+                  { key: "clashes", label: "Clashes" },
+                  { key: "wallet", label: "Wallet & keys" },
+                ]}
+              />
+              {tab === "clashes" ? <History list={history} now={now} own /> : <Account />}
+            </section>
           ) : (
-            <>
-              <div className="t-h2 num" style={{ fontSize: 22, marginTop: 2 }}>{clash.data ? `${clash.data.wins}W · ${clash.data.losses}L` : "…"}</div>
-              <div className="t-small">{clash.data ? `${clash.data.fights} fought · ${clash.data.draws} draws` : ""}</div>
-            </>
+            (history.data?.length ?? 1) > 0 && (
+              <section>
+                <SectionHead title="Clashes" />
+                <History list={history} now={now} />
+              </section>
+            )
           )}
         </div>
-        <div className="card" style={{ padding: 14 }}>
-          <div className="t-small">Royales</div>
-          <div className="t-h2 num" style={{ fontSize: 22, marginTop: 2 }}>{royale.data ? `${royale.data.wins} won` : royale.error ? "—" : "…"}</div>
-          <div className="t-small">{royale.data ? `${royale.data.played} played` : ""}</div>
+
+        <div className="side">
+          <section className="panel">
+            <h2>{own ? "Your XLM" : "Their XLM"}</h2>
+            <div style={{ marginTop: 6 }}>
+              {worth === undefined ? bal.error ? <span className="t-small">Balance unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 180, height: 48 }} /> : <Money stroops={worth} size={48} />}
+            </div>
+            <dl className="kv big" style={{ marginTop: 12 }}>
+              <dt>Account</dt>
+              <dd>{bal.data === undefined ? "…" : `${stroopsToXlm(bal.data, 1)} XLM`}</dd>
+              <dt>Room wallet</dt>
+              <dd>{room.data === undefined ? "…" : `${stroopsToXlm(room.data, 1)} XLM`}</dd>
+            </dl>
+            {!own && address !== w.address && (
+              <Link className="btn block lg" style={{ marginTop: 14 }} to={`/play/clash?against=${address}`}>
+                Call them out
+              </Link>
+            )}
+          </section>
+          <section className="panel">
+            <div className="prof-rank">
+              <RankBadge wins={wins} size={84} />
+              <div>
+                <h2 style={{ textTransform: "capitalize" }}>{tier}</h2>
+                <p className="t-small">{next ? `${next.at - wins} more ${next.at - wins === 1 ? "win" : "wins"} to ${next.label}` : "Top rank"}</p>
+              </div>
+            </div>
+            {clash.error ? (
+              <ErrorBox error={clash.error} onRetry={clash.reload} />
+            ) : (
+              <dl className="kv big" style={{ marginTop: 10 }}>
+                <dt>Clashes</dt>
+                <dd>{clash.data ? `${clash.data.wins} won, ${clash.data.losses} lost${clash.data.draws ? `, ${clash.data.draws} drawn` : ""}` : "…"}</dd>
+                <dt>Royales</dt>
+                <dd>{royale.data ? `${royale.data.wins} won of ${royale.data.played}` : royale.error ? "unavailable" : "…"}</dd>
+                <dt>This week</dt>
+                <dd>{season.data ? `${season.data.points} season ${season.data.points === 1 ? "point" : "points"}` : season.error ? "unavailable" : record ? "0 season points" : "…"}</dd>
+              </dl>
+            )}
+          </section>
         </div>
       </div>
 
       <SectionHead title="Rank" more="Leaderboard" to="/leaderboard" />
-      <div className="ladder" role="list" aria-label="Ranks by on-chain wins">
-        {RANKS.map((r) => (
-          <div key={r.t} role="listitem" className={`rung ${r.t === tier ? "on" : ""}`} aria-current={r.t === tier ? "true" : undefined}>
-            <img src={`/art/rank-${r.t}.webp`} alt="" />
-            <div className="n">{r.label}</div>
-            <div className="t-small" style={{ fontSize: 11.5 }}>{r.at}+ wins</div>
-          </div>
-        ))}
-      </div>
-
-      {own ? (
-        <>
-          <div style={{ marginTop: 22 }}>
-            <UnderTabs
-              label="Profile sections"
-              value={tab}
-              onChange={setTab}
-              items={[
-                { key: "clashes", label: "Clashes" },
-                { key: "wallet", label: "Wallet & keys" },
-              ]}
-            />
-          </div>
-          {tab === "clashes" ? <History list={history} now={now} /> : <Account />}
-        </>
-      ) : (
-        <>
-          <SectionHead title="Clashes" />
-          <History list={history} now={now} />
-        </>
-      )}
+      <Ladder tier={tier} />
     </div>
   );
 }
 
-function History({ list, now }: { list: Loadable<Clash[]>; now: number }) {
+function History({ list, now, own = false }: { list: Loadable<Clash[]>; now: number; own?: boolean }) {
   if (list.loading && !list.data) return <SkeletonRows n={3} />;
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
   const all = list.data ?? [];
   if (!all.length)
     return (
       <div className="card flat" style={{ marginTop: 10 }}>
-        <Pending art={ART.search} title="No clashes yet" body="Open one from Play and it shows here." action={<Link className="btn sm" to="/play/clash">Open a clash</Link>} />
+        <Pending art={ART.search} title="No clashes yet" body={own ? "Your fights line up here once you open one." : "This fighter hasn't entered the ring yet."} action={own ? <Link className="btn" to="/play/clash">Open a clash</Link> : undefined} />
       </div>
     );
   return (
@@ -225,9 +270,9 @@ function Account() {
   const wrapErr = (p: Promise<unknown>) => p.catch(w.report);
   return (
     <div className="stack" style={{ gap: 12, marginTop: 14 }}>
-      <section className="card pad">
+      <section className="panel">
         <div className="row between">
-          <h2 className="t-h2">Room wallet</h2>
+          <h2>Room wallet</h2>
           <span className="t-num">{room.data === undefined ? "…" : `${stroopsToXlm(room.data)} XLM`}</span>
         </div>
         <p className="t-small" style={{ marginTop: 6 }}>Rooms bets come out of this balance inside the Rooms contract, so a round can be played on a session key without the key ever being able to move your XLM. Withdrawals pay only your own account.</p>
@@ -244,9 +289,9 @@ function Account() {
         {room.error && <ErrorBox error={room.error} onRetry={room.reload} />}
       </section>
 
-      <section className="card pad">
+      <section className="panel">
         <div className="row between">
-          <h2 className="t-h2">Rooms session key</h2>
+          <h2>Rooms session key</h2>
           <span className={`chip-tag ${w.session ? "up" : ""}`}>{w.session ? "active" : "off"}</span>
         </div>
         <div className="grid2" style={{ marginTop: 12 }}>
@@ -295,8 +340,8 @@ function Account() {
         )}
       </section>
 
-      <section className="card pad">
-        <h2 className="t-h2">Smart account</h2>
+      <section className="panel">
+        <h2>Smart account</h2>
         <dl className="kv" style={{ marginTop: 12 }}>
           <dt>Address</dt>
           <dd>
@@ -329,9 +374,9 @@ function Account() {
         {saved && <p className="t-small" style={{ marginTop: 6 }}>{saved}</p>}
       </section>
 
-      <section className="card pad">
+      <section className="panel">
         <div className="row between">
-          <h2 className="t-h2">Your transactions</h2>
+          <h2>Your transactions</h2>
           <span className="t-small">this browser</span>
         </div>
         {w.activity.length === 0 ? (

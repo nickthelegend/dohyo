@@ -276,18 +276,6 @@
   text-align: right;
   align-items: flex-end;
 }
-.lx-corner-k {
-  font-family: var(--lx-mono);
-  font-size: 13px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-.lx-corner.a .lx-corner-k {
-  color: var(--brand);
-}
-.lx-corner.b .lx-corner-k {
-  color: var(--opp);
-}
 .lx-corner-pick {
   display: inline-flex;
   align-items: center;
@@ -326,10 +314,8 @@
 .lx-src {
   display: block;
   margin-top: 6px;
-  font-family: var(--lx-mono);
-  font-size: 13px;
-  letter-spacing: 0.06em;
-  color: var(--dim);
+  font-size: 14px;
+  color: var(--muted);
 }
 
 /* ---------- price band ---------- */
@@ -506,25 +492,9 @@
   background: radial-gradient(1200px 500px at 50% 0%, rgba(25, 230, 245, 0.06), transparent 70%), var(--bg);
   border-top: 1px solid var(--line);
 }
-.lx-pulse {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--brand);
-  box-shadow: 0 0 0 0 rgba(25, 230, 245, 0.6);
-  animation: lx-pulse 2s infinite;
-}
-@keyframes lx-pulse {
-  70% {
-    box-shadow: 0 0 0 8px rgba(25, 230, 245, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(25, 230, 245, 0);
-  }
-}
 .lx-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 18px;
 }
@@ -646,51 +616,6 @@
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 56px;
   align-items: center;
-}
-.lx-mode-list {
-  display: flex;
-  flex-direction: column;
-  border-top: 1px solid var(--line);
-}
-.lx-mode {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--line);
-  transition: background 0.15s;
-}
-.lx-mode:hover {
-  background: var(--s3);
-}
-.lx-mode img {
-  width: 64px;
-  height: 64px;
-  object-fit: contain;
-  flex: none;
-}
-.lx-mode-tx {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  flex: 1;
-}
-.lx-mode-tx b {
-  font-family: var(--display);
-  font-size: 21px;
-  letter-spacing: -0.02em;
-}
-.lx-mode-tx span {
-  color: var(--muted);
-  font-size: 14.5px;
-  line-height: 1.45;
-}
-.lx-mode-go {
-  color: var(--brand);
-  font-size: 20px;
-  flex: none;
-  padding-right: 6px;
 }
 .lx-modes-art {
   position: relative;
@@ -1060,7 +985,7 @@
     top: 45%;
   }
   .lx-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
   .lx-stat {
@@ -1097,5 +1022,89 @@
   .lx-lane::after,
   .lx-btn {
     transition: none;
+  }
+}
+
+/* the hero ticket, with the two moves side by side */
+.lx-ticket-top b {
+  color: var(--ink);
+  font-size: 16px;
+}
+.lx-ticket-top .lx-status {
+  font-family: inherit;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 14px;
+}
+.lx-corner-pct {
+  display: block;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+.lx-corner:not(.lead) .lx-corner-pct {
+  opacity: 0.6;
+}
+.lx-modes-in {
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);
+  align-items: stretch;
+  gap: 48px;
+}
+.lx-modes-in .lx-head {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0;
+}
+.lx-modes-in .lx-head p + p {
+  margin-top: 12px;
+}
+.lx-modes-in .lx-modes-art {
+  margin-top: 28px;
+  aspect-ratio: 1.25;
+  background: radial-gradient(60% 55% at 50% 46%, rgba(25, 230, 245, 0.16), transparent 70%);
+}
+.lx-modes-in .lx-modes-art img:first-child {
+  width: 66%;
+  bottom: -2%;
+}
+.lx-modes-in .lx-modes-art .lx-modes-glaux {
+  width: 40%;
+  left: 30%;
+  bottom: 34%;
+}
+.lx-scenes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.lx-scenes > div,
+.lx-scenes .mode {
+  height: 100%;
+}
+.lx-scenes .mode {
+  min-height: 310px;
+  color: var(--ink);
+  text-decoration: none;
+}
+@media (max-width: 1100px) {
+  .lx-modes-in {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .lx-modes-in .lx-modes-art {
+    display: none;
+  }
+}
+@media (max-width: 560px) {
+  .lx-scenes {
+    gap: 10px;
+  }
+  .lx-scenes .mode {
+    min-height: 250px;
+    padding: 14px;
+  }
+  .lx-corner-pct {
+    font-size: 26px;
   }
 }
