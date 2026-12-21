@@ -1,0 +1,9 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+.git
+contracts/target
+apps/server/data
+scripts/.live
+**/*.log

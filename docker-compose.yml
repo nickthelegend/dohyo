@@ -1,0 +1,13 @@
+services:
+  agon:
+    build: .
+    ports:
+      - "5190:5190"
+    volumes:
+      - agon-data:/data
+    environment:
+      # Optional: turns on the AI coach. Everything else works without it.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    restart: unless-stopped
+volumes:
+  agon-data:
