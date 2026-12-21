@@ -1,11 +1,11 @@
 /**
- * Keeper: calls the permissionless settle / start / advance entry points
- * when their oracle boundary has passed. It has no special rights; anyone can
+ * Keeper: calls the permissionless settle / start / advance / record / close
+ * entry points when their time has come. It has no special rights; anyone can
  * make these calls, and the result depends only on Reflector and drand data.
  */
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, DEPLOYMENT, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale,
+  Agon, DEPLOYMENT, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
 } from "@agon/sdk";
 
 export interface KeeperLog {
@@ -26,7 +26,15 @@ export class Keeper {
   private pendingRounds = new Map<string, { room: number; lock: number; period: number }>();
   private busy = false;
 
-  constructor(readonly kp: Keypair) {
+  /** Fights already recorded for the season, or that never will be. */
+  private recorded = new Set<string>();
+  private closeCheckedAt = 0;
+
+  /** `isHouse` spares a transaction: a fight between two house bots never scores. */
+  constructor(
+    readonly kp: Keypair,
+    private isHouse: (address: string) => boolean = () => false,
+  ) {
     this.agon = new Agon(kp.publicKey());
   }
 
@@ -46,6 +54,7 @@ export class Keeper {
         await this.clashes();
         await this.rounds();
         await this.royales();
+        await this.season();
       } catch (e) {
         console.error("[keeper] tick failed:", (e as Error).message);
       } finally {
@@ -127,6 +136,34 @@ export class Keeper {
     }
   }
 
+  /** Puts finished fights on the season leaderboard, and closes a season once it can pay out. */
+  private async season() {
+    const api = this.agon.season;
+    const clashes = (await this.agon.clash.list(0n, 25)).filter(
+      (c) => ["Settled", "Refunded"].includes(statusOf(c.status)) && c.joiner && !(this.isHouse(c.creator) && this.isHouse(c.joiner)) && !this.recorded.has(`c${c.id}`),
+    );
+    const royales = (await this.agon.royale.list(0n, 20)).filter((r) => statusOf(r.status) === "Finished" && !this.recorded.has(`r${r.id}`));
+    const [cs, rs] = await Promise.all([
+      clashes.length ? api.recorded(false, clashes.map((c) => c.id)) : [],
+      royales.length ? api.recorded(true, royales.map((r) => r.id)) : [],
+    ]);
+    for (const [i, c] of clashes.entries()) await this.record(`c${c.id}`, cs[i], `record clash #${c.id} for the season`, () => api.recordClash(c.id));
+    for (const [i, r] of royales.entries()) await this.record(`r${r.id}`, rs[i], `record royale #${r.id} for the season`, () => api.recordRoyale(r.id));
+
+    if (Date.now() - this.closeCheckedAt < 5 * 60_000) return;
+    this.closeCheckedAt = Date.now();
+    const last = (await api.season()) - 1n;
+    const s = await api.summary(last);
+    if (s.closed_at !== 0n || BigInt(this.now()) < s.closes_at) return;
+    if (s.pot === 0n && (await api.board(last)).length === 0) return;
+    await this.try(`close season ${last} and pay its prizes`, async () => sendWithKeypair(api.h, await api.close(last), this.kp));
+  }
+
+  private async record(key: string, done: boolean, action: string, build: () => Promise<Tx>) {
+    this.recorded.add(key);
+    if (!done) await this.try(action, async () => sendWithKeypair(this.agon.season.h, await build(), this.kp));
+  }
+
   private async startRoyale(r: Royale) {
     let sig: Uint8Array | undefined;
     if (r.entries.length >= 2) {
@@ -145,7 +182,8 @@ export class Keeper {
       return true;
     } catch (e) {
       const msg = e instanceof AgonError ? e.message : (e as Error).message;
-      if (/OraclePending|TooEarly|DrawPending/.test(msg)) return false;
+      // Not ready yet, or another keeper got there first.
+      if (/OraclePending|TooEarly|DrawPending|AlreadySettled|AlreadyRecorded|SeasonClosed/.test(msg)) return false;
       this.note(action, undefined, `failed: ${msg.slice(0, 160)}`);
       return false;
     }

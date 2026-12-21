@@ -1,19 +1,21 @@
 /**
- * Agon server: the fee-sponsoring relay, the keeper, and the off-chain parts
- * that are labelled as such in the app (room chat, squad registry + signing
- * inbox, display names, share cards, the optional Haiku coach).
+ * Agon server: the fee-sponsoring relay, the keeper, the house bots, and the
+ * off-chain parts that are labelled as such in the app (room chat, the squad
+ * signing inbox, display names, share cards, the optional Haiku coach).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { Keypair, StrKey } from "@stellar/stellar-sdk";
+import { StrKey } from "@stellar/stellar-sdk";
 import { Relay } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember } from "./store.ts";
 import { coach, coachAvailable } from "./coach.ts";
 import { clashCard } from "./cards.ts";
-import { deployVault } from "./squads.ts";
+import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
+import { House } from "./house.ts";
+import { ensureFunded, loadKeys } from "./keys.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -24,15 +26,43 @@ if (anthropicEnv && existsSync(anthropicEnv)) process.loadEnvFile(anthropicEnv);
 const PORT = Number(process.env.AGON_SERVER_PORT ?? 8787);
 const store = new Store(process.env.AGON_DATA ?? fileURLToPath(new URL("../data/agon.json", import.meta.url)));
 
-function key(name: string): Keypair | null {
-  const s = process.env[name];
-  return s ? Keypair.fromSecret(s) : null;
+const keys = loadKeys(process.env.AGON_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
+const relayKp = keys.RELAYER;
+const keeperKp = keys.KEEPER;
+const relay = new Relay(relayKp);
+const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
+const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
+
+/** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
+let starting: string | null = "Funding the server's testnet accounts";
+async function boot() {
+  for (let attempt = 1; starting; attempt++) {
+    try {
+      await ensureFunded(relayKp, 200);
+      await ensureFunded(keeperKp, 200);
+      starting = null;
+      console.log("relay and keeper funded");
+    } catch (e) {
+      starting = `Couldn't fund the server's testnet accounts yet: ${(e as Error).message.slice(0, 160)}. Trying again.`;
+      console.error(starting);
+      await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
+    }
+  }
+  if (process.env.AGON_KEEPER !== "off") keeper.start();
+  for (let attempt = 1; house && !house.ready; attempt++) {
+    try {
+      await house.start();
+      console.log("house bots ready");
+    } catch (e) {
+      house.error = (e as Error).message.slice(0, 200);
+      console.error("house bots not ready:", house.error);
+      await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
+    }
+  }
 }
-const relayKp = key("AGON_RELAYER_SECRET");
-const keeperKp = key("AGON_KEEPER_SECRET");
-const relay = relayKp ? new Relay(relayKp) : null;
-const keeper = keeperKp ? new Keeper(keeperKp) : null;
-if (keeper && process.env.AGON_KEEPER !== "off") keeper.start();
+void boot();
+setInterval(() => void ensureFunded(relayKp, 200).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
+setInterval(() => void ensureFunded(keeperKp, 200).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
 
 function memberOf(m: Partial<SquadMember> | undefined): SquadMember | null {
   if (!m || !isAccount(String(m.address)) || !/^[0-9a-f]{130}$/.test(String(m.publicKey)) || !/^[\w-]{16,512}$/.test(String(m.credentialId))) return null;
@@ -73,21 +103,37 @@ const server = createServer(async (req, res) => {
     if (p === "/health") {
       return send(res, 200, {
         ok: true,
-        relay: relayKp?.publicKey() ?? null,
-        keeper: keeperKp?.publicKey() ?? null,
+        starting,
+        relay: relayKp.publicKey(),
+        keeper: keeperKp.publicKey(),
+        house: house ? { ready: house.ready, error: house.error } : null,
         coach: coachAvailable(),
       });
     }
 
     // --- relay (smart-account-kit RelayerClient protocol) ---
     if (p === "/relay" && req.method === "POST") {
-      if (!relay) return send(res, 503, { success: false, error: "Setup required: AGON_RELAYER_SECRET is not set", code: "SETUP" });
+      if (starting) return send(res, 503, { success: false, error: starting, code: "STARTING" });
       const r = await relay.handle(await body(req));
       console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
     }
 
-    if (p === "/keeper") return send(res, 200, { keeper: keeperKp?.publicKey() ?? null, log: keeper?.log ?? [] });
+    if (p === "/keeper") return send(res, 200, { keeper: keeperKp.publicKey(), log: keeper.log });
+
+    // --- house bots ---
+    if (p === "/house") return send(res, 200, house ? house.status() : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
+    const hold = /^\/house\/hold\/(clash|royale)\/(\d+)$/.exec(p);
+    if (hold && req.method === "POST") {
+      house?.hold(hold[1] as "clash" | "royale", hold[2]);
+      return send(res, 200, { ok: true });
+    }
+    const fill = /^\/house\/squad\/(\d+)$/.exec(p);
+    if (fill && req.method === "POST") {
+      if (!house?.ready) return send(res, 503, { error: house?.error ?? "The house bots aren't ready yet. Try again in a few seconds." });
+      const b = await body<{ passes: Record<string, string> }>(req);
+      return send(res, 200, { hashes: await house.fillSquad(BigInt(fill[1]), b.passes ?? {}) });
+    }
 
     // --- display names (off-chain) ---
     if (p === "/names" && req.method === "GET") return send(res, 200, store.data.names);
@@ -131,7 +177,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, store.data.chat.filter((m) => m.room === room).slice(-100));
     }
 
-    // --- squads (registry + 2-of-3 signing inbox; the vault itself is on chain) ---
+    // --- squads v1: the registry before the Squads contract, kept for links made then ---
     if (p === "/squads" && req.method === "GET") return send(res, 200, store.data.squads);
     if (p === "/squads" && req.method === "POST") {
       // A forming squad: the creator's passkey signer goes in first.
@@ -158,7 +204,6 @@ const server = createServer(async (req, res) => {
         return send(res, 200, squad);
       }
       if (squad.members.length !== 3) return send(res, 400, { error: "a squad needs exactly 3 members before its vault is deployed" });
-      if (!relayKp) return send(res, 503, { error: "Setup required: AGON_RELAYER_SECRET is not set" });
       const d = await deployVault(relayKp, squad.id, squad.members, squad.threshold);
       squad.vault = d.vault;
       squad.deployTx = d.hash;
@@ -168,9 +213,13 @@ const server = createServer(async (req, res) => {
     }
     const sq = /^\/squads\/([\w-]+)(?:\/proposals(?:\/([\w-]+))?)?$/.exec(p);
     if (sq) {
-      const squad = store.data.squads.find((s) => s.id === sq[1]);
+      if (!p.includes("/proposals")) {
+        const v1 = store.data.squads.find((s) => s.id === sq[1]);
+        return v1 ? send(res, 200, v1) : send(res, 404, { error: "no such squad" });
+      }
+      // --- the 2-of-3 signing inbox, for squads in either registry ---
+      const squad = await findSquad(sq[1], store.data.squads);
       if (!squad) return send(res, 404, { error: "no such squad" });
-      if (!p.includes("/proposals")) return send(res, 200, squad);
       if (!sq[2] && req.method === "GET") return send(res, 200, store.data.proposals.filter((x) => x.squad === squad.id).slice(-30).reverse());
       if (!sq[2] && req.method === "POST") {
         const b = await body<Proposal>(req);
@@ -197,10 +246,21 @@ const server = createServer(async (req, res) => {
       if (req.method === "GET") return send(res, 200, pr);
       if (req.method === "POST") {
         // A member adds a signature to the auth entry; at the threshold it is relayed.
+        if (pr.status !== "collecting") return send(res, 400, { error: "this proposal has already been sent" });
         const b = await body<{ auth: string; signer: string }>(req);
+        if (!squad.members.includes(b.signer)) return send(res, 403, { error: "only this squad's members can sign" });
+        let count = checkSigned(pr.auth, String(b.auth));
         pr.auth = String(b.auth);
         if (!pr.signers.includes(b.signer)) pr.signers.push(b.signer);
-        if (pr.signers.length >= squad.threshold && relay) {
+        // A house bot with a seat follows a human member's lead, never the other way round.
+        const bot = count < squad.threshold ? house?.signerIn(squad.members) : undefined;
+        if (bot && !house!.has(b.signer)) {
+          const signed = await houseSign(pr, bot.kp);
+          count = checkSigned(pr.auth, signed);
+          pr.auth = signed;
+          pr.signers.push(bot.address);
+        }
+        if (count >= squad.threshold) {
           const r = await relay.handle({ func: pr.func, auth: [pr.auth, ...pr.otherAuth] });
           pr.status = r.success ? "submitted" : "failed";
           pr.hash = r.data?.hash;
@@ -232,5 +292,5 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`agon server on :${PORT} relay=${relayKp?.publicKey() ?? "SETUP REQUIRED"} keeper=${keeperKp?.publicKey() ?? "off"} coach=${coachAvailable() ? "on" : "off"}`);
+  console.log(`agon server on :${PORT} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
 });

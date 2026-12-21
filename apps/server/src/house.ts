@@ -1,0 +1,304 @@
+/**
+ * The house bots: Talos, Milon and Atalanta. Each is an ordinary testnet account with its own XLM, playing
+ * through the same public contract calls as anyone else. They exist so one person can play every mode alone.
+ *
+ * - Talos takes any open clash within ten seconds. With an open corner it picks a market and direction at
+ *   random; otherwise it takes the side on offer. It never sees anything a player can't.
+ * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
+ * - With nobody fighting, Talos and Milon put on an exhibition each round, so there is always a live fight.
+ * - They hold squad seats when a founder asks, and add their signature after a human member has signed.
+ *
+ * They declare themselves on the Season contract, which gives them no points and no prizes, and lets every
+ * app label them from chain data.
+ */
+import { randomInt } from "node:crypto";
+import type { Keypair } from "@stellar/stellar-sdk";
+import {
+  Agon, FIGHT_MARKETS, nextBoundary, resultOf, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
+  type Clash, type Handle, type Royale, type Side, type Tx,
+} from "@agon/sdk";
+import { ensureFunded, type Keys } from "./keys.ts";
+
+const XLM = 10_000_000n;
+/** The most a house bot puts on one fight. */
+export const HOUSE_MAX_STAKE = 50n * XLM;
+const HOUSE_MAX_BET = 10n * XLM;
+const ROOM_FLOAT = 200n * XLM;
+/** Seconds a join needs before the bell to land safely. */
+const JOIN_MARGIN = 8;
+/** A fight held for a friend goes to the house this many seconds before the bell. */
+const HOLD_UNTIL = 40;
+/** Exhibitions stop when no browser has asked for the arena for this long. */
+const IDLE_MS = 10 * 60_000;
+/** Markets that move enough in five minutes to make a fight. */
+const HOUSE_MARKETS = FIGHT_MARKETS.filter((m) => ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI", "XAU"].includes(m.symbol));
+
+export interface HouseLog {
+  at: string;
+  bot: string;
+  action: string;
+  hash?: string;
+  /** Seconds between the fight's opening and the bot's join landing. */
+  seconds?: number;
+}
+
+/** The corner a bot takes: the one on offer, or a random one that isn't the opponent's. */
+export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt): Side {
+  if (!c.b_open) return c.b;
+  for (;;) {
+    const m = HOUSE_MARKETS[rand(HOUSE_MARKETS.length)];
+    const side = { market: { feed: m.feed, symbol: m.symbol }, up: rand(2) === 1 };
+    if (side.market.symbol !== c.a.market.symbol || side.up !== c.a.up) return side;
+  }
+}
+
+/** Whether a bot should take this clash now. */
+export function wants(c: Clash, bots: Set<string>, now: number, held: boolean): boolean {
+  if (statusOf(c.status) !== "Open" || bots.has(c.creator) || c.stake > HOUSE_MAX_STAKE) return false;
+  const left = Number(c.start_ts) - now;
+  if (left < JOIN_MARGIN) return false;
+  if (c.invited) return bots.has(c.invited);
+  return !held || left <= HOLD_UNTIL;
+}
+
+class Bot {
+  readonly agon: Agon;
+  readonly address: string;
+  private queue: Promise<unknown> = Promise.resolve();
+  constructor(readonly name: string, readonly kp: Keypair) {
+    this.address = kp.publicKey();
+    this.agon = new Agon(this.address);
+  }
+  /** One transaction at a time per account, so sequence numbers never collide. */
+  send<T>(h: Handle, build: () => Promise<Tx>): Promise<{ hash: string; result: T }> {
+    const run = this.queue.then(async () => {
+      const tx = await build();
+      const simulated = resultOf<T>(tx);
+      const { hash } = await sendWithKeypair<T>(h, tx, this.kp);
+      return { hash, result: simulated };
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+}
+
+export class House {
+  readonly bots: Bot[];
+  readonly log: HouseLog[] = [];
+  ready = false;
+  error?: string;
+  private addresses: Set<string>;
+  private held = new Map<string, number>();
+  /** Work already started, by key, so a slow transaction is never sent twice. */
+  private doing = new Set<string>();
+  private lastSeen = Date.now();
+  private balances = new Map<string, string>();
+  private busy = false;
+
+  constructor(keys: Keys) {
+    this.bots = [new Bot("Talos", keys.TALOS), new Bot("Milon", keys.MILON), new Bot("Atalanta", keys.ATALANTA)];
+    this.addresses = new Set(this.bots.map((b) => b.address));
+  }
+
+  private get talos() {
+    return this.bots[0];
+  }
+  private get milon() {
+    return this.bots[1];
+  }
+  has(address: string) {
+    return this.addresses.has(address);
+  }
+
+  status() {
+    this.lastSeen = Date.now();
+    return {
+      ready: this.ready,
+      error: this.error,
+      maxStake: HOUSE_MAX_STAKE,
+      bots: this.bots.map((b) => ({ name: b.name, address: b.address, balance: this.balances.get(b.address) ?? null })),
+      log: this.log.slice(0, 40),
+    };
+  }
+
+  /** Keeps a fight for a friend until shortly before the bell. */
+  hold(kind: "clash" | "royale", id: string) {
+    this.held.set(`${kind}:${id}`, Date.now());
+    for (const [k, at] of this.held) if (Date.now() - at > 3_600_000) this.held.delete(k);
+  }
+
+  /** Funds, labels and starts the bots. */
+  async start(intervalMs = 3_000) {
+    for (const b of this.bots) {
+      await ensureFunded(b.kp);
+      const [name] = await b.agon.season.houseNames([b.address]);
+      if (!name) {
+        const { hash } = await b.send(b.agon.season.h, () => b.agon.season.declareHouse(b.address, b.name));
+        this.note(b, "registered as a house bot", hash);
+      }
+      if ((await b.agon.rooms.balance(b.address)) < HOUSE_MAX_BET) {
+        const { hash } = await b.send(b.agon.rooms.h, () => b.agon.rooms.deposit(b.address, ROOM_FLOAT));
+        this.note(b, `put ${stroopsToXlm(ROOM_FLOAT, 0)} XLM in its room wallet`, hash);
+      }
+    }
+    this.ready = true;
+    const tick = async () => {
+      if (this.busy) return;
+      this.busy = true;
+      try {
+        await Promise.all([this.clashes(), this.rooms(), this.royales()]);
+        this.error = undefined;
+      } catch (e) {
+        this.error = (e as Error).message.slice(0, 200);
+        console.error("[house] tick failed:", this.error);
+      } finally {
+        this.busy = false;
+      }
+    };
+    void tick();
+    void this.refill();
+    const timers = [setInterval(tick, intervalMs), setInterval(() => void this.refill(), 5 * 60_000)];
+    return () => timers.forEach(clearInterval);
+  }
+
+  private note(b: Bot, action: string, hash?: string, seconds?: number) {
+    this.log.unshift({ at: new Date().toISOString(), bot: b.name, action, hash, seconds });
+    this.log.length = Math.min(this.log.length, 200);
+    console.log(`[house] ${b.name} ${action}${hash ? " " + hash : ""}${seconds !== undefined ? ` (${seconds} s after it opened)` : ""}`);
+  }
+
+  private async refill() {
+    for (const b of this.bots) {
+      try {
+        await ensureFunded(b.kp);
+        if ((await b.agon.rooms.balance(b.address)) < HOUSE_MAX_BET) await b.send(b.agon.rooms.h, () => b.agon.rooms.deposit(b.address, ROOM_FLOAT));
+        this.balances.set(b.address, (await xlmBalance(b.address)).toString());
+      } catch (e) {
+        console.error(`[house] ${b.name} refill failed: ${(e as Error).message.slice(0, 160)}`);
+      }
+    }
+  }
+
+  /** Runs one piece of work at most once at a time; a failure is logged and may be retried next tick. */
+  private once(key: string, b: Bot, action: string, fn: () => Promise<{ hash: string; seconds?: number }>) {
+    if (this.doing.has(key)) return;
+    this.doing.add(key);
+    fn().then(
+      (r) => this.note(b, action, r.hash, r.seconds),
+      (e) => {
+        this.note(b, `couldn't: ${action} (${(e as Error).message.slice(0, 140)})`);
+        setTimeout(() => this.doing.delete(key), 5_000);
+      },
+    );
+  }
+
+  private now() {
+    return Math.floor(Date.now() / 1000);
+  }
+
+  private async clashes() {
+    const list = await this.talos.agon.clash.list(0n, 20);
+    const now = this.now();
+    for (const c of list) {
+      if (!wants(c, this.addresses, now, this.held.has(`clash:${c.id}`))) continue;
+      const b = this.bots.find((x) => x.address === c.invited) ?? this.talos;
+      const side = pickSide(c);
+      this.once(`clash:${c.id}`, b, `took clash #${c.id} with ${side.market.symbol} ${side.up ? "up" : "down"}`, async () => {
+        const { hash } = await b.send(b.agon.clash.h, () => b.agon.clash.join(c.id, b.address, side));
+        return { hash, seconds: this.now() - Number(c.created_at) };
+      });
+    }
+    this.exhibition(list, now);
+  }
+
+  /** An exhibition for the next bell, if no fight is booked for it and someone is watching. */
+  private exhibition(list: Clash[], now: number) {
+    if (Date.now() - this.lastSeen > IDLE_MS) return;
+    const bell = nextBoundary(0, now);
+    if (bell - now > 100 || bell - now < 45) return;
+    if (list.some((c) => Number(c.start_ts) === bell && statusOf(c.status) === "Matched")) return;
+    const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
+    const b = pickSide({ a, b: a, b_open: true });
+    this.once(`show:${bell}`, this.talos, `opened an exhibition against ${this.milon.name} for the next bell`, async () => {
+      const t = this.talos;
+      const { hash, result: id } = await t.send<bigint>(t.agon.clash.h, () =>
+        t.agon.clash.open({ creator: t.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: this.milon.address }),
+      );
+      this.once(`clash:${id}`, this.milon, `joined exhibition clash #${id}`, () =>
+        this.milon.send(this.milon.agon.clash.h, () => this.milon.agon.clash.join(id, this.milon.address, b)),
+      );
+      return { hash };
+    });
+  }
+
+  /** Balances a room round a player has bet on, so there is always someone to win from. */
+  private async rooms() {
+    const now = this.now();
+    const b = this.talos;
+    for (const r of await b.agon.rooms.rooms()) {
+      const period = Number(r.period);
+      for (const lock of [Math.ceil((now + JOIN_MARGIN) / period) * period]) {
+        const key = `room:${r.id}:${lock}`;
+        if (this.doing.has(key)) continue;
+        const round = await b.agon.rooms.round(r.id, lock);
+        const players = round.bettors.filter((x) => !this.has(x));
+        if (!players.length || round.bettors.some((x) => this.has(x))) continue;
+        const up = BigInt(round.up_pool);
+        const down = BigInt(round.down_pool);
+        if (up > 0n && down > 0n) continue;
+        const pool = up + down;
+        const amount = pool > HOUSE_MAX_BET ? HOUSE_MAX_BET : pool;
+        const side = up === 0n;
+        this.once(key, b, `bet ${stroopsToXlm(amount)} XLM ${side ? "up" : "down"} in ${r.name}`, () =>
+          b.send(b.agon.rooms.h, () => b.agon.rooms.bet(b.address, r.id, lock, side, amount)),
+        );
+      }
+    }
+  }
+
+  /** Fills the empty seats of a royale a player has entered. */
+  private async royales() {
+    const now = this.now();
+    for (const r of await this.talos.agon.royale.list(0n, 10)) {
+      const left = Number(r.start_ts) - now;
+      if (statusOf(r.status) !== "Open" || left < JOIN_MARGIN || r.stake > HOUSE_MAX_STAKE) continue;
+      if (!r.entries.some((e) => !this.has(e.player))) continue;
+      if (this.held.has(`royale:${r.id}`) && left > HOLD_UNTIL) continue;
+      const free = this.bots.filter((b) => !r.entries.some((e) => e.player === b.address));
+      for (const b of free.slice(0, r.max_players - r.entries.length)) this.enter(b, r);
+    }
+  }
+
+  private enter(b: Bot, r: Royale) {
+    this.once(`royale:${r.id}:${b.name}`, b, `entered royale #${r.id}`, () =>
+      b.send(b.agon.royale.h, () => b.agon.royale.join(r.id, b.address)),
+    );
+  }
+
+  /** Takes free seats in a forming squad with the invite passes its founder's app signed for each bot. */
+  async fillSquad(id: bigint, passes: Record<string, string>) {
+    const squad = await this.talos.agon.squads.get(id);
+    if (squad.vault) throw new Error("This squad already has its three members.");
+    const hashes: string[] = [];
+    let seats = 3 - squad.members.length;
+    // Milon and Atalanta sit in squads; Talos stays free to be the rival.
+    for (const b of this.bots.slice(1)) {
+      if (!seats || !passes[b.address] || squad.members.some((m) => m.address === b.address)) continue;
+      const pass = Buffer.from(passes[b.address], "hex");
+      const { hash } = await b.send(b.agon.squads.h, () =>
+        b.agon.squads.join({ id, who: b.address, name: `${b.name} (house bot)`, key: b.kp.rawPublicKey(), pass }),
+      );
+      this.note(b, `took a seat in squad #${id}`, hash);
+      hashes.push(hash);
+      seats--;
+    }
+    return hashes;
+  }
+
+  /** The bot holding a seat in this vault, if any; it co-signs after a human member. */
+  signerIn(members: string[]): { address: string; kp: Keypair } | undefined {
+    const b = this.bots.find((x) => members.includes(x.address));
+    return b && { address: b.address, kp: b.kp };
+  }
+}
+

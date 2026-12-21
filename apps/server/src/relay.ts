@@ -5,7 +5,7 @@
  * player's authority: it only submits auth entries the player's passkey or
  * session key already signed, and the network re-checks them.
  *
- * It sponsors only: calls into Agon's three contracts, XLM SAC transfers,
+ * It sponsors only: calls into Agon's own contracts, XLM SAC transfers,
  * smart accounts calling themselves (session-key rules), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
@@ -24,7 +24,7 @@ export interface RelayResult {
 const MAX_RESOURCE_FEE = 50_000_000n; // 5 XLM
 
 export function allowedTargets(): Set<string> {
-  return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, TESTNET.xlm].filter(Boolean) as string[]);
+  return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
 }
 
 /** Why a host function is refused, or null if the relay sponsors it. */
