@@ -1,0 +1,20 @@
+[package]
+name = "agon-squads"
+description = "Agon Squads: on-chain squad registry that deploys each 2-of-3 passkey vault itself"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+agon-clash = { path = "../clash" }
+ed25519-dalek = "2.2.0"

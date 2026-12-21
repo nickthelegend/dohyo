@@ -17,6 +17,16 @@ export const ROYALE_ERRORS: Record<number, string> = {
   14: "DrawPending", 15: "OraclePending", 16: "NotCreator",
 };
 
+export const SEASON_ERRORS: Record<number, string> = {
+  1: "NoSuchFight", 2: "NotFinal", 3: "AlreadyRecorded", 4: "SeasonClosed", 5: "SeasonRunning", 6: "AmountTooSmall",
+  7: "BadSeason", 8: "BadName", 9: "AlreadyScored", 10: "BadLength",
+};
+
+export const SQUADS_ERRORS: Record<number, string> = {
+  1: "NoSuchSquad", 2: "BadName", 3: "BadKey", 4: "AlreadyIn", 5: "SquadFull", 6: "NotFounder", 7: "NotMember",
+  8: "TooManySquads", 9: "VaultMismatch",
+};
+
 /** Plain-language text for the errors a player can hit. */
 export const FRIENDLY: Record<string, string> = {
   LateJoin: "This fight already started: joins close at the start boundary.",
@@ -32,6 +42,13 @@ export const FRIENDLY: Record<string, string> = {
   DrawPending: "Waiting for the drand round that deals the assets.",
   Full: "This royale is full.",
   PickTaken: "Someone already holds that asset.",
+  AlreadyIn: "You already have a seat here.",
+  AmountTooSmall: "The smallest contribution is 0.1 XLM.",
+  SeasonRunning: "This season hasn't finished yet.",
+  SeasonClosed: "This season is closed and its prizes are paid.",
+  AlreadyRecorded: "This fight already counts toward the season.",
+  SquadFull: "This squad already has its three members.",
+  TooManySquads: "You're in 20 squads already.",
 };
 
 export class AgonError extends Error {

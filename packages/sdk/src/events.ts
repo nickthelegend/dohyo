@@ -1,10 +1,10 @@
-/** Recent on-chain activity: the Clash, Rooms and Royale contract events from Soroban RPC. */
+/** Recent on-chain activity: every Agon contract's events from Soroban RPC. */
 import { rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { contractId, server } from "./chain.js";
 import { stroopsToXlm } from "./network.js";
 
 export interface ArenaEvent {
-  /** "clash" | "room" | "royale" */
+  /** "clash" | "room" | "royale" | "season" | "squad" */
   kind: string;
   /** e.g. "open", "join", "settle", "bet", "ko", "win" */
   action: string;
@@ -55,11 +55,26 @@ function describe(kind: string, action: string, d: Record<string, unknown>): { t
     if (action === "win") return { text: `Royale #${id}: last one standing`, path };
     if (action === "end") return { text: `Royale #${id} ended`, path };
   }
+  if (kind === "season") {
+    const path = "/leaderboard";
+    if (action === "sponsor") return { text: `Season pot: ${xlm("amount")} added, now ${xlm("pot")}`, path };
+    if (action === "score") return { text: `Season: +${d.added} points, ${d.points} in all`, path };
+    if (action === "record") return { text: `${d.royale ? "Royale" : "Clash"} #${id} recorded for the season${d.counted ? "" : ", no points"}`, path };
+    if (action === "close") return { text: `Season closed: ${xlm("paid")} paid, ${xlm("rolled")} rolled over`, path };
+    if (action === "house") return { text: `${d.name} registered as a house bot`, path };
+  }
+  if (kind === "squad") {
+    const path = id ? `/squads/${id}` : undefined;
+    if (action === "create") return { text: `Squad ${d.name} started`, path };
+    if (action === "join") return { text: `Squad #${id}: seat ${d.seats} of 3 taken`, path };
+    if (action === "vault") return { text: `Squad #${id}: vault opened, 2 of 3 to move it`, path };
+    if (action === "leave") return { text: `Squad #${id}: a member left`, path };
+  }
   return { text: `${kind} ${action}` };
 }
 
 /**
- * The newest contract events across the three Agon contracts, newest first.
+ * The newest contract events across the Agon contracts, newest first.
  * Looks back `ledgers` ledgers (about 5 s each; RPC keeps roughly 7 days).
  */
 export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaEvent[]> {
@@ -67,7 +82,7 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
   // A start ledger before the RPC's retention window returns nothing, so clamp it.
   // RPC also scans a bounded ledger range per call, so never start before the contracts existed.
   const start = Math.max(health.oldestLedger + 1, FIRST_DEPLOY_LEDGER, latest.sequence - ledgers);
-  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [contractId("clash"), contractId("rooms"), contractId("royale")] }];
+  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "season", "squads"] as const).map(contractId) }];
   // getEvents pages forward from the start ledger, so walk the pages and keep the tail.
   let page = await server.getEvents({ startLedger: start, filters, limit: 200 });
   let events = page.events as rpc.Api.EventResponse[];
@@ -90,7 +105,7 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
     } catch {
       /* keep the topic-only line */
     }
-    if (third !== undefined) data = kind === "room" ? { room: third, ...data } : { id: third, ...data };
+    if (third !== undefined) data = kind === "room" ? { room: third, ...data } : kind === "season" ? { season: third, ...data } : { id: third, ...data };
     const { text, path } = describe(kind, action, data);
     out.push({ kind, action, text, txHash: e.txHash, ledger: e.ledger, at: e.ledgerClosedAt, path });
   }

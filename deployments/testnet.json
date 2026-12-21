@@ -32,6 +32,22 @@
       "deployTx": "7583c5c3b69d33e7d59c6f0cc468da67768f89098504df3a3b475be2db86802c",
       "deployLedger": 6298744,
       "deployedAt": "2026-12-17T14:22:56.308Z"
+    },
+    "season": {
+      "contract": "CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP",
+      "wasmHash": "19575949a29e651ff94f536ca7948d90876751b789ea9be3482df09e384043ca",
+      "uploadTx": "eaa8afb1e7fbf78a87ec5496196283d1d6d547d4fff9d0253dccf3ce1c6fc6ca",
+      "deployTx": "aaa5862218f55b033c19444d774d1386132111142499416186f8a17f2559d7bb",
+      "deployLedger": 6374216,
+      "deployedAt": "2026-12-21T23:12:17.941Z"
+    },
+    "squads": {
+      "contract": "CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2",
+      "wasmHash": "ffd11a54b1a209694aa2b0a2b9dfcab7e3177b96daba8bafe817e61d9d34b521",
+      "uploadTx": "71cbc53324cdcba60e43fe70873075ef1cb97ca2d90706217d4f53c893cef683",
+      "deployTx": "f4f5ecb6825062acdbf950f2139b9cf2962e5b8360322a9e018874616ef32f8f",
+      "deployLedger": 6374218,
+      "deployedAt": "2026-12-21T23:12:28.203Z"
     }
   },
   "history": [

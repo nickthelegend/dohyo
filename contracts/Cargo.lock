@@ -25,6 +25,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "agon-season"
+version = "0.1.0"
+dependencies = [
+ "agon-clash",
+ "agon-royale",
+ "serde_json",
+ "soroban-sdk",
+]
+
+[[package]]
+name = "agon-squads"
+version = "0.1.0"
+dependencies = [
+ "agon-clash",
+ "ed25519-dalek",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "ahash"
 version = "0.8.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"

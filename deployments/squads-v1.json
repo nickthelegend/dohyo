@@ -1,0 +1,86 @@
+{
+  "note": "Squads made before the on-chain registry (v1 kept them in the server's JSON file). Public keys and addresses only. The Squads contract takes these over in its constructor after checking each vault's code, signers and threshold on chain.",
+  "squads": [
+    {
+      "id": "1863306c",
+      "name": "Iron Lotus",
+      "vault": "CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE",
+      "deployTx": "f27864765e4c56f22d278b8409b09ff3df63d3fd9691a051c5b6c90399190cb6",
+      "createdAt": 1797521294902,
+      "members": [
+        {
+          "address": "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6",
+          "name": "Ada",
+          "publicKey": "0419b9bbc6b1af4197db398d5d1bcd4e5897dbb8edf50bf2ea1f48072c490b58ed64dd8ebe8025af91ff5b40f7faa589b995a5ba2540efd449a7c44a538d411b83",
+          "credentialId": "SysroAK7HUtEvyQ7a7I03uZOPzl8wA2cSK8gKlhV8p8"
+        },
+        {
+          "address": "CAMMWIPIPOOUI7ERPJTXXXGSL3LUFQ7PRWAI25GV32HLNDEL7VQMRLE7",
+          "name": "Bo",
+          "publicKey": "0408f790508495dcfd19e9008f05324478e2886bc6c387a96914f71d690b989cbfa8144fe911159174a7a720a3efeb0b18b8b93f795388c8a0bf9b70748f76ded6",
+          "credentialId": "tJ5bi_b6hJcVJ4AW4dpMx17lBk3kThnGRGGQ-IaqOG4"
+        },
+        {
+          "address": "CBWTIDNAYSPGB3TSJKPSL37YFQHX7C5VJ2NQ3YSXTTOZUGGPMKRYWSAC",
+          "name": "Cy",
+          "publicKey": "0491504b428dcd3ea8912c444cb1138040569ebed468bfaaf37ec233553c0ab23809777adbac11d08168fcabc09322a0b6b35a2fe144a25481fbe19c7309559e1b",
+          "credentialId": "XA9--oglvvN9qVj2zoG7os2Cz0B7bPjygoc-El3PYCU"
+        }
+      ]
+    },
+    {
+      "id": "97259523",
+      "name": "Iron Lotus",
+      "vault": "CCPATVMMCOAPZSVIHQDX2RDUKB7EAO6HMWAQLV5YN77NNKSHXETS7XNO",
+      "deployTx": "f9d7884e4d623d7102039869d4e49f1f2a6fd8de369ffc554fb210f6770d5d0f",
+      "createdAt": 1797569200625,
+      "members": [
+        {
+          "address": "CBNSP2YG2NU76BSDUR7VKYRZAYJVWODSFWJ2BTL5XUKA7GBBEKPRVU5F",
+          "name": "Ada",
+          "publicKey": "04bb210df1ec2972beb90bf13031b0a576b08563b048f1581db2795bdbf134d6bee9194291acc0e6cad7366033ed7122f98dba9a44a68337e680c9953075a1dc12",
+          "credentialId": "MGmMtWE6MEKzte0ho29sZ400HZU5EMhUj-dCdVYAYD0"
+        },
+        {
+          "address": "CD4FVASGGRN4VBCEBA6PJC7YSMI5XLPJC7URYJPTHPFSFOCOETOG55MD",
+          "name": "Bo",
+          "publicKey": "0474a3b9bde79d8cc3f55f59a7b7f70d8559ba3f498aabfa521c9a69ef0decec0e5236172f04ec57d52b855a597aae69d847cb683f5e3a8e4e0c88725ff81100ec",
+          "credentialId": "KKfEFipFsa1M5KhquB98Mk4MHP4mgDbqLLNbDqlBI80"
+        },
+        {
+          "address": "CDGBNNCMFNCD25DZCSSAG4YVFWD3KFJP6LDBUDUJYQIN2L725OA5ANAD",
+          "name": "Cy",
+          "publicKey": "044adbccdaadef342fa814223e5d895f8aadd987b4d6548140f0cb96da02ca6f9803012af0c7fec2244adae38015488cdcc52173f8e5c1f11ab95889ff3bbb6b28",
+          "credentialId": "HNqnfLn8f97seVwjY3ZSoXMlcN6OG2bi9toyhTau55A"
+        }
+      ]
+    },
+    {
+      "id": "d48bac99",
+      "name": "Iron Lotus",
+      "vault": "CBPQCD7UUDBY2HRQND4GQOADDVDCRAMQNULLTZKQ6VMQPTANKAJHLN3C",
+      "deployTx": "726d0093113b8186f9f7800c3948fe5b4b6b18cd74d47d92b877f6e817f45ee1",
+      "createdAt": 1797569785194,
+      "members": [
+        {
+          "address": "CCOVCR7CKJRNIIGOIDTUGNJPFYUZ5QWEPS3OBFDDXNQ3UO2MN6OE6UMZ",
+          "name": "Ada",
+          "publicKey": "040e30d258c17c99c11927bf7c6e9ce93d7a51969369dc83d42fac3c9a5a345fdc8136edecaff1bc7d2d31d90fa0a5b104dfdd5e7479a03032c74515c0e1abf85c",
+          "credentialId": "wQXembUh6PQ8JREkjfEGwEZUMb0Ik5GWa9JawcKPH-U"
+        },
+        {
+          "address": "CB5CS3DU5LQW4TQ4Z3R4CWC3N77Y7L2AJZVUHUTQE4PMIC6LPNB4CVHO",
+          "name": "Bo",
+          "publicKey": "04c549547c34d2256743655f309f6386a85d3c8e3580f0e84dc830b437e1716efacd1e2810460b6f068e06c641618856801ad5534cae6d3ef8d2fd9cf23852c6c5",
+          "credentialId": "3ONjRRsWw167eVpov7wnogWqGVaDq1ZKYUHZ2teYWoU"
+        },
+        {
+          "address": "CA5EL35BTGVHGOJC44UPUFQGSPC33ZFPASTYFMADTHFHL64ATTNLLFM4",
+          "name": "Cy",
+          "publicKey": "04d86f1999c1a1893033d1c0b931a4f368980bbf8405ebd9bd9e9ad7766db1560ceadf735b25582971aad7c26b345cc14ac6edbdf206110c0b04096d70105301d0",
+          "credentialId": "WdPq1OVuJU-5XlLPfm2lvEZhQTjae6lSVVBSAv_hoyg"
+        }
+      ]
+    }
+  ]
+}

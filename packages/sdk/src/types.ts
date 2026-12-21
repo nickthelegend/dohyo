@@ -119,3 +119,50 @@ export interface PricePoint {
 }
 
 export const UNDEALT = 4294967295;
+
+/** One player's week on the Season contract. */
+export interface SeasonStanding {
+  player: string;
+  points: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  crowns: number;
+  fights: number;
+}
+export interface Share {
+  who: string;
+  amount: bigint;
+}
+export interface SeasonSummary {
+  season: bigint;
+  start_ts: bigint;
+  end_ts: bigint;
+  closes_at: bigint;
+  pot: bigint;
+  sponsors: Share[];
+  /** 0 while the season is open. */
+  closed_at: bigint;
+  paid: Share[];
+  rolled: bigint;
+}
+
+export interface SquadMemberOnChain {
+  address: string;
+  name: string;
+  /** Passkey point + credential id, or a 32-byte ed25519 key. */
+  key: Uint8Array;
+}
+export interface SquadOnChain {
+  id: bigint;
+  name: string;
+  founder: string;
+  members: SquadMemberOnChain[];
+  invite: Uint8Array;
+  vault?: string | null;
+  created_at: bigint;
+}
+export interface SquadRecord {
+  balance: bigint;
+  stats: FighterStats;
+}

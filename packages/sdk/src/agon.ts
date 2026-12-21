@@ -1,11 +1,12 @@
 /** High-level Agon API: one object per contract, reads plus write builders. */
 import { Buffer } from "buffer";
-import { Account, Address, Contract, TransactionBuilder, rpc, scValToNative } from "@stellar/stellar-sdk";
+import { Account, Address, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Handle, contractId, server, type Tx } from "./chain.js";
 import { AgonError } from "./errors.js";
 import { TESTNET, RESOLUTION } from "./network.js";
 import type {
-  Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, Side, Standing,
+  Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, SeasonStanding, SeasonSummary,
+  Side, SquadOnChain, SquadRecord, Standing,
 } from "./types.js";
 
 const opt = <T>(v: T | null | undefined) => (v === null ? undefined : v);
@@ -134,6 +135,95 @@ export class RoyaleApi {
   }
 }
 
+/** The weekly leaderboard the contract computes from Clash and Royale results, and its sponsor pot. */
+export class SeasonApi {
+  readonly h: Handle;
+  constructor(source?: string) {
+    this.h = new Handle("season", contractId("season"), source);
+  }
+  async season() {
+    return BigInt(await this.h.read<bigint>("season"));
+  }
+  summary(season: bigint) {
+    return this.h.read<SeasonSummary>("summary", { season });
+  }
+  board(season: bigint) {
+    return this.h.read<SeasonStanding[]>("board", { season });
+  }
+  score(season: bigint, who: string) {
+    return this.h.read<SeasonStanding>("score", { season, who });
+  }
+  recorded(royale: boolean, ids: bigint[]) {
+    return this.h.read<boolean[]>("recorded", { royale, ids });
+  }
+  /** House-bot names by address, in order; null for a player. */
+  houseNames(who: string[]) {
+    return this.h.read<(string | null | undefined)[]>("house_names", { who });
+  }
+  sponsor(from: string, season: bigint, amount: bigint) {
+    return this.h.build("sponsor", { from, season, amount });
+  }
+  recordClash(id: bigint) {
+    return this.h.build("record_clash", { id });
+  }
+  recordRoyale(id: bigint) {
+    return this.h.build("record_royale", { id });
+  }
+  close(season: bigint) {
+    return this.h.build("close", { season });
+  }
+  declareHouse(bot: string, name: string) {
+    return this.h.build("declare_house", { bot, name });
+  }
+}
+
+/** The on-chain squad registry: members, invites, and the 2-of-3 vault it deploys on the third join. */
+export class SquadsApi {
+  readonly h: Handle;
+  constructor(source?: string) {
+    this.h = new Handle("squads", contractId("squads"), source);
+  }
+  get(id: bigint | number) {
+    return this.h.read<SquadOnChain>("get", { id: BigInt(id) });
+  }
+  list(before = 0n, limit = 25) {
+    return this.h.read<SquadOnChain[]>("list", { before: BigInt(before), limit });
+  }
+  of(who: string) {
+    return this.h.read<bigint[]>("of", { who });
+  }
+  async ofVault(vault: string) {
+    return (await this.h.read<bigint | undefined>("of_vault", { vault })) ?? undefined;
+  }
+  record(id: bigint | number) {
+    return this.h.read<SquadRecord>("record", { id: BigInt(id) });
+  }
+  create(p: { founder: string; name: string; memberName: string; key: Uint8Array; invite: Uint8Array }) {
+    return this.h.build("create", { founder: p.founder, name: p.name, member_name: p.memberName, key: Buffer.from(p.key), invite: Buffer.from(p.invite) });
+  }
+  join(p: { id: bigint; who: string; name: string; key: Uint8Array; pass: Uint8Array }) {
+    return this.h.build("join", { id: p.id, who: p.who, name: p.name, key: Buffer.from(p.key), pass: Buffer.from(p.pass) });
+  }
+  newInvite(id: bigint, invite: Uint8Array) {
+    return this.h.build("new_invite", { id, invite: Buffer.from(invite) });
+  }
+  remove(id: bigint, by: string, who: string) {
+    return this.h.build("remove", { id, by, who });
+  }
+}
+
+/** The bytes an invite key signs to let `who` into squad `id` (the contract's `invite_message`). */
+export function inviteMessage(id: bigint | number, who: string, registry = contractId("squads")): Uint8Array {
+  return new Uint8Array(
+    xdr.ScVal.scvVec([
+      xdr.ScVal.scvSymbol("agon_invite"),
+      new Address(registry).toScVal(),
+      nativeToScVal(BigInt(id), { type: "u64" }),
+      new Address(who).toScVal(),
+    ]).toXDR(),
+  );
+}
+
 /** Reflector reads (simulations). */
 export class Oracle {
   private handles = new Map<number, Handle>();
@@ -173,11 +263,15 @@ export class Agon {
   readonly clash: ClashApi;
   readonly rooms: RoomsApi;
   readonly royale: RoyaleApi;
+  readonly season: SeasonApi;
+  readonly squads: SquadsApi;
   readonly oracle = new Oracle();
   constructor(readonly source: string = TESTNET.readAccount) {
     this.clash = new ClashApi(source);
     this.rooms = new RoomsApi(source);
     this.royale = new RoyaleApi(source);
+    this.season = new SeasonApi(source);
+    this.squads = new SquadsApi(source);
   }
 }
 

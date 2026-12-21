@@ -8,15 +8,17 @@ import { contract, rpc, Keypair, SorobanDataBuilder } from "@stellar/stellar-sdk
 import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
-import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, explain } from "./errors.js";
+import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
 
-export type ContractName = "clash" | "rooms" | "royale" | "reflector";
+export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
 export type Tx<T = unknown> = contract.AssembledTransaction<T>;
 
 const ERRORS: Record<ContractName, Record<number, string>> = {
   clash: CLASH_ERRORS,
   rooms: ROOMS_ERRORS,
   royale: ROYALE_ERRORS,
+  season: SEASON_ERRORS,
+  squads: SQUADS_ERRORS,
   reflector: { 5: "InvalidTimestamp" },
 };
 
