@@ -1,0 +1,117 @@
+/**
+ * One person, one browser, no keys: every mode of the app played alone against the house bots, on testnet,
+ * by clicking the real pages. The passkey is Chrome's virtual authenticator (a real P-256 key and a real
+ * WebAuthn ceremony, checked on chain). Prints how long each step took and every transaction the app sent.
+ *
+ *   pnpm start                       (in another terminal)
+ *   pnpm test:browser [--shots=dir] [--width=390]
+ */
+import { chromium, type Page } from "@playwright/test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { virtualAuthenticator } from "./authenticator.ts";
+import { noteScriptAccount } from "../scripts/lib.ts";
+import { waitText } from "./wait.ts";
+
+const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
+const shots = arg("shots");
+const width = Number(arg("width") ?? 1440);
+if (shots) mkdirSync(shots, { recursive: true });
+
+const t0 = Date.now();
+const steps: { step: string; seconds: number }[] = [];
+const errors: string[] = [];
+let last = t0;
+function done(step: string) {
+  const now = Date.now();
+  steps.push({ step, seconds: Math.round((now - last) / 1000) });
+  console.log(`${String(Math.round((now - t0) / 1000)).padStart(4)} s  ${step} (${Math.round((now - last) / 1000)} s)`);
+  last = now;
+}
+async function shot(page: Page, name: string) {
+  if (!shots) return;
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${shots}/${name}-${width}.jpg`, type: "jpeg", quality: 88 });
+  await page.screenshot({ path: `${shots}/${name}-${width}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
+}
+const go = (page: Page, path: string) => page.goto(WEB + path, { waitUntil: "domcontentloaded" });
+
+const browser = await chromium.launch({ channel: "chrome" });
+const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, hasTouch: width < 600 });
+const page = await ctx.newPage();
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
+await virtualAuthenticator(page);
+try {
+  // 1. The headline: one tap from a cold page to a matched fight.
+  await go(page, "/home");
+  await page.getByRole("button", { name: "Fight Talos now" }).click({ timeout: 60_000 });
+  await page.waitForURL(/\/clash\/\d+/, { timeout: 180_000 });
+  const fight = page.url();
+  done(`one tap made an account and opened ${new URL(fight).pathname}`);
+  await waitText(page, /starts in|to the bell|bell/i, 60_000);
+  await page.waitForFunction("document.querySelector('.stage')?.innerText.includes('Talos')", undefined, { timeout: 60_000 });
+  done("Talos took the other corner");
+  await shot(page, "alone-clash");
+
+  // 2. A room round while the clash runs.
+  await go(page, "/rooms/1");
+  await page.getByRole("button", { name: "Deposit 5 XLM to the room wallet" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Bet 1 XLM Up" }).click({ timeout: 90_000 });
+  await waitText(page, "You're in", 90_000);
+  done("bet a room round");
+  await shot(page, "alone-room");
+
+  // 3. A squad vault with two house seats, and a fight the vault opens.
+  await go(page, "/play/squads");
+  await page.getByLabel("Squad name").fill("Night Owls");
+  await page.getByRole("button", { name: "Start squad" }).click();
+  await page.waitForURL(/\/squads\/\d+/, { timeout: 90_000 });
+  done("started a squad on chain");
+  await shot(page, "alone-squad-forming");
+  await page.getByRole("button", { name: "Seat house bots now" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Fund vault" }).waitFor({ timeout: 120_000 });
+  done("house bots took two seats and the contract deployed the vault");
+  await page.getByRole("button", { name: "Fund vault" }).click();
+  await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
+  await page.getByRole("button", { name: "Propose", exact: true }).click();
+  await page.getByRole("button", { name: "Sign with my passkey" }).click({ timeout: 60_000 });
+  await waitText(page, "sent", 120_000, ".a-top");
+  done("the vault opened a clash with two signatures");
+  await shot(page, "alone-squad");
+
+  // 4. The season pot.
+  await go(page, "/leaderboard");
+  await page.getByRole("button", { name: "Add to the pot" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /^Add \d+ XLM$/ }).click();
+  await page.waitForFunction("Object.keys(localStorage).some((k) => k.startsWith('agon:activity:') && localStorage.getItem(k).includes('season pot'))", undefined, { timeout: 90_000 });
+  done("added to the season pot");
+  await shot(page, "alone-season");
+
+  // 5. The bell: Reflector decides, the contract pays, and the rematch is one tap.
+  await page.goto(fight, { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "Rematch" }).waitFor({ timeout: 480_000 });
+  done("Reflector decided and the contract paid");
+  await shot(page, "alone-decided");
+  await page.getByRole("button", { name: "Rematch" }).click();
+  await page.waitForURL((u) => /\/clash\/\d+/.test(u.pathname) && u.href !== fight, { timeout: 120_000 });
+  done(`rematch open at ${new URL(page.url()).pathname}`);
+  await go(page, "/me");
+  await page.waitForTimeout(6000);
+  await shot(page, "alone-me");
+} catch (e) {
+  await page.screenshot({ path: `${shots ?? "."}/alone-failed.png` }).catch(() => undefined);
+  throw e;
+} finally {
+  const sent = (await page
+    .evaluate("Object.keys(localStorage).filter((k) => k.startsWith('agon:activity:')).flatMap((k) => JSON.parse(localStorage.getItem(k)))")
+    .catch(() => [])) as { label: string; hash: string }[];
+  const me = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:'))?.split(':')[2]").catch(() => null)) as string | null;
+  if (me) noteScriptAccount(me, "pnpm test:browser");
+  mkdirSync("scripts/.live", { recursive: true });
+  const file = `scripts/.live/alone-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.json`;
+  writeFileSync(file, JSON.stringify({ web: WEB, steps, sent, errors }, null, 2));
+  for (const s of sent) console.log(`      ${s.hash}  ${s.label}`);
+  console.log(`page errors: ${errors.length}${errors.length ? "\n  " + [...new Set(errors)].join("\n  ") : ""}\nsaved ${file}`);
+  await browser.close();
+}
