@@ -40,7 +40,31 @@ export interface CoachReply {
   steps?: CoachStep[];
 }
 
+export interface HouseBot {
+  name: string;
+  address: string;
+  balance: string | null;
+}
+export interface House {
+  ready: boolean;
+  error?: string;
+  maxStake?: string;
+  bots: HouseBot[];
+  log: { at: string; bot: string; action: string; hash?: string; seconds?: number }[];
+}
+export interface Crowd {
+  watching: number;
+  cheers: [number, number];
+}
+/** This browser at a clash: random, kept for the tab only. */
+const viewer = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
+
 export const api = {
+  house: () => j<House>("/house"),
+  /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before the bell. */
+  hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
+  fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
+  watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),
   health: () => j<Health>("/health"),
   names: () => j<Record<string, string>>("/names"),
   setName: (address: string, name: string) => j<{ ok: true }>("/names", { method: "POST", body: JSON.stringify({ address, name }) }),

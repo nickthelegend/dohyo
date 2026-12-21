@@ -1,9 +1,10 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { FIGHT_MARKETS, txUrl, contractUrl, stroopsToXlm, type MarketInfo } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api } from "../lib/server";
+import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
-import { scriptedKind } from "../lib/demo";
+import { agon } from "../lib/arena";
+import { SCRIPTED, houseName, noteHouse, scriptedKind } from "../lib/demo";
 import { AVATARS, Avatar, CoinToken, ErrorLine, Pending, SkeletonRows, ART } from "./ui";
 
 export function Loading({ label = "Loading from testnet" }: { label?: string }) {
@@ -52,44 +53,79 @@ export function Xlm({ v, shown = 2 }: { v: bigint | number; shown?: number }) {
 
 /* ---- display names (off-chain, set by each player on the Agon server) ---- */
 const NamesCtx = createContext<Record<string, string>>({});
+const HouseCtx = createContext<{ house?: House; error: string | null }>({ error: null });
+
+/** House-bot labels come from the Season contract's register, so they hold even when the server is down. */
+const asked = new Set<string>();
+async function learnHouse() {
+  const [clashes, royales] = await Promise.all([agon.clash.list(0n, 25), agon.royale.list(0n, 10)]);
+  const who = [...clashes.flatMap((c) => [c.creator, c.joiner]), ...royales.flatMap((r) => r.entries.map((e) => e.player))];
+  const fresh = [...new Set(who)].filter((a): a is string => !!a && a.startsWith("G") && !asked.has(a)).slice(0, 40);
+  if (!fresh.length) return 0;
+  const names = await agon.season.houseNames(fresh);
+  fresh.forEach((a, i) => {
+    asked.add(a);
+    if (names[i]) noteHouse(a, names[i]!);
+  });
+  return fresh.length;
+}
+
 export function NamesProvider({ children }: { children: ReactNode }) {
   const names = usePoll(async () => {
-    const [n, squads] = await Promise.all([api.names(), api.get<{ name: string; vault?: string }[]>("/squads").catch(() => [])]);
+    const [n, old, squads] = await Promise.all([
+      api.names().catch((): Record<string, string> => ({})),
+      api.get<{ name: string; vault?: string }[]>("/squads").catch(() => []),
+      agon.squads.list(0n, 25).catch(() => []),
+      learnHouse().catch(() => 0),
+    ]);
     // A squad's vault plays as one corner; show it under the squad's name.
+    for (const s of old) if (s.vault) n[s.vault] = `${s.name} (squad)`;
     for (const s of squads) if (s.vault) n[s.vault] = `${s.name} (squad)`;
     return n;
   }, [], 30_000);
-  return <NamesCtx.Provider value={names.data ?? {}}>{children}</NamesCtx.Provider>;
+  const house = usePoll(async () => {
+    const h = await api.house();
+    for (const b of h.bots) noteHouse(b.address, b.name);
+    return h;
+  }, [], 10_000);
+  return (
+    <NamesCtx.Provider value={names.data ?? {}}>
+      <HouseCtx.Provider value={{ house: house.error ? undefined : house.data, error: house.error }}>{children}</HouseCtx.Provider>
+    </NamesCtx.Provider>
+  );
 }
 export function useNames() {
   return useContext(NamesCtx);
 }
+/** The house bots of the server this page talks to; undefined while it is unreachable. */
+export function useHouse() {
+  return useContext(HouseCtx);
+}
 export function nameOf(names: Record<string, string>, a?: string | null) {
   if (!a) return "open seat";
-  return names[a] ?? short(a);
+  return houseName(a) ?? names[a] ?? short(a);
+}
+/** "house bot", "demo player" or "script": every account that isn't a person says so wherever it appears. */
+export function KindTag({ a }: { a?: string | null }) {
+  const kind = scriptedKind(a);
+  if (!kind) return null;
+  return (
+    <span className={`chip-tag ${kind === "house" ? "house" : "demo"}`} title={SCRIPTED[kind].what}>
+      {SCRIPTED[kind].tag}
+    </span>
+  );
 }
 /** A player's name; scripted demo/probe accounts carry a label, and you get a "you" chip. */
 export function Who({ a, you, avatar, strong = true }: { a?: string | null; you?: string | null; avatar?: number; strong?: boolean }) {
   const names = useContext(NamesCtx);
   if (!a) return <span className="dim">open seat</span>;
-  const n = names[a];
-  const kind = scriptedKind(a);
   return (
     <span className="row" style={{ gap: 6, display: "inline-flex", maxWidth: "100%" }} title={a}>
       {avatar ? <Avatar address={a} size={avatar} /> : null}
       <span className="lines-1" style={{ fontWeight: strong ? 600 : 400 }}>
-        {n ?? short(a)}
+        {nameOf(names, a)}
       </span>
-      {kind === "demo" && (
-        <span className="chip-tag demo" title="A browser player driven by pnpm demo (a real passkey account on testnet, not another person)">
-          demo player
-        </span>
-      )}
-      {kind === "probe" && (
-        <span className="chip-tag demo" title="An account made by the relay probe script">
-          probe
-        </span>
-      )}
+      <KindTag a={a} />
       {you && a === you && <span className="chip-tag you">you</span>}
     </span>
   );

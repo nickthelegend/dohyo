@@ -36,10 +36,29 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
     "CCKIXUYQ3BBY3SUA3DOC646J5LN4KOOMAGSUWR4YZBDTRYIPRIWAI7ZB",
     "CCK2QEC45KPDWFUC62FIGJHEJWCCTYYADBERBI5ONL6EBMQTUAGW63HA",
     "CARR7YNK3RX5F4KRJVOYTQUB52TIQOY5SP7G55EUQBM3TWXKSDDC6T2B",
+    // Dec 21, pnpm solo
+    "GC4TNWBNZX6GSL4HB6DLKOILKEURY4V3MPYNO2TAE3E7K4HHXMZJF5IW",
   ].map((a) => [a, "probe" as const]),
 ]);
 
-/** "demo" for the pnpm demo browser players, "probe" for the relay probe accounts, else null. */
-export function scriptedKind(address?: string | null): "demo" | "probe" | null {
-  return (address && DEMO[address]) || null;
+/** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
+const HOUSE = new Map<string, string>();
+export function noteHouse(address: string, name: string) {
+  HOUSE.set(address, name);
 }
+/** A house bot's registered name, or undefined for everyone else. */
+export function houseName(address?: string | null) {
+  return address ? HOUSE.get(address) : undefined;
+}
+
+export type Scripted = "house" | "demo" | "probe";
+/** "house" for house bots, "demo" for the pnpm demo browser players, "probe" for script accounts, else null. */
+export function scriptedKind(address?: string | null): Scripted | null {
+  if (!address) return null;
+  return HOUSE.has(address) ? "house" : (DEMO[address] ?? null);
+}
+export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
+  house: { tag: "house bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },
+  demo: { tag: "demo player", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
+  probe: { tag: "script", what: "An account made by one of Agon's test scripts." },
+};

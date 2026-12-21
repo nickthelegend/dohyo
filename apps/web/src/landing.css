@@ -33,7 +33,7 @@
 }
 .lx-mono {
   font-family: var(--lx-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   letter-spacing: 0.04em;
 }
 .lx-cyan {
@@ -55,7 +55,7 @@
   align-items: center;
   gap: 8px;
   font-family: var(--lx-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -242,7 +242,7 @@
 }
 .lx-status {
   font-family: var(--lx-mono);
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -278,7 +278,7 @@
 }
 .lx-corner-k {
   font-family: var(--lx-mono);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -327,7 +327,7 @@
   display: block;
   margin-top: 6px;
   font-family: var(--lx-mono);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.06em;
   color: var(--dim);
 }
@@ -546,7 +546,7 @@
 }
 .lx-stat span {
   font-family: var(--lx-mono);
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -605,7 +605,7 @@
 .lx-kind {
   grid-area: k;
   font-family: var(--lx-mono);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: center;
@@ -631,7 +631,7 @@
 }
 .lx-feed-at {
   grid-area: at;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 .lx-feed .lx-link {
   grid-area: l;
@@ -724,7 +724,7 @@
   left: 16px;
   bottom: 12px;
   font-family: var(--lx-mono);
-  font-size: 11px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -905,7 +905,7 @@
 }
 .lx-foot-cols span {
   font-family: var(--lx-mono);
-  font-size: 11.5px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--dim);
@@ -929,7 +929,7 @@
   margin-top: 40px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--dim);
 }
 
@@ -1070,7 +1070,7 @@
     font-size: 34px;
   }
   .lx-stat span {
-    font-size: 10px;
+    font-size: 13px;
     letter-spacing: 0.06em;
   }
   .lx-panel {

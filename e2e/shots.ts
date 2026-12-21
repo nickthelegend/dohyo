@@ -58,6 +58,9 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
     const over = await page.evaluate("document.documentElement.scrollWidth - innerWidth");
     const file = `${out}/${name}${tag}-${w}.jpg`;
     await page.screenshot({ path: file, type: "jpeg", quality: 88 });
+    // Reveal-on-scroll items only appear once they have been on screen.
+    await page.evaluate("(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()");
+    await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/${name}${tag}-${w}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
     console.log(`${name}${tag}-${w}: overflow ${over}, errors ${errors.length}${errors.length ? " " + errors.slice(0, 3).join(" | ") : ""}`);
   }

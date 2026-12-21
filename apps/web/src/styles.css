@@ -31,7 +31,7 @@
   /* price moves only */
   --up: #30d158;
   --down: #ff453a;
-  --down-btn: var(--down-btn);
+  --down-btn: #d92f25;
   --up-bg: rgba(48, 209, 88, 0.14);
   --down-bg: rgba(255, 69, 58, 0.14);
   /* winners, pots and trophies only */
@@ -59,7 +59,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font);
-  font-size: 15.5px;
+  font-size: 16px;
   line-height: 1.4;
   letter-spacing: -0.15px;
   -webkit-font-smoothing: antialiased;
@@ -133,11 +133,11 @@ p {
 }
 .t-label {
   font-weight: 600;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: -0.2px;
 }
 .t-small {
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--muted);
   letter-spacing: -0.05px;
 }
@@ -605,7 +605,7 @@ p {
   padding: 0 6px;
   border-radius: 6px;
   font-weight: 600;
-  font-size: 11.5px;
+  font-size: 13px;
   background: var(--s2);
   color: var(--muted);
   white-space: nowrap;
@@ -644,7 +644,7 @@ p {
   border-radius: 14px;
   background: var(--s2);
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .badge img {
@@ -1140,7 +1140,7 @@ p {
   right: 14px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .dir {
@@ -1205,7 +1205,7 @@ p {
   justify-content: center;
   gap: 4px;
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 13px;
   border: 1.5px solid transparent;
   transition: border-color 0.15s, background 0.15s;
 }
@@ -1300,7 +1300,7 @@ a.lrow:hover .t-label {
   min-width: 0;
 }
 .stat .k {
-  font-size: 12.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .stat .v {
@@ -1586,7 +1586,7 @@ a.lrow:hover .t-label {
 }
 .rung .n {
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: 13px;
 }
 
 /* profile header (Clashy profile) */
@@ -1646,7 +1646,7 @@ a.lrow:hover .t-label {
 }
 .bubble .who {
   font-weight: 600;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--brand-soft);
   margin-bottom: 2px;
 }
@@ -1654,7 +1654,7 @@ a.lrow:hover .t-label {
   color: #0a4f58;
 }
 .bubble .at {
-  font-size: 10.5px;
+  font-size: 13px;
   opacity: 0.6;
   margin-left: 6px;
 }
@@ -1875,12 +1875,12 @@ a.lrow:hover .t-label {
   line-height: 0;
 }
 .story-n {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
   max-width: 74px;
 }
 .story-s {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 600;
   letter-spacing: 0.3px;

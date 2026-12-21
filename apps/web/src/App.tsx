@@ -47,18 +47,26 @@ function GlobalError() {
 
 function NotFound() {
   return (
-    <div className="page narrow">
-      <div className="pending" style={{ minHeight: "50vh", justifyContent: "center" }}>
-        <img className="float" src={ART.lost} alt="Glaux holding a blank map upside down" width={140} height={140} />
-        <div className="t-title">Knocked out</div>
-        <p className="t-small">There is no page here.</p>
-        <Link className="btn" to="/play">
-          Back to Play
-        </Link>
+    <div className="lost">
+      <img src={ART.tunnel} alt="Glaux holding a lantern in a dark tunnel under the arena" width={1536} height={1024} />
+      <div>
+        <h1>Wrong tunnel</h1>
+        <p>There is no page at this address. The arena is back the way you came.</p>
+        <div className="row wrap">
+          <Link className="btn lg" to="/home">
+            Back to the arena
+          </Link>
+          <Link className="btn lg ghost" to="/play">
+            Pick a game
+          </Link>
+        </div>
       </div>
     </div>
   );
 }
+
+/** Screens with their own side column take the rail's space; the feed screens keep it. */
+const isWide = (path: string) => !/^\/(home|play|play\/rooms|rooms\/\d+)\/?$/.test(path);
 
 /** Clashy's tabs layout: sidebar + column + rail on desktop, column + tab bar on phones. */
 function Shell() {
@@ -66,7 +74,7 @@ function Shell() {
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
   return (
-    <div className="shell">
+    <div className={`shell ${isWide(pathname) ? "wide" : ""}`}>
       <Sidebar />
       <main className="main">
         <RouteFade id={pathname.split("/")[1]}>{outlet}</RouteFade>

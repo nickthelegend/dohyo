@@ -1,0 +1,45 @@
+/** Opening a clash, the same way from Home, the lobby and a rematch. */
+import { useNavigate } from "react-router-dom";
+import { market, nextBoundary, resultOf, stroopsToXlm, xlmToStroops, type Clash, type Side } from "@agon/sdk";
+import { agon } from "./arena";
+import { api } from "./server";
+import { useWallet } from "./wallet";
+
+/** Seconds kept before the bell: a passkey tap, two ledgers, and a rival's own transaction have to fit. */
+export const LEAD = 45;
+
+export const sideOf = (symbol: string, up: boolean): Side => ({ market: { feed: market(symbol).feed, symbol }, up });
+
+export interface Terms {
+  a: Side;
+  /** Left out: the challenger picks their coin and call. */
+  b?: Side;
+  /** XLM each. */
+  stake: number;
+  rounds: number;
+  /** Only this account may take the other corner. */
+  invited?: string;
+  /** Keep the corner for a friend; the house steps in 40 s before the bell if they don't. */
+  hold?: boolean;
+}
+
+export function useOpenClash() {
+  const w = useWallet();
+  const nav = useNavigate();
+  return async (t: Terms, who = w.address) => {
+    if (!who) throw new Error("Make your passkey account first.");
+    const tx = await agon.clash.open({ creator: who, a: t.a, b: t.b, stake: xlmToStroops(t.stake), startTs: nextBoundary(LEAD), rounds: t.rounds, invited: t.invited });
+    const id = BigInt(resultOf<bigint>(tx));
+    if (t.hold) await api.hold("clash", id).catch(() => undefined);
+    await w.send(tx, `Opened clash #${id}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`);
+    nav(`/clash/${id}`);
+    return id;
+  };
+}
+
+/** The same fight again, seen from one of its two corners. */
+export function rematchTerms(c: Clash, me: string): Terms | null {
+  if (!c.joiner || (me !== c.creator && me !== c.joiner)) return null;
+  const mine = me === c.creator;
+  return { a: mine ? c.a : c.b, b: mine ? c.b : c.a, stake: Number(stroopsToXlm(c.stake, 7)), rounds: c.rounds, invited: mine ? c.joiner : c.creator };
+}

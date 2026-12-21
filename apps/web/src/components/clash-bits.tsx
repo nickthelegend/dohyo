@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { stroopsToXlm, type Clash, type Side } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
-import { useNames, nameOf } from "./common";
+import { KindTag, useNames, nameOf } from "./common";
 import { Avatar, CoinToken, LiveDot } from "./ui";
 import { scriptedKind } from "../lib/demo";
 import { MLink, reveal, useGlide, usePress } from "./motion";
@@ -23,11 +23,14 @@ export function SideText({ s }: { s: Side }) {
 
 function Name({ a, win }: { a?: string | null; win?: boolean }) {
   const names = useNames();
-  const k = scriptedKind(a);
   return (
     <span className={win ? "up" : ""} style={{ fontWeight: 600 }}>
       {nameOf(names, a)}
-      {k && <span className="chip-tag demo" style={{ marginLeft: 5, verticalAlign: 1 }}>{k === "demo" ? "demo" : "probe"}</span>}
+      {scriptedKind(a) && (
+        <span style={{ marginLeft: 6, verticalAlign: 1, display: "inline-flex" }}>
+          <KindTag a={a} />
+        </span>
+      )}
     </span>
   );
 }
@@ -43,7 +46,7 @@ export function VersusRow({ c, now, i = 0 }: { c: Clash; now: number; i?: number
     ph === "live" ? (
       <span className="row" style={{ gap: 6, display: "inline-flex" }}>
         <LiveDot />
-        <b className="down" style={{ fontSize: 12.5 }}>LIVE</b> · {clock(clashEnd(c) - now)} left
+        <b className="brand-soft">Live</b> · {clock(clashEnd(c) - now)} left
       </span>
     ) : ph === "open" ? (
       <span className="brand-soft">open · joins close in {clock(Number(c.start_ts) - now)}</span>
@@ -59,11 +62,11 @@ export function VersusRow({ c, now, i = 0 }: { c: Clash; now: number; i?: number
   return (
     <MLink {...reveal(i)} {...press} layout={glide} to={`/clash/${c.id}`} className="vs-row" aria-label={`Clash ${c.id}`}>
       <span className="vs-faces" aria-hidden="true">
-        <Avatar address={c.creator} size={42} className={aWon ? "win" : ""} />
-        {c.joiner ? <Avatar address={c.joiner} size={42} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 30, width: 42, height: 42, border: "2px dashed var(--s4)", background: "var(--s3)" }} />}
+        <Avatar address={c.creator} size={46} className={aWon ? "win" : ""} />
+        {c.joiner ? <Avatar address={c.joiner} size={46} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 34, width: 46, height: 46, border: "2px dashed var(--s4)", background: "var(--s3)" }} />}
       </span>
       <span className="grow">
-        <span className="lines-1" style={{ display: "block", fontSize: 15 }}>
+        <span className="vs-line">
           <Name a={c.creator} win={aWon} /> <span className="dim t-small">vs</span> {c.joiner ? <Name a={c.joiner} win={bWon} /> : <span className="dim">open seat</span>}
         </span>
         <span className="t-small lines-1" style={{ display: "block", marginTop: 3 }}>

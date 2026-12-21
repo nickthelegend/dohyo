@@ -5,6 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stroopsToXlm, market as marketInfo } from "@agon/sdk";
+import { houseName } from "../lib/demo";
 import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
@@ -51,12 +52,21 @@ export const ART = {
   scale: "/art/stakes-scale.webp",
   oracle: "/art/oracle-lighthouse.webp",
   podium: "/art/podium.webp",
+  // The arena set (Dec 21): full scenes, and Talos the house bot.
+  faceoff: "/art/arena-faceoff.webp",
+  bellStrike: "/art/bell-strike.webp",
+  pot: "/art/season-pot.webp",
+  vault: "/art/squad-vault.webp",
+  ring: "/art/royale-ring.webp",
+  tunnel: "/art/lost-tunnel.webp",
+  talos: "/art/talos.webp",
 } as const;
 
 export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** A player's illustrated avatar, picked from their address so it never changes (Clashy's default pfps). */
 export function avatarOf(address?: string | null) {
+  if (houseName(address) === "Talos") return "/art/talos-face.webp";
   return AVATARS[address ? hash(address) % AVATARS.length : 0];
 }
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {

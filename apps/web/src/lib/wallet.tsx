@@ -46,7 +46,8 @@ interface WalletState {
   error: string | null;
   activity: Activity[];
   session: Session | null;
-  create(name: string): Promise<void>;
+  /** Makes the account and returns its address. */
+  create(name: string): Promise<string>;
   connect(): Promise<void>;
   disconnect(): Promise<void>;
   /** Signs with the passkey and sends through the relay. Returns the tx hash. */
@@ -192,6 +193,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (display) await api.setName(r.contractId, display).catch(() => undefined);
         setName(display);
         refresh();
+        return r.contractId;
       }),
     [kit, guard, adopt, record, refresh],
   );

@@ -1,0 +1,183 @@
+/**
+ * What happens between Reflector's prices, for watching only.
+ *
+ * Reflector publishes one price every five minutes and the contracts settle on those alone. To show a fight
+ * moving, the browser also reads Coinbase's public market data (no key): one-minute candles for the path so
+ * far, ticks for right now. It is never sent anywhere and never decides anything. Gold and currencies aren't
+ * on it, so those fights show Reflector's two prices and no line in between.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { RESOLUTION, statusOf, type Clash, type Side } from "@agon/sdk";
+import { clashEnd, phaseOf } from "./arena";
+import { usePoll } from "./hooks";
+
+const COINS = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"];
+export function product(symbol: string): string | null {
+  if (symbol === "MATIC") return "POL-USD";
+  return COINS.includes(symbol) ? `${symbol}-USD` : null;
+}
+
+/* ---- one shared socket ---- */
+type Tick = { price: number; at: number };
+const last = new Map<string, Tick>();
+const listeners = new Map<string, Set<(t: Tick) => void>>();
+let ws: WebSocket | null = null;
+let retry = 0;
+
+function open() {
+  if (ws || !listeners.size) return;
+  ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
+  ws.onopen = () => {
+    retry = 0;
+    ws?.send(JSON.stringify({ type: "subscribe", product_ids: [...listeners.keys()], channels: ["ticker"] }));
+  };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data as string) as { type: string; product_id?: string; price?: string };
+    if (m.type !== "ticker" || !m.product_id || !m.price) return;
+    const t = { price: Number(m.price), at: Date.now() / 1000 };
+    last.set(m.product_id, t);
+    for (const f of listeners.get(m.product_id) ?? []) f(t);
+  };
+  ws.onclose = () => {
+    ws = null;
+    if (listeners.size) setTimeout(open, Math.min(30_000, 1_000 * 2 ** retry++));
+  };
+}
+function listen(p: string, f: (t: Tick) => void) {
+  let set = listeners.get(p);
+  if (!set) {
+    listeners.set(p, (set = new Set()));
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "subscribe", product_ids: [p], channels: ["ticker"] }));
+  }
+  set.add(f);
+  open();
+  return () => {
+    set.delete(f);
+    if (set.size) return;
+    listeners.delete(p);
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "unsubscribe", product_ids: [p], channels: ["ticker"] }));
+    if (!listeners.size) ws?.close();
+  };
+}
+
+/** The latest traded price of one coin, or null when there is no live line for it. */
+export function useTick(symbol?: string): Tick | null {
+  const p = symbol ? product(symbol) : null;
+  const [tick, setTick] = useState<Tick | null>(() => (p ? last.get(p) ?? null : null));
+  useEffect(() => {
+    setTick(p ? last.get(p) ?? null : null);
+    if (!p) return;
+    // At most three updates a second: BTC can trade fifty times in one.
+    let due: ReturnType<typeof setTimeout> | null = null;
+    let next: Tick | null = null;
+    const off = listen(p, (t) => {
+      next = t;
+      due ??= setTimeout(() => {
+        due = null;
+        setTick(next);
+      }, 330);
+    });
+    return () => {
+      off();
+      if (due) clearTimeout(due);
+    };
+  }, [p]);
+  return tick;
+}
+
+/* ---- the path so far ---- */
+export interface Pt {
+  /** Seconds since the opening bell. */
+  t: number;
+  /** % move since the bell, flipped for a down call: the contract's own score rule. */
+  v: number;
+}
+
+async function candles(p: string, from: number, to: number): Promise<[number, number, number][]> {
+  const iso = (s: number) => new Date(s * 1000).toISOString();
+  const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/candles?granularity=60&start=${iso(from)}&end=${iso(to)}`);
+  if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
+  // [time, low, high, open, close, volume], newest first
+  return ((await r.json()) as number[][]).map((c) => [c[0], c[3], c[4]] as [number, number, number]).reverse();
+}
+
+/** One corner's line from the opening bell, in the contract's scoring terms. */
+function useLine(side: Side | undefined, start: number, end: number, live: boolean): Pt[] {
+  const symbol = side?.market.symbol;
+  const p = symbol ? product(symbol) : null;
+  const over = Date.now() / 1000 >= end;
+  const past = usePoll(
+    async () => (p && Date.now() / 1000 > start ? candles(p, start - 600, Math.min(end, Date.now() / 1000)) : []),
+    [p, start, end, over],
+    live ? 20_000 : 0,
+  );
+  const tick = useTick(live ? symbol : undefined);
+  const seen = useRef<{ key: string; ticks: Tick[] }>({ key: "", ticks: [] });
+  const key = `${symbol}:${start}`;
+  if (seen.current.key !== key) seen.current = { key, ticks: [] };
+  const ticks = seen.current.ticks;
+  if (tick && tick.at >= start && tick.at <= end + 2 && ticks[ticks.length - 1]?.at !== tick.at) ticks.push(tick);
+  return useMemo(() => {
+    if (!side || !p) return [];
+    const rows = past.data ?? [];
+    const at = rows.find((c) => c[0] >= start && c[0] < start + 60);
+    const before = [...rows].reverse().find((c) => c[0] < start);
+    const base = at ? at[1] : before ? before[2] : ticks[0]?.price;
+    if (!base) return [];
+    const v = (price: number) => ((price - base) / base) * 100 * (side.up ? 1 : -1);
+    const firstTick = ticks[0]?.at ?? Infinity;
+    const out: Pt[] = [{ t: 0, v: 0 }];
+    for (const [t, , close] of rows) {
+      const closes = t + 60;
+      if (t >= start && closes <= end && closes <= firstTick) out.push({ t: closes - start, v: v(close) });
+    }
+    for (const k of ticks) out.push({ t: Math.min(k.at, end) - start, v: v(k.price) });
+    return out;
+    // `tick` stands for the mutable list it was just pushed to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [side?.up, p, past.data, start, end, tick]);
+}
+
+export interface Race {
+  a: Pt[];
+  b: Pt[];
+  /** Each corner's score now: the contract's once it has settled, the live line's until then. */
+  aNow: number | null;
+  bNow: number | null;
+  final: boolean;
+  /** Seconds the fight lasts. */
+  span: number;
+  /** Whether a live line exists for both corners. */
+  line: boolean;
+}
+
+/** Everything needed to draw a clash as a race, live or long over. */
+export function useRace(c: Clash | undefined, now: number): Race {
+  const ph = c ? phaseOf(c, now) : "open";
+  const start = c ? Number(c.start_ts) : 0;
+  const end = c ? clashEnd(c) : 0;
+  const live = ph === "live" || ph === "settling" || (ph === "waiting" && start - now < 5);
+  const known = c && (!c.b_open || c.joiner);
+  const a = useLine(c?.a, start, end, live);
+  const b = useLine(known ? c.b : undefined, start, end, live);
+  const st = c ? statusOf(c.status) : "Open";
+  const final = !!c && (st === "Settled" || st === "Refunded") && !c.stale;
+  const span = c ? c.rounds * RESOLUTION : RESOLUTION;
+  // a_score and b_score are the % move scaled by 1e9.
+  const as = final ? Number(c.a_score) / 1e7 : null;
+  const bs = final ? Number(c.b_score) / 1e7 : null;
+  const close = (pts: Pt[], score: number | null): Pt[] =>
+    score === null ? pts : [...(pts.length ? pts.filter((p) => p.t < span - 5) : [{ t: 0, v: 0 }]), { t: span, v: score }];
+  return {
+    a: close(a, as),
+    b: close(b, bs),
+    aNow: as ?? a[a.length - 1]?.v ?? null,
+    bNow: bs ?? b[b.length - 1]?.v ?? null,
+    final,
+    span,
+    line: !!c && !!product(c.a.market.symbol) && !!(known && product(c.b.market.symbol)),
+  };
+}
+
+export const pct = (m: number | null) => (m === null ? "–" : `${m >= 0 ? "+" : "−"}${Math.abs(m).toFixed(3)}%`);
+export const signCls = (m: number | null) => (m === null ? "dim" : m > 0 ? "up" : m < 0 ? "down" : "");

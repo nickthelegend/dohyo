@@ -7,10 +7,8 @@ import { useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api } from "../lib/server";
 import { useNow, usePoll } from "../lib/hooks";
-import type { Squad } from "../lib/squad";
-import { phaseOf, useClashes } from "../lib/arena";
+import { agon, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "./common";
 import { scriptedKind } from "../lib/demo";
 import { ART, Avatar, LiveDot } from "./ui";
@@ -138,13 +136,14 @@ export function Sidebar() {
   );
 }
 
+const TAG = { house: " (bot)", demo: " (demo)", probe: " (script)", person: "" };
 /** Right rail: what is live on chain right now, and squads. Read from the contracts and the squad registry. */
 export function RightRail() {
   const w = useWallet();
   const now = useNow();
   const names = useNames();
   const list = useClashes(w.activity.length, 20_000);
-  const squads = usePoll(() => api.get<Squad[]>("/squads"), [], 60_000);
+  const squads = usePoll(() => agon.squads.list(0n, 25), [], 60_000);
   const all = list.data ?? [];
   const live = all.filter((c) => phaseOf(c, now) === "live");
   const rows: { c: Clash; tag: "live" | "open" | "done" }[] = [
@@ -155,7 +154,7 @@ export function RightRail() {
   const deployed = (squads.data ?? []).filter((s) => s.vault);
   const glide = useGlide();
   // Scripted accounts keep their label here too.
-  const label = (a?: string | null) => `${nameOf(names, a)}${scriptedKind(a) === "demo" ? " (demo)" : scriptedKind(a) === "probe" ? " (probe)" : ""}`;
+  const label = (a?: string | null) => `${nameOf(names, a)}${TAG[scriptedKind(a) ?? "person"]}`;
   return (
     <aside className="rail" aria-label="Live on chain">
       <div className="row between">
@@ -165,7 +164,7 @@ export function RightRail() {
             <LiveDot /> {live.length} live
           </span>
         ) : (
-          <span className="t-small">{list.data ? "none live" : "…"}</span>
+          <span className="t-small">{list.data ? "" : "…"}</span>
         )}
       </div>
       <div className="card" style={{ marginTop: 14 }}>
@@ -184,7 +183,7 @@ export function RightRail() {
                     <span className="t-small lines-1" style={{ display: "block", color: "var(--ink)", fontWeight: 600 }}>
                       {tag === "done" ? `${label(c.winner)} beat ${label(c.winner === c.creator ? c.joiner : c.creator)}` : `${label(c.creator)} · ${c.a.market.symbol} ${c.a.up ? "▲" : "▼"}`}
                     </span>
-                    <span className="t-small lines-1" style={{ display: "block", fontSize: 12 }}>
+                    <span className="t-small lines-1" style={{ display: "block", fontSize: 13.5 }}>
                       Clash #{String(c.id)} · {stroopsToXlm(c.stake * 2n, 0)} XLM pot
                     </span>
                   </span>
@@ -223,9 +222,9 @@ export function RightRail() {
         <div className="row" style={{ gap: 10 }}>
           <img src={ART.squads} alt="" width={44} height={44} style={{ objectFit: "contain" }} />
           <div className="grow">
-            <div className="t-label">{squads.data ? `${deployed.length} squad vault${deployed.length === 1 ? "" : "s"} live` : squads.error ? "Squads offline" : "…"}</div>
-            <div className="t-small" style={{ fontSize: 12 }}>
-              {squads.error ? "The Agon server isn't reachable." : "2-of-3 passkey vaults that fight as one corner"}
+            <div className="t-label">{squads.data ? `${deployed.length} squad vault${deployed.length === 1 ? "" : "s"} on chain` : squads.error ? "Can't read the squads contract" : "…"}</div>
+            <div className="t-small" style={{ fontSize: 14 }}>
+              {squads.error ? squads.error : "Three keys, two to move it. They fight as one corner."}
             </div>
           </div>
         </div>

@@ -122,6 +122,30 @@ export function useCountUp(value: number) {
   return [ref, shown] as const;
 }
 
+/** Rolls a live figure from its last value to the new one, so a change reads as a move and not as a swap. */
+export function useRoll(value: number | null, ms = 280): number | null {
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState(value);
+  const at = useRef(value);
+  useEffect(() => {
+    const from = at.current;
+    if (reduced || value === null || from === null || from === value) {
+      at.current = value;
+      setShown(value);
+      return;
+    }
+    const t0 = performance.now();
+    let raf = requestAnimationFrame(function step(t) {
+      const p = Math.min(1, (t - t0) / ms);
+      at.current = p < 1 ? from + (value - from) * easeOut(p) : value;
+      setShown(at.current);
+      if (p < 1) raf = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [value, ms, reduced]);
+  return shown;
+}
+
 /** A short emphasis when a status lands (pending → confirmed / refused). */
 export function Landed({ children, className = "", role }: { children: ReactNode; className?: string; role?: string }) {
   const still = useReducedMotion();
