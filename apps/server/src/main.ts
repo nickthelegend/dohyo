@@ -7,7 +7,8 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { StrKey } from "@stellar/stellar-sdk";
+import { StrKey, xdr } from "@stellar/stellar-sdk";
+import { credentialAddress } from "@agon/sdk";
 import { Relay } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember } from "./store.ts";
@@ -223,6 +224,9 @@ const server = createServer(async (req, res) => {
       if (!sq[2] && req.method === "GET") return send(res, 200, store.data.proposals.filter((x) => x.squad === squad.id).slice(-30).reverse());
       if (!sq[2] && req.method === "POST") {
         const b = await body<Proposal>(req);
+        if (!squad.vault) return send(res, 400, { error: "this squad has no vault yet" });
+        if (!squad.members.includes(String(b.createdBy))) return send(res, 403, { error: "only this squad's members can propose" });
+        if (credentialAddress(xdr.SorobanAuthorizationEntry.fromXDR(String(b.auth), "base64")) !== squad.vault) return send(res, 400, { error: "that call isn't for this squad's vault" });
         const pr: Proposal = {
           id: randomUUID().slice(0, 8),
           squad: squad.id,
@@ -232,7 +236,7 @@ const server = createServer(async (req, res) => {
           otherAuth: Array.isArray(b.otherAuth) ? b.otherAuth.map(String) : [],
           contextRuleIds: b.contextRuleIds,
           expiration: Number(b.expiration),
-          signers: Array.isArray(b.signers) ? b.signers.map(String) : [],
+          signers: [],
           status: "collecting",
           createdBy: String(b.createdBy),
           createdAt: Date.now(),

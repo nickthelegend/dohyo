@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import type { Clash } from "@agon/sdk";
+import { HOUSE_MAX_STAKE, pickSide, wants } from "../src/house.ts";
+
+const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
+const bots = new Set(["TALOS", "MILON"]);
+const NOW = 1_797_900_000;
+const clash = (over: Partial<Clash> = {}): Clash =>
+  ({
+    id: 1n, creator: "PLAYER", a: side("XLM", true), b: side("XLM", false), b_open: false, stake: 10_000_000n,
+    start_ts: BigInt(NOW + 200), rounds: 1, status: { tag: "Open" }, ...over,
+  }) as Clash;
+
+describe("what the house takes", () => {
+  it("takes a player's open clash", () => expect(wants(clash(), bots, NOW, false)).toBe(true));
+  it("never takes its own, a matched one, or one over its limit", () => {
+    expect(wants(clash({ creator: "MILON" }), bots, NOW, false)).toBe(false);
+    expect(wants(clash({ status: { tag: "Matched" } }), bots, NOW, false)).toBe(false);
+    expect(wants(clash({ stake: HOUSE_MAX_STAKE + 1n }), bots, NOW, false)).toBe(false);
+  });
+  it("leaves a challenge meant for someone else alone, and answers one meant for it", () => {
+    expect(wants(clash({ invited: "FRIEND" }), bots, NOW, false)).toBe(false);
+    expect(wants(clash({ invited: "TALOS" }), bots, NOW, false)).toBe(true);
+  });
+  it("keeps a fight held for a friend until just before the bell", () => {
+    expect(wants(clash(), bots, NOW, true)).toBe(false);
+    expect(wants(clash({ start_ts: BigInt(NOW + 35) }), bots, NOW, true)).toBe(true);
+  });
+  it("doesn't try to join when the bell is too close for it to land", () => {
+    expect(wants(clash({ start_ts: BigInt(NOW + 5) }), bots, NOW, false)).toBe(false);
+  });
+});
+
+describe("the corner the house picks", () => {
+  it("takes the side on offer when the corner is fixed", () => {
+    expect(pickSide(clash())).toEqual(side("XLM", false));
+  });
+  it("never picks the opponent's own side in an open corner", () => {
+    const c = clash({ b_open: true, a: side("BTC", true) });
+    for (let i = 0; i < 500; i++) {
+      const s = pickSide(c);
+      expect(s.market.symbol === "BTC" && s.up).toBe(false);
+    }
+  });
+});

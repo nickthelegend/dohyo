@@ -129,7 +129,7 @@ export class House {
 
   /** Funds, labels and starts the bots. */
   async start(intervalMs = 3_000) {
-    for (const b of this.bots) {
+    await Promise.all(this.bots.map(async (b) => {
       await ensureFunded(b.kp);
       const [name] = await b.agon.season.houseNames([b.address]);
       if (!name) {
@@ -140,7 +140,7 @@ export class House {
         const { hash } = await b.send(b.agon.rooms.h, () => b.agon.rooms.deposit(b.address, ROOM_FLOAT));
         this.note(b, `put ${stroopsToXlm(ROOM_FLOAT, 0)} XLM in its room wallet`, hash);
       }
-    }
+    }));
     this.ready = true;
     const tick = async () => {
       if (this.busy) return;

@@ -35,8 +35,8 @@ const addressAuth = (who: string, fn: xdr.HostFunction) =>
 const randomContract = () => StrKey.encodeContract(hash(Buffer.from(Keypair.random().publicKey())));
 
 describe("relay allowlist", () => {
-  it("sponsors calls to the three Agon contracts and the XLM SAC", () => {
-    for (const c of [DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, TESTNET.xlm]) expect(refusal(invoke(c!), [])).toBeNull();
+  it("sponsors calls to every Agon contract and the XLM SAC", () => {
+    for (const c of [DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm]) expect(refusal(invoke(c!), [])).toBeNull();
   });
 
   it("refuses calls to any other contract", () => {
