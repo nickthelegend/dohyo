@@ -3,7 +3,7 @@
  * It makes its own throwaway account from friendbot, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
- *   pnpm solo             AGON_SERVER=http://localhost:8787 by default
+ *   pnpm solo             AGON_SERVER=http://localhost:5190 by default
  *
  * Prints and saves every transaction hash, and how long the house took to answer.
  */
@@ -15,8 +15,9 @@ import {
   Agon, TESTNET, credentialAddress, hostCall, inviteMessage, market, nextBoundary, resultOf, ruleIdsFor, sendWithKeypair, statusOf, stroopsToXlm,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
+import { noteScriptAccount } from "./lib.ts";
 
-const SERVER = process.env.AGON_SERVER ?? "http://localhost:8787";
+const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
 const XLM = 10_000_000n;
 const now = () => Math.floor(Date.now() / 1000);
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
@@ -59,6 +60,7 @@ const nameOf = (a?: string | null) => house.bots.find((b) => b.address === a)?.n
 
 const fb = await fetch(`${TESTNET.friendbot}?addr=${who}`);
 if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
+noteScriptAccount(who, "pnpm solo");
 console.log(`playing as ${who}\n`);
 
 // --- a clash with an open corner ---

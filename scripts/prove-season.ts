@@ -15,7 +15,7 @@ import {
   Agon, Handle, TESTNET, market, nextBoundary, resultOf, sendWithKeypair, statusOf, stroopsToXlm,
   type SeasonStanding, type Side, type Tx,
 } from "../packages/sdk/dist/index.js";
-import { readDeployments, submit } from "./lib.ts";
+import { noteScriptAccount, readDeployments, submit } from "./lib.ts";
 
 const FILE = fileURLToPath(new URL("../deployments/season-proof.json", import.meta.url));
 const LENGTH = 1800;
@@ -41,6 +41,7 @@ async function account(): Promise<Keypair> {
   const kp = Keypair.random();
   const r = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
   if (!r.ok) throw new Error(`friendbot ${r.status}`);
+  noteScriptAccount(kp.publicKey(), "scripts/prove-season.ts");
   return kp;
 }
 const seasonOf = (p: Proof, kp: Keypair) => new Handle("season", p.contract, kp.publicKey());

@@ -4,6 +4,7 @@
  * smart account on testnet; `scripts/probe-account.ts` makes the "Probe" accounts. Their games are
  * real transactions, but they are not other people, so every place a name shows marks them.
  */
+import scriptAccounts from "../../../../deployments/script-accounts.json";
 const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...[
     "CBT7L6SEDPAUWJ5PAXYVPHUWN7DJNK3BUI65AOB52F3E6PTFLKZ7LYU3",
@@ -36,8 +37,8 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
     "CCKIXUYQ3BBY3SUA3DOC646J5LN4KOOMAGSUWR4YZBDTRYIPRIWAI7ZB",
     "CCK2QEC45KPDWFUC62FIGJHEJWCCTYYADBERBI5ONL6EBMQTUAGW63HA",
     "CARR7YNK3RX5F4KRJVOYTQUB52TIQOY5SP7G55EUQBM3TWXKSDDC6T2B",
-    // Dec 21, pnpm solo
-    "GC4TNWBNZX6GSL4HB6DLKOILKEURY4V3MPYNO2TAE3E7K4HHXMZJF5IW",
+    // accounts our own scripts made, noted by the scripts themselves
+    ...Object.keys(scriptAccounts),
   ].map((a) => [a, "probe" as const]),
 ]);
 

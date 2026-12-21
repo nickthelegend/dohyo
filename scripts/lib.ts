@@ -49,4 +49,13 @@ export function writeDeployments(d: Record<string, unknown>) {
   writeFileSync(DEPLOYMENTS, JSON.stringify(d, null, 2) + "\n");
 }
 
+const SCRIPT_ACCOUNTS = fileURLToPath(new URL("../deployments/script-accounts.json", import.meta.url));
+
+/** Remembers an account one of our scripts made, so the app labels it "script" instead of passing it off as a player. */
+export function noteScriptAccount(address: string, by: string) {
+  const all = JSON.parse(readFileSync(SCRIPT_ACCOUNTS, "utf8")) as Record<string, string>;
+  all[address] = by;
+  writeFileSync(SCRIPT_ACCOUNTS, JSON.stringify(all, null, 2) + "\n");
+}
+
 export { Operation };
