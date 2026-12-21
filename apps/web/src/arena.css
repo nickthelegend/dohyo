@@ -1552,3 +1552,18 @@ details.panel[open] > summary {
     max-width: 350px;
   }
 }
+
+.fill {
+  margin-top: 20px;
+  max-width: 460px;
+}
+.fill h2 {
+  font-size: 19px;
+  letter-spacing: -0.3px;
+}
+.fill .sub {
+  color: #b4c5ca;
+}
+.sh-line .link {
+  white-space: nowrap;
+}

@@ -63,11 +63,15 @@ export const ART = {
 } as const;
 
 export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
+/** The house bots keep faces of their own, so no player is mistaken for one. */
+const HOUSE_FACES: Record<string, string> = { Talos: "/art/talos-face.webp", Milon: AVATARS[6], Atalanta: AVATARS[1] };
+const FACES = AVATARS.filter((a) => !Object.values(HOUSE_FACES).includes(a));
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** A player's illustrated avatar, picked from their address so it never changes (Clashy's default pfps). */
 export function avatarOf(address?: string | null) {
-  if (houseName(address) === "Talos") return "/art/talos-face.webp";
-  return AVATARS[address ? hash(address) % AVATARS.length : 0];
+  const bot = houseName(address);
+  if (bot && HOUSE_FACES[bot]) return HOUSE_FACES[bot];
+  return address ? FACES[hash(address) % FACES.length] : AVATARS[0];
 }
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
   const img = <img className={`av ${className ?? ""}`} src={avatarOf(address)} width={size} height={size} alt="" loading="lazy" />;

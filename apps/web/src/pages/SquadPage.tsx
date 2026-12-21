@@ -10,7 +10,7 @@ import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, type Proposal, type Squad } from "../lib/squad";
 import { usePoll, useNow, utc } from "../lib/hooks";
-import { AccountGate, CoinPicker, ContractLink, ErrorBox, KindTag, Loading, SignNote, TxLink, Who, useHouse, useNames, nameOf } from "../components/common";
+import { AccountGate, CoinPicker, ContractLink, ErrorBox, KindTag, Loading, SignNote, TxLink, useHouse, useNames, nameOf } from "../components/common";
 import { ART, Avatar, BackBtn, BalancePill, DirPick, Money, Pending, SectionHead, Seg, SkeletonRows } from "../components/ui";
 import { VersusRow } from "../components/clash-bits";
 import { agon, allClashes } from "../lib/arena";
@@ -70,9 +70,12 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
               )}
             </>
           ) : (
-            <p className="lead-text">
-              {open === 1 ? "One seat is" : `${open} seats are`} still empty. The contract deploys the vault the moment the third member joins.
-            </p>
+            <>
+              <p className="lead-text">
+                {open === 1 ? "One seat is" : `${open} seats are`} still empty. The contract deploys the vault the moment the third member joins.
+              </p>
+              <Fill s={s} member={!!member} invite={invite} reload={reload} />
+            </>
           )}
         </div>
       </section>
@@ -89,7 +92,7 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
                 {x.address === s.founder && <span className="chip-tag">founder</span>}
                 <KindTag a={x.address} />
               </span>
-              <span className="t-small">{x.credentialId ? "Signs with a passkey" : "Signs with a server key"}</span>
+              <span className="t-small">{x.credentialId ? "Signs with a passkey" : scriptedKind(x.address) === "house" ? "Signs from Agon's server" : "Signs with a plain key"}</span>
             </m.div>
           ) : (
             <div key={i} className="member empty">
@@ -103,8 +106,8 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
 
       <div className="cols areas fight-cols">
         <div className="a-act side">
-          {!s.vault ? <Fill s={s} member={!!member} invite={invite} reload={reload} /> : member ? <SquadClash s={s} /> : null}
-          <details className="panel" open={!member}>
+          {s.vault && member ? <SquadClash s={s} /> : null}
+          <details className="panel" open={!member || !s.vault}>
             <summary>Vault and contract</summary>
             <dl className="kv" style={{ marginTop: 10 }}>
               <dt>Squads contract</dt>
@@ -133,7 +136,22 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
           </details>
         </div>
         <div className="a-top stack" style={{ gap: 14 }}>
-          {s.vault && <Proposals s={s} />}
+          {!s.vault && (
+            <section className="panel">
+              <h2>What the vault can do</h2>
+              <ul className="perm" style={{ marginTop: 10 }}>
+                {["Hold XLM the three of you share", "Open and join clashes as one fighter", "Earn season points under its own name"].map((t) => (
+                  <li key={t}>
+                    <span className="up" aria-hidden="true">✓</span> {t}
+                  </li>
+                ))}
+                <li>
+                  <span className="down" aria-hidden="true">✕</span> Move anything on one signature
+                </li>
+              </ul>
+            </section>
+          )}
+          {s.vault && <Proposals s={s} onSent={() => { fights.reload(); rec.reload(); }} />}
           {s.vault && (
             <section>
               <SectionHead title="Fights" />
@@ -190,7 +208,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
   if (!member)
     return (
       <AccountGate why="Join with your passkey account.">
-        <section className="panel hot">
+        <section className="fill">
           <h2>{invite ? `${nameOfFounder(s)} saved you a seat` : "You need this squad's link"}</h2>
           <p className="sub">
             {invite ? "Your passkey becomes one of the three keys. When the third seat fills, the contract deploys the shared vault in the same transaction." : "Seats open only with the invite link from a member. Ask them to send it again."}
@@ -207,7 +225,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
       </AccountGate>
     );
   return (
-    <section className="panel hot">
+    <section className="fill">
       <h2>Fill {open === 1 ? "the last seat" : "the other two seats"}</h2>
       {invite ? (
         <>
@@ -303,11 +321,12 @@ function SquadClash({ s }: { s: Squad }) {
   );
 }
 
-function Proposals({ s }: { s: Squad }) {
+function Proposals({ s, onSent }: { s: Squad; onSent: () => void }) {
   const w = useWallet();
   const list = usePoll(() => api.get<Proposal[]>(`/squads/${s.id}/proposals`), [s.id], 5_000);
   const names = useNames();
   const me = s.members.find((x) => x.address === w.address && x.credentialId);
+  const who = (a: string) => (a === w.address ? "you" : s.members.find((x) => x.address === a)?.name || nameOf(names, a));
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const sign = async (pr: Proposal) => {
@@ -316,6 +335,7 @@ function Proposals({ s }: { s: Squad }) {
     try {
       const done = await cosign(s, pr, me!);
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
+      if (done.status === "submitted") onSent();
       list.reload();
     } catch (e) {
       setErr((e as Error).message);
@@ -349,7 +369,7 @@ function Proposals({ s }: { s: Squad }) {
                 <i className="u" style={{ width: `${Math.min(2, pr.signers.length) * 50}%` }} />
               </div>
               <div className="t-small" style={{ marginTop: 6 }}>
-                proposed by <Who a={pr.createdBy} strong={false} /> · signed by {pr.signers.length ? pr.signers.map((a) => nameOf(names, a)).join(" and ") : "nobody yet"}
+                Proposed by {who(pr.createdBy)}, signed by {pr.signers.length ? pr.signers.map(who).join(" and ") : "nobody yet"}
               </div>
               {pr.hash && (
                 <div style={{ marginTop: 6 }}>

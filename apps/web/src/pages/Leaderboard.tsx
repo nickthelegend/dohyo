@@ -113,7 +113,7 @@ function Season() {
                   <span key={x.who}>
                     {i > 0 && ", "}
                     <Link className="link" to={`/u/${x.who}`}>
-                      {nameOf(names, x.who)}
+                      {x.who === w.address ? "you" : nameOf(names, x.who)}
                     </Link>{" "}
                     <KindTag a={x.who} />
                   </span>
