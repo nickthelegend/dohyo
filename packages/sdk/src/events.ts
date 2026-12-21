@@ -90,9 +90,9 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
   // empty with more to read behind it. Walk until the cursor reaches the newest ledger, and keep the tail.
   let page = await server.getEvents({ startLedger: start, filters, limit: 200 });
   let events = page.events as rpc.Api.EventResponse[];
-  for (let i = 0; i < 12 && cursorLedger(page.cursor) < latest.sequence - 1; i++) {
+  for (let i = 0; i < 60 && cursorLedger(page.cursor) < latest.sequence - 1; i++) {
     page = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
-    events = events.concat(page.events as rpc.Api.EventResponse[]).slice(-400);
+    events = events.concat(page.events as rpc.Api.EventResponse[]).slice(-Math.max(400, 2 * limit));
   }
   const out: ArenaEvent[] = [];
   for (const e of events) {
