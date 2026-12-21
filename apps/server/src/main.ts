@@ -18,6 +18,7 @@ import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
 import { House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
+import { serveWeb } from "./web.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -27,6 +28,9 @@ if (anthropicEnv && existsSync(anthropicEnv)) process.loadEnvFile(anthropicEnv);
 
 const PORT = Number(process.env.AGON_SERVER_PORT ?? 8787);
 const store = new Store(process.env.AGON_DATA ?? fileURLToPath(new URL("../data/agon.json", import.meta.url)));
+
+/** The built web app, when this process serves it too (pnpm start, Docker). */
+const webDist = process.env.AGON_WEB_DIST;
 
 const crowd = new Crowd();
 
@@ -100,7 +104,8 @@ const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u00
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
-  const p = url.pathname;
+  if (webDist && serveWeb(webDist, url.pathname, req, res)) return;
+  const p = url.pathname.replace(/^\/api(?=\/)/, "");
   try {
     if (req.method === "OPTIONS") return send(res, 204, null);
 
@@ -307,5 +312,13 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`agon server on :${PORT} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
+  console.log(`agon server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
 });
+
+function stop() {
+  // Open chat streams would otherwise hold the process; everything that matters is on chain or already saved.
+  server.closeAllConnections();
+  server.close(() => process.exit(0));
+}
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);

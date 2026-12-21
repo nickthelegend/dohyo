@@ -1,5 +1,6 @@
 /** The Agon server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
-export const SERVER = (import.meta.env.VITE_AGON_SERVER ?? "http://localhost:8787").replace(/\/$/, "");
+/** Set VITE_AGON_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
+export const SERVER = (import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
 
 async function j<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;

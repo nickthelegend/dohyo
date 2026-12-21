@@ -7,6 +7,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "start": "tsx scripts/start.ts",
     "build": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test",
@@ -21,7 +22,8 @@
     "server:env": "tsx scripts/server-env.ts",
     "demo": "tsx e2e/demo.ts",
     "proof": "tsx scripts/record-proof.ts",
-    "solo": "tsx scripts/play-alone.ts"
+    "solo": "tsx scripts/play-alone.ts",
+    "test:browser": "tsx e2e/alone.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
