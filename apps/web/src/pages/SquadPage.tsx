@@ -1,181 +1,238 @@
 /**
- * One squad, in Clashy's squad screen layout (app/src/app/squads/[id].tsx): crest and name, the vault card
- * with its big balance, the three members, "fight as the squad" and the signing inbox as votes. The vault is
- * an OpenZeppelin smart account on testnet; the proposal inbox is off-chain and its signatures are checked
- * on chain.
+ * One squad: the vault and its balance, the three keys, "fight as the squad", and the votes. Members, record
+ * and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the inbox that
+ * passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
 import { useState } from "react";
-import { useParams } from "react-router-dom";
-import { contractUrl, market, nextBoundary, stroopsToXlm, xlmToStroops, xlmBalance } from "@agon/sdk";
+import { Link, useParams } from "react-router-dom";
+import { DEPLOYMENT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
-import { cosign, myMember, propose, type Proposal, type Squad } from "../lib/squad";
+import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, type Proposal, type Squad } from "../lib/squad";
 import { usePoll, useNow, utc } from "../lib/hooks";
-import { AccountGate, CoinPicker, ErrorBox, Loading, TxLink, Who } from "../components/common";
-import { ART, Avatar, BackBtn, BalancePill, DirPick, Money, Pending, Seg, SkeletonRows } from "../components/ui";
-import { agon } from "../lib/arena";
+import { AccountGate, CoinPicker, ContractLink, ErrorBox, KindTag, Loading, SignNote, TxLink, Who, useHouse, useNames, nameOf } from "../components/common";
+import { ART, Avatar, BackBtn, BalancePill, DirPick, Money, Pending, SectionHead, Seg, SkeletonRows } from "../components/ui";
+import { VersusRow } from "../components/clash-bits";
+import { agon, allClashes } from "../lib/arena";
+import { scriptedKind } from "../lib/demo";
+import { m, reveal } from "../components/motion";
 
 export default function SquadPage() {
   const { id = "" } = useParams();
   const w = useWallet();
-  const sq = usePoll(() => api.get<Squad>(`/squads/${id}`), [id, w.activity.length], 10_000);
-  if (sq.loading && !sq.data) return <Loading label="Loading squad" />;
-  if (sq.error)
+  const [invite] = useState(() => inviteFor(id));
+  const sq = usePoll(() => loadSquad(id), [id, w.activity.length], 8_000);
+  if (sq.error && !sq.data)
     return (
       <div className="page narrow">
         <div className="title-row">
           <BackBtn to="/play/squads" />
         </div>
-        <ErrorBox error={sq.error} onRetry={sq.reload} />
+        <ErrorBox error={/NoSuchSquad/.test(sq.error) ? `There is no squad #${id}.` : sq.error} onRetry={sq.reload} />
       </div>
     );
-  return <SquadView s={sq.data!} reload={sq.reload} />;
+  if (!sq.data) return <Loading label="Loading squad" />;
+  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} />;
 }
 
-function SquadView({ s, reload }: { s: Squad; reload: () => void }) {
+function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; reload: () => void }) {
   const w = useWallet();
-  const member = s.members.find((m) => m.address === w.address);
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const act = async (fn: () => Promise<unknown>) => {
-    setErr(null);
-    setBusy(true);
-    try {
-      await fn();
-      reload();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const now = useNow();
+  const member = s.members.find((x) => x.address === w.address);
+  const rec = usePoll(() => (s.vault ? agon.squads.record(BigInt(s.id)) : Promise.resolve(null)), [s.id, s.vault, w.activity.length], 15_000);
+  const fights = usePoll(async () => (s.vault ? (await allClashes()).filter((c) => c.creator === s.vault || c.joiner === s.vault) : []), [s.vault, w.activity.length], 30_000);
+  const st = rec.data?.stats;
+  const open = 3 - s.members.length;
   return (
     <div className="page">
       <div className="title-row">
-        <BackBtn to="/play/squads" />
+        <span className="row" style={{ gap: 6 }}>
+          <BackBtn to="/play/squads" />
+          <span className="t-h2">Squad #{s.id}</span>
+        </span>
         <BalancePill balance={w.balance} signedIn={!!w.address} />
       </div>
-      <div className="row" style={{ gap: 14, marginTop: 4 }}>
-        <img src={ART.crest} alt="" width={84} height={84} />
-        <div className="grow" style={{ minWidth: 0 }}>
-          <h1 className="t-title lines-1">{s.name}</h1>
-          <div className="row" style={{ gap: 6, marginTop: 4, flexWrap: "wrap" }}>
-            <span className={`chip-tag ${s.vault ? "up" : ""}`}>{s.vault ? "vault live · 2 of 3" : `forming ${s.members.length}/3`}</span>
-            {member && <span className="chip-tag you">your squad</span>}
-          </div>
-        </div>
-      </div>
-      <div className="cols areas" style={{ marginTop: 16 }}>
-        <div className="a-top">
+      <section className="scene-head squad-head">
+        <img src={ART.vault} alt="" width={1536} height={1024} />
+        <div className="sh-body">
+          <h1>{s.name}</h1>
           {s.vault ? (
-            <Vault s={s} />
+            <>
+              <div className="squad-money">{rec.data ? <Money stroops={rec.data.balance} size={48} /> : rec.error ? <span className="t-small">Vault balance unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 180, height: 48 }} />}</div>
+              <p className="lead-text">
+                in the vault. Any two of its three keys move it.
+                {st && st.fights > 0 ? ` ${st.wins} won, ${st.losses} lost${st.draws ? `, ${st.draws} drawn` : ""}.` : ""}
+              </p>
+              {member ? <Fund s={s} /> : (
+                <Link className="btn lg" style={{ marginTop: 18 }} to={`/play/clash?against=${s.vault}`}>
+                  Call this squad out
+                </Link>
+              )}
+            </>
           ) : (
-            <section className="hero-card war" style={{ cursor: "default" }}>
-              <img className="hc-art" src={ART.squads} alt="" width={110} height={110} />
-              <div className="hc-body">
-                <div className="hc-title">Vault deploys at 3</div>
-                <p className="hc-sub">Three passkeys, one OpenZeppelin smart account with a 2-of-3 threshold. Share this page's link; each friend joins with their own passkey account.</p>
-              </div>
-            </section>
+            <p className="lead-text">
+              {open === 1 ? "One seat is" : `${open} seats are`} still empty. The contract deploys the vault the moment the third member joins.
+            </p>
           )}
         </div>
-        <div className="a-rest stack" style={{ gap: 12 }}>
-          <section className="card pad">
-            <div className="row between">
-              <h2 className="t-h2">Members</h2>
-              <span className="t-small">each signs with their own passkey</span>
+      </section>
+
+      <div className="members">
+        {[0, 1, 2].map((i) => {
+          const x = s.members[i];
+          return x ? (
+            <m.div key={x.address} {...reveal(i)} className={`member ${x.address === w.address ? "you" : ""}`}>
+              <Avatar address={x.address} size={72} ring={x.address === w.address ? "you" : undefined} />
+              <b className="lines-1">{x.name || "Fighter"}</b>
+              <span className="row wrap" style={{ gap: 6, justifyContent: "center" }}>
+                {x.address === w.address && <span className="chip-tag you">you</span>}
+                {x.address === s.founder && <span className="chip-tag">founder</span>}
+                <KindTag a={x.address} />
+              </span>
+              <span className="t-small">{x.credentialId ? "Signs with a passkey" : "Signs with a server key"}</span>
+            </m.div>
+          ) : (
+            <div key={i} className="member empty">
+              <span className="seat" />
+              <b>Empty seat</b>
+              <span className="t-small">Needs an invite</span>
             </div>
-            <div className="list" style={{ marginTop: 6 }}>
-              {[0, 1, 2].map((i) => {
-                const m = s.members[i];
-                return m ? (
-                  <div key={i} className="lrow">
-                    <Avatar address={m.address} size={44} ring={m.address === w.address ? "you" : undefined} />
-                    <span className="grow" style={{ minWidth: 0 }}>
-                      <Who a={m.address} you={w.address} />
-                      <span className="t-small num" style={{ display: "block" }}>passkey {m.credentialId.slice(0, 8)}…</span>
-                    </span>
-                    {s.vault && <span className="chip-tag up">signer</span>}
-                  </div>
-                ) : (
-                  <div key={i} className="lrow" style={{ opacity: 0.6 }}>
-                    <span className="av" style={{ width: 44, height: 44, border: "2px dashed var(--s4)", background: "transparent" }} />
-                    <span className="t-small grow">open slot {i + 1}/3</span>
-                  </div>
-                );
-              })}
-            </div>
-            {!s.vault && (
-              <div style={{ marginTop: 12 }}>
-                <AccountGate why="Join with your passkey account.">
-                  {!member && s.members.length < 3 && (
-                    <button className="btn block" disabled={busy} onClick={() => act(async () => api.post(`/squads/${s.id}/join`, { member: await myMember(w.kit, w.address!, w.name) }))}>
-                      Join this squad
-                    </button>
-                  )}
-                  {member && s.members.length === 3 && (
-                    <button className="btn block" disabled={busy} onClick={() => act(() => api.post(`/squads/${s.id}/deploy`, {}))}>
-                      {busy ? <span className="spinner" /> : null} Deploy the vault
-                    </button>
-                  )}
-                  {member && s.members.length < 3 && <p className="t-small" style={{ textAlign: "center" }}>You're in. Waiting for {3 - s.members.length} more.</p>}
-                </AccountGate>
-              </div>
-            )}
-          </section>
-          {s.vault && <Proposals s={s} />}
-          {err && <ErrorBox error={err} />}
+          );
+        })}
+      </div>
+
+      <div className="cols areas fight-cols">
+        <div className="a-act side">
+          {!s.vault ? <Fill s={s} member={!!member} invite={invite} reload={reload} /> : member ? <SquadClash s={s} /> : null}
+          <details className="panel" open={!member}>
+            <summary>Vault and contract</summary>
+            <dl className="kv" style={{ marginTop: 10 }}>
+              <dt>Squads contract</dt>
+              <dd>
+                <ContractLink id={DEPLOYMENT.squads!} />
+              </dd>
+              {s.vault && (
+                <>
+                  <dt>Vault</dt>
+                  <dd>
+                    <ContractLink id={s.vault} />
+                  </dd>
+                </>
+              )}
+              {s.deployTx && (
+                <>
+                  <dt>Vault deployed</dt>
+                  <dd>
+                    <TxLink hash={s.deployTx} />
+                  </dd>
+                </>
+              )}
+              <dt>Started</dt>
+              <dd>{new Date(s.createdAt).toISOString().slice(0, 10)}</dd>
+            </dl>
+          </details>
         </div>
-        <div className="side a-act stack" style={{ gap: 12 }}>
-          {s.vault && member ? (
-            <SquadClash s={s} />
-          ) : s.vault ? (
-            <section className="card pad">
-              <Pending art={ART.seal} title="Members only" body="Only this squad's three members can propose and sign its fights." />
+        <div className="a-top stack" style={{ gap: 14 }}>
+          {s.vault && <Proposals s={s} />}
+          {s.vault && (
+            <section>
+              <SectionHead title="Fights" />
+              {fights.error ? (
+                <ErrorBox error={fights.error} onRetry={fights.reload} />
+              ) : !fights.data ? (
+                <SkeletonRows n={2} />
+              ) : fights.data.length ? (
+                fights.data.slice(0, 12).map((c, i) => <VersusRow key={String(c.id)} c={c} now={now} i={i} />)
+              ) : (
+                <div className="card flat">
+                  <Pending art={ART.search} title="This vault hasn't fought yet" body={member ? "Propose the first clash. Two of you sign it and the vault is in." : "Call the squad out and give it a reason."} />
+                </div>
+              )}
             </section>
-          ) : null}
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-function Vault({ s }: { s: Squad }) {
+function Fund({ s }: { s: Squad }) {
   const w = useWallet();
-  const bal = usePoll(() => xlmBalance(s.vault), [s.vault, w.activity.length], 15_000);
   const [amt, setAmt] = useState("5");
-  const member = s.members.some((m) => m.address === w.address);
   return (
-    <section className="hero-card war" style={{ cursor: "default" }}>
-      <img className="hc-art" src={ART.trophy} alt="" width={110} height={110} />
-      <div className="hc-body">
-        <div className="t-caps" style={{ color: "var(--brand-soft)", fontSize: 11.5 }}>Squad vault</div>
-        <div style={{ marginTop: 4 }}>{bal.data === undefined ? bal.error ? <span className="t-small">balance unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 140, height: 40 }} /> : <Money stroops={bal.data} size={40} />}</div>
-        <p className="hc-sub">Any two of the three passkeys move it.</p>
-        <dl className="kv" style={{ marginTop: 10 }}>
-          <dt>Address</dt>
-          <dd>
-            <a className="link" href={contractUrl(s.vault)} target="_blank" rel="noreferrer">
-              {s.vault.slice(0, 10)}…
-            </a>
-          </dd>
-          <dt>Deployed</dt>
-          <dd>
-            <TxLink hash={s.deployTx} />
-          </dd>
-        </dl>
-      </div>
-      {member && (
-        <div className="hc-actions row" style={{ gap: 8 }}>
-          <input className="input" style={{ maxWidth: 110 }} inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
-          <button className="btn grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
-            Fund vault
+    <div className="row" style={{ gap: 8, marginTop: 18, maxWidth: 360 }}>
+      <input className="input" style={{ maxWidth: 110, height: 56 }} inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
+      <button className="btn lg grow" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
+        Fund vault
+      </button>
+    </div>
+  );
+}
+
+/** A squad that is still forming: share the link, take a seat, or give the empty ones to the house. */
+function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite: string | null; reload: () => void }) {
+  const w = useWallet();
+  const { house } = useHouse();
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    try {
+      await fn();
+      reload();
+    } catch (e) {
+      w.report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const open = 3 - s.members.length;
+  if (!member)
+    return (
+      <AccountGate why="Join with your passkey account.">
+        <section className="panel hot">
+          <h2>{invite ? `${nameOfFounder(s)} saved you a seat` : "You need this squad's link"}</h2>
+          <p className="sub">
+            {invite ? "Your passkey becomes one of the three keys. When the third seat fills, the contract deploys the shared vault in the same transaction." : "Seats open only with the invite link from a member. Ask them to send it again."}
+          </p>
+          {invite && (
+            <>
+              <button className="btn opp lg block" style={{ marginTop: 14 }} disabled={busy || !!w.busy} onClick={() => act(async () => joinSquad(s.id, await myMember(w.kit, w.address!, w.name || "Fighter"), invite, w.send))}>
+                {busy ? <span className="spinner" /> : null} Join this squad
+              </button>
+              <SignNote />
+            </>
+          )}
+        </section>
+      </AccountGate>
+    );
+  return (
+    <section className="panel hot">
+      <h2>Fill {open === 1 ? "the last seat" : "the other two seats"}</h2>
+      {invite ? (
+        <>
+          <p className="sub">Whoever opens this link can take a seat, so send it only to people you'd share a vault with.</p>
+          <button className="btn lg block" style={{ marginTop: 14 }} onClick={() => navigator.clipboard.writeText(inviteLink(s.id, invite)).then(() => setCopied(true), () => setCopied(false))}>
+            {copied ? "Invite link copied" : "Copy the invite link"}
           </button>
-        </div>
+          {house?.ready && (
+            <>
+              <button className="btn ghost block" style={{ marginTop: 8, height: 52 }} disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== "Talos")))}>
+                {busy ? <span className="spinner" /> : null} Seat house bots now
+              </button>
+              <p className="sub" style={{ marginTop: 10 }}>
+                House bots co-sign whatever you sign, so you can try the vault alone. {open > 1 ? "With two of them in it, the server holds enough keys to move the vault: put in only what you'd play with." : ""}
+              </p>
+            </>
+          )}
+        </>
+      ) : (
+        <p className="sub">The invite link lives in the browser that started this squad. Open it there to share it.</p>
       )}
     </section>
   );
 }
+const nameOfFounder = (s: Squad) => s.members.find((x) => x.address === s.founder)?.name || "A friend";
 
 function SquadClash({ s }: { s: Squad }) {
   const w = useWallet();
@@ -187,7 +244,8 @@ function SquadClash({ s }: { s: Squad }) {
   const [clashId, setClashId] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [ok, setOk] = useState<string | null>(null);
-  const start = nextBoundary(600, now); // leaves time for a second member to sign
+  // With a house seat the second signature takes seconds; two people need time to both open the page.
+  const start = nextBoundary(s.members.some((x) => scriptedKind(x.address) === "house") ? 75 : 600, now);
   const go = async () => {
     setErr(null);
     setOk(null);
@@ -204,14 +262,14 @@ function SquadClash({ s }: { s: Squad }) {
         summary = `Join clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`;
       }
       const pr = await propose(s, tx, summary, w.address!);
-      setOk(`Proposal ${pr.id} created. Two members sign it below (you can be one).`);
+      setOk(`"${pr.summary}" is up for a vote. Sign it in Squad votes.`);
     } catch (e) {
       setErr((e as Error).message);
     }
   };
   return (
-    <section className="card pad">
-      <h2 className="t-h2">Fight as the squad</h2>
+    <section className="panel">
+      <h2>Fight as the squad</h2>
       <div style={{ marginTop: 12 }}>
         <Seg label="Action" value={mode} onChange={setMode} items={[{ key: "open", label: "Open" }, { key: "join", label: "Join" }]} />
       </div>
@@ -234,7 +292,7 @@ function SquadClash({ s }: { s: Squad }) {
       <button className="btn block" style={{ marginTop: 14 }} onClick={() => void go()}>
         Propose
       </button>
-      <p className="note left">Proposing signs nothing. The stake leaves the vault only when two members' passkeys sign the same authorisation.</p>
+      <p className="note left">Proposing signs nothing. The stake leaves the vault only once two members have signed the same fight.</p>
       {ok && <div className="ok" style={{ marginTop: 10 }}>{ok}</div>}
       {err && (
         <div style={{ marginTop: 10 }}>
@@ -248,7 +306,8 @@ function SquadClash({ s }: { s: Squad }) {
 function Proposals({ s }: { s: Squad }) {
   const w = useWallet();
   const list = usePoll(() => api.get<Proposal[]>(`/squads/${s.id}/proposals`), [s.id], 5_000);
-  const me = s.members.find((m) => m.address === w.address);
+  const names = useNames();
+  const me = s.members.find((x) => x.address === w.address && x.credentialId);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const sign = async (pr: Proposal) => {
@@ -265,11 +324,9 @@ function Proposals({ s }: { s: Squad }) {
     }
   };
   return (
-    <section className="card pad">
-      <div className="row between">
-        <h2 className="t-h2">Squad votes</h2>
-        <span className="chip-tag">off-chain inbox · on-chain check</span>
-      </div>
+    <section className="panel">
+      <h2>Squad votes</h2>
+      <p className="sub">Half-signed fights wait here, on Agon's server. The vault checks the signatures itself on chain.</p>
       {list.loading && !list.data ? (
         <div style={{ marginTop: 10 }}>
           <SkeletonRows n={2} />
@@ -292,7 +349,7 @@ function Proposals({ s }: { s: Squad }) {
                 <i className="u" style={{ width: `${Math.min(2, pr.signers.length) * 50}%` }} />
               </div>
               <div className="t-small" style={{ marginTop: 6 }}>
-                proposed by <Who a={pr.createdBy} strong={false} /> · signed by {pr.signers.length ? pr.signers.map((a) => <Who key={a} a={a} strong={false} />).reduce((x, y) => <>{x}, {y}</>) : "nobody yet"}
+                proposed by <Who a={pr.createdBy} strong={false} /> · signed by {pr.signers.length ? pr.signers.map((a) => nameOf(names, a)).join(" and ") : "nobody yet"}
               </div>
               {pr.hash && (
                 <div style={{ marginTop: 6 }}>

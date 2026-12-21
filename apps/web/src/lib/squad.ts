@@ -1,30 +1,40 @@
 /**
- * Squad signing: each member signs the vault's auth entry with their own
+ * Squads live in the Squads contract: members, invites, record, and the 2-of-3 vault it deploys on the third
+ * join. This file reads them, makes invite links, and collects signatures.
+ *
+ * Signing: each member signs the vault's auth entry with their own
  * passkey, in their own browser. Partial signatures meet in the server inbox;
  * at two of three the relay submits and the OZ threshold policy checks them
  * on chain. smart-account-kit's signAuthEntryWithSigners does the digest and
  * the merge; this file supplies a WebAuthn signer for it.
  */
 import { p256 } from "@noble/curves/nist.js";
-import { Address, rpc, xdr } from "@stellar/stellar-sdk";
+import { ed25519 } from "@noble/curves/ed25519.js";
+import { rpc, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, credentialAddress, ruleIdsFor, hostCall, type Tx } from "@agon/sdk";
+import { TESTNET, credentialAddress, inviteMessage, ruleIdsFor, hostCall, resultOf, type SquadOnChain, type Tx } from "@agon/sdk";
+import v1 from "../../../../deployments/squads-v1.json";
+import { agon } from "./arena";
 import { api } from "./server";
 
 export interface SquadMember {
   address: string;
   name: string;
+  /** Empty for a seat held by a plain ed25519 key, which is how the house bots sign. */
   credentialId: string;
   publicKey: string;
 }
 export interface Squad {
+  /** The Squads contract's number for it. */
   id: string;
   name: string;
+  founder: string;
+  /** Empty until the third member joins. */
   vault: string;
   members: SquadMember[];
-  threshold: number;
-  deployTx: string;
   createdAt: number;
+  /** The vault's deploy transaction, for the squads taken over from v1. */
+  deployTx?: string;
 }
 export interface Proposal {
   id: string;
@@ -52,6 +62,85 @@ const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g,
 const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/../g)!.map((x) => parseInt(x, 16)));
+
+function fromChain(s: SquadOnChain): Squad {
+  return {
+    id: String(s.id),
+    name: s.name,
+    founder: s.founder,
+    vault: s.vault ?? "",
+    createdAt: Number(s.created_at) * 1000,
+    deployTx: v1.squads.find((x) => x.vault === s.vault)?.deployTx,
+    members: s.members.map((m) => {
+      const key = new Uint8Array(m.key);
+      return { address: m.address, name: m.name.replace(/ \(house bot\)$/, ""), publicKey: hex(key.length === 32 ? key : key.slice(0, 65)), credentialId: key.length === 32 ? "" : b64url(key.slice(65)) };
+    }),
+  };
+}
+
+export async function allSquads(): Promise<Squad[]> {
+  const out: SquadOnChain[] = [];
+  let before = 0n;
+  while (out.length < 200) {
+    const page = await agon.squads.list(before, 25);
+    out.push(...page);
+    if (page.length < 25) break;
+    before = BigInt(page[page.length - 1].id);
+  }
+  return out.map(fromChain);
+}
+
+/** A squad by its number, or by an old v1 link, which leads to the same vault. */
+export async function loadSquad(id: string): Promise<Squad> {
+  if (/^\d{1,9}$/.test(id) && !v1.squads.some((x) => x.id === id)) return fromChain(await agon.squads.get(BigInt(id)));
+  const vault = v1.squads.find((x) => x.id === id)?.vault;
+  const n = vault ? await agon.squads.ofVault(vault) : undefined;
+  if (n === undefined) throw new Error(`There is no squad "${id}".`);
+  return fromChain(await agon.squads.get(n));
+}
+
+/* ---- invites: the link carries a one-time key, and only someone holding it can take a seat ---- */
+const inviteKey = (id: string) => `agon:invite:${id}`;
+const seedOf = (k: string) => {
+  const b = fromB64url(k);
+  if (b.length !== 32) throw new Error("This invite link is damaged. Ask for a new one.");
+  return b;
+};
+/** The invite this browser holds for a squad: from the link it was opened with, or because it started the squad. */
+export function inviteFor(id: string): string | null {
+  const link = /[#&]k=([\w-]{43})/.exec(location.hash)?.[1];
+  try {
+    if (link) localStorage.setItem(inviteKey(id), link);
+    return link ?? localStorage.getItem(inviteKey(id));
+  } catch {
+    return link ?? null;
+  }
+}
+export const inviteLink = (id: string, key: string) => `${location.origin}/squads/${id}#k=${key}`;
+
+const keyBytes = (m: SquadMember) => new Uint8Array([...fromHex(m.publicKey), ...fromB64url(m.credentialId)]);
+
+/** Starts a squad on chain and returns its number. */
+export async function startSquad(name: string, me: SquadMember, send: (tx: Tx<unknown>, label: string) => Promise<string>): Promise<string> {
+  const seed = crypto.getRandomValues(new Uint8Array(32));
+  const tx = await agon.squads.create({ founder: me.address, name, memberName: me.name || "Fighter", key: keyBytes(me), invite: ed25519.getPublicKey(seed) });
+  const id = String(resultOf<bigint>(tx));
+  await send(tx, `Started squad #${id}, ${name}`);
+  localStorage.setItem(inviteKey(id), b64url(seed));
+  return id;
+}
+
+export async function joinSquad(id: string, me: SquadMember, invite: string, send: (tx: Tx<unknown>, label: string) => Promise<string>) {
+  const pass = ed25519.sign(inviteMessage(BigInt(id), me.address), seedOf(invite));
+  await send(await agon.squads.join({ id: BigInt(id), who: me.address, name: me.name || "Fighter", key: keyBytes(me), pass }), `Joined squad #${id}`);
+}
+
+/** Gives the empty seats to house bots: signs each of them a pass, and the server has them join. */
+export async function fillWithHouse(id: string, invite: string, bots: { address: string }[]) {
+  const seed = seedOf(invite);
+  const passes = Object.fromEntries(bots.map((b) => [b.address, hex(ed25519.sign(inviteMessage(BigInt(id), b.address), seed))]));
+  return api.fillSquad(BigInt(id), passes);
+}
 
 /** This browser's passkey for the connected account, as a squad member record. */
 export async function myMember(kit: SmartAccountKit, address: string, name: string): Promise<SquadMember> {
@@ -129,4 +218,3 @@ export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promi
   return api.post<Proposal>(`/squads/${squad.id}/proposals/${pr.id}`, { auth: signed.toXDR("base64"), signer: me.address });
 }
 
-export { b64url };
