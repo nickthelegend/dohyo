@@ -106,9 +106,9 @@ export default function SquadServer() {
     );
   // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
   const first = useRef<{ id: string; main: string }>(undefined);
-  if (chain.data && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
+  if (chain.data && !w.restoring && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
   const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
-  const known = !!chain.data && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
+  const known = !!chain.data && !w.restoring && s.settled && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
   // Talk is for the squad only. The same goes for a channel that was removed or never was.
   if (slug && slug !== "vault" && ((known && !role) || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
@@ -205,12 +205,15 @@ function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squ
   const w = useWallet();
   const act = useAct();
   const talk = useTalk();
+  const st = useStore();
   const nav = useNavigate();
   const { hash } = useLocation();
   const code = /[#&]i=([\w-]+)/.exec(hash)?.[1];
   if (!chain) return <div className="srv-acts" />;
   const join = act(async (who) => {
-    await talk(who, () => social.act("squad.join", { squad: chain.id, code }));
+    await talk(who, async () => {
+      if (!store.me?.squads.some((x) => x.id === chain.id)) await social.act("squad.join", { squad: chain.id, code });
+    });
     await store.load();
     reload();
     nav(`/squads/${chain.id}/general`);
@@ -243,12 +246,14 @@ function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squ
         </Link>
       </div>
     );
-  const may = s && (s.joining === "open" || code);
+  // A friend whose chat key ran out looks like a stranger until the passkey says otherwise.
+  const locked = st.standing === "locked";
+  const may = s && (s.joining === "open" || code || locked);
   return (
     <div className="srv-acts">
       {may && (
         <button className="btn sm grow" disabled={!!w.busy} onClick={join}>
-          Join the talk
+          {code || s.joining === "open" ? "Join the talk" : "Open your chat"}
         </button>
       )}
       {chain.vault && (

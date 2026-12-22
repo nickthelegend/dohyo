@@ -32,6 +32,8 @@ const TYPING_MS = 6_000;
 
 class Store {
   standing: Standing = "none";
+  /** False while it isn't known yet whether this browser has a chat key. */
+  settled = false;
   error: string | null = null;
   link: "connecting" | "live" | "waiting" = "connecting";
   me: Me | null = null;
@@ -62,8 +64,10 @@ class Store {
     if (account === this.account && this.stop) return;
     this.account = account;
     this.reset();
+    this.settled = false;
     if (account && (await social.restore(account).catch(() => false))) return this.load();
     if (account !== this.account) return;
+    this.settled = true;
     this.standing = account ? "locked" : "none";
     this.connect();
     this.changed();
@@ -103,6 +107,7 @@ class Store {
       if (turn !== this.turn) return;
       this.me = me;
       this.standing = "ready";
+      this.settled = true;
       this.connect(me.seq);
       // The name picked with the account goes out with the first signature that can carry it.
       const { address, name } = me.profile;
@@ -112,6 +117,7 @@ class Store {
       if (turn !== this.turn) return;
       if (e instanceof SocialError && (e.code === "KEY_EXPIRED" || e.code === "SIGN_IN")) {
         this.standing = "locked";
+        this.settled = true;
         this.connect();
       } else this.error = says(e);
     }
