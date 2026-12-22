@@ -113,7 +113,8 @@ export default function SquadServer() {
     );
   if (chain.data && !w.restoring && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
   const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
-  const known = !!chain.data && !w.restoring && s.settled && (s.standing !== "ready" || !!squad || !!error);
+  // Who you are here is open while your chat opens, so nobody is shown out of a channel in that moment.
+  const known = !!chain.data && !w.restoring && s.settled && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
   // Talk is for the squad only. The same goes for a channel that was removed or never was. A friend whose passkey hasn't
   // opened the chat here yet can't be told from a stranger, so the channel asks for it first.
