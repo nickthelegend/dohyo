@@ -771,6 +771,12 @@ export function cleanName(s: string): string {
     .trim();
 }
 
+/** A name somebody can't have: the reason in words to show, and one like it that is free, if there is one. */
+export interface NameNo {
+  why: string;
+  free: string | null;
+}
+
 /* ------------------------------------------------ errors */
 
 export type SocialErrorCode =
@@ -1345,9 +1351,10 @@ export class SocialClient {
   profile(address: string) {
     return this.request<Profile>("GET", `/people/${address}`);
   }
-  /** Why a name can't be yours, in words to show, or null when it can. Needs no account, so ask before making one. */
-  async whyNot(name: string): Promise<string | null> {
-    return (await this.request<{ why: string | null }>("GET", `/name${query({ q: name })}`)).why;
+  /** Why a name can't be yours, and one that can. Null when it can. Needs no account, so ask before making one. */
+  async whyNot(name: string): Promise<NameNo | null> {
+    const a = await this.request<NameNo | { why: null }>("GET", `/name${query({ q: name })}`);
+    return a.why === null ? null : a;
   }
   followers(address: string) {
     return this.request<Person[]>("GET", `/people/${address}/followers`);

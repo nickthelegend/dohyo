@@ -1,7 +1,7 @@
 /** Profiles, follows, blocks, mutes, reports, and who may write to whom. */
 import {
   NOTICE_KINDS, SOCIAL_LIMITS, cleanName, dmChannel,
-  type Dm, type FollowState, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
+  type Dm, type FollowState, type NameNo, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
 } from "@agon/sdk";
 import { brief, clashCard } from "./cards.ts";
 import { mayRead, parseChannel, writeChannel } from "./chat.ts";
@@ -67,15 +67,23 @@ function mustBeFree(x: Context, name: string, viewer: string | null) {
   if (like) refuse("BAD_INPUT", like);
   if (x.db.get(`SELECT 1 FROM people WHERE name_key = ? AND address != ? AND ${PROVEN}`, nameKey(name), viewer ?? "")) refuse("BAD_INPUT", "That name is taken.");
 }
-/** Whether a name could be yours, asked before there is an account to give it to. */
-export function whyNot(x: Context, name: unknown, viewer: string | null): { why: string | null } {
-  try {
-    mustBeFree(x, aName(name), viewer);
-    return { why: null };
-  } catch (e) {
-    if (e instanceof Refused && e.code === "BAD_INPUT") return { why: e.message };
-    throw e;
-  }
+/** Why a name can't be yours, asked before there is an account to give it to, and one like it that can. */
+export function whyNot(x: Context, name: unknown, viewer: string | null): NameNo | { why: null } {
+  const no = (to: unknown) => {
+    try {
+      mustBeFree(x, aName(to), viewer);
+      return null;
+    } catch (e) {
+      if (e instanceof Refused && e.code === "BAD_INPUT") return e.message;
+      throw e;
+    }
+  };
+  const why = no(name);
+  if (!why) return { why: null };
+  const like = cleanName(String(name ?? "")), short = Array.from(like).slice(0, SOCIAL_LIMITS.name - 3).join("").trim();
+  // A bot's name stays the bot's with any number behind it, so then there is nothing to offer.
+  for (const to of short ? [like, ...Array.from({ length: 98 }, (_, i) => `${short} ${i + 2}`)] : []) if (!no(to)) return { why, free: to };
+  return { why, free: null };
 }
 
 export async function editProfile(x: Context, viewer: string, b: In<"profile.edit">): Promise<Commit<Profile>> {

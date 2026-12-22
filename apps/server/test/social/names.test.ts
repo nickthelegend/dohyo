@@ -40,11 +40,17 @@ test("nor is a captain's, for anybody else", async () => {
 test("a name can be asked for before there is an account", async () => {
   const ada = await w.enter(ADA);
   await ada.client.act("profile.edit", { name: "Nadia" });
-  const [new_, bo] = [w.visitor(), await w.enter(BO)];
+  const [guest, bo] = [w.visitor(), await w.enter(BO)];
   await bo.client.act("profile.edit", { name: "Oskar" });
-  expect(await new_.whyNot("Rin")).toBeNull();
-  for (const [name, why] of [["Mi1on", "looks like Milon"], ["nad1a", "looks like Nadia, the captain of Iron Lotus"], ["oskar", "is taken"], ["Dohyo", "looks like the app"], ["Нina", "one alphabet"], ["J@ck", "letters, numbers"], ["", "letters, numbers"]])
-    expect(await new_.whyNot(name), name).toContain(why);
+  expect(await guest.whyNot("Rin")).toBeNull();
+  for (const [name, why, free] of [
+    ["nad1a", "looks like Nadia, the captain of Iron Lotus", "nad1a 2"], ["oskar", "is taken", "oskar 2"], ["J@ne", "letters, numbers", "Jne"],
+    ["Mi1on", "looks like Milon", null], ["\u041dina", "one alphabet", null], ["", "letters, numbers", null], ["A name that is far too long here", "letters, numbers", "A name that is far too l"],
+  ])
+    expect(await guest.whyNot(name!), name!).toEqual({ why: expect.stringContaining(why!), free });
+  // What is offered can be had, and then it is the next one.
+  await (await w.enter(CY)).client.act("profile.edit", { name: "Oskar 2" });
+  expect(await guest.whyNot("Oskar")).toMatchObject({ free: "Oskar 3" });
   expect(await bo.client.whyNot("Oskar")).toBeNull(); // their own
 });
 

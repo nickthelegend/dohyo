@@ -100,7 +100,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /bouts/:id` | a fight's ring and how it was won, see [below](#how-a-fight-was-won) |
 | `GET /search?q=` | players, squads, coins, and fights that are on |
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
-| `GET /name?q=` | why a name can't be yours, or null; the app asks before it makes your account |
+| `GET /name?q=` | why a name can't be yours, and a free one like it; the app asks before it makes your account |
 | `GET /requests`, `GET /notices?before=` | |
 | `GET /party/:id` | a party game's table, for whoever reads its channel |
 | `POST /party/:id {join \| leave \| ready \| start \| price}` | one move at the table; it needs a token but no signature |
