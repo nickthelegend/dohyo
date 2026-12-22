@@ -59,7 +59,13 @@ try {
     const page = await ctx.newPage();
     page.on("pageerror", (e) => no(name, `page error: ${e.message}`));
     const pictures: string[] = [];
-    page.on("response", (r) => /\/art\/(fighters|ring)/.test(r.url()) && pictures.push(new URL(r.url()).pathname));
+    // The dev server has every picture asked for again ("304, you have it"); only what really came down the line counts.
+    let bytes = 0;
+    page.on("response", (r) => {
+      if (r.status() !== 200 || !/\/art\/(fighters|ring)/.test(r.url())) return;
+      pictures.push(new URL(r.url()).pathname);
+      bytes += Number(r.headers()["content-length"] ?? 0);
+    });
     const shot = (what: string) => page.screenshot({ path: `${out}/${name}-${what}.jpg`, type: "jpeg", quality: 88 });
     await page.addInitScript(`localStorage.setItem("dohyo:bout", JSON.stringify({ fighter: ${JSON.stringify(arg("fighter") ?? "hana")} }))`);
     await page.goto(`${WEB}/practice/bout`);
@@ -98,7 +104,7 @@ try {
       if (clock === "0:05" && !seen.has("ten")) (seen.add("ten"), await shot(`${n++}-last-ten`));
       if (clock === "0:20" && !seen.has("mid")) {
         seen.add("mid");
-        say(name, `middle frame ${x.frame.toFixed(1)} ms, of it ${x.work.toFixed(1)} ms drawing; ${pictures.length} pictures asked for, ${new Set(pictures).size} different`);
+        say(name, `middle frame ${x.frame.toFixed(1)} ms, of it ${x.work.toFixed(1)} ms drawing; ${pictures.length} pictures, ${new Set(pictures).size} different`);
         await page.getByRole("button", { name: "Cheer" }).click();
         await page.waitForTimeout(90);
         await page.getByRole("button", { name: "Cheer" }).click();
@@ -115,6 +121,8 @@ try {
     }
     const x = (await look(page))!;
     say(name, `lead at the bell ${x.lead.toFixed(2)}, ${turns} turns, furthest ${most.toFixed(2)}, hands ${apart.toFixed(1)} units off at most, ${await page.locator(".bar-title").innerText()}, ${await page.locator(".found").innerText()}`);
+    say(name, `${Math.round(bytes / 1024)} KB of fighters and ring`);
+    if (!bytes || bytes > 700 * 1024) no(name, "the pictures of a first bout have to stay under 700 KB");
     if (apart > 60) no(name, `the hands were ${apart.toFixed(0)} units apart`);
     const twice = pictures.filter((p, i) => pictures.indexOf(p) !== i);
     if (twice.length) no(name, `loaded twice: ${twice.join(", ")}`);

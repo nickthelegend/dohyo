@@ -122,7 +122,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       const el = box.current;
       if (!el) return;
       const [w, h] = [el.clientWidth, el.clientHeight];
-      const size = Math.min(w > 700 ? 92 : 64, h * 0.26, (w * 1.52) / Math.max(4, text.length));
+      const size = Math.min(w > 700 ? 92 : 64, h * 0.26, (w * 1.44) / Math.max(4, text.length));
       const seen = bout?.see();
       const under = over.current?.firstElementChild ? over.current.firstElementChild.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
       const top = seen?.top ?? h * 0.4;

@@ -31,13 +31,12 @@
 .bout-hud > .tug { grid-column: 1 / -1; margin-top: 8px; }
 .bout-who { display: grid; gap: 2px; font-family: var(--display); font-size: 18px; line-height: 22px; font-weight: 600; min-width: 0; }
 .bout-who.b { text-align: right; justify-items: end; }
-.bout-who span { display: flex; align-items: center; gap: 6px; font-family: var(--font); font-size: 15px; line-height: 20px; }
+.bout-who span { display: flex; align-items: center; gap: 6px; font-family: var(--font); font-size: 15px; line-height: 20px; white-space: nowrap; }
 .bout-clock { font-family: var(--display); font-size: 44px; line-height: 44px; font-weight: 600; letter-spacing: -1.8px; text-align: center; white-space: nowrap; }
 .bout-clock.hot { color: var(--down); animation: hot 0.5s infinite alternate; }
 .bout-clock.word { font-size: 30px; letter-spacing: -1px; }
-.bout-clock.won { color: var(--gold-ink); }
 @keyframes hot { to { transform: scale(1.08); } }
-.bout-name { display: grid; justify-items: center; gap: 8px; padding-top: 66px; font-family: var(--display); font-size: 50px; line-height: 1; font-weight: 700; letter-spacing: -2.2px; -webkit-text-stroke: 8px #04181d; paint-order: stroke fill; }
+.bout-name { display: grid; justify-items: center; gap: 6px; padding-top: 58px; font-family: var(--display); font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -2.2px; -webkit-text-stroke: 8px #04181d; paint-order: stroke fill; }
 .bout-name small { font-family: var(--font); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.2px; -webkit-text-stroke: 5px #04181d; }
 .bout-lines { position: relative; flex: 0 1 36%; min-height: 150px; display: flex; flex-direction: column; }
 .bout-lines > .race, .bout-lines > .past { flex: 1; min-height: 0; }
@@ -54,7 +53,7 @@
 .bout-cast button { aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--s2); transition: box-shadow 0.15s; }
 .bout-cast img { width: 100%; height: 100%; object-fit: cover; }
 .bout-cast button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--brand); }
-.bout-note { min-height: 18px; font-size: 14px; line-height: 18px; color: var(--muted); text-align: center; }
+.bout-note { min-height: 18px; text-wrap: balance; font-size: 14px; line-height: 18px; color: var(--muted); text-align: center; }
 .cheer { position: relative; overflow: hidden; touch-action: manipulation; }
 .cheer i { position: absolute; inset: 0; background: #fff; opacity: 0; }
 .cheer.beat i { animation: beat 0.3s; }

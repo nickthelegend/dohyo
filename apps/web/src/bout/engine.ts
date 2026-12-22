@@ -555,7 +555,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
     w = clamp(w * clamp(wide / 1.05, 0.78, 1.2), 420, Math.min(W, (H + OVER) * wide));
     const h = (snap ? w : cam.w) / wide;
-    const y = RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.06 : 0.03);
+    const y = RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.12 : 0.03);
     if (snap) (cam.w = w), (cam.x = x), (cam.y = y), (snap = false);
     const rate = phase === "over" && since < 0.3 ? 9 : 3.2;
     cam.w = damp(cam.w, w, rate, dt);

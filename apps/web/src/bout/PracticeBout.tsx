@@ -172,10 +172,12 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   };
   const pair = { a: wrestler(me, ""), b: wrestler(rival.drawing, "-white") };
   const won = winner === "a";
-  const clockWords = stage === "ready" ? (count ? String(count) : "Ready") : live ? `0:${String(left).padStart(2, "0")}` : winner ? (won ? "You win" : `${rival.name} wins`) : "A draw";
+  // While somebody still flies the clock stands at nothing; the words come with the result.
+  const clock = stage === "ready" ? (count ? String(count) : "Ready") : `0:${String(left).padStart(2, "0")}`;
+  const verdict = winner ? (won ? "You win" : `${rival.name} wins`) : "A draw";
   return (
     <div className="screen practice-bout" data-stage={stage}>
-      {(stage === "pick" || end?.done) && <Bar back="/practice" title={end?.done ? clockWords : undefined} />}
+      {(stage === "pick" || end?.done) && <Bar back="/practice" title={end?.done ? verdict : undefined} />}
       <Ring
         ref={ring}
         a={pair.a}
@@ -183,7 +185,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
         phase={phase}
         winner={winner}
         leads={{ a: "You lead!", b: `${rival.name} leads!` }}
-        label={`${name} against ${rival.name}${live ? "" : stage === "over" ? `. ${clockWords}` : ""}`}
+        label={`${name} against ${rival.name}${live ? "" : stage === "over" ? `. ${verdict}` : ""}`}
       >
         {stage === "pick" ? (
           <h1 className="bout-name">
@@ -196,7 +198,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
         ) : end?.done ? null : (
           <div className="bout-hud">
             <Who name={name} coin={coins.a} up={calls.a} />
-            <b className={`bout-clock ${live ? "num" : "word"} ${live && left <= 10 ? "hot" : ""} ${won && stage === "over" ? "won" : ""}`}>{clockWords}</b>
+            <b className={`bout-clock ${stage === "ready" ? "word" : "num"} ${live && left <= 10 ? "hot" : ""}`}>{clock}</b>
             <Who name={rival.name} coin={coins.b} up={calls.b} b />
             <Tug lead={run && stage !== "ready" ? run.tale.lead(k) : 0} label={`How far ahead ${name} is`} />
           </div>
