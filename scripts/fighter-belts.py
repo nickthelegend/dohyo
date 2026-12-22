@@ -26,20 +26,20 @@ GROUNDS = {
 }
 # Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
 CAST = {
-    "hana": ({"ready": 407, "push": 348, "win": 298, "lost": 320, "sit": 425}, (790, 235, 262)),
-    "goro": ({"ready": 266, "push": 278, "win": 292, "lost": 265, "sit": 332}, (625, 400, 215)),
-    "mimi": ({"ready": 347, "push": 340, "lost": 345}, (835, 400, 235)),
-    "sen": ({"ready": 1, "push": 1, "lost": 1.05}, (640, 185, 205)),
-    "leo": ({"ready": 1, "push": 1, "lost": 1.12}, (600, 215, 235)),
-    "taku": ({"ready": 230, "push": 225, "lost": 238}, (645, 165, 175)),
-    "kaji": ({"ready": 462, "push": 346, "win": 338, "lost": 330, "sit": 380}, (850, 240, 255)),
-    "iwao": ({"ready": 427, "push": 353, "win": 345}, (825, 235, 245)),
+    "hana": ({"ready": 407, "push": 358, "win": 289, "lost": 334, "sit": 425}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 266, "win": 311, "lost": 279, "sit": 332}, (625, 400, 215)),
+    "mimi": ({"ready": 338, "push": 328, "win": 291, "lost": 362}, (835, 400, 235)),
+    "sen": ({"ready": 210, "push": 227, "win": 216, "lost": 235}, (640, 185, 205)),
+    "leo": ({"ready": 283, "push": 297, "win": 272, "lost": 317}, (600, 215, 235)),
+    "taku": ({"ready": 227, "push": 218, "win": 193, "lost": 254}, (645, 165, 175)),
+    "kaji": ({"ready": 462, "push": 365, "win": 383, "lost": 393, "sit": 380}, (850, 240, 255)),
+    "iwao": ({"ready": 427, "push": 363, "win": 350, "lost": 278}, (825, 235, 245)),
 }
 # The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
-WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600}}
+WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540}}
 
 # Leo has gold hair tips at the height of the rope: his rope is right of and below these.
-MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "lost": (420, 430)}}
+MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "win": (460, 540), "lost": (420, 430)}}
 
 
 def ramp(x, lo, hi, soft):
@@ -77,7 +77,7 @@ def belt(rgb, look, wood=0, hair=1 / 3, mane=(0, 0)):
 
 
 def save(im, name):
-    im.save(OUT / f"{name}.webp", quality=82, alpha_quality=90, method=6)
+    im.save(OUT / f"{name}.webp", quality=76, alpha_quality=85, method=6)
 
 
 OUT.mkdir(parents=True, exist_ok=True)

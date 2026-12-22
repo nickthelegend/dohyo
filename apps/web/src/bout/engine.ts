@@ -293,6 +293,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     if (cut || still) {
       won.x = RING.x - d * 60;
       won.pose = "win";
+      won.jumped = since;
+      if (still && lookOf(won).win?.air) won.hop = 40;
       lost.x = RING.x + d * OUT.x;
       lost.z = OUT.z;
       lost.landed = 1;
@@ -486,13 +488,15 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
         if (since > 1.75) {
           m.pose = "win";
           m.x = damp(m.x, RING.x - d * 60, 3.2, dt);
-          if (since < 6 && m.hop === 0 && since - m.jumped > (m.jumped ? 0.7 : 0)) (m.up = m.jumped ? 340 : 760), (m.jumped = since), m.up > 500 && say("jump");
+          const c = lookOf(m).win;
+          // Two or three jumps for joy. Whoever is drawn in mid-air never comes to rest on a toe: they keep hopping.
+          if (!still && (c?.air || since < 6) && m.hop === 0 && since - m.jumped > (m.jumped ? (c?.air ? 0.02 : 0.7) : 0)) (m.up = m.jumped ? (c?.air ? 420 : 340) : 760), (m.jumped = since), m.up > 500 && say("jump");
         }
-        if (m.up || m.hop) {
+        if (!still && (m.up || m.hop)) {
           const fall = m.up;
           m.hop += m.up * dt;
           m.up -= 2300 * dt;
-          if (m.hop <= 0) (m.hop = 0), (m.up = 0), fall < -300 && thud(m, fall < -600 ? 1.5 : 0.5);
+          if (m.hop <= 0) (m.hop = 0), (m.up = 0), fall < -300 && !(since > 6 && fall > -600) && thud(m, fall < -600 ? 1.5 : 0.5);
         }
       } else if (!m.landed) {
         // Head over heels, over the rope and down on the clay.
@@ -772,7 +776,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     for (const p of shown) if (p.k !== "dust" && behind(p)) bit(p);
     const men = there();
     for (const m of men) shadow(m);
-    for (const m of men) if (m.hop < 8 && !m.z) mark(m.x, m.side === "a" ? TEAL : BONE, m.glow);
+    for (const m of men) if ((m.hop < 8 || cutOf(m).air) && !m.z) mark(m.x, m.side === "a" ? TEAL : BONE, m.glow);
     if (!o.b) mark(RING.x + APART, BONE, 0, true);
     dust(shown.filter((p) => p.k === "dust" && p.back));
     // Whoever leads is in front; somebody thrown out lands nearer than both.

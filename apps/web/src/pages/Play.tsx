@@ -240,7 +240,7 @@ function ClashLobby() {
             { key: "player" as const, label: "One address" },
           ]}
         />
-        <p className="hint">{rival === "house" ? "Our house bot. He answers in seconds." : rival === "friend" ? (talos ? `You get a link. ${CAST.rival} steps in if nobody comes.` : "You get a link to send.") : "Only this account can join."}</p>
+        <p className="hint">{rival === "house" ? "Our house bot. It answers in seconds." : rival === "friend" ? (talos ? `You get a link. ${CAST.rival} steps in if nobody comes.` : "You get a link to send.") : "Only this account can join."}</p>
         {rival === "player" && <input className="input" placeholder="C… or G… address" value={invite} onChange={(e) => setInvite(e.target.value)} aria-label="Invited address" />}
 
         <h3>Their coin</h3>

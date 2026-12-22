@@ -7,12 +7,13 @@
  * on it, so those fights show Reflector's two prices and no line in between.
  */
 import { useEffect, useMemo, useState } from "react";
-import { RESOLUTION, average, coinbaseProduct as product, statusOf, trailing, type Clash, type Minute, type Side } from "@agon/sdk";
+import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@agon/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 import { onReturn } from "./wake";
 
-export { product };
+/** Where the exchange trades a coin, or null. */
+export const product = coinbaseProduct;
 
 /* ---- one shared socket ---- */
 export type Tick = { price: number; at: number };

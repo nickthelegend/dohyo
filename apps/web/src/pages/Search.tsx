@@ -74,7 +74,8 @@ export default function Search() {
           <section>
             <h2>Squads</h2>
             <ul className="p-list">
-              {r.squads.map((s) => (
+              {/* Many squads can have one name: the furthest on first, then the fullest vault. */}
+              {[...r.squads].sort((a, b) => b.level - a.level || Number(BigInt(b.facts.balance) - BigInt(a.facts.balance))).map((s) => (
                 <li key={s.id} className="p-row">
                   <Link to={`/squads/${s.id}`}>
                     <Crest s={s} size={48} />

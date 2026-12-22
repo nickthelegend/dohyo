@@ -16,6 +16,8 @@ export interface Cut {
   /** From there to the foremost hand, and how high above the ground that hand is. */
   reach: number;
   hand: number;
+  /** Drawn in the middle of a jump: only the tip of a toe is down there, so nobody can stand like this. */
+  air: boolean;
 }
 export type Look = Partial<Record<Pose, Cut>> & { ready: Cut };
 
@@ -37,8 +39,10 @@ function measure(img: HTMLImageElement): Cut {
   for (let y = 0; y < FINE * 0.7; y++) for (let x = c.width - 1; x > tip; x--) if (solid(x, y)) tip = x;
   let [sum, n] = [0, 0];
   for (let y = 0; y < FINE * 0.7; y++) for (let x = Math.max(0, tip - 5); x <= tip; x++) if (solid(x, y)) (sum += FINE - y), n++;
+  const air = right - left < FINE * 0.08;
+  if (air) [left, right] = [c.width * 0.3, c.width * 0.7];
   const foot = (left + right) / 2;
-  return { img, w, h, foot: foot / k, back: (foot - left) / k, front: (right - foot) / k, reach: (tip + 1 - foot) / k, hand: n ? sum / n / k : h / 2 };
+  return { air, img, w, h, foot: foot / k, back: (foot - left) / k, front: (right - foot) / k, reach: (tip + 1 - foot) / k, hand: n ? sum / n / k : h / 2 };
 }
 
 const kept = new Map<string, Promise<HTMLImageElement>>();

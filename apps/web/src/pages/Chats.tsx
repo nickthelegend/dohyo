@@ -104,7 +104,9 @@ function List({ on, desk }: { on?: string; desk: boolean }) {
           {talk.map((d) => (
             <Row key={d.id} d={d} now={now} on={d.with.address === on} />
           ))}
-          {!me.dms.length && (
+          {/* On a desk the picture and the way to somebody are beside this list. */}
+          {!me.dms.length && desk && <p className="chats-quiet">No chats yet</p>}
+          {!me.dms.length && !desk && (
             <div className="chats-none">
               <Empty art={ART.wave}>No chats yet</Empty>
               <Link className="btn" to="/search">

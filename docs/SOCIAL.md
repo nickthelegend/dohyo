@@ -97,6 +97,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /squads/:id`, `/members`, `/invites` | channels only for members, invites only for the captain |
 | `GET /discover`, `GET /podium` | squads, best results first; the three with most wins this week |
 | `GET /posts?before=&of=&following=`, `GET /posts/:id` | the calls feed; one post with its answers |
+| `GET /bouts/:id` | a fight's ring and how it was won, see [below](#how-a-fight-was-won) |
 | `GET /search?q=` | players, squads, coins, and fights that are on |
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
 | `GET /requests`, `GET /notices?before=` | |
@@ -108,6 +109,18 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `POST /look`, `/typing`, `/read`, `/notices/read` | small things nobody could quote you on, so they need a token but no signature |
 
 Channel ids: `squad:3:general`, `dm:<address>~<address>`, `room:1`, `clash:86`, `royale:4`. Rooms, clashes and royales are open to read. Writing always needs a sign-in.
+
+## How a fight was won
+
+Six names from sumo say how a fight went: `technique()` in [`bout.ts`](../packages/sdk/src/bout.ts) reads them from the path of the lead between the two bells. The server works each one out once and keeps it, so everybody reads the same ([`bouts.ts`](../apps/server/src/social/bouts.ts)).
+
+- **Who won comes from the contract**, and so do both scores. The path between the bells comes from Coinbase's public one-minute prices and is brought to those scores. No XLM depends on it.
+- Gold and currencies have no minutes there. Such a win is called "Pushed out" and doesn't count for the collection on the profile.
+- While Coinbase doesn't answer, `technique` is null and the server asks again later. It never guesses.
+- `pull` is how far apart two sides like these usually end, from the last day of Reflector's prices. It is fixed the first time anybody asks.
+- `counted` is what the Season contract said when it scored the fight, read from its own event. The card of fifteen on the profile holds this week's counted fights and nothing else.
+
+Whoever has the fight open gets all of it again in a `bout` event when something in it changes.
 
 ## Play limits
 
