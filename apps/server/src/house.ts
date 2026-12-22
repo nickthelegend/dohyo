@@ -7,7 +7,8 @@
  * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
  *   it alone until just before the bell.
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
- * - With nobody fighting, Talos and Milon put on an exhibition each round, so there is always a live fight.
+ * - With nobody fighting, Talos and Milon put on an exhibition each round, unless testnet storage has become so
+ *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open.
  * - They hold squad seats when a founder asks, and add their signature after a human member has signed.
  *
  * They declare themselves on the Season contract, which gives them no points and no prizes, and lets every
@@ -16,7 +17,7 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, networkFee, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type Royale, type Side, type Tx,
 } from "@agon/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
@@ -32,6 +33,8 @@ const JOIN_MARGIN = 8;
 const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
 const IDLE_MS = 10 * 60_000;
+/** The most the network may charge to open an exhibition. It is usually about 0.4 XLM. */
+const SHOW_MAX_FEE = XLM;
 /** Coins that trade often enough to make five minutes worth watching. */
 const HOUSE_MARKETS = FIGHT_MARKETS.filter((m) => ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "LINK"].includes(m.symbol));
 
@@ -93,6 +96,9 @@ export class House {
   private lastSeen = Date.now();
   private balances = new Map<string, string>();
   private busy = false;
+  /** The next bell an exhibition may be priced for, and whether the last one was too dear. */
+  private priced = 0;
+  private tooDear = false;
 
   constructor(keys: Keys) {
     this.bots = [new Bot("Talos", keys.TALOS), new Bot("Milon", keys.MILON), new Bot("Atalanta", keys.ATALANTA)];
@@ -216,11 +222,11 @@ export class House {
         return { hash, seconds: this.now() - Number(c.created_at) };
       });
     }
-    this.exhibition(list, now);
+    await this.exhibition(list, now);
   }
 
   /** An exhibition for the next bell, if no fight is booked for it and someone is watching. */
-  private exhibition(list: Clash[], now: number) {
+  private async exhibition(list: Clash[], now: number) {
     if (Date.now() - this.lastSeen > IDLE_MS) return;
     const bell = nextBoundary(0, now);
     if (bell - now > 100 || bell - now < 45) return;
@@ -228,13 +234,24 @@ export class House {
     const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
     const b = pickSide({ a, b: a, b_open: true });
     const { milon, talos } = this;
+    const open = () => milon.agon.clash.open({ creator: milon.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: talos.address });
+    if (!(await this.affordable(bell, open))) return;
     this.once(`show:${bell}`, milon, "called out Talos for an exhibition at the next bell", async () => {
-      const { hash, result: id } = await milon.send<bigint>(milon.agon.clash.h, () =>
-        milon.agon.clash.open({ creator: milon.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: talos.address }),
-      );
+      const { hash, result: id } = await milon.send<bigint>(milon.agon.clash.h, open);
       this.once(`clash:${id}`, talos, `took exhibition clash #${id}`, () => talos.send(talos.agon.clash.h, () => talos.agon.clash.join(id, talos.address, b)));
       return { hash };
     });
+  }
+
+  /** Prices one exhibition per bell by simulation, and says so when they stop or start again. */
+  private async affordable(bell: number, open: () => Promise<Tx>): Promise<boolean> {
+    if (this.priced === bell) return !this.tooDear;
+    const fee = networkFee((await open()).built);
+    this.priced = bell;
+    const was = this.tooDear;
+    this.tooDear = fee > SHOW_MAX_FEE;
+    if (this.tooDear !== was) this.note(this.milon, this.tooDear ? `paused exhibitions: opening one costs ${stroopsToXlm(fee)} XLM in network fees` : "started exhibitions again: network fees are back to normal");
+    return !this.tooDear;
   }
 
   /** Balances a room round a player has bet on, so there is always someone to win from. */
