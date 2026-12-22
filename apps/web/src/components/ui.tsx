@@ -224,11 +224,11 @@ export function Empty({ art, children }: { art: string; children: ReactNode }) {
   );
 }
 
-/** The network's price for the call being signed, while the passkey prompt is up. */
+/** The most the network asks for the call being signed, while the passkey prompt is up. It usually charges less. */
 export function FeeLine({ xlm }: { xlm: string }) {
   return (
     <p className="fee-line" role="status">
-      Network fee <b className="num">{xlm} XLM</b>, paid by Agon
+      Network fee up to <b className="num">{xlm} XLM</b>, paid by Agon
     </p>
   );
 }

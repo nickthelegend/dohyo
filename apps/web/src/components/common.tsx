@@ -5,6 +5,7 @@ import { usePoll, short } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
+import { useWallet } from "../lib/wallet";
 
 export function Loading({ label }: { label: string }) {
   return (
@@ -150,5 +151,7 @@ export function CoinPicker({ value, onChange, label, few = QUICK.length }: { val
 
 /** What a tap costs: the passkey signs, Agon's relay pays the testnet fee. */
 export function SignNote() {
+  // While it is being signed the sheet shows the price itself.
+  if (useWallet().fee) return null;
   return <p className="sign-note">Signed by your passkey. Fees are on us.</p>;
 }
