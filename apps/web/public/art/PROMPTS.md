@@ -679,3 +679,59 @@ Recolour the provided Agon artwork tab-squads.png. This is a precise colour-only
 ````text
 Recolour the provided Agon artwork tab-you.png. This is a precise colour-only edit of the supplied source. Trace the existing image exactly in place: preserve the subject, design, pose, expression, framing, composition, silhouette, line art, all cutouts and interior shapes. Small icon. Glaux’s face. Keep the exact expression, feather contours, beak, gaze, and gold laurel headpiece; use cyan eyes and a deep aqua forehead jewel. Original 2D hand-inked anime fighting-game art for a premium character-select interface. Use varied near-black teal ink #04181C, flat two-tone cel shading with one hard shadow tone and one sharp white specular highlight, and sparse subtle halftone dots only in shadows. Map lavender and violet to electric cyan #19E6F5 with lighter cyan tints; magenta and pink to deep aqua #0B8FA0; gold to laurel gold #D4AF37; white to warm marble white #F2EEE4; indigo ink and shadows to near-black teal #04181C and slate-teal #123038. Absolutely no purple, lavender, violet, pink or magenta. No 3D, clay, plasticine, plush, glossy render, chibi blob proportions, sticker border or white outline halo. No text, letters, logos, real brands or real people. Square 1024x1024 transparent PNG, genuine clear alpha outside the artwork and in open negative space. No backdrop, painted checkerboard, aura or cast shadow. Keep the whole subject inside the canvas with the original small margin.
 ````
+
+## Arena scenes (Dec 22), generated with ChatGPT
+
+References: `mascot.webp` for Glaux and `stadium.webp` for the style, both ours. Every prompt ends with this style line:
+
+````text
+Original strictly 2D hand-inked cel-shaded anime fighting-game splash art, like the supplied reference: crisp near-black teal ink outlines (#04181C) with varied line weight, flat two-tone cel shading with one hard shadow tone and one sharp white highlight, a few halftone dots only in shadows. Night marble stadium under cyan floodlights. Palette only: black #000507, near-black teal #04181C and #123038, electric cyan #19E6F5, deep aqua #0B8FA0, marble #F2EEE4, laurel gold #D4AF37. No purple, pink, green or red. Eye-level camera, wide lens, dark calm edges that fade to #000507. No 3D, clay, glossy render, sticker border or white halo. No text, letters, numbers, logos, brands or real people.
+````
+
+### arena-faceoff.png (1536x1024, full bleed)
+
+````text
+Home and clash-page hero scene. Glaux the white owl brawler on the far left and Talos, a tall automaton boxer of cracked white marble and laurel-gold armour with one glowing cyan eye slit, on the far right, both in fighting stance on a marble stadium floor, facing each other. The middle third is empty dark floor and night sky with one thin jagged cyan price line crossing between them. Heads and fists stay between 20% and 80% of the height.
+````
+
+### talos.png (1024x1024, transparent)
+
+````text
+The house rival, full body, alone: Talos, the marble and gold automaton boxer with one glowing cyan eye slit, gold laurel engraved on the chest plate, big marble gauntlets raised in guard, turned three-quarters to the LEFT. Heavy, calm, a little smug. Whole figure inside the canvas. Used big on the "house bot takes your corner" card.
+````
+
+### talos-face.png (1024x1024, full bleed)
+
+````text
+Round-crop avatar for the house bot: head and shoulders of Talos, face centred with room around it, one flat background colour #04181C edge to edge.
+````
+
+### bell-strike.png (1536x1024, full bleed)
+
+````text
+The bell moment, a full-width band on the clash page: a huge laurel-gold arena bell seen from slightly below, just struck by a marble gauntlet, hard cyan and gold shock rings bursting outward across the whole width, sparks, dark stadium behind. Bell in the exact centre, left and right quarters darker.
+````
+
+### season-pot.png (1536x1024, full bleed)
+
+````text
+Leaderboard header band: a giant laurel-gold amphora overflowing with plain silver coins on a marble podium in the RIGHT third, cyan banners and a cheering owl crowd in silhouette behind it, floodlights. Left half calm and dark for a headline.
+````
+
+### squad-vault.png (1536x1024, full bleed)
+
+````text
+Squads header band: three owl fighters (Glaux white, one bronze-gold, one deep-aqua) standing shoulder to shoulder in the RIGHT half in front of a round marble vault door with three glowing cyan keyholes, two of them lit. Left half calm and dark for a headline.
+````
+
+### royale-ring.png (1536x1024, full bleed)
+
+````text
+Royale header band: a colosseum floor seen from high up, a ring of eight marble pedestals with small fighters on them, three pedestals already crumbled into dust, a gold laurel crown floating in a cyan beam above the centre. Action in the RIGHT two thirds, left third dark.
+````
+
+### lost-tunnel.png (1536x1024, full bleed)
+
+````text
+404 page, full-bleed: Glaux alone, small, holding up a cyan lantern in a huge dark stadium tunnel with several identical marble doorways, looking unsure. Glaux in the lower right third, everything else very dark and quiet.
+````
