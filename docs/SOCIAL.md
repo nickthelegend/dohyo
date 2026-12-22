@@ -22,6 +22,8 @@ Every action is signed by the chat key over the network, the site, the account, 
 
 **Everything written here is stored as text in one database, and whoever runs the server can read it. That includes direct messages and squad channels.** They are not end-to-end encrypted. The app says so where a DM starts (`DM_NOTE`).
 
+A question to `@coach` leaves this server: its words, the squad's name and the asker's address go to Anthropic's API, which answers it. No other message does.
+
 A deleted message loses its words and its signed copy. That there was a message stays.
 
 Messages from before sign-in existed were taken over once from `agon.json`. Nobody signed those, so they have `signed: false` and the app marks them.
