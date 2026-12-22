@@ -215,6 +215,7 @@ function Royale({ r }: { r: RoyaleCard }) {
 
 /** A party game's table: who sits at it, and their points once they have some. Never an amount of XLM. */
 function Party({ p }: { p: PartyCard }) {
+  const me = useWallet().address;
   const table = [...p.players].sort((a, b) => b.points - a.points);
   return (
     <div className={`card party ${p.state === "on" ? "live" : ""}`}>
@@ -232,6 +233,11 @@ function Party({ p }: { p: PartyCard }) {
           </li>
         ))}
       </ul>
+      {(p.state === "lobby" || p.state === "on") && (
+        <Link className="btn sm ghost" to={`/party/${p.id}`}>
+          {p.players.some((q) => q.address === me) ? "Back to the game" : p.state === "on" ? "Watch" : "Join"}
+        </Link>
+      )}
     </div>
   );
 }
