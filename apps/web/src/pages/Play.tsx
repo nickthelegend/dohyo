@@ -12,7 +12,7 @@ import { usePoll, useNow, useWidth, utc, clock } from "../lib/hooks";
 import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
-import { ART, Choice, Chips, CoinToken, DirPick, Empty, LiveDot, Seg, SkeletonRows } from "../components/ui";
+import { ART, Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -241,9 +241,11 @@ function ClashLobby() {
           </span>
           <em>More</em>
         </button>
-        <button className="btn lg" disabled={!!w.busy} onClick={submit}>
-          {w.busy ? <span className="spinner" /> : null} {rival === "house" ? "Fight Talos" : "Find a rival"} · {stake} XLM
-        </button>
+        {house?.out ? <OutOfXlm why={house.out} /> : (
+          <button className="btn lg" disabled={!!w.busy} onClick={submit}>
+            {w.busy ? <span className="spinner" /> : null} {rival === "house" ? "Fight Talos" : "Find a rival"} · {stake} XLM
+          </button>
+        )}
       </section>
 
       <div className="wrap">

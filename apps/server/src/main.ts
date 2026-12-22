@@ -19,6 +19,7 @@ import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
 import { House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
+import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
@@ -74,8 +75,9 @@ const matches = new Matches(
   },
 );
 
-/** What the relay and keeper keep ready, so most calls never wait. A dearer one gets its own top-up before it is sent. */
+/** What the relay and keeper need before the server opens. The reserve fills up behind it. */
 const FLOAT = 5_000;
+const reserve = new Reserve({ relay: relayKp.publicKey(), keeper: keeperKp.publicKey(), talos: keys.TALOS.publicKey() });
 /** Behind a proxy of ours (AGON_PROXY=on) the visitor is the last address it added. Anyone can fake the header otherwise. */
 const visitor = (req: IncomingMessage) =>
   visitorOf((process.env.AGON_PROXY === "on" && String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim()) || (req.socket.remoteAddress ?? ""));
@@ -105,6 +107,10 @@ async function boot() {
       console.error("house bots not ready:", house.error);
       await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
     }
+  }
+  if (house) {
+    await reserve.check();
+    setInterval(() => void reserve.check(), 5 * 60_000);
   }
 }
 void boot();
@@ -153,6 +159,7 @@ const server = createServer(async (req, res) => {
         ok: true,
         starting,
         toppingUp: relay.toppingUp,
+        reserve: { firstFights: reserve.fights, storagePrice: reserve.price, error: reserve.error },
         relay: relayKp.publicKey(),
         keeper: keeperKp.publicKey(),
         house: house ? { ready: house.ready, error: house.error } : null,
@@ -168,10 +175,18 @@ const server = createServer(async (req, res) => {
       return send(res, r.success ? 200 : 400, r);
     }
 
+    // Test XLM for a new account when Friendbot has none to give.
+    if (p === "/relay/welcome" && req.method === "POST") {
+      if (starting) return send(res, 503, { success: false, error: starting, code: "STARTING" });
+      const r = await relay.welcome(String((await body<{ address?: string }>(req)).address), visitor(req));
+      console.log(`welcome ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 400)}`);
+      return send(res, r.success ? 200 : 400, r);
+    }
+
     if (p === "/keeper") return send(res, 200, { keeper: keeperKp.publicKey(), log: keeper.log });
 
     // --- house bots ---
-    if (p === "/house") return send(res, 200, house ? house.status() : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
+    if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
     const hold = /^\/house\/hold\/(clash|royale)\/(\d+)$/.exec(p);
     if (hold && req.method === "POST") {
       house?.hold(hold[1] as "clash" | "royale", hold[2]);

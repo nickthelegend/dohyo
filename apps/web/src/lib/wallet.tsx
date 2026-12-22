@@ -203,8 +203,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const fund = useCallback(
     async (who: string) => {
       setBusy("Getting your test XLM");
-      const { hash } = await fundFromFriendbot(who);
-      record({ label: "Funded from testnet friendbot", hash, at: Date.now(), via: "passkey" });
+      const { hash, label } = await fundFromFriendbot(who).then(
+        ({ hash }) => ({ hash, label: "Funded from testnet friendbot" }),
+        (why) => api.welcome(who).then(({ data }) => ({ hash: data.hash, label: `Funded by ${PRODUCT}, friendbot was down` }), () => Promise.reject(why)),
+      );
+      record({ label, hash, at: Date.now(), via: "passkey" });
       setBalance(await xlmBalance(who).catch(() => null));
     },
     [record],

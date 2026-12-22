@@ -53,6 +53,8 @@ export interface House {
   ready: boolean;
   error?: string;
   maxStake?: string;
+  /** Why no new fight can be paid for right now. */
+  out?: string;
   bots: HouseBot[];
   log: { at: string; bot: string; action: string; hash?: string; seconds?: number }[];
 }
@@ -88,6 +90,8 @@ export const api = {
   setMatch: (id: string, by: string, want: Omit<SquadWaiting, "id" | "name"> | null) => j<SquadMatch>(`/squads/${id}/match`, { method: "POST", body: JSON.stringify({ by, ...(want ?? { leave: true }) }) }),
   watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),
   health: () => j<Health>("/health"),
+  /** Test XLM from the relay, for a new account that Friendbot couldn't fill. */
+  welcome: (address: string) => j<{ data: { hash: string } }>("/relay/welcome", { method: "POST", body: JSON.stringify({ address }) }),
   names: () => j<Record<string, string>>("/names"),
   setName: (address: string, name: string) => j<{ ok: true }>("/names", { method: "POST", body: JSON.stringify({ address, name }) }),
   chat: (room: number) => j<ChatMessage[]>(`/chat/${room}`),

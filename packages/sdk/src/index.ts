@@ -7,6 +7,7 @@ export { SentError, payWith, sendOnce, spendable } from "./fee-bump.js";
 export * from "./types.js";
 export * from "./markets.js";
 export * from "./chain.js";
+export * from "./reserve.js";
 export * from "./agon.js";
 export * from "./drand.js";
 export { DEPLOYMENT } from "./deployment.js";

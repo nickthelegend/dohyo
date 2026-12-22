@@ -276,6 +276,15 @@ function PastFight() {
     </div>
   );
 }
+/** Instead of a button that would fail: why there are no new fights, and a real one to look at. */
+export function OutOfXlm({ why }: { why: string }) {
+  return (
+    <div className="out" role="status">
+      <b>{why}</b>
+      <PastFight />
+    </div>
+  );
+}
 const cantPay = (msg: string) => msg.includes(TOO_DEAR) || /friendbot|isn't letting this server/i.test(msg);
 
 export function ErrorLine({ msg, onRetry, retry = "Retry" }: { msg: string; onRetry?: () => void; retry?: string }) {
