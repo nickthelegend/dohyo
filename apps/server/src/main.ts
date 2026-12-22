@@ -256,7 +256,7 @@ const server = createServer(async (req, res) => {
     return send(res, 404, { error: "not found" });
   } catch (e) {
     if (e instanceof Refused) return send(res, e.status, { error: e.message, code: e.code, ...e.more });
-    return send(res, 500, { error: (e as Error).message });
+    return send(res, (e as { name_?: string }).name_ === "Busy" ? 503 : 500, { error: (e as Error).message });
   }
 });
 
