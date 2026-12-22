@@ -1,0 +1,68 @@
+{
+  "note": "A second copy of the live Season contract with 30-minute seasons, to show a payout without waiting a week. Same wasm, same Clash and Royale contracts, throwaway testnet accounts.",
+  "contract": "CDJX6UOH7KYN64MX6PHST2MS2F4WGWHA6JTFFCZR2MUWF3MH6SQK3AH3",
+  "wasmHash": "19575949a29e651ff94f536ca7948d90876751b789ea9be3482df09e384043ca",
+  "lengthSeconds": 1800,
+  "season": 998831,
+  "endsAt": 1797897600,
+  "steps": [
+    {
+      "label": "Deployed the 30-minute Season",
+      "hash": "6abd81d280c502781ae4045ee831caec62e4b76c21039c78e165d811bfe68b65"
+    },
+    {
+      "label": "Sponsored season 998831 with 100 XLM",
+      "hash": "8a222a664943885b9e1bb5a80c984b00c5703f10d2f9159660f4ffc5540807e6"
+    },
+    {
+      "label": "Opened a clash on BTC",
+      "hash": "86f556f590d4dacd413da9f0edd3908f7b51a2220291cf3418d8ca97ddde9dce"
+    },
+    {
+      "label": "Rival joined clash #16",
+      "hash": "9c9650bd9a7f89466a1feeb60691ec3a3b20065079fc144fc4591c9073431404"
+    },
+    {
+      "label": "Opened a clash on ETH",
+      "hash": "ed9e6c08a4827b046db21ae356ef3172db7dcbcc40a93345028267caf02dc527"
+    },
+    {
+      "label": "Rival joined clash #17",
+      "hash": "35b188cff34e0ec0680b901d49c959cf042fdb3d58b16e34395ffea17ca49a6f"
+    },
+    {
+      "label": "Opened a clash on XLM",
+      "hash": "3e01956832e3f36d06f8e2bebcb7a6cf2d404bb3421f994340481ec7159ca6fc"
+    },
+    {
+      "label": "Rival joined clash #18",
+      "hash": "d11841f36b65e81f9d766dcebb69c83c13002c6e20d8241e53c28998a9703027"
+    },
+    {
+      "label": "Recorded clash #16 for the season",
+      "hash": "e1ce6cf877dea2cc2a38bedf1f4bb88ca1df7849cb318e379ccb0de2278a5a84"
+    },
+    {
+      "label": "Recorded clash #17 for the season",
+      "hash": "f369422b931e76f000e1ae005114c85988ffe0e8dce3acd50c43819e252089b0"
+    },
+    {
+      "label": "Recorded clash #18 for the season",
+      "hash": "1fd5d30c4f33cb9580f159c1636eb83dcda611d08a56bd515828d92769f46e76"
+    }
+  ],
+  "board": [
+    {
+      "player": "GBXHFKQG4Q67OQSEXDMAKDL5AJABW55C5KYWILAFK5TW2HNLXD2HWLDY",
+      "points": 28
+    },
+    {
+      "player": "GCVCVZS24INUVZL7LHDODSEMGHC7ZVFLB6TIE43HF4DK4SS6AF5LDPW4",
+      "points": 28
+    },
+    {
+      "player": "GD3342ZLFWJUQQDHQ7MZ32MERHXX5C7WZMWJZS7NGQYSXMYVKTTLJDQM",
+      "points": 28
+    }
+  ]
+}
