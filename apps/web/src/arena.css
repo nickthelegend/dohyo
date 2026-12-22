@@ -521,7 +521,8 @@
 .shelf { position: relative; isolation: isolate; overflow: hidden; }
 .shelf .bar { position: absolute; left: 0; right: 0; top: 0; }
 .shelf-art { position: relative; height: 356px; overflow: hidden; }
-.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; object-fit: cover; object-position: 50% 0; }
+/* On a wide screen the picture moves up, so the board with the prizes stays in view. */
+.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; margin-top: min(0px, 330px - 24%); object-fit: cover; object-position: 50% 0; }
 .shelf-art::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--bg)); }
 .medallion { display: flex; align-items: center; gap: 28px 44px; padding: 8px 28px 32px; }
 .medallion > .av-ring { width: fit-content; }
@@ -547,7 +548,7 @@
 .corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
 @container (max-width: 699px) {
   .shelf-art { height: 236px; }
-  .shelf-art img { height: 100%; }
+  .shelf-art img { height: 390px; margin-top: 0; }
   .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
   .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }
   .corner img { width: 128px; height: 128px; }

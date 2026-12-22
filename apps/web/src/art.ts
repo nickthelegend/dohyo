@@ -49,8 +49,7 @@ const FILES = {
   ring: ["royale-ring.webp", 1536, 1024],
   tunnel: ["tunnel.webp", 1536, 1024],
   stadium: ["winner.webp", 1536, 1024],
-  // The trophy shelf is still to be drawn; the empty ring stands in.
-  banner: ["ring-night.webp", 1536, 1024],
+  banner: ["banner-shelf.webp", 1536, 1024],
   training: ["training.webp", 1536, 1024],
   // Objects on a clear ground.
   clash: ["tile-clash.webp", 640, 640],
@@ -157,7 +156,7 @@ export const STICKERS: { key: string; name: string; list: [name: string, slot: S
       ["Trophy", "trophy", "win cup gg"],
       ["Crown", "royale", "royale king crown best"],
       ["The vault", "escrow", "chest money vault bag"],
-      ["Payday", "lots", "coins money pay"],
+      ["Draw lots", "lots", "lots luck draw chance", "payday"],
       ["Fair", "scale", "scale even balance fair"],
     ],
   },

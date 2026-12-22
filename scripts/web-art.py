@@ -28,6 +28,8 @@ OBJECTS = {
     "house": [("tab-home", 160), ("crest", 640)],
     "cup": [("trophy", 640)],
     "steps": [("podium", 640)],
+    "crown": [("tile-royale", 640)],
+    "scale": [("stakes-scale", 640)],
     "bell": [("bell", 640)],
     "chest": [("escrow-chest", 640)],
     "lots": [("amphora-lots", 640)],
@@ -104,5 +106,5 @@ for pose in KAJI:
 
 
 # The card a shared link shows.
-Image.open(RAW / "push-wide.png").convert("RGB").resize((1200, 800), Image.LANCZOS).save(OUT / "share-push.jpg", quality=86, optimize=True)
+Image.open(RAW / "share-card.png").convert("RGB").resize((1200, 800), Image.LANCZOS).save(OUT / "share-card.jpg", quality=86, optimize=True)
 print("missing:", ", ".join(missing) or "nothing")
