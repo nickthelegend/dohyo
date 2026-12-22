@@ -96,14 +96,16 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   ya += shift;
   yb += shift;
   const close = !!la && x(la.t) + R > x(span);
+  // At the start the faces stand beside the edge of the screen, not half behind it.
+  const at0 = (t: number) => Math.max(x(t), face / 2 + 4);
   // The number stands beside its face, and steps over the bell's line instead of lying on it.
   const step = (t: number) => {
-    const from = x(t) + (narrow ? 26 : 37);
+    const from = at0(t) + (narrow ? 26 : 37);
     return from + (narrow ? 70 : 98) > x(span) - 4 ? Math.max(0, x(span) + 8 - from) : 0;
   };
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
-      <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: x(p.t), top: ly }}>
+      <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: at0(p.t), top: ly }}>
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         <span style={{ marginLeft: step(p.t) }}>
           <b className="num">{pct(p.v)}</b>

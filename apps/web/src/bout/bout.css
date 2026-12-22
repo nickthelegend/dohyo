@@ -97,13 +97,13 @@
 }
 
 /* The way in, from the hall: the two at it, over the whole width. */
-.hall-bout { grid-column: 1 / -1; height: 190px; padding: 0; overflow: hidden; background: #0a2a30 url(/art/ring-night.webp) 50% 70% / 150% auto; }
-.hall-bout:hover { background-color: #0a2a30; }
-.hall-bout img { position: absolute; bottom: 14px; right: 50%; height: 118px; width: auto; }
-.hall-bout img.b { right: auto; left: 50%; scale: -1 1; }
-.hall-bout > b { position: absolute; left: 18px; top: 14px; font-family: var(--display); font-size: 28px; line-height: 1.1; }
+.hall-tile.hall-bout { grid-column: 1 / -1; height: 190px; padding: 0; overflow: hidden; background: #0a2a30 url(/art/ring-night.webp) 50% 70% / 150% auto; }
+.hall-tile.hall-bout:hover { background-color: #0a2a30; }
+.hall-tile.hall-bout img { position: absolute; bottom: 14px; right: 50%; height: 118px; width: auto; }
+.hall-tile.hall-bout img.b { right: auto; left: 50%; scale: -1 1; }
+.hall-tile.hall-bout > b { position: absolute; left: 18px; top: 14px; font-family: var(--display); font-size: 28px; line-height: 1.1; }
 @media (min-width: 900px) {
-  .hall-bout { height: 300px; background-size: 100% auto; background-position: 50% 66%; }
-  .hall-bout img { height: 200px; bottom: 26px; }
-  .hall-bout > b { left: 28px; top: 24px; font-size: 40px; }
+  .hall-tile.hall-bout { height: 300px; background-size: 100% auto; background-position: 50% 66%; }
+  .hall-tile.hall-bout img { height: 200px; bottom: 26px; }
+  .hall-tile.hall-bout > b { left: 28px; top: 24px; font-size: 40px; }
 }
