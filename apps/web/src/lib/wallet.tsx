@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, credentialAddress, resultOf, returnOf, ruleIdsFor, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -43,6 +43,8 @@ interface WalletState {
   balance: bigint | null;
   restoring: boolean;
   busy: string | null;
+  /** What the network asks for the call being signed, in XLM, from its simulation. The relay pays it. */
+  fee: string | null;
   error: string | null;
   activity: Activity[];
   session: Session | null;
@@ -122,6 +124,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [balance, setBalance] = useState<bigint | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const [fee, setFee] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [session, setSession] = useState<Session | null>(null);
@@ -177,6 +180,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       throw new Error(m);
     } finally {
       setBusy(null);
+      setFee(null);
     }
   }, []);
 
@@ -222,22 +226,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, [kit]);
 
+  /** Shows what a call will cost before anything is signed, and stops here if no transaction could pay it. */
+  const price = useCallback((tx: Tx<unknown>) => {
+    const asked = networkFee(tx.built);
+    withMargin(asked);
+    setFee(stroopsToXlm(asked));
+  }, []);
+
   const send = useCallback(
     (tx: Tx<unknown>, label: string) =>
       guard(label, async () => {
+        price(tx);
         const r = await kit.signAndSubmit(tx);
         if (!r.success) throw r.error;
         record({ label, hash: r.hash, at: Date.now(), via: "passkey" });
         refresh();
         return r.hash;
       }),
-    [kit, guard, record, refresh],
+    [kit, guard, price, record, refresh],
   );
 
   const sendNew = useCallback(
     (tx: Tx<unknown>, label: (id: string) => string) => {
       const expected = String(resultOf<bigint>(tx));
       return guard(label(expected), async () => {
+        price(tx);
         const r = await kit.signAndSubmit(tx);
         if (!r.success) throw r.error;
         // Somebody else's may have landed first and taken the expected number.
@@ -247,7 +260,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return id;
       });
     },
-    [kit, guard, record, refresh],
+    [kit, guard, price, record, refresh],
   );
 
   const transfer = useCallback(
@@ -277,6 +290,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           new Map(),
           validUntil,
         );
+        price(tx);
         const rule = tx.result as ContextRule;
         const r = await kit.signAndSubmitAdmin(tx);
         if (!r.success) throw r.error;
@@ -285,7 +299,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         setSession(s);
         record({ label: `Session key added (rule #${s.ruleId}, Rooms only)`, hash: r.hash, at: Date.now(), via: "passkey" });
       }),
-    [kit, guard, record],
+    [kit, guard, price, record],
   );
 
   const endSession = useCallback(() => {
@@ -297,6 +311,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const sendWithSession = useCallback(
     (tx: Tx<unknown>, label: string) =>
       guard(label, async () => {
+        price(tx);
         const acct = addrRef.current;
         const s = session;
         if (!acct || !s) throw new Error("No session key: start one, or sign with your passkey.");
@@ -329,7 +344,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         refresh();
         return r.data.hash;
       }),
-    [guard, session, endSession, record, refresh],
+    [guard, price, session, endSession, record, refresh],
   );
 
   const value: WalletState = {
@@ -340,6 +355,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     balance,
     restoring,
     busy,
+    fee,
     error,
     activity,
     session,

@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
 import { useWallet } from "../lib/wallet";
-import { ErrorLine } from "./ui";
+import { ErrorLine, FeeLine } from "./ui";
 import { AnimatePresence, EASE_OUT, m } from "./motion";
 
 /** Sheets can stack (a name asked over a form), and the page behind scrolls again only when the last one is gone. */
@@ -66,6 +66,7 @@ export function Sheet({ open, onClose, title, children, small }: { open: boolean
             <div className="sheet-body">
               {children}
               {/* The page's own toast sits behind an open dialog, so the sheet repeats it. */}
+              {w.fee && <FeeLine xlm={w.fee} />}
               {w.error && <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" />}
             </div>
           </m.div>

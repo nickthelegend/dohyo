@@ -406,6 +406,7 @@ i, em { font-style: normal; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .toast { position: fixed; z-index: 60; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); }
 @media (min-width: 900px) { .toast { bottom: 24px; } }
+.fee-line { width: fit-content; margin: 0 auto; padding: 12px 18px; border-radius: 14px; background: var(--s2); color: var(--ink); font-size: 16px; }
 .quiet-line { padding: 24px 0; text-align: center; color: var(--muted); }
 .nothing { display: grid; justify-items: center; gap: 8px; padding: 20px 0; text-align: center; color: var(--muted); }
 .nothing img { width: 168px; height: 168px; object-fit: contain; }

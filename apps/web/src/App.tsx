@@ -4,7 +4,7 @@ import { WalletProvider, useWallet } from "./lib/wallet";
 import { NamesProvider } from "./components/common";
 import { Bar, Sidebar, TabBar } from "./components/shell";
 import { JoinProvider } from "./components/join";
-import { ART, ErrorLine } from "./components/ui";
+import { ART, ErrorLine, FeeLine } from "./components/ui";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
@@ -25,12 +25,13 @@ function ScrollTop() {
   return null;
 }
 
-function GlobalError() {
+/** The one line that floats over a page: what a call costs while it is signed, or what went wrong. */
+function Notice() {
   const w = useWallet();
   const still = useReducedMotion();
   return (
     <AnimatePresence>
-      {w.error && (
+      {(w.error || w.fee) && (
         <m.div
           key="toast"
           className="toast"
@@ -39,7 +40,7 @@ function GlobalError() {
           animate={{ opacity: 1, x: "-50%", y: 0, transition: SPRING }}
           exit={{ opacity: 0, x: "-50%", y: still ? 0 : 16, transition: { duration: 0.16 } }}
         >
-          <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" />
+          {w.error ? <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" /> : w.fee && <FeeLine xlm={w.fee} />}
         </m.div>
       )}
     </AnimatePresence>
@@ -101,7 +102,7 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
-          <GlobalError />
+          <Notice />
           </JoinProvider>
         </NamesProvider>
       </WalletProvider>
