@@ -130,6 +130,8 @@ export interface Seen {
   floor: number;
   /** Where the hands of the two are: 0 when they just meet. In world units. */
   gap: number;
+  /** How far the pair still is from where the score puts it, in world units. */
+  slip: number;
   bits: number;
   /** The middle frame of the last two seconds, and how long drawing it took, in ms. */
   frame: number;
@@ -204,7 +206,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     if (!still) for (let i = 0; i < n; i++) bits.push(make());
   };
   const puff = (x: number, dir: number, n = 6, power = 1, z = 0) =>
-    add(n, () => ({ k: "dust", x: x + rand(-20, 20), y: FLOOR + z + rand(-10, 4), vx: dir * rand(40, 300) * power + rand(-60, 60), vy: -rand(30, 190) * power, r: rand(9, 22) * (0.7 + power * 0.4), life: 0, long: rand(0.4, 0.8), back: Math.random() < 0.4 }));
+    add(Math.round(n * 1.7), () => ({ k: "dust", x: x + rand(-34, 34), y: FLOOR + z + rand(-12, 6), vx: dir * rand(40, 300) * power + rand(-60, 60), vy: -rand(30, 190) * power, r: rand(4, 14) * (0.7 + power * 0.4), life: 0, long: rand(0.4, 0.8), back: Math.random() < 0.4 }));
   const sweat = (x: number, y: number, n = 5) => add(n, () => ({ k: "drop", x, y, vx: rand(-380, 380), vy: -rand(180, 520), r: rand(3, 6), life: 0, long: rand(0.4, 0.8) }));
   const salt = (m: Man) => add(46, () => ({ k: "salt", x: m.x + m.dir * 60, y: RING.y - 200, vx: m.dir * rand(60, 420), vy: -rand(240, 620), r: rand(2.5, 6), life: 0, long: rand(0.8, 1.3), floor: FLOOR + rand(-20, 50) }));
   const cushions = (n: number) =>
@@ -278,6 +280,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     winner = side;
     phase = "over";
     since = 0;
+    near = 0;
     if (cut || still) {
       clear();
       snap = true;
@@ -535,14 +538,15 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     if (phase === "rest") w = 830;
     if (phase === "enter") w = mix(1300, 1160, clamp(since / 1.4, 0, 1));
     if (phase === "ready") w = mix(1160, 1070, clamp((since - 2.4) / 1.4, 0, 1));
-    if (phase === "live" || phase === "hold") (x = mix(RING.x, pair.x, 0.62)), (w = 1080 - near * 110 - edge * 70);
+    if (phase === "live" || phase === "hold") (x = mix(RING.x, pair.x, 0.62)), (w = 990 - near * 100 - edge * 40);
     if (phase === "even") w = 1000;
     if (phase === "over") {
       const d = winner === "a" ? 1 : -1;
       // On whoever flies until they sit, then on the winner.
       if (since < 2.3) (w = 1180), (x = mix(RING.x, winner === "a" ? B.x : A.x, 0.8));
-      // The winner in the middle; a wide screen has room for whoever sits outside, too.
-      else (w = mix(860, 1000, clamp(wide - 1, 0, 1))), (x = RING.x + d * mix(20, 150, clamp(wide - 1, 0, 1)));
+      // The winner alone and large, and then both of them whole.
+      else if (since < 5.8) (w = 700), (x = RING.x - d * 60);
+      else (w = 980), (x = RING.x + d * 172);
     }
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
     w = clamp(w * clamp(wide / 1.05, 0.78, 1.2), 420, Math.min(W, (H + OVER) * wide));
@@ -753,10 +757,9 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       const mid = lead > 0 ? 0 : Math.PI;
       const beat = still ? 0.8 : 0.6 + 0.4 * Math.sin(time * 11);
       g.save();
-      g.globalCompositeOperation = "lighter";
       g.lineCap = "round";
-      for (const [w, a] of [[46, 0.16], [24, 0.3], [9, 0.9]] as const) {
-        g.strokeStyle = `rgba(255,70,40,${a * edge * beat})`;
+      for (const [w, a, c] of [[64, 0.18, "255,60,30"], [38, 0.34, "255,60,30"], [20, 0.95, "255,72,44"], [7, 1, "255,214,170"]] as const) {
+        g.strokeStyle = `rgba(${c},${a * edge * beat})`;
         g.lineWidth = w;
         g.beginPath();
         g.ellipse(RING.x, RING.y, RING.rx, RING.ry, 0, mid - 0.95, mid + 0.95);
@@ -893,6 +896,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
         top: onY(Math.min(...men.map((m) => FLOOR + m.z - m.hop - cutOf(m).h * PX * m.sq))),
         floor: onY(FLOOR + 40),
         gap: o.b ? reachOf(B) - reachOf(A) : 0,
+        slip: pair.x - want(),
         bits: bits.length, frame: median(frames), work: median(works),
       };
     },
