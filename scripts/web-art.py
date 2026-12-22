@@ -33,6 +33,7 @@ OBJECTS = {
     "bell": [("bell", 640)],
     "chest": [("escrow-chest", 640)],
     "lots": [("amphora-lots", 640)],
+    "payday": [("payday", 640)],
     "clappers": [("radar", 640)],
     "lock": [("reflector-shield", 640)],
     "lantern": [("oracle-lighthouse", 640)],

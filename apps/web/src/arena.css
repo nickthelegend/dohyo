@@ -358,6 +358,7 @@
 .pennant .seat { border-color: var(--muted); background: var(--t-brand-line); }
 .pennant > b { font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
 .pn-sum { font-weight: 600; font-size: 16px; }
+.pn-sum.skel { width: 118px; height: 18px; margin: 3px 0; border-radius: 9px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* The button goes under the name here; beside it, it would sit on the owls. */

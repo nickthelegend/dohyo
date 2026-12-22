@@ -17,7 +17,7 @@ import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { hhmm, useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
-import { Avatar, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
+import { Avatar, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -324,7 +324,6 @@ function Board({ room }: { room: Room }) {
           <Link key={s.player} to={`/u/${s.player}`}>
             <i className="num">{i + 1}</i>
             <Avatar address={s.player} size={40} />
-            <RankBadge wins={s.stats.wins} size={28} />
             <span className="grow">
               <b className="lines-1">
                 {s.player === w.address ? "You" : nameOf(names, s.player)} <KindTag a={s.player} />

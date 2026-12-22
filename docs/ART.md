@@ -55,5 +55,4 @@ No other file in the app names a picture, except the page's head ([`head.ts`](..
 
 The game was called Agon and looked Greek, with an owl named Glaux as its mascot. Those pictures were made with OpenAI's
 image model through the Codex CLI (Dec 17 to 19, prompts in [`PROMPTS.md`](../apps/web/public/art/PROMPTS.md)) and with
-ChatGPT (Dec 22). Some objects are still from that set until the new ones are drawn. Other old files may still lie in the
-folder, but no page loads them.
+ChatGPT (Dec 22). Old files may still lie in the folder, but no page loads them.
