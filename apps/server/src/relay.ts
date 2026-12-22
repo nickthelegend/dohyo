@@ -11,7 +11,7 @@
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
 import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
-import { TOO_CLOSE, clock, entryOf, startOf, tooClose } from "./bells.ts";
+import { clock, entryOf, startOf, tooClose } from "./bells.ts";
 
 export interface RelayResult {
   success: boolean;
@@ -22,6 +22,11 @@ export interface RelayResult {
 
 export function allowedTargets(): Set<string> {
   return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
+}
+
+interface Bells {
+  now(): Promise<number>;
+  start(kind: "clash" | "royale", id: bigint): Promise<number | null>;
 }
 
 const OWN_RULES = new Set(["add_context_rule", "remove_context_rule", "update_context_rule_name", "update_context_rule_valid_until", "add_signer", "batch_add_signer", "remove_signer", "add_policy", "remove_policy"]);
@@ -89,7 +94,8 @@ export class Relay {
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
     /** The time in seconds, and when a fight's or a royale's opening bell is, both from testnet. */
-    private readonly bells: { now(): Promise<number>; start(kind: "clash" | "royale", id: bigint): Promise<number | null> } = { now: clock, start: startOf },
+    private readonly bells: Bells = { now: clock, start: startOf },
+    private readonly isBot: (who: string) => boolean = () => false,
   ) {}
 
   /** Serialises submissions so the relay account's sequence numbers never collide. */
@@ -118,16 +124,18 @@ export class Relay {
       const who = credentialAddress(a);
       if (who) this.onPlayer?.(who);
     }
-    let bell: number | null = null;
+    let entry: { bell: number; forBot?: boolean } | null = null;
     try {
-      const into = entryOf(func);
-      bell = into && ("bell" in into ? into.bell : await this.bells.start(into.kind, into.id));
-      if (bell && tooClose(bell, await this.bells.now())) return { success: false, error: TOO_CLOSE, code: "BELL_TOO_CLOSE" };
+      const into = entryOf(func, this.isBot);
+      const start = into && !("bell" in into) ? await this.bells.start(into.kind, into.id) : null;
+      entry = into && "bell" in into ? into : start === null ? null : { bell: start };
+      const late = entry && tooClose(entry, await this.bells.now());
+      if (late) return { success: false, error: late, code: "BELL_TOO_CLOSE" };
     } catch (e) {
       if (e instanceof AgonError && e.name_ === "BadCall") return { success: false, error: e.message, code: "INVALID_PARAMS" };
       return { success: false, error: "Stellar testnet isn't answering, so the bell couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
     }
-    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, bell);
+    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
   }
 
   /** A few test XLM for a new account, once, when Friendbot can't give it any. They come out of the visitor's allowance too. */
@@ -150,21 +158,22 @@ export class Relay {
     }
   }
 
-  /** Pays for one contract call out of a visitor's allowance. With a `bell`, not once it is too close. */
-  sponsor(op: xdr.Operation, visitor: string, bell: number | null = null): Promise<RelayResult> {
+  /** Pays for one contract call out of a visitor's allowance. An `entry` into a fight isn't paid for once its bell is too close. */
+  sponsor(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null = null): Promise<RelayResult> {
     return this.serial(async () => {
-      const first = await this.submit(op, visitor, bell);
+      const first = await this.submit(op, visitor, entry);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
       // A call that failed over its rent has had its second try already, inside `pay`.
-      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor, bell) : first).result;
+      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor, entry) : first).result;
     });
   }
 
-  private async submit(op: xdr.Operation, visitor: string, bell: number | null): Promise<{ result: RelayResult; resent?: boolean }> {
+  private async submit(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null): Promise<{ result: RelayResult; resent?: boolean }> {
     const make = async () => {
       // Again when its turn comes, and before every new try: it may have waited behind other calls.
-      if (bell && tooClose(bell, await this.bells.now())) throw new AgonError(TOO_CLOSE, undefined, "BellTooClose");
+      const late = entry && tooClose(entry, await this.bells.now());
+      if (late) throw new AgonError(late, undefined, "BellTooClose");
       const tx = new TransactionBuilder(await this.server.getAccount(this.kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
         .addOperation(op)
         .setTimeout(60)

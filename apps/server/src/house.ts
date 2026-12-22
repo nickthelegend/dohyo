@@ -5,7 +5,8 @@
  * - Talos takes a clash opened through this server within seconds. With an open corner it picks a market and
  *   direction at random; otherwise it takes the side on offer. It never sees anything a player can't.
  * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
- *   it alone until just before the bell.
+ *   it alone until just before it closes.
+ * - Like everybody, they never open, join or bet later than four minutes before an opening bell (JOIN_LEAD).
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
  * - With nobody fighting, Talos and Milon put on an exhibition each round, unless testnet storage has become so
  *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open.
@@ -17,7 +18,7 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, networkFee, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, JOIN_LEAD, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type Royale, type Side, type Tx,
 } from "@agon/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
@@ -27,12 +28,12 @@ const XLM = 10_000_000n;
 export const HOUSE_MAX_STAKE = 50n * XLM;
 const HOUSE_MAX_BET = 10n * XLM;
 const ROOM_FLOAT = 200n * XLM;
-/** Seconds a join needs before the bell to land safely. */
+/** Seconds a join needs to land before its fight closes. The bots keep the four minutes everybody keeps. */
 const JOIN_MARGIN = 8;
 /** How many fights one visitor can keep from the house at once, and for how long. */
 export const MOST_HELD = 10;
 const HELD_FOR = 3_600_000;
-/** A fight held for a friend goes to the house this many seconds before the bell. */
+/** A fight held for a friend goes to the house this many seconds before it closes. */
 const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
 const IDLE_MS = 10 * 60_000;
@@ -63,7 +64,7 @@ export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number)
 /** Whether a bot should take this clash now. */
 export function wants(c: Clash, bots: Set<string>, now: number, held: boolean): boolean {
   if (statusOf(c.status) !== "Open" || bots.has(c.creator) || c.stake > HOUSE_MAX_STAKE) return false;
-  const left = Number(c.start_ts) - now;
+  const left = closesAt(c.start_ts) - now;
   if (left < JOIN_MARGIN) return false;
   if (c.invited) return bots.has(c.invited);
   return !held || left <= HOLD_UNTIL;
@@ -130,7 +131,7 @@ export class House {
   }
 
   /**
-   * Keeps a fight for a friend until shortly before the bell. Nobody has to sign for it, so one visitor can keep only
+   * Keeps a fight for a friend until shortly before it closes. Nobody has to sign for it, so one visitor can keep only
    * MOST_HELD of them, each for an hour from the first time it was asked. False if that is used up.
    */
   hold(kind: "clash" | "royale", id: string, visitor: string, now = Date.now()): boolean {
@@ -146,7 +147,7 @@ export class House {
   meet(address: string) {
     this.known.add(address);
   }
-  /** Whether a fight is left for a friend until just before the bell. */
+  /** Whether a fight is left for a friend until just before it closes. */
   waits(kind: "clash" | "royale", id: bigint, creator: string) {
     const h = this.held.get(`${kind}:${id}`);
     return (!!h && Date.now() - h.at < HELD_FOR) || !this.known.has(creator);
@@ -239,8 +240,9 @@ export class House {
   /** An exhibition for the next bell, if no fight is booked for it and someone is watching. */
   private async exhibition(list: Clash[], now: number) {
     if (Date.now() - this.lastSeen > IDLE_MS) return;
-    const bell = nextBoundary(0, now);
-    if (bell - now > 100 || bell - now < 45) return;
+    // Two transactions have to land before it closes, and a player's own fight comes first if there is one.
+    const bell = nextBoundary(JOIN_LEAD + 20, now);
+    if (bell - now > 298) return;
     if (list.some((c) => Number(c.start_ts) === bell && statusOf(c.status) === "Matched")) return;
     const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
     const b = pickSide({ a, b: a, b_open: true });
@@ -271,7 +273,7 @@ export class House {
     const b = this.talos;
     for (const r of await b.agon.rooms.rooms()) {
       const period = Number(r.period);
-      const lock = Math.ceil((now + JOIN_MARGIN) / period) * period;
+      const lock = openRound(period, now, JOIN_LEAD + JOIN_MARGIN);
       const key = `room:${r.id}:${lock}`;
       if (this.doing.has(key)) continue;
       const round = await b.agon.rooms.round(r.id, lock);
@@ -293,7 +295,7 @@ export class House {
   private async royales() {
     const now = this.now();
     for (const r of await this.talos.agon.royale.list(0n, 10)) {
-      const left = Number(r.start_ts) - now;
+      const left = closesAt(r.start_ts) - now;
       if (statusOf(r.status) !== "Open" || left < JOIN_MARGIN || r.stake > HOUSE_MAX_STAKE) continue;
       if (!r.entries.some((e) => !this.has(e.player))) continue;
       if (left > HOLD_UNTIL && this.waits("royale", r.id, r.creator)) continue;

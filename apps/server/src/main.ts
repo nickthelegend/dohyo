@@ -42,8 +42,8 @@ const crowd = new Crowd();
 const keys = loadKeys(process.env.AGON_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
 const relayKp = keys.RELAYER;
 const keeperKp = keys.KEEPER;
-const relay = new Relay(relayKp);
 const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
+const relay = new Relay(relayKp, undefined, undefined, (a) => house?.has(a) ?? false);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 

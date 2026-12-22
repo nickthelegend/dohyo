@@ -1,0 +1,79 @@
+/** The players of a scripted run: passkey accounts in their own browsers, and what each of them does with the chat. */
+import type { BrowserContext, Page } from "@playwright/test";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { virtualAuthenticator } from "./authenticator.ts";
+import { waitText } from "./wait.ts";
+
+export const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+export const out = process.argv[2];
+if (!out || out.startsWith("--")) throw new Error(`usage: tsx ${process.argv[1]} <out-dir> [--keep=<file>]`);
+const keep = process.argv.find((a) => a.startsWith("--keep="))?.slice(7);
+mkdirSync(out, { recursive: true });
+interface Kept {
+  squad?: string;
+  players: Record<string, { address: string; passkeys: unknown[] }>;
+}
+export const kept: Kept = keep && existsSync(keep) ? (JSON.parse(readFileSync(keep, "utf8")) as Kept) : { players: {} };
+export const save = () => keep && writeFileSync(keep, JSON.stringify(kept), { mode: 0o600 });
+const t0 = Date.now();
+export const say = (who: string, what: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s [${who}] ${what}`);
+export const DESK = { width: 1440, height: 900 };
+
+export interface Player {
+  name: string;
+  page: Page;
+  address: string;
+}
+export async function player(ctx: BrowserContext, name: string): Promise<Player> {
+  const page = ctx.pages()[0] ?? (await ctx.newPage());
+  page.on("pageerror", (e) => say(name, `pageerror ${e.message}`));
+  const { cdp, authenticatorId } = await virtualAuthenticator(page);
+  const had = kept.players[name];
+  await page.goto(`${WEB}/me`);
+  await page.getByRole("button", { name: "Pick your name" }).click();
+  if (had) {
+    for (const credential of had.passkeys) await cdp.send("WebAuthn.addCredential", { authenticatorId, credential: credential as never });
+    await page.evaluate(`localStorage.setItem("agon:name:${had.address}", ${JSON.stringify(name)})`);
+    await page.getByRole("button", { name: "I already have a passkey" }).click();
+    await waitText(page, "Room wallet", 90_000);
+    say(name, `back as ${had.address}`);
+    return { name, page, address: had.address };
+  }
+  await page.getByLabel("Fighter name").first().fill(name);
+  await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
+  await waitText(page, "Room wallet", 180_000);
+  await page.waitForFunction("Object.values(localStorage).some((v) => /Funded /.test(v))", undefined, { timeout: 120_000 });
+  const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
+  kept.players[name] = { address, passkeys: (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials };
+  save();
+  say(name, `account ${address}`);
+  return { name, page, address };
+}
+export const fail = async (p: Player, what: string, e: unknown): Promise<never> => {
+  await p.page.screenshot({ path: `${out}/failed-${p.name}.jpg`, type: "jpeg", quality: 80 });
+  throw new Error(`[${p.name}] ${what}: ${(await p.page.locator(".toast").innerText().catch(() => "")) || (e as Error).message.slice(0, 600)}`);
+};
+/** The prompt that opens the chat, wherever it stands. */
+export async function open(p: Player) {
+  const b = p.page.getByRole("button", { name: "Use passkey" });
+  await b.waitFor({ timeout: 40_000 }).catch((e) => fail(p, "no passkey button", e));
+  await b.click();
+  await p.page.locator(".writer textarea").waitFor({ timeout: 60_000 }).catch((e) => fail(p, "opening the chat", e));
+  say(p.name, "chat open");
+}
+export async function type(p: Player, text: string) {
+  const f = p.page.locator(".writer textarea");
+  await f.pressSequentially(text, { delay: 12 });
+  await f.press("Enter");
+  await p.page.locator(".msg:not(.sending) .say, .msg:not(.sending) .jumbo", { hasText: text.replace(/^@\S+ /, "") }).last().waitFor({ timeout: 20_000 }).catch((e) => fail(p, `saying "${text}"`, e));
+}
+export async function sticker(p: Player, name: string) {
+  await p.page.getByRole("button", { name: "Stickers and emoji" }).click();
+  await p.page.getByRole("button", { name: `Send ${name}` }).first().click();
+}
+export const messageOf = (p: Player, text: string) => p.page.locator(".msg", { hasText: text }).last();
+export async function bar(p: Player, text: string, button: string) {
+  const m = messageOf(p, text);
+  await m.hover();
+  await m.getByRole("button", { name: button }).click();
+}

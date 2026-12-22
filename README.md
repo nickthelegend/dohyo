@@ -17,12 +17,18 @@ pnpm start
 
 1. Open the address it prints (`http://localhost:5190`, or the next free port).
 2. Press **Fight Talos now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
-3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The two lines race until the bell.
+3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
 A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen and every settled clash stays open to read. If nobody is fighting, that is the last real result.
 
 Ctrl-C stops everything. The first start takes longer (it builds the web app and funds its own testnet accounts).
+
+## Fair bells
+
+Reflector's price at a bell is not the last trade. It is the volume-weighted average of the five minutes before it ([its node's own code](https://github.com/reflector-network/reflector-node)). So the opening price starts to show before the bell rings, and someone who joins late can pick the side that is already ahead. Over a week of prices that wins about 70% of the time at the bell, 63% one minute before it, and 49% four minutes before it: a coin toss.
+
+So in Dohyo nobody opens, joins or bets later than **four minutes before the opening bell**, the house bots included. The app, the bots and the server that pays everybody's network fees keep this rule. The contracts deployed today don't yet: a player who pays their own fees and calls them directly can still join until the bell. The chart shows the price that counts: Reflector's average, moving until the bell and locked there. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
 
 ## The modes
 
@@ -95,7 +101,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 | **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition fight. They stop while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
 | **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Dohyo has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
-| The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
+| The moving line during a fight | Coinbase's public trades, averaged over five minutes the way Reflector does it, for watching only. The verdict uses Reflector alone, so in a close fight the line can still end on one side and the verdict on the other |
 | Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Chat and names are signed by the player, and [anybody can check it](docs/SOCIAL.md#check-it-yourself). A vote counts only signatures by keys in the vault, checked as they come in. A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |

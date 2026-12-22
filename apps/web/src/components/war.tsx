@@ -1,0 +1,150 @@
+/** Calling another squad out, and the answer. Both are votes of a vault, so both show who has signed. */
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { stroopsToXlm, type Clash } from "@agon/sdk";
+import { useWallet } from "../lib/wallet";
+import { usePoll } from "../lib/hooks";
+import { api } from "../lib/server";
+import { cosign, type Proposal, type Squad } from "../lib/squad";
+import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
+import { social, useTalk } from "../lib/social";
+import { CoinPicker, ErrorBox, useVaults } from "./common";
+import { Avatar, DirPick, Seg } from "./ui";
+import { Sheet } from "./sheet";
+import { Crest } from "../chat/crest";
+
+/** The squads whose vault you hold a key to. */
+export function useMyVaults(): Squad[] {
+  const w = useWallet();
+  const all = useVaults();
+  return w.address ? [...all.values()].filter((s) => s.members.some((m) => m.address === w.address)) : [];
+}
+
+/** Two crests across the ring. */
+function Versus({ a, b }: { a: Squad; b: Squad }) {
+  const looks = usePoll(() => Promise.all([a, b].map((s) => social.squad(s.id))), [a.id, b.id], 0);
+  return (
+    <div className="versus">
+      {[a, b].map((s, i) => (
+        <span key={s.id}>
+          <Crest s={{ id: s.id, crest: looks.data?.[i].crest ?? "" }} size={84} />
+          <b className="lines-1">{s.name}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The button on a rival's page. Without a key of your own it is a plain challenge from you to their vault. */
+export function CallOutButton({ rival, className }: { rival: Squad; className: string }) {
+  const mine = useMyVaults().filter((s) => s.id !== rival.id);
+  const [open, setOpen] = useState(false);
+  if (!mine.length)
+    return (
+      <Link className={className} to={`/play/clash?against=${rival.vault}`}>
+        Call out
+      </Link>
+    );
+  return (
+    <>
+      <button className={className} onClick={() => setOpen(true)}>
+        Call out
+      </button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Call out ${rival.name}`}>
+        <CallOut mine={mine} rival={rival} />
+      </Sheet>
+    </>
+  );
+}
+
+function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
+  const w = useWallet();
+  const nav = useNavigate();
+  const talk = useTalk();
+  const [as, setAs] = useState(mine[0].id);
+  const [symbol, setSymbol] = useState("BTC");
+  const [up, setUp] = useState(true);
+  const [stake, setStake] = useState("5");
+  const [lead, setLead] = useState(WAR_LEADS[0].key);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const me = mine.find((s) => s.id === as) ?? mine[0];
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await talk(w.address!, async () => {
+        const { vote, told } = await callOut(me, rival, w.address!, { symbol, up, stake, lead });
+        const signer = me.members.find((x) => x.address === w.address && x.credentialId);
+        if (signer) await cosign(me, vote, signer);
+        nav(`/squads/${me.id}/${told ? "wars" : "vault"}`);
+      });
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <Versus a={me} b={rival} />
+      {mine.length > 1 && <Seg label="Your squad" value={as} onChange={setAs} items={mine.map((s) => ({ key: s.id, label: s.name }))} />}
+      <CoinPicker value={symbol} onChange={setSymbol} label="Coin" few={4} />
+      <DirPick up={up} onChange={setUp} sm />
+      <Seg label="Stake in XLM" unit="XLM" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
+      <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
+      <button className="btn lg block" disabled={busy || !!w.busy} onClick={() => void go()}>
+        {busy ? <span className="spinner" /> : null} Sign for {me.name}
+      </button>
+      <p className="hint">It goes out once one more of you signs.</p>
+      {err && <ErrorBox error={err} />}
+    </>
+  );
+}
+
+/** For the squad that was called out: accept, or add your signature to the answer that is waiting for it. */
+export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: string }) {
+  const w = useWallet();
+  const talk = useTalk();
+  const mine = useMyVaults().find((s) => s.vault === c.invited);
+  const votes = usePoll(() => (mine ? api.get<Proposal[]>(`/squads/${mine.id}/proposals`) : Promise.resolve([])), [mine?.id], 5_000);
+  const [busy, setBusy] = useState(false);
+  if (!mine) return null;
+  const vote = votes.data?.find((v) => v.status !== "failed" && joins(v, c.id));
+  const signed = !!vote && vote.signers.includes(w.address ?? "");
+  const go = async () => {
+    setBusy(true);
+    try {
+      await talk(w.address!, async () => {
+        const v = vote ?? (await acceptWar(mine, c, w.address!)).vote;
+        const signer = mine.members.find((x) => x.address === w.address && x.credentialId);
+        if (!signer) throw new Error("Your key to this vault isn't a passkey, so it can't sign here.");
+        const done = await cosign(mine, v, signer);
+        if (done.status === "failed") throw new Error(done.error ?? "The relay rejected the transaction.");
+      });
+    } catch (e) {
+      w.report(e);
+    } finally {
+      setBusy(false);
+      votes.reload();
+    }
+  };
+  if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
+  return (
+    <button className={className} disabled={busy || !votes.data} onClick={() => void go()}>
+      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Accept for ${mine.name} · ${stroopsToXlm(c.stake, 0)} XLM`}
+    </button>
+  );
+}
+
+/** Who fights for a vault: its three faces. */
+export const Keys = ({ vault }: { vault?: string | null }) => {
+  const s = useVaults().get(vault ?? "");
+  return s ? (
+    <span className="war-keys" aria-label={s.members.map((x) => x.name).join(", ")}>
+      {s.members.map((x) => (
+        <Avatar key={x.address} address={x.address} size={34} />
+      ))}
+    </span>
+  ) : null;
+};

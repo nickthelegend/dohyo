@@ -1,5 +1,6 @@
 """More looks for the player portraits, like a fighting game's player 2: cyan turned gold (and gold turned cyan), and
 cyan turned marble, each on the ground it was drawn on, on sea and on stone. Skin and line work stay as drawn.
+The owl in the other corner of the ring is the same drawing with its cyan turned marble.
 
     python3 scripts/portrait-colours.py        (needs Pillow and numpy)
 """
@@ -70,3 +71,8 @@ for i in PLAYERS:
                 continue
             out = fig if colour is None else fig + back * (np.array(colour) - INK) / 255
             Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8")).save(ART / f"av-{i}{look}{name}.webp", quality=88, method=6)
+
+for name in ("mascot", "mascot-win", "mascot-ko"):
+    src = np.asarray(Image.open(ART / f"{name}.webp").convert("RGBA"), dtype=np.float64) / 255
+    out = np.dstack([recolour(src[..., :3], "marble"), src[..., 3]])
+    Image.fromarray((np.clip(out, 0, 1) * 255).round().astype("uint8")).save(ART / f"{name}-b.webp", quality=88, method=6)

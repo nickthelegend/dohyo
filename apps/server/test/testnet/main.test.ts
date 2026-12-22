@@ -233,7 +233,7 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   // Nobody can join it: at the bell the stake goes back.
   const fight = await inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(1), startTs: nextBoundary(120), rounds: 1, invited: Keypair.random().publicKey() }), vault));
   const opened = await inbox.sign(String(id), fight.id, ada, await sign(fight, passkey.at(SITE)), "test");
-  expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringContaining("Open a 1 XLM fight") });
+  expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringContaining("Open a fight, 1 XLM each") });
   console.log(`the vault opened a fight, one person and a bot, in ${opened.hash}`);
 
   await founder.signOut(true);

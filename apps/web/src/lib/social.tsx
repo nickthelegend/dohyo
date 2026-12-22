@@ -22,6 +22,13 @@ export interface Thread {
   /** Where "New" goes: the last message read when the channel was opened. */
   mark: number;
 }
+/** A sticker in the air over a live fight. `side`: the thrower's corner, or null for somebody watching. */
+export interface Taunt {
+  key: number;
+  name: string;
+  side: 0 | 1 | null;
+  sticker: string;
+}
 /** "none": no account. "locked": an account whose passkey hasn't approved a chat key in this browser. */
 export type Standing = "none" | "locked" | "loading" | "ready";
 
@@ -42,6 +49,9 @@ class Store {
   mates = new Map<string, SquadMate[]>();
   presence = new Map<string, Presence>();
   typing = new Map<string, { who: string; name: string; until: number }[]>();
+  /** The fight on screen, and the stickers over it. */
+  taunts: Taunt[] = [];
+  private fight: string | undefined;
   private account: string | null = null;
   private stop: (() => void) | null = null;
   private turn = 0;
@@ -159,13 +169,28 @@ class Store {
   /** A part of the page shows this channel. Returns what to call when it no longer does. */
   show(id: string) {
     this.shown.set(id, (this.shown.get(id) ?? 0) + 1);
-    void social.look([...this.shown.keys()]).catch(() => undefined);
+    this.look();
     void this.open(id);
     return () => {
       const n = this.shown.get(id)! - 1;
       if (n) this.shown.set(id, n);
       else this.shown.delete(id);
-      void social.look([...this.shown.keys()]).catch(() => undefined);
+      this.look();
+    };
+  }
+  private look() {
+    void social.look([...this.shown.keys()], this.fight).catch(() => undefined);
+  }
+  /** This page shows a fight: its stickers come in, and friends see that you're watching. */
+  watch(clash: string) {
+    this.fight = clash;
+    this.taunts = [];
+    this.look();
+    return () => {
+      if (this.fight !== clash) return;
+      this.fight = undefined;
+      this.taunts = [];
+      this.look();
     };
   }
   async open(id: string) {
@@ -330,6 +355,13 @@ class Store {
       case "notice":
         if (this.me) this.me = { ...this.me, unreadNotices: this.me.unreadNotices + 1 };
         return this.changed();
+      case "taunt": {
+        if (e.clash !== this.fight) return;
+        const t = { key: ++this.temp, name: e.name, side: e.side, sticker: e.sticker };
+        this.taunts = [...this.taunts.slice(-7), t];
+        setTimeout(() => ((this.taunts = this.taunts.filter((x) => x !== t)), this.changed()), 2_600);
+        return this.changed();
+      }
       default:
         return;
     }
