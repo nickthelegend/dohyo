@@ -104,7 +104,7 @@ function Clash({ c }: { c: ClashCard }) {
           </button>
         ) : null}
         <Link className={`btn sm ghost ${open && canAccept(c, w.address, now * 1000) ? "" : "grow"}`} to={`/clash/${c.id}`}>
-          {live ? "Watch" : over ? "See the fight" : "Open"}
+          {live ? "Watch" : over ? "See the fight" : "View"}
         </Link>
       </footer>
     </div>

@@ -54,7 +54,7 @@ async function player(ctx: BrowserContext, name: string): Promise<Player> {
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   await page.waitForFunction("Object.values(localStorage).some((v) => /Funded /.test(v))", undefined, { timeout: 120_000 });
-  const address = (await page.evaluate("window.__agonKit?.contractId")) as string;
+  const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
   kept.players[name] = { address, passkeys: (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials };
   save();
   say(name, `account ${address}`);

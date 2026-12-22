@@ -333,3 +333,4 @@
 @media (min-width: 1240px) {
   .srv-lobby { display: block; width: 260px; flex-shrink: 0; overflow-y: auto; background: var(--s3); border-left: 1px solid var(--line); padding-top: 4px; }
 }
+.spinner.big { width: 34px; height: 34px; border-width: 4px; }

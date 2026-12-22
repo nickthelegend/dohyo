@@ -118,7 +118,7 @@ export default function SquadServer() {
       {(desk || !main) && <Rail on={id} looking={name ? { id, name } : undefined} />}
       {(desk || !main) && (
         <aside className="srv-side" aria-label={name ?? "Squad"}>
-          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} reload={reload} />
+          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} />
           <Channels id={id} squad={squad} on={main} chain={chain.data} member={!!role} />
           {error && !role && (
             <button className="srv-off" onClick={reload}>
@@ -149,7 +149,7 @@ export default function SquadServer() {
   );
 }
 
-function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[]; reload: () => void }) {
+function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[] }) {
   const st = useStore();
   const w = useWallet();
   const [invite, setInvite] = useState(false);
@@ -187,7 +187,7 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
           </span>
         )}
       </div>
-      <Actions s={s} chain={chain} role={role} onInvite={() => setInvite(true)} reload={reload} />
+      <Actions s={s} chain={chain} role={role} onInvite={() => setInvite(true)} />
       <Sheet small open={invite} onClose={() => setInvite(false)} title="Invite a friend">
         <InviteLink squad={brief.id} />
       </Sheet>
@@ -201,7 +201,7 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
 }
 
 /** The one thing to do here, by who you are. */
-function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squad; role: Server["role"]; onInvite: () => void; reload: () => void }) {
+function Actions({ s, chain, role, onInvite }: { s?: Server; chain?: Squad; role: Server["role"]; onInvite: () => void }) {
   const w = useWallet();
   const act = useAct();
   const talk = useTalk();
@@ -214,8 +214,8 @@ function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squ
     await talk(who, async () => {
       if (!store.me?.squads.some((x) => x.id === chain.id)) await social.act("squad.join", { squad: chain.id, code });
     });
-    await store.load();
-    reload();
+    // The page as a member sees it, before it opens on the talk.
+    await Promise.all([store.again(), store.loadSquad(chain.id)]);
     nav(`/squads/${chain.id}/general`);
   });
   if (role)
@@ -344,8 +344,10 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
         <i aria-hidden="true">#</i>
         <h2 className="grow">{slug}</h2>
       </header>
-      {s.standing === "loading" && !off ? (
-        <div className="gate" role="status" aria-label="Opening your chat" />
+      {(s.standing === "loading" || !s.settled) && !off ? (
+        <div className="gate" role="status" aria-label="Opening your chat">
+          <span className="spinner big" />
+        </div>
       ) : (
         <div className="gate">
           <img src={off ? ART.think : ART.wave} alt="" width={640} height={640} />
@@ -449,9 +451,9 @@ function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; ca
       {squad && (
         <>
           <h2>
-            Friends <span className="num">{friends.length}</span> <small>chat only</small>
+            Friends <span className="num">{Math.max(friends.length, squad.counts.friends)}</span> <small>chat only</small>
           </h2>
-          {friends.length > 0 ? <ul>{friends.map(row)}</ul> : <p className="lobby-none">{captain ? "Invite the first one" : "Nobody yet"}</p>}
+          {friends.length > 0 ? <ul>{friends.map(row)}</ul> : squad.counts.friends === 0 && <p className="lobby-none">{captain ? "Invite the first one" : "Nobody yet"}</p>}
         </>
       )}
       <Sheet small open={!!who} onClose={() => setWho(null)} title={who?.name || "Fighter"}>

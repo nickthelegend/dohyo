@@ -81,6 +81,8 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
     if (!inner) return;
     const o = new ResizeObserver(() => atEnd.current && down());
     o.observe(inner);
+    // The list itself gets shorter when the sticker keyboard or a phone's own opens.
+    o.observe(box.current!);
     return () => o.disconnect();
   }, [down]);
   const onScroll = () => {
@@ -238,14 +240,14 @@ export function Unlock() {
         <ErrorBox error={s.error} onRetry={() => void store.load()} />
       </div>
     );
-  if (s.standing === "loading" || w.restoring) return <div className="writer closed" role="status" aria-label="Opening your chat" />;
+  if (s.standing === "loading" || !s.settled) return <div className="writer closed" role="status" aria-label="Opening your chat" />;
   return (
     <div className="writer closed">
       <span className="unlock">
-        {s.standing === "none" ? <img src={ART.wave} alt="" width={56} height={56} /> : <Avatar address={w.address} size={44} ring="you" />}
+        {s.standing !== "none" && <Avatar address={w.address} size={44} ring="you" />}
         <span className="grow">
           <b>{s.standing === "none" ? "Join the talk" : "Open your chat"}</b>
-          <span>{error ?? (s.standing === "none" ? "Your account signs what you say." : "Lasts 7 days. It can only talk, never pay.")}</span>
+          {(error || s.standing !== "none") && <span>{error ?? "Lasts 7 days. It can only talk, never pay."}</span>}
         </span>
         <button className="btn sm" disabled={busy} onClick={() => void join().then((who) => who && unlock(who))}>
           {busy ? <span className="spinner" /> : null} {s.standing === "none" ? "Pick a name" : "Use passkey"}

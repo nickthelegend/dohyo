@@ -133,6 +133,11 @@ class Store {
     if (this.me) this.me = { ...this.me, profile: p };
     this.changed();
   }
+  /** Reads your squads and DMs again, for something the stream doesn't carry whole. */
+  async again() {
+    this.me = await social.me();
+    this.changed();
+  }
   private connect(since?: number) {
     this.stop?.();
     this.stop = social.listen({ onEvent: (e) => this.on(e), onState: (s) => ((this.link = s), this.changed()) }, since);
@@ -320,7 +325,7 @@ class Store {
         if (e.who === this.account && this.me) this.me = { ...this.me, squads: this.me.squads.filter((s) => s.id !== e.squad) };
         return this.changed();
       case "dm_changed":
-        if (this.me) void social.me().then((me) => ((this.me = me), this.changed()), () => undefined);
+        if (this.me) void this.again().catch(() => undefined);
         return;
       case "notice":
         if (this.me) this.me = { ...this.me, unreadNotices: this.me.unreadNotices + 1 };
@@ -355,7 +360,8 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!w.restoring) void store.use(w.address);
   }, [w.address, w.restoring]);
-  const unlock = useCallback(async (account?: string) => {
+  const { kit, address } = w;
+  const unlock = useCallback(async (account = address) => {
     if (store.standing === "ready") return null;
     setBusy(true);
     setError(null);
@@ -364,7 +370,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
       if (account) await store.use(account);
       if ((store.standing as Standing) === "ready") return null;
       // The account's first rule, the one its passkey was made with.
-      await store.signIn((entry, expiration) => w.kit.signAuthEntry(entry, { contextRuleIds: [0], expiration }));
+      await store.signIn((entry, expiration) => kit.signAuthEntry(entry, { contextRuleIds: [0], expiration }));
       return null;
     } catch (e) {
       const why = /NotAllowedError|timed out or was not allowed/.test(says(e)) ? "The passkey prompt was cancelled or timed out." : says(e);
@@ -373,7 +379,7 @@ export function SocialProvider({ children }: { children: ReactNode }) {
     } finally {
       setBusy(false);
     }
-  }, [w.kit]);
+  }, [kit, address]);
   const value = useMemo(() => ({ unlock, busy, error }), [unlock, busy, error]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
