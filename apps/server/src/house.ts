@@ -29,6 +29,9 @@ const HOUSE_MAX_BET = 10n * XLM;
 const ROOM_FLOAT = 200n * XLM;
 /** Seconds a join needs before the bell to land safely. */
 const JOIN_MARGIN = 8;
+/** How many fights one visitor can keep from the house at once, and for how long. */
+export const MOST_HELD = 10;
+const HELD_FOR = 3_600_000;
 /** A fight held for a friend goes to the house this many seconds before the bell. */
 const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
@@ -88,7 +91,7 @@ export class House {
   ready = false;
   error?: string;
   private addresses: Set<string>;
-  private held = new Map<string, number>();
+  private held = new Map<string, { at: number; visitor: string }>();
   /** Accounts that play through this server. */
   private known = new Set<string>();
   /** Work already started, by key, so a slow transaction is never sent twice. */
@@ -126,10 +129,17 @@ export class House {
     };
   }
 
-  /** Keeps a fight for a friend until shortly before the bell. */
-  hold(kind: "clash" | "royale", id: string) {
-    this.held.set(`${kind}:${id}`, Date.now());
-    for (const [k, at] of this.held) if (Date.now() - at > 3_600_000) this.held.delete(k);
+  /**
+   * Keeps a fight for a friend until shortly before the bell. Nobody has to sign for it, so one visitor can keep only
+   * MOST_HELD of them, each for an hour from the first time it was asked. False if that is used up.
+   */
+  hold(kind: "clash" | "royale", id: string, visitor: string, now = Date.now()): boolean {
+    for (const [k, h] of this.held) if (now - h.at >= HELD_FOR) this.held.delete(k);
+    const key = `${kind}:${id}`;
+    if (this.held.has(key)) return true;
+    if ([...this.held.values()].filter((h) => h.visitor === visitor).length >= MOST_HELD) return false;
+    this.held.set(key, { at: now, visitor });
+    return true;
   }
 
   /** An account that plays through this server, so its open fights are the house's to take at once. */
@@ -138,7 +148,8 @@ export class House {
   }
   /** Whether a fight is left for a friend until just before the bell. */
   waits(kind: "clash" | "royale", id: bigint, creator: string) {
-    return this.held.has(`${kind}:${id}`) || !this.known.has(creator);
+    const h = this.held.get(`${kind}:${id}`);
+    return (!!h && Date.now() - h.at < HELD_FOR) || !this.known.has(creator);
   }
 
   /** Funds, labels and starts the bots. */

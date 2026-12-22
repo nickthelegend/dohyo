@@ -1,123 +1,141 @@
 /**
- * Squad vaults: an OpenZeppelin smart account whose default context rule has
- * the three members' passkeys as signers and the OZ threshold policy set to 2.
+ * Squad vaults: OpenZeppelin smart accounts with the three members' keys and a threshold of 2. The Squads contract
+ * keeps the registry and deploys each vault itself.
  *
- * The Squads contract keeps the registry and deploys each vault itself. This
- * file is what stays off chain: collecting two members' signatures over one
- * auth entry. It can't move a vault; the network checks the signatures.
- * `deployVault` is the v1 path, for squads started before the contract existed.
+ * What stays off chain is collecting two signatures over one call. The vault checks them again on testnet, so nothing
+ * here can move it. But a bot signs on what this file says, and people see who has signed, so a signature counts only
+ * once it has been checked: made for this very call, by a key that sits in the vault.
  */
-import { Address, Keypair, Operation, xdr, hash } from "@stellar/stellar-sdk";
-import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, TESTNET, returnOf } from "@agon/sdk";
-import type { Relay } from "./relay.ts";
-import type { Proposal, Squad, SquadMember } from "./store.ts";
+import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
+import { Agon, DEPLOYMENT, TESTNET, accountDigest, accountSignatures, credentialAddress, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
+import type { Proposal } from "./store.ts";
+import { refuse } from "./social/errors.ts";
 
-const reads = new Agon();
+/** Any two of the three, fixed by the Squads contract. */
+export const THRESHOLD = 2;
 
-/** What the signing inbox needs to know about a squad, whichever registry it is in. */
+/** What the signing inbox needs to know about a squad, from the Squads contract. */
 export interface VaultSquad {
   id: string;
   name: string;
   vault: string;
   members: string[];
-  threshold: number;
+  /** Whose key is whose, by the key as the vault names it (base64 XDR). */
+  keys: Map<string, string>;
 }
 
-/** A squad by its on-chain id, or by its v1 id from the server's file. */
-export async function findSquad(id: string, v1: Squad[]): Promise<VaultSquad | null> {
-  const old = v1.find((s) => s.id === id);
-  if (old) return { id, name: old.name, vault: old.vault, members: old.members.map((m) => m.address), threshold: old.threshold };
+/** The key of a seat, as the vault the contract deployed names it. */
+export const seatKey = (key: Uint8Array): string =>
+  signerToScVal({ tag: "External", values: [key.length === 32 ? TESTNET.oz.ed25519Verifier : TESTNET.oz.webauthnVerifier, Buffer.from(key)] }).toXDR("base64");
+
+const reads = new Agon();
+export async function findSquad(id: string): Promise<VaultSquad | null> {
   if (!/^\d{1,9}$/.test(id)) return null;
   try {
     const s = await reads.squads.get(BigInt(id));
-    return { id, name: s.name, vault: s.vault ?? "", members: s.members.map((m) => m.address), threshold: 2 };
+    return { id, name: s.name, vault: s.vault ?? "", members: s.members.map((m) => m.address), keys: new Map(s.members.map((m) => [seatKey(m.key), m.address])) };
   } catch (e) {
     if (/NoSuchSquad/.test((e as Error).message)) return null;
     throw e;
   }
 }
 
-function parts(entry: xdr.SorobanAuthorizationEntry) {
-  const c = entry.credentials;
-  if (c.type === "sorobanCredentialsAddress") return c.address;
-  if (c.type === "sorobanCredentialsAddressV2") return c.addressV2;
-  throw new Error("this auth entry isn't for a vault");
+/** Whether testnet agrees: the vault lists this key today, and the key's own verifier contract accepts the signature. */
+export async function chainAccepts(vault: string, signer: string, digest: Uint8Array, signature: Uint8Array): Promise<boolean> {
+  const key = xdr.ScVal.fromXDR(signer, "base64");
+  const [, verifier, data] = scValToNative(key) as [string, string, Uint8Array];
+  const args = [Buffer.from(digest), Buffer.from(data), Buffer.from(signature)].map((b) => xdr.ScVal.scvBytes(b));
+  const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    .addOperation(Operation.invokeContractFunction({ contract: verifier, function: "verify", args }))
+    .setTimeout(60)
+    .build();
+  const [sim, listed] = await Promise.all([patient(() => testnet.simulateTransaction(tx)), holdsKey(vault, { key: signer, rules: [0] })]);
+  return listed && !rpc.Api.isSimulationError(sim) && !!sim.result && scValToNative(sim.result.retval) === true;
 }
 
-/** What the members agree to: account, nonce and the exact call. */
-function terms(entry: xdr.SorobanAuthorizationEntry): string {
-  const c = parts(entry);
-  return [c.address.toXDR("base64"), String(c.nonce), entry.rootInvocation.toXDR("base64")].join("|");
-}
+/* ---- what a vote is about ---- */
 
-/** The signatures inside an entry's AuthPayload, keyed by signer. */
-export function signatures(entry: xdr.SorobanAuthorizationEntry): Map<string, string> {
-  const sig = parts(entry).signature;
-  const out = new Map<string, string>();
-  if (sig.type !== "scvMap" || !sig.map) return out;
-  const signers = sig.map.find((e) => e.key.type === "scvSymbol" && String(e.key.sym) === "signers")?.val;
-  if (signers?.type === "scvMap") for (const e of signers.map ?? []) out.set(e.key.toXDR("base64"), e.val.toXDR("base64"));
-  return out;
-}
+/** A fight with the squad's stake, or XLM leaving the vault for somebody. */
+export type VoteKind = "fight" | "payment";
 
 /**
- * Accepts a newly signed entry only if it is the same call and keeps every signature already collected.
- * Returns how many it now carries. Whether they are valid is for the vault to say, on chain.
+ * What kind of call the vault would authorise, or null if this app doesn't make such a call. Reads the entry that gets
+ * signed, all of it, and wants the transaction to be that same call.
  */
-export function checkSigned(current: string, next: string): number {
-  const a = xdr.SorobanAuthorizationEntry.fromXDR(current, "base64");
-  const b = xdr.SorobanAuthorizationEntry.fromXDR(next, "base64");
-  if (terms(a) !== terms(b)) throw new Error("this signature is for a different call");
-  const before = signatures(a);
-  const after = signatures(b);
-  for (const [k, v] of before) if (after.get(k) !== v) throw new Error("this would drop a signature already collected; reload and sign again");
-  if (after.size <= before.size) throw new Error("no new signature in this entry");
-  return after.size;
+export function voteKind(func: string, entry: xdr.SorobanAuthorizationEntry, vault: string): VoteKind | null {
+  try {
+    const root = read(entry.rootInvocation);
+    const f = xdr.HostFunction.fromXDR(func, "base64");
+    if (credentialAddress(entry) !== vault || !root || f.type !== "hostFunctionTypeInvokeContract" || f.invokeContract.toXDR("base64") !== root.xdr) return null;
+    const under = entry.rootInvocation.subInvocations.map(read);
+    if (root.contract === TESTNET.xlm && root.fn === "transfer") return root.args[0] === vault && !under.length ? "payment" : null;
+    const [stake] = under;
+    if (root.contract !== DEPLOYMENT.clash || !((root.fn === "open" && root.args[0] === vault) || (root.fn === "join" && root.args[1] === vault))) return null;
+    // The stake goes to the Clash contract, and nothing else goes with it.
+    const one = under.length === 1 && stake?.leaf && stake.contract === TESTNET.xlm && stake.fn === "transfer";
+    return one && stake.args[0] === vault && stake.args[1] === DEPLOYMENT.clash ? "fight" : null;
+  } catch {
+    return null;
+  }
+}
+function read(i: xdr.SorobanAuthorizedInvocation) {
+  const f = i.function;
+  if (f.type !== "sorobanAuthorizedFunctionTypeContractFn") return null;
+  const c = f.contractFn;
+  return { xdr: c.toXDR("base64"), contract: Address.fromScAddress(c.contractAddress).toString(), fn: String(c.functionName), args: c.args.map((a) => scValToNative(a) as unknown), leaf: !i.subInvocations.length };
 }
 
-/** Adds a house bot's signature to an entry a human member has already signed. */
-export async function houseSign(pr: Proposal, kp: Keypair): Promise<string> {
-  return signAuthEntryWithSigners(pr.auth, [new Ed25519Signer(kp as never, TESTNET.oz.ed25519Verifier)], {
-    networkPassphrase: TESTNET.passphrase,
-    authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash],
-    contextRuleIds: pr.contextRuleIds,
-    expiration: pr.expiration,
-  });
+/** Whether a house bot may add its key to what people have signed. A payment wants two people, where the squad has two. */
+export function botFollows(kind: VoteKind, people: string[], signed: string[]): boolean {
+  const n = people.filter((a) => signed.includes(a)).length;
+  return n >= (kind === "payment" ? Math.min(people.length, THRESHOLD) : 1) && n > 0;
 }
 
-function b64urlDecode(s: string): Buffer {
-  return Buffer.from(s.replace(/-/g, "+").replace(/_/g, "/"), "base64");
-}
+/* ---- signatures ---- */
 
-/** Signer::External(webauthn_verifier, pubkey65 || credential_id), the kit's encoding. */
-export function memberSigner(m: SquadMember): xdr.ScVal {
-  const pub = Buffer.from(m.publicKey, "hex");
-  if (pub.length !== 65 || pub[0] !== 4) throw new Error(`member ${m.address}: public key must be 65-byte uncompressed P-256`);
-  return xdr.ScVal.scvVec([
-    xdr.ScVal.scvSymbol("External"),
-    new Address(TESTNET.oz.webauthnVerifier).toScVal(),
-    xdr.ScVal.scvBytes(Buffer.concat([pub, b64urlDecode(m.credentialId)])),
-  ]);
-}
+const parse = (entry: string) => xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64");
+const parts = (e: xdr.SorobanAuthorizationEntry) => (e.credentials.type === "sorobanCredentialsAddress" ? e.credentials.address : e.credentials.type === "sorobanCredentialsAddressV2" ? e.credentials.addressV2 : null);
+/** The signatures an entry carries, by key. */
+export const signatures = (entry: string) => accountSignatures(parts(parse(entry))?.signature ?? xdr.ScVal.scvVoid());
 
-export function thresholdPolicy(threshold: number): xdr.ScVal {
-  return xdr.ScVal.scvMap([
-    new xdr.ScMapEntry({
-      key: new Address(TESTNET.oz.thresholdPolicy).toScVal(),
-      val: xdr.ScVal.scvMap([new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol("threshold"), val: xdr.ScVal.scvU32(threshold) })]),
-    }),
-  ]);
+/** An entry as the members will sign it, with whatever its proposer had put in the signature's place taken out. */
+export function unsigned(entry: xdr.SorobanAuthorizationEntry): string {
+  const c = parts(entry) ?? refuse("BAD_INPUT", "That isn't a call by this squad's vault.");
+  const bare = new xdr.SorobanAddressCredentials({ address: c.address, nonce: c.nonce, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() });
+  const kind = xdr.SorobanCredentials;
+  const credentials = entry.credentials.type === "sorobanCredentialsAddress" ? kind.sorobanCredentialsAddress(bare) : kind.sorobanCredentialsAddressV2(bare);
+  return new xdr.SorobanAuthorizationEntry({ credentials, rootInvocation: entry.rootInvocation }).toXDR("base64");
 }
+export const rulesOf = (entry: xdr.SorobanAuthorizationEntry) => ruleIdsFor(entry, 0);
 
-export async function deployVault(relay: Relay, visitor: string, squadId: string, members: SquadMember[], threshold = 2) {
-  const op = Operation.createCustomContract({
-    address: new Address(relay.kp.publicKey()),
-    wasmHash: Buffer.from(TESTNET.oz.accountWasmHash, "hex"),
-    salt: hash(Buffer.from(`agon-squad:${squadId}`)),
-    constructorArgs: [xdr.ScVal.scvVec(members.map(memberSigner)), thresholdPolicy(threshold)],
-  });
-  const r = await relay.sponsor(op, visitor);
-  if (!r.success) throw new Error(`vault deploy: ${r.error}`);
-  return { vault: await returnOf<string>(r.data!.hash), hash: r.data!.hash };
+type Signable = Pick<Proposal, "auth" | "contextRuleIds" | "expiration">;
+/**
+ * The one signature somebody adds to a vote. It is checked against the vote as it is kept here. The rest of what was
+ * sent isn't used, so a different call, another end date or a missing signature in it changes nothing.
+ */
+export function addedSignature(pr: Signable, sent: string): { signer: string; signature: Uint8Array; digest: Uint8Array } {
+  let next: Map<string, Uint8Array>;
+  try {
+    next = signatures(sent);
+  } catch {
+    return refuse("BAD_INPUT", "That isn't a signed vote.");
+  }
+  const had = signatures(pr.auth);
+  const fresh = [...next].filter(([k, v]) => !(had.has(k) && Buffer.from(had.get(k)!).equals(v)));
+  if (!fresh.length) refuse("BAD_INPUT", next.size ? "This key has signed already." : "There is no signature in this.");
+  if (fresh.length > 1) refuse("BAD_INPUT", "One signature at a time.");
+  const [[signer, signature]] = fresh;
+  if (had.has(signer)) refuse("BAD_INPUT", "This key has signed already.");
+  const digest = accountDigest(parse(pr.auth), pr.expiration, pr.contextRuleIds);
+  if (signedDigest(xdr.ScVal.fromXDR(signer, "base64"), digest, signature) === null) refuse("BAD_SIGNATURE", WRONG);
+  return { signer, signature, digest };
 }
+export const WRONG = "That signature isn't for this vote, so it doesn't count. Load the page again and sign what it shows.";
+
+/** The vote's entry with one more signature in it, in the form the vault wants. */
+const put = (pr: Signable, by: AuthDigestSigner): Promise<string> =>
+  signAuthEntryWithSigners(pr.auth, [by], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: pr.contextRuleIds, expiration: pr.expiration });
+export const withSignature = (pr: Signable, signer: string, signature: Uint8Array) => put(pr, { signer: parseSignerScVal(xdr.ScVal.fromXDR(signer, "base64")), signAuthDigest: () => Buffer.from(signature) });
+/** Signs a vote with a plain key: a house bot's, or a script's. */
+export const signWithKey = (pr: Signable, kp: Keypair) => put(pr, new Ed25519Signer(kp as never, TESTNET.oz.ed25519Verifier));

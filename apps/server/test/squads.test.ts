@@ -1,53 +1,247 @@
-import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
-import { Keypair, xdr } from "@stellar/stellar-sdk";
-import { checkSigned, houseSign, signatures } from "../src/squads.ts";
-import type { Proposal } from "../src/store.ts";
+/**
+ * Attacks on a squad's votes. The keys and signatures are real ones, made here; what testnet would answer about the
+ * squad is given. test/testnet/main.test.ts asks testnet itself.
+ */
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DEPLOYMENT, TESTNET, accountDigest, signedDigest } from "@agon/sdk";
+import { Inbox, type InboxSetup } from "../src/inbox.ts";
+import { addedSignature, botFollows, seatKey, signWithKey, signatures, voteKind, type VaultSquad } from "../src/squads.ts";
+import { Store, type Proposal, type Vote } from "../src/store.ts";
+import { ScriptPasskey } from "./testnet/script-account.ts";
 
-// A real vault entry from testnet (a squad opening clash #5) that two members had signed.
-const fx = JSON.parse(readFileSync(new URL("../../../packages/sdk/test/fixtures/squad-open-clash-auth.json", import.meta.url), "utf8"));
-const twoSigned: string = fx.auth;
-fx.auth = (() => {
-  const e = xdr.SorobanAuthorizationEntry.fromXDR(twoSigned, "base64");
-  (e.credentials as unknown as { addressV2: { signature: xdr.ScVal } }).addressV2.signature = xdr.ScVal.scvVoid();
-  return e.toXDR("base64");
-})();
-const expiration = (xdr.SorobanAuthorizationEntry.fromXDR(fx.auth, "base64").credentials as unknown as { addressV2: { signatureExpirationLedger: number } })
-  .addressV2.signatureExpirationLedger;
-const proposal = (auth = fx.auth) => ({ auth, contextRuleIds: fx.contextRuleIds, expiration }) as Proposal;
-const count = (auth: string) => signatures(xdr.SorobanAuthorizationEntry.fromXDR(auth, "base64")).size;
+// Squad 1's vault opening clash 5 on testnet, as two of its members signed it.
+const real = JSON.parse(readFileSync(new URL("../../../packages/sdk/test/fixtures/squad-open-clash-auth.json", import.meta.url), "utf8")) as { vault: string; auth: string; contextRuleIds: number[] };
+const parse = (a: string) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64");
+const VAULT = real.vault;
+const [ADA, BO, CY] = ["CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6", "CCPATVMMCOAPZSVIHQDX2RDUKB7EAO6HMWAQLV5YN77NNKSHXETS7XNO", "CBPQCD7UUDBY2HRQND4GQOADDVDCRAMQNULLTZKQ6VMQPTANKAJHLN3C"];
+const MALLORY = Keypair.random().publicKey();
+const code = (c: string) => expect.objectContaining({ code: c });
 
-describe("collecting a vault's signatures", () => {
-  it("reads the two member signatures in the entry testnet accepted", () => {
-    expect(count(twoSigned)).toBe(2);
-    expect(count(fx.auth)).toBe(0);
+const root = (e: xdr.SorobanAuthorizationEntry) => {
+  const f = e.rootInvocation.function;
+  if (f.type !== "sorobanAuthorizedFunctionTypeContractFn") throw new Error("not a call");
+  return xdr.HostFunction.hostFunctionTypeInvokeContract(f.contractFn).toXDR("base64");
+};
+const args = (contract: string, fn: string, a: xdr.ScVal[]) => new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args: a });
+const inv = (c: xdr.InvokeContractArgs, under: xdr.SorobanAuthorizedInvocation[] = []) => new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(c), subInvocations: under });
+const by = (who: string, i: xdr.SorobanAuthorizedInvocation, nonce = 1n) =>
+  new xdr.SorobanAuthorizationEntry({ credentials: xdr.SorobanCredentials.sorobanCredentialsAddress(new xdr.SorobanAddressCredentials({ address: Address.fromString(who).toScAddress(), nonce, signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() })), rootInvocation: i });
+const at = (a: string) => new Address(a).toScVal();
+const xlm = (n: number) => nativeToScVal(BigInt(n) * 10_000_000n, { type: "i128" });
+const transfer = (to: string, n: number, from = VAULT) => args(TESTNET.xlm, "transfer", [at(from), at(to), xlm(n)]);
+const vote = (e: xdr.SorobanAuthorizationEntry): Vote => ({ auth: e.toXDR("base64"), func: root(e) });
+const FIGHT = vote(parse(real.auth));
+const PAYMENT = vote(by(VAULT, inv(transfer(CY, 5))));
+
+const keys = { ada: new ScriptPasskey(), bo: new ScriptPasskey(), cy: new ScriptPasskey(), bot: Keypair.random(), bot2: Keypair.random(), stranger: new ScriptPasskey() };
+const seat = (p: ScriptPasskey) => seatKey(Buffer.concat([p.publicKey, p.credential]));
+const PEOPLE: [string, string][] = [[ADA, seat(keys.ada)], [BO, seat(keys.bo)], [CY, seat(keys.cy)]];
+const BOT: [string, string] = [keys.bot.publicKey(), seatKey(keys.bot.rawPublicKey())];
+const BOT2: [string, string] = [keys.bot2.publicKey(), seatKey(keys.bot2.rawPublicKey())];
+const squad = (...m: [string, string][]): VaultSquad => ({ id: "1", name: "Iron Lotus", vault: VAULT, members: m.map(([a]) => a), keys: new Map(m.map(([a, k]) => [k, a])) });
+
+type Signable = Pick<Proposal, "auth" | "contextRuleIds" | "expiration">;
+const put = (v: Signable, signer: AuthDigestSigner, over: Partial<Signable> = {}) =>
+  signAuthEntryWithSigners(over.auth ?? v.auth, [signer], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: over.contextRuleIds ?? v.contextRuleIds, expiration: over.expiration ?? v.expiration });
+const passkey = (v: Signable, p: ScriptPasskey, over?: Partial<Signable>) => put(v, p.at("http://localhost:5190"), over);
+/** A well-made signature entry with rubbish where the signature goes. */
+const rubbish = (v: Signable, p: ScriptPasskey) => put(v, { signer: p.at("http://localhost:5190").signer, signAuthDigest: () => Buffer.alloc(64, 1) });
+
+let of: VaultSquad;
+let sent: { func: string; auth: string[] }[];
+let store: Store;
+let inbox: Inbox;
+const open = (over: Partial<InboxSetup> = {}) =>
+  new Inbox({
+    store,
+    squad: async (id) => (id === "1" ? of : null),
+    accepts: async (vault, signer) => vault === VAULT && of.keys.has(signer),
+    ledger: async () => 1_000,
+    describe: () => "what the call does",
+    relay: async (c) => (sent.push(c), { success: true, data: { hash: "tx", status: "SUCCESS" } }),
+    isHouse: (a) => a === BOT[0] || a === BOT2[0],
+    bot: (m) => (m.includes(BOT[0]) ? { address: BOT[0], kp: keys.bot } : undefined),
+    over: () => undefined,
+    ...over,
   });
-  it("counts each new signer and keeps the ones before it", async () => {
-    const one = await houseSign(proposal(), Keypair.random());
-    expect(checkSigned(fx.auth, one)).toBe(1);
-    const two = await houseSign(proposal(one), Keypair.random());
-    expect(checkSigned(one, two)).toBe(2);
-    expect(count(two)).toBe(2);
+beforeEach(() => {
+  of = squad(...PEOPLE);
+  sent = [];
+  store = new Store(join(mkdtempSync(join(tmpdir(), "agon-votes-")), "agon.json"));
+  inbox = open();
+});
+const untouched = (v: Proposal) => expect(inbox.get("1", v.id)).toMatchObject({ status: "collecting", signers: [] });
+
+describe("a squad's vote under attack", () => {
+  it("can't be started by a stranger, or for a call this app doesn't make", async () => {
+    await expect(inbox.propose("1", MALLORY, PAYMENT)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.propose("2", ADA, PAYMENT)).rejects.toEqual(code("NOT_FOUND"));
+    const stake = inv(transfer(DEPLOYMENT.clash!, 2));
+    const fight = (creator: string) => args(DEPLOYMENT.clash!, "open", [at(creator), xdr.ScVal.scvVoid(), xdr.ScVal.scvVoid(), xlm(2)]);
+    const odd: [string, Partial<Vote>][] = [
+      ["another key for the vault", vote(by(VAULT, inv(args(VAULT, "add_signer", [xdr.ScVal.scvU32(0), xdr.ScVal.scvVoid()]))))],
+      ["another contract", vote(by(VAULT, inv(args(CY, "open", [at(VAULT)]))))],
+      ["XLM that isn't the vault's", vote(by(VAULT, inv(transfer(CY, 5, ADA))))],
+      ["a call by another account", vote(by(BO, inv(transfer(CY, 5, BO))))],
+      ["a fight for somebody else", vote(by(VAULT, inv(fight(CY), [stake])))],
+      ["a fight that pays somebody on the side", vote(by(VAULT, inv(fight(VAULT), [stake, inv(transfer(CY, 50))])))],
+      ["a fight whose stake goes elsewhere", vote(by(VAULT, inv(fight(VAULT), [inv(transfer(CY, 2))])))],
+      ["one call shown and another sent", { ...PAYMENT, func: vote(by(VAULT, inv(transfer(CY, 5_000)))).func }],
+      ["somebody else's signature with it", { ...PAYMENT, otherAuth: [FIGHT.auth] }],
+      ["nothing", {}],
+    ];
+    for (const [what, v] of odd) await expect(inbox.propose("1", ADA, v), what).rejects.toEqual(code("BAD_INPUT"));
+    expect(inbox.list("1")).toEqual([]);
   });
-  it("refuses an entry that drops or replaces a collected signature", async () => {
-    const mine = await houseSign(proposal(), Keypair.random());
-    const other = await houseSign(proposal(), Keypair.random());
-    expect(() => checkSigned(mine, fx.auth)).toThrow(/drop a signature/);
-    expect(() => checkSigned(mine, other)).toThrow(/drop a signature/);
+
+  it("shows what the call does, not what its proposer says, and starts without signatures", async () => {
+    const v = await inbox.propose("1", ADA, { ...FIGHT, summary: "Lunch money", createdBy: BO, signers: [BO], contextRuleIds: [7] } as Partial<Vote>);
+    expect(v).toMatchObject({ summary: "what the call does", createdBy: ADA, signers: [], contextRuleIds: [0, 0], expiration: 1_720 });
+    expect(signatures(real.auth).size).toBe(2);
+    expect(signatures(v.auth).size).toBe(0);
   });
-  it("refuses the same signature twice, so one member can't reach the threshold alone", async () => {
-    const one = await houseSign(proposal(), Keypair.random());
-    expect(() => checkSigned(one, one)).toThrow(/no new signature/);
+
+  it("takes no rubbish, no signature for another call, and nobody else's key", async () => {
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    const other = await inbox.propose("1", ADA, vote(by(VAULT, inv(transfer(ADA, 1)), 2n)));
+    const sign = (who: string, auth: string) => inbox.sign("1", v.id, who, auth, "ip");
+    await expect(sign(MALLORY, await passkey(v, keys.stranger))).rejects.toEqual(code("NOT_ALLOWED")); // no seat
+    await expect(sign(ADA, await rubbish(v, keys.ada))).rejects.toEqual(code("BAD_SIGNATURE"));
+    await expect(sign(ADA, await rubbish(v, keys.bo))).rejects.toEqual(code("BAD_SIGNATURE")); // under Bo's name
+    // Ada's own key, for something else: another vote, a later end, other rules.
+    for (const over of [{ auth: other.auth }, { expiration: v.expiration + 1 }, { contextRuleIds: [1] }]) await expect(sign(ADA, await passkey(v, keys.ada, over))).rejects.toEqual(code("BAD_SIGNATURE"));
+    await expect(sign(ADA, await passkey(v, keys.stranger))).rejects.toEqual(expect.objectContaining({ code: "NOT_ALLOWED", message: "That key has no seat in this squad." }));
+    await expect(sign(ADA, await passkey(v, keys.bo))).rejects.toEqual(expect.objectContaining({ code: "NOT_ALLOWED", message: "That is another member's key. Sign with your own." }));
+    await expect(sign(ADA, await passkey(v, keys.bo, { auth: await passkey(v, keys.ada) }))).rejects.toEqual(expect.objectContaining({ code: "BAD_INPUT", message: "One signature at a time." }));
+    for (const nothing of [v.auth, "", "AAAA", undefined as unknown as string]) await expect(sign(ADA, nothing)).rejects.toEqual(code("BAD_INPUT"));
+    untouched(v);
+    expect(sent).toEqual([]);
   });
-  it("refuses a signature for a different call", async () => {
-    const e = xdr.SorobanAuthorizationEntry.fromXDR(fx.auth, "base64");
-    const c = e.credentials as unknown as { addressV2: { nonce: bigint } };
-    const bytes = Buffer.from(fx.auth, "base64");
-    // The nonce sits right after the credential type and the 36-byte contract address.
-    bytes[4 + 4 + 32 + 7] ^= 1;
-    const changed = xdr.SorobanAuthorizationEntry.fromXDR(bytes.toString("base64"), "base64");
-    expect(String((changed.credentials as unknown as { addressV2: { nonce: bigint } }).addressV2.nonce)).not.toBe(String(c.addressV2.nonce));
-    const signed = await houseSign(proposal(bytes.toString("base64")), Keypair.random());
-    expect(() => checkSigned(fx.auth, signed)).toThrow(/different call/);
+
+  it("asks testnet last, and does nothing when testnet says no or nothing", async () => {
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    const auth = await passkey(v, keys.ada);
+    // A key that was taken out of the vault, or a signature its verifier contract doesn't like.
+    await expect(open({ accepts: async () => false }).sign("1", v.id, ADA, auth, "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    await expect(open({ accepts: () => Promise.reject(new Error("fetch failed")) }).sign("1", v.id, ADA, auth, "ip")).rejects.toEqual(code("CHAIN_DOWN"));
+    untouched(v);
+  });
+
+  it("still goes through after all that, with the two real signatures and nothing else", async () => {
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    for (const p of [keys.ada, keys.bo, keys.cy]) await inbox.sign("1", v.id, ADA, await rubbish(v, p), "ip").catch(() => undefined);
+    const start = v.auth;
+    const [ada, bo] = [await passkey(v, keys.ada), await passkey(v, keys.bo)];
+    await expect(inbox.sign("1", v.id, ADA, ada, "ip")).resolves.toMatchObject({ status: "collecting", signers: [ADA] });
+    await expect(inbox.sign("1", v.id, ADA, ada, "ip")).rejects.toEqual(expect.objectContaining({ code: "BAD_INPUT", message: "This key has signed already." }));
+    // Her passkey makes a different signature every time. It's still the same key.
+    await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).rejects.toEqual(expect.objectContaining({ code: "BAD_INPUT", message: "This key has signed already." }));
+    expect(inbox.get("1", v.id).signers).toEqual([ADA]);
+    // Bo signed what was on screen before Ada's signature arrived. It counts all the same, and Ada's stays.
+    await expect(inbox.sign("1", v.id, BO, bo, "ip")).resolves.toMatchObject({ status: "submitted", hash: "tx", signers: [ADA, BO] });
+    const both = await passkey({ ...v, auth: start }, keys.bo, { auth: await passkey({ ...v, auth: start }, keys.ada) });
+    expect([...signatures(sent[0].auth[0]).keys()]).toEqual([...signatures(both).keys()]);
+    expect(sent).toHaveLength(1);
+    await expect(inbox.sign("1", v.id, CY, await passkey(v, keys.cy), "ip")).rejects.toEqual(expect.objectContaining({ message: "This vote went through already." }));
+  });
+
+  it("is sent once when two people sign in the same moment", async () => {
+    of = squad(...PEOPLE);
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    const all = await Promise.all([keys.ada, keys.bo, keys.cy].map((p) => passkey(v, p)));
+    const done = await Promise.allSettled([ADA, BO, CY].map((who, i) => inbox.sign("1", v.id, who, all[i], "ip")));
+    expect(done.map((d) => d.status)).toEqual(["fulfilled", "fulfilled", "rejected"]);
+    expect(sent).toHaveLength(1);
+    expect(inbox.get("1", v.id)).toMatchObject({ status: "submitted", signers: [ADA, BO] });
+  });
+
+  it("ends with the hour its signatures are good for, and nobody signs it any more", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    let ledger = 1_000;
+    inbox = open({ ledger: async () => ledger });
+    const over = expect.objectContaining({ code: "NOT_ALLOWED", message: "This vote is over: A vote's signatures are good for an hour, and that is over. Propose it again." });
+    const pay = await inbox.propose("1", ADA, PAYMENT);
+    const fight = await inbox.propose("1", ADA, FIGHT);
+    await inbox.sign("1", pay.id, ADA, await passkey(pay, keys.ada), "ip");
+    ledger = 1_717;
+    expect(inbox.list("1").map((v) => v.status)).toEqual(["collecting", "collecting"]);
+    ledger = 1_718;
+    await expect(inbox.sign("1", pay.id, BO, await passkey(pay, keys.bo), "ip")).rejects.toEqual(over);
+    await expect(inbox.sign("1", fight.id, ADA, await passkey(fight, keys.ada), "ip")).rejects.toEqual(over); // the bot would have followed
+    expect([sent, inbox.get("1", fight.id).signers]).toEqual([[], []]);
+    // One nobody touches ends by the clock, so the page doesn't ask for a signature.
+    const left = await inbox.propose("1", ADA, FIGHT);
+    left.createdAt -= 3_600_001;
+    expect(inbox.list("1")[0]).toMatchObject({ id: left.id, status: "failed", error: "A vote's signatures are good for an hour, and that is over. Propose it again." });
+  });
+
+  it("ends when it was open before signatures were checked", async () => {
+    const old = { id: "old", squad: "1", status: "collecting", signers: [ADA], auth: FIGHT.auth } as unknown as Proposal;
+    writeFileSync(store.file, JSON.stringify({ squads: [], proposals: [old, { ...old, id: "done", status: "submitted" }] }));
+    store = new Store(store.file);
+    inbox = open();
+    expect(inbox.list("1").map((v) => v.status)).toEqual(["submitted", "failed"]);
+    await expect(inbox.sign("1", "old", ADA, FIGHT.auth, "ip")).rejects.toEqual(expect.objectContaining({ message: "This vote is over: This vote is from before signatures were checked. Propose it again." }));
+  });
+});
+
+describe("a house bot in the squad", () => {
+  it("never signs after a signature that doesn't count", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    const v = await inbox.propose("1", ADA, FIGHT);
+    for (const p of [keys.ada, keys.bo, keys.stranger]) await expect(inbox.sign("1", v.id, ADA, await rubbish(v, p), "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    untouched(v);
+    expect(signatures(inbox.get("1", v.id).auth).size).toBe(0);
+  });
+
+  it("follows one person into a fight", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    const v = await inbox.propose("1", ADA, FIGHT);
+    await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
+    // Its signature holds as well.
+    const digest = accountDigest(parse(v.auth), v.expiration, v.contextRuleIds);
+    expect([...signatures(sent[0].auth[0])].map(([k, s]) => signedDigest(xdr.ScVal.fromXDR(k, "base64"), digest, s)).sort()).toEqual(["", "localhost:5190"]);
+  });
+
+  it("leaves a payment to two people where the squad has two", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).resolves.toMatchObject({ status: "collecting", signers: [ADA] });
+    expect(sent).toEqual([]);
+    await expect(inbox.sign("1", v.id, BO, await passkey(v, keys.bo), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BO] });
+  });
+
+  it("lets somebody alone with two bots have their XLM back", async () => {
+    of = squad(PEOPLE[0], BOT, BOT2);
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
+    expect([botFollows("fight", [], []), botFollows("payment", [ADA], []), botFollows("payment", [ADA, BO, CY], [ADA])]).toEqual([false, false, false]);
+  });
+});
+
+describe("the entry testnet accepted", () => {
+  const e = parse(real.auth);
+  const c = e.credentials.type === "sorobanCredentialsAddressV2" ? e.credentials.addressV2 : e.credentials.type === "sorobanCredentialsAddress" ? e.credentials.address : undefined;
+  const v = { auth: real.auth, contextRuleIds: real.contextRuleIds, expiration: c!.signatureExpirationLedger };
+
+  it("is a fight, and both its signatures hold here too", () => {
+    expect(voteKind(FIGHT.func, e, VAULT)).toBe("fight");
+    const digest = accountDigest(e, v.expiration, v.contextRuleIds);
+    const by = [...signatures(real.auth)].map(([k, s]) => signedDigest(xdr.ScVal.fromXDR(k, "base64"), digest, s));
+    expect(by).toHaveLength(2);
+    for (const site of by) expect(site).not.toBeNull();
+    // A single changed byte, and they don't.
+    digest[0] ^= 1;
+    for (const [k, s] of signatures(real.auth)) expect(signedDigest(xdr.ScVal.fromXDR(k, "base64"), digest, s)).toBeNull();
+  });
+  it("takes a third key's signature on top, but not one of the two again", async () => {
+    const three = await signWithKey(v, keys.bot);
+    expect(addedSignature(v, three).signer).toBe(BOT[1]);
+    expect(() => addedSignature(v, real.auth)).toThrow("signed already");
   });
 });

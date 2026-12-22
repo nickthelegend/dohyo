@@ -5,11 +5,13 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, market, nextBoundary, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
-import { clock, usePoll, useNow, utc } from "../lib/hooks";
+import { useTalk } from "../lib/social";
+import { setSquadMatch, squadMatch } from "../lib/social-client";
+import { clock, usePoll, useNow } from "../lib/hooks";
 import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
 import { ART, Avatar, DirPick, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
@@ -48,7 +50,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   const rec = usePoll(() => (s.vault ? agon.squads.record(BigInt(s.id)) : Promise.resolve(null)), [s.id, s.vault, w.activity.length], 15_000);
   const fights = usePoll(async () => (s.vault ? (await allClashes()).filter((c) => c.creator === s.vault || c.joiner === s.vault) : []), [s.vault, w.activity.length], 30_000);
   const votes = usePoll(() => (s.vault ? api.get<Proposal[]>(`/squads/${s.id}/proposals`) : Promise.resolve([])), [s.id, s.vault], 5_000);
-  const match = usePoll(() => (s.vault ? api.match(s.id, member?.address) : Promise.resolve<SquadMatch>({})), [s.id, s.vault, member?.address, votes.data?.[0]?.status], 5_000);
+  const match = usePoll(() => (s.vault ? squadMatch(s.id) : Promise.resolve<SquadMatch>({})), [s.id, s.vault, member?.address, votes.data?.[0]?.status], 5_000);
   const others = usePoll(async () => (member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, member?.address], 8_000);
   const current = votes.data?.find((v) => v.status === "collecting") ?? votes.data?.[0];
   const st = rec.data?.stats;
@@ -257,9 +259,10 @@ const nameOfFounder = (s: Squad) => s.members.find((x) => x.address === s.founde
 /** The squad's search for a rival, and the fight it leads to. The votes themselves are in the row below. */
 function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: SquadMatch; now: number; reload: () => void }) {
   const w = useWallet();
+  const talk = useTalk();
   const { waiting, pair } = state;
   if (!waiting && !pair) return null;
-  const leave = () => api.setMatch(s.id, me!, null).then(reload, w.report);
+  const leave = () => talk(me!, () => setSquadMatch(s.id, null)).then(reload, w.report);
   return (
     <section className="votes a-top" aria-label="Squad against squad">
       <div className="vote">
@@ -304,6 +307,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
 
 function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; onDone: () => void }) {
   const w = useWallet();
+  const talk = useTalk();
   const now = useNow();
   // Anyone takes a house bot too, so a squad on its own never waits. Another squad that is waiting comes first.
   const [mode, setMode] = useState<"open" | "rival" | "join">(others.length ? "rival" : "open");
@@ -318,21 +322,18 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
     setErr(null);
     try {
       if (mode === "rival") {
-        await api.setMatch(s.id, w.address!, { symbol: sym, up, stake: Number(stake) });
+        await talk(w.address!, () => setSquadMatch(s.id, { symbol: sym, up, stake: Number(stake) }));
         return onDone();
       }
       const side = { market: { feed: market(sym).feed, symbol: sym }, up };
       let tx;
-      let summary;
       if (mode === "open") {
         tx = await agon.clash.open({ creator: s.vault, a: side, b: { market: side.market, up: !up }, stake: xlmToStroops(stake), startTs: start, rounds: 1, invited: undefined });
-        summary = `Open clash: ${sym} ${up ? "up" : "down"} vs ${sym} ${up ? "down" : "up"}, ${stake} XLM, starts ${utc(start)}`;
       } else {
         const c = await agon.clash.get(BigInt(clashId));
         tx = await agon.clash.join(c.id, s.vault, c.b_open ? side : c.b);
-        summary = `Join clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`;
       }
-      await propose(s, tx, summary, w.address!);
+      await talk(w.address!, () => propose(s, tx));
       onDone();
     } catch (e) {
       setErr((e as Error).message);
@@ -391,6 +392,7 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
 /** The vote in the middle of the page: the newest open one, with the earlier ones behind "All". */
 function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; error: string | null; reload: () => void; onSent: () => void }) {
   const w = useWallet();
+  const talk = useTalk();
   const names = useNames();
   const me = s.members.find((x) => x.address === w.address && x.credentialId);
   const who = (a: string) => (a === w.address ? "you" : s.members.find((x) => x.address === a)?.name || nameOf(names, a));
@@ -401,7 +403,7 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
     setErr(null);
     setBusy(pr.id);
     try {
-      const done = await cosign(s, pr, me!);
+      const done = await talk(me!.address, () => cosign(s, pr, me!));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
       if (done.status === "submitted") onSent();
       reload();

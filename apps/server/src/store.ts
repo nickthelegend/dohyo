@@ -1,4 +1,4 @@
-/** Off-chain state (squads from before the contract, and the squads' votes): one JSON file. Chat and names are in social/. */
+/** Off-chain state (the squads' votes, and squads from before the contract, which are only read): one JSON file. Chat and names are in social/. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -22,20 +22,22 @@ export interface Squad {
 }
 
 /** What a squad votes on: one call by its vault. */
-export type Vote = Pick<Proposal, "summary" | "func" | "auth" | "otherAuth" | "contextRuleIds" | "createdBy">;
+export type Vote = Pick<Proposal, "func" | "auth"> & { otherAuth?: string[] };
 
 export interface Proposal {
   id: string;
   squad: string;
+  /** What the call does, read from the call. */
   summary: string;
   func: string;
   /** The auth entry for the vault, partially signed. */
   auth: string;
-  /** Other auth entries that the tx needs (none for a vault-only action). */
-  otherAuth: string[];
   contextRuleIds: number[];
   expiration: number;
+  /** Whose signatures are in it. Each was checked before it was put in. */
   signers: string[];
+  /** Missing on votes from before signatures were checked. */
+  checked?: true;
   status: "collecting" | "submitted" | "failed";
   hash?: string;
   error?: string;

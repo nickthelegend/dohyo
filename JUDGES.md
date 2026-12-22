@@ -36,6 +36,6 @@ Queries Dohyo's contract events, finds the clash #4 settle call to the Clash con
 ## 5. Where to look in the code
 - Settlement: `contracts/clash/src/lib.rs` (`settle`), `contracts/rooms/src/lib.rs` (`settle`), `contracts/royale/src/lib.rs` (`start`, `advance`)
 - Seasons: `contracts/season/src/lib.rs` (`record_clash`, `close`)
-- Squads and vaults: `contracts/squads/src/lib.rs` (`join`, `deploy_vault`), `apps/server/src/squads.ts` (`checkSigned`)
+- Squads and vaults: `contracts/squads/src/lib.rs` (`join`, `deploy_vault`), `apps/server/src/inbox.ts` (`sign`)
 - House bots: `apps/server/src/house.ts`
 - Passkeys, session keys and the relay: `apps/web/src/lib/wallet.tsx`, `packages/sdk/src/relay.ts`, `apps/server/src/relay.ts`

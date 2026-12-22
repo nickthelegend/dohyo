@@ -487,6 +487,17 @@ export class Social {
     return coachOff();
   }
 
+  /** Who is calling a route outside /social, by the same sign-in. Null if nobody has signed in. */
+  caller(req: IncomingMessage): string | null {
+    return this.viewer(req)?.address ?? null;
+  }
+  /** The same where only a signed-in player may go on, and not too fast. */
+  mustBe(req: IncomingMessage): string {
+    const who = this.caller(req) ?? refuse("SIGN_IN", "Sign in first.");
+    this.x.limits.take("squad", who);
+    return who;
+  }
+
   /** The name an account signed for, or has on chain. Empty if it has none. */
   nameOf(address: string): string {
     return nameOf(this.x, address);
@@ -518,6 +529,12 @@ class Closed {
     if (path !== "/social" && !path.startsWith("/social/")) return false;
     reply(res, 503, { error: "Chat is off: this server can't open its chat data. Fights work as usual.", code: "SETUP_REQUIRED" });
     return true;
+  }
+  caller(): null {
+    return null;
+  }
+  mustBe(): string {
+    return refuse("SETUP_REQUIRED", "This server can't open its sign-in data, so it can't tell who you are. A squad's votes have to wait. Your own fights work as usual.");
   }
   nameOf(): string {
     return "";

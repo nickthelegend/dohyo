@@ -72,8 +72,8 @@ export class Matches {
   private readonly agon = new Agon();
   constructor(
     private readonly isHouse: (who: string) => boolean,
-    /** Puts a vote in a squad's inbox. */
-    private readonly ask: (squad: string, vote: Vote) => Promise<Proposal>,
+    /** Puts a vote in a squad's inbox, with this server's own words for it. */
+    private readonly ask: (squad: VaultSquad, by: string, call: Vote, words: string) => Promise<Proposal>,
     /** Ends a vote that can't be sent any more. */
     private readonly drop: (id: string, why: string) => void,
   ) {
@@ -157,7 +157,7 @@ export class Matches {
   }
 
   private async vote(who: Party, tx: Tx<unknown>, summary: string): Promise<string> {
-    return (await this.ask(who.squad.id, { summary, ...vaultCall(tx, who.squad.vault), createdBy: who.by })).id;
+    return (await this.ask(who.squad, who.by, vaultCall(tx, who.squad.vault), summary)).id;
   }
 
   /** Squads that left, and pairs whose bell came first. A stake already in an unjoined clash goes back at the bell. */

@@ -13,11 +13,15 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
-  Agon, INCLUSION_FEE, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, memorySessions, pay, ruleIdsFor, sendWithKeypair, server, squadChannel, stroopsToXlm, verifyProof, webAuthArgs,
+  Agon, INCLUSION_FEE, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, sendWithKeypair, server, squadChannel, stroopsToXlm, vaultCall, verifyProof, webAuthArgs,
   webAuthEntry, writeEntries, xlmToStroops, type SocialEvent,
 } from "@agon/sdk";
-import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import type { Proposal } from "../../src/store.ts";
+import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
+import { Inbox } from "../../src/inbox.ts";
+import { Relay, type RelayResult } from "../../src/relay.ts";
+import { describeVote } from "../../src/social/votes.ts";
+import { chainAccepts, findSquad } from "../../src/squads.ts";
+import { Store, type Proposal } from "../../src/store.ts";
 import { ScriptPasskey, makeAccount } from "./script-account.ts";
 
 const SITE = "http://localhost:5190";
@@ -135,7 +139,7 @@ it("the podium, a profile and Discover say what the contracts say", async () => 
 }, BOTH);
 
 // It leaves a squad on testnet for good, so it runs when asked: AGON_FOUND_SQUAD=1.
-it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, and the bot tells what its vault paid", async () => {
+it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, only its members' own signatures count on a vote, and the bot tells what the vault paid", async () => {
   const kp = Keypair.random();
   await fund(server, TESTNET.friendbot, kp.publicKey());
   const agon = new Agon(kp.publicKey());
@@ -160,13 +164,16 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   await expect(other.messages(general)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
   await expect(other.say(general, { text: "let me in" })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
 
-  // Two more take their seats, which opens the vault. It gets 5 XLM, and two of the three vote to send 1.25 of them.
-  const seats = [Keypair.random(), Keypair.random()];
-  await Promise.all(seats.map((k) => fund(server, TESTNET.friendbot, k.publicKey())));
-  for (const [i, k] of seats.entries()) {
-    const theirs = new Agon(k.publicKey());
-    await sendWithKeypair(theirs.squads.h, await theirs.squads.join({ id, who: k.publicKey(), name: `Script ${i + 2}`, key: k.rawPublicKey(), pass: ed25519.sign(inviteMessage(id, k.publicKey()), invite) }), k);
-  }
+  // Two more take their seats, which opens the vault: Ada with a passkey, and a plain key. It gets 5 XLM.
+  const third = Keypair.random();
+  await Promise.all([fund(server, TESTNET.friendbot, third.publicKey()), until("the relay's account", () => /relay and keeper funded/.test(log), 120_000)]);
+  const pass = (who: string) => ed25519.sign(inviteMessage(id, who), invite);
+  const seat = hostCall((await agon.squads.join({ id, who: ada, name: "Ada", key: Buffer.concat([passkey.publicKey, passkey.credential]), pass: pass(ada) })).built!);
+  const signed = await passkey.signEntry(SITE)(seat.auth[0], (await server.getLatestLedger()).sequence + 60);
+  const seated = (await (await fetch(`${base}/relay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ func: seat.func, auth: [signed] }) })).json()) as RelayResult;
+  expect(seated).toMatchObject({ success: true });
+  const theirs = new Agon(third.publicKey());
+  await sendWithKeypair(theirs.squads.h, await theirs.squads.join({ id, who: third.publicKey(), name: "Script 3", key: third.rawPublicKey(), pass: pass(third.publicKey()) }), third);
   const vault = (await agon.squads.get(id)).vault!;
   const move = (from: string, to: string, xlm: string) => Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "transfer", args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(xlmToStroops(xlm), { type: "i128" })] });
   const build = async (op: xdr.Operation) => {
@@ -176,26 +183,59 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
     return { tx: t, sim };
   };
   expect((await pay(server, kp, () => build(move(kp.publicKey(), vault, "5")))).got.status).toBe("SUCCESS");
-  const { tx: bare, sim } = await build(move(vault, ada, "1.25"));
-  const call = hostCall(rpc.assembleTransaction(bare, sim).build());
-  const [entry] = call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
-  const web = async <T,>(path: string, b: unknown) => {
-    const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
-    const v = (await r.json()) as T & { error?: string };
-    if (!r.ok || v.error) throw new Error(`${path}: ${v.error}`);
-    return v;
+  const payment = async (to: string, xlm: string) => {
+    const { tx: bare, sim } = await build(move(vault, to, xlm));
+    const call = hostCall(rpc.assembleTransaction(bare, sim).build());
+    return { func: call.func, auth: call.auth[0] };
   };
-  let vote = await web<Proposal>(`/squads/${id}/proposals`, { summary: "Lunch money", func: call.func, auth: call.auth[0], otherAuth: [], contextRuleIds: ruleIdsFor(entry, 0), createdBy: kp.publicKey() });
-  for (const k of [kp, seats[0]]) {
-    const auth = await signAuthEntryWithSigners(vote.auth, [new Ed25519Signer(k as never, TESTNET.oz.ed25519Verifier)], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: vote.contextRuleIds, expiration: vote.expiration });
-    vote = await web<Proposal>(`/squads/${id}/proposals/${vote.id}`, { auth, signer: k.publicKey() });
-  }
-  expect(vote).toMatchObject({ status: "submitted" });
+
+  // A stranger with a sign-in of their own tries to empty it.
+  const mallory = Keypair.random();
+  await fund(server, TESTNET.friendbot, mallory.publicKey());
+  const stranger = client();
+  await stranger.signIn(mallory.publicKey(), async (entry, until) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64"), mallory, until, TESTNET.passphrase)).toXDR("base64"));
+  const theft = await payment(mallory.publicKey(), "4");
+  const votes = `/squads/${id}/proposals`;
+  expect((await fetch(base + votes, { method: "POST", body: JSON.stringify({ ...theft, summary: "Lunch money", createdBy: kp.publicKey() }) })).status).toBe(401);
+  await expect(stranger.game("POST", votes, { ...theft, createdBy: kp.publicKey() })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+
+  // A member's vote, and what doesn't count on it.
+  const start = await founder.game<Proposal>("POST", votes, { ...(await payment(ada, "1.25")), summary: "Lunch money" });
+  expect(start).toMatchObject({ summary: `Send 1.25 XLM to Ada, ${ada.slice(0, 4)}…${ada.slice(-4)}`, createdBy: kp.publicKey(), signers: [] });
+  const sign = (v: Proposal, by: AuthDigestSigner, auth = v.auth) => signAuthEntryWithSigners(auth, [by], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: v.contextRuleIds, expiration: v.expiration });
+  const plain = (k: Keypair) => new Ed25519Signer(k as never, TESTNET.oz.ed25519Verifier);
+  const at = `${votes}/${start.id}`;
+  await expect(stranger.game("POST", at, { auth: await sign(start, plain(mallory)), signer: kp.publicKey() })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+  await expect(other.game("POST", at, { auth: await sign(start, { signer: passkey.at(SITE).signer, signAuthDigest: () => Buffer.alloc(64, 7) }) })).rejects.toMatchObject({ code: "BAD_SIGNATURE" });
+  await expect(other.game("POST", at, { auth: await sign(start, passkey.at(SITE), theft.auth) })).rejects.toMatchObject({ code: "BAD_SIGNATURE" }); // her own key, for another call
+  await expect(founder.game("POST", at, { auth: await sign(start, passkey.at(SITE)) })).rejects.toMatchObject({ code: "NOT_ALLOWED" }); // a good signature, sent by somebody else
+  expect(await founder.game<Proposal[]>("GET", votes)).toMatchObject([{ id: start.id, status: "collecting", signers: [] }]);
+
+  // It still goes through: a plain key and a passkey, both as signed on the page they first saw.
+  expect(await founder.game("POST", at, { auth: await sign(start, plain(kp)) })).toMatchObject({ status: "collecting", signers: [kp.publicKey()] });
+  const vote = await other.game<Proposal>("POST", at, { auth: await sign(start, passkey.at(SITE)) });
+  expect(vote).toMatchObject({ status: "submitted", signers: [kp.publicKey(), ada] });
   console.log(`vault ${vault} paid in ${vote.hash}`);
   const said = await until("the bot to say what the vault paid", async () => (await founder.messages(general)).messages.find((m) => m.hash === vote.hash));
-  expect(said).toMatchObject({ by: "bot", text: `The vault paid ${ada.slice(0, 4)}…${ada.slice(-4)} 1.25 XLM.` });
+  expect(said).toMatchObject({ by: "bot", text: "The vault paid Ada 1.25 XLM." });
   expect((await founder.squad(String(id))).facts.balance).toBe(String(xlmToStroops("3.75")));
+
+  // The third seat as a house bot's: it leaves a payment alone after one of two people, and follows one into a fight.
+  const relay = Keypair.random();
+  await fund(server, TESTNET.friendbot, relay.publicKey());
+  const inbox = new Inbox({
+    store: new Store(join(mkdtempSync(join(tmpdir(), "agon-inbox-")), "agon.json")), squad: findSquad, accepts: chainAccepts, ledger: async () => (await server.getLatestLedger()).sequence, describe: (auth) => describeVote(() => "", auth),
+    relay: (call, visitor) => new Relay(relay).handle(call, visitor), isHouse: (a) => a === third.publicKey(), bot: () => ({ address: third.publicKey(), kp: third }), over: () => undefined,
+  });
+  const small = await inbox.propose(String(id), ada, await payment(ada, "1"));
+  expect(await inbox.sign(String(id), small.id, ada, await sign(small, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada] });
+  const eth = (up: boolean) => ({ market: { feed: market("ETH").feed, symbol: "ETH" }, up });
+  // Nobody can join it: at the bell the stake goes back.
+  const fight = await inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(1), startTs: nextBoundary(120), rounds: 1, invited: Keypair.random().publicKey() }), vault));
+  const opened = await inbox.sign(String(id), fight.id, ada, await sign(fight, passkey.at(SITE)), "test");
+  expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringContaining("Open a 1 XLM fight") });
+  console.log(`the vault opened a fight, one person and a bot, in ${opened.hash}`);
 
   await founder.signOut(true);
   await expect(founder.say(general, { text: "?" })).rejects.toMatchObject({ code: "SIGN_IN" });
-}, BOTH);
+}, 2 * BOTH);

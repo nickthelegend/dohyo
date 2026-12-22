@@ -115,20 +115,21 @@ test("a vote's card says what the vault would really do, whatever the proposer w
       subInvocations: [],
     }),
   });
-  const vote = (id: string, auth: string, summary: string): Proposal => ({ id, squad: "1", summary, func: "", auth, otherAuth: [], contextRuleIds: [0], expiration: 0, signers: [ADA], status: "collecting", createdBy: ADA, createdAt: Date.now() });
+  const vote = (id: string, auth: string, summary: string): Proposal => ({ id, squad: "1", summary, func: "", auth, contextRuleIds: [0], expiration: 0, signers: [ADA], status: "collecting", createdBy: ADA, createdAt: Date.now() });
+  const LUNCH = `Send 5 XLM to Nia, ${NIA.slice(0, 4)}…${NIA.slice(-4)}`;
   const live = w.listen(bo.client);
   await live.until("hello");
   votes.push(vote("lunch", pay.toXDR("base64"), "Lunch money, 0.1 XLM"));
-  await live.until("notice", (e) => e.notice.kind === "vote" && e.notice.squad === "1" && e.notice.text === "Send 5 XLM to Nia");
+  await live.until("notice", (e) => e.notice.kind === "vote" && e.notice.squad === "1" && e.notice.text === LUNCH);
   const m = await ada.client.say("squad:1:general", { text: "Sign please", card: { kind: "vote", squad: "1", id: "lunch" } });
-  expect(m.card).toMatchObject({ kind: "vote", summary: "Send 5 XLM to Nia", signers: [ADA], needed: 2, status: "collecting" });
+  expect(m.card).toMatchObject({ kind: "vote", summary: LUNCH, signers: [ADA], needed: 2, status: "collecting" });
   Object.assign(votes[0], { signers: [ADA, BO], status: "submitted", hash: "tx-paid" });
   await live.until("card", (e) => e.id === m.id && e.card.kind === "vote" && e.card.hash === "tx-paid" && e.card.signers.length === 2);
 
   // A real one: squad 1's vault opening clash 5 on testnet.
   const real = JSON.parse(readFileSync(new URL("../../../../packages/sdk/test/fixtures/squad-open-clash-auth.json", import.meta.url), "utf8")) as { auth: string };
   votes.push(vote("real", real.auth, "x"), vote("junk", "AAAA", "All fine"));
-  expect(await ada.client.card({ kind: "vote", squad: "1", id: "real" })).toMatchObject({ summary: "Open a 2 XLM fight: ETH up against ETH down" });
+  expect(await ada.client.card({ kind: "vote", squad: "1", id: "real" })).toMatchObject({ summary: expect.stringMatching(/^Open a 2 XLM fight: ETH up against ETH down, bell at \d\d:\d[05] UTC$/) });
   expect(await ada.client.card({ kind: "vote", squad: "1", id: "junk" })).toMatchObject({ summary: "Something this app can't read. Look closely." });
 
   // It stays in its squad.

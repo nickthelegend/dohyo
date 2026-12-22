@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Agon, TESTNET, statusOf, stroopsToXlm, xlmBalance } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
-import { makeSquad, signVote, type Vote } from "./squad.ts";
+import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
 const STAKE = 2;
@@ -44,16 +44,17 @@ async function squad(name: string) {
   if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
   noteScriptAccount(me.publicKey(), "pnpm squads");
   const s = await makeSquad(me, name, 5n, server, log);
+  const client = await enter(me, SERVER);
   /** Its page asks how the match stands, and a member signs when it is this squad's turn. */
   const signWhenAsked = async () => {
     const pr = await until(`${name}'s turn`, 120, async () => {
-      const { pair } = await server<State>(`/squads/${s.id}/match?by=${me.publicKey()}`);
+      const { pair } = await client.game<State>("GET", `/squads/${s.id}/match`);
       if (pair?.error) throw new Error(pair.error);
       return pair?.yourTurn && (await server<Vote[]>(`/squads/${s.id}/proposals`)).find((v) => v.status === "collecting");
     });
-    log(pr.summary, await signVote(me, s.id, pr, server));
+    log(pr.summary, await signVote(me, s.id, pr, client));
   };
-  const wait = (symbol: string, up: boolean) => server<State>(`/squads/${s.id}/match`, { by: me.publicKey(), symbol, up, stake: STAKE });
+  const wait = (symbol: string, up: boolean) => client.game<State>("POST", `/squads/${s.id}/match`, { symbol, up, stake: STAKE });
   return { ...s, name, signWhenAsked, wait };
 }
 

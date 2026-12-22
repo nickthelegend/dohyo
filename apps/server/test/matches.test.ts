@@ -4,7 +4,7 @@ import { fits, nextPair, type Waiting } from "../src/matches.ts";
 
 const isHouse = (a: string) => a.startsWith("bot");
 const squad = (id: string, symbol: string, up: boolean, over: Partial<Waiting> & { members?: string[] } = {}): Waiting => ({
-  squad: { id, name: id, vault: `vault-${id}`, members: over.members ?? [`${id}-1`, "bot-1", "bot-2"], threshold: 2 },
+  squad: { id, name: id, vault: `vault-${id}`, members: over.members ?? [`${id}-1`, "bot-1", "bot-2"], keys: new Map() },
   side: { market: { feed: market(symbol).feed, symbol }, up },
   by: `${id}-1`,
   stake: 2,

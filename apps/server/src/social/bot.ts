@@ -93,7 +93,7 @@ export class VoteWatch {
       const v = x.votes().find((p) => p.id === id)!;
       moved.push({ kind: "vote", squad: v.squad, id });
       const s = x.facts.squads.get(v.squad);
-      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (!v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote(x, v) }, `vote:${id}`);
+      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (!v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote((a) => nameOf(x, a), v.auth) }, `vote:${id}`);
     }
     return moved;
   }

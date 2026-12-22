@@ -882,44 +882,74 @@ export interface PasskeySignature {
 }
 const field = (m: xdr.ScVal | undefined, name: string) => (m?.type === "scvMap" ? m.map?.find((e) => e.key.type === "scvSymbol" && String(e.key.sym) === name)?.val : undefined);
 const bytesOf = (v: xdr.ScVal | undefined) => (v?.type === "scvBytes" ? new Uint8Array(v.bytes.toBytes()) : undefined);
-export function passkeySignatures(signature: xdr.ScVal): PasskeySignature[] {
+const passkeyRecord = (raw: Uint8Array): Omit<PasskeySignature, "signer"> | null => {
+  try {
+    const v = xdr.ScVal.fromXDR(raw as never);
+    const [authenticatorData, clientData, signature] = ["authenticator_data", "client_data", "signature"].map((k) => bytesOf(field(v, k)));
+    return authenticatorData && clientData && signature ? { authenticatorData, clientData, signature } : null;
+  } catch {
+    return null; // a plain 64-byte signature
+  }
+};
+/** The signatures in a smart account's AuthPayload, by signer (base64 XDR, as the account's contract names it). None are checked yet. */
+export function accountSignatures(signature: xdr.ScVal): Map<string, Uint8Array> {
   const signers = field(signature, "signers");
-  if (signers?.type !== "scvMap") return [];
-  return (signers.map ?? []).flatMap((e) => {
-    const raw = bytesOf(e.val);
-    let v: xdr.ScVal | undefined;
-    try {
-      v = raw && xdr.ScVal.fromXDR(raw as never);
-    } catch {
-      return []; // a plain 64-byte signature
-    }
-    const [authenticatorData, clientData, sig] = ["authenticator_data", "client_data", "signature"].map((k) => bytesOf(field(v, k)));
-    return authenticatorData && clientData && sig ? [{ signer: e.key, authenticatorData, clientData, signature: sig }] : [];
+  return new Map((signers?.type === "scvMap" ? signers.map ?? [] : []).map((e) => [e.key.toXDR("base64"), bytesOf(e.val) ?? new Uint8Array()]));
+}
+export function passkeySignatures(signature: xdr.ScVal): PasskeySignature[] {
+  return [...accountSignatures(signature)].flatMap(([signer, raw]) => {
+    const r = passkeyRecord(raw);
+    return r ? [{ signer: xdr.ScVal.fromXDR(signer, "base64"), ...r }] : [];
   });
 }
 
 const credentials = (e: xdr.SorobanAuthorizationEntry) => (e.credentials.type === "sorobanCredentialsAddress" ? e.credentials.address : e.credentials.type === "sorobanCredentialsAddressV2" ? e.credentials.addressV2 : null);
 
-/** The passkey that signed an entry for a smart account on this site, or null. Follows the contract's own steps. */
-function passkeyBehind(e: xdr.SorobanAuthorizationEntry, account: string, home: string): ProofCheck["signer"] {
+/** What one of a smart account's keys signs: OpenZeppelin's AuthDigestPreimage for this entry, hashed. */
+export function accountDigest(e: xdr.SorobanAuthorizationEntry, expiration: number, rules: number[]): Uint8Array {
+  const account = credentialAddress(e);
+  if (!account) throw new Error("This entry isn't for an account.");
+  const payload = hash(buildAuthorizationEntryPreimage(e, expiration, TESTNET.passphrase).toXDR());
+  const pair = (k: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val });
+  const ids = xdr.ScVal.scvVec(rules.map((r) => xdr.ScVal.scvU32(r)));
+  // A struct, so a map with its names in order.
+  return new Uint8Array(hash(xdr.ScVal.scvMap([pair("account", new Address(account).toScVal()), pair("context_rule_ids", ids), pair("signature_payload", xdr.ScVal.scvBytes(payload))]).toXDR()));
+}
+
+/**
+ * Whether a smart account's key signed a digest, following the steps of its verifier contract: a passkey, or a plain
+ * ed25519 key. Null if it didn't. Otherwise the site a passkey was used on, or "" for a plain key. Whether the key is
+ * the account's is another question, which only testnet can answer: see `holdsKey`.
+ */
+export function signedDigest(signer: xdr.ScVal, digest: Uint8Array, signature: Uint8Array): string | null {
+  try {
+    const named = signer.type === "scvVec" ? signer.vec ?? [] : [];
+    const key = bytesOf(named[2]);
+    if (named.length !== 3 || !key || String(scValToNative(named[0])) !== "External") return null;
+    const verifier = String(scValToNative(named[1]));
+    if (verifier === TESTNET.oz.ed25519Verifier) return key.length === 32 && signature.length === 64 && ed25519.verify(signature, digest, key) ? "" : null;
+    const s = passkeyRecord(signature);
+    if (verifier !== TESTNET.oz.webauthnVerifier || key.length <= 65 || !s) return null;
+    const client = JSON.parse(new TextDecoder().decode(s.clientData)) as { type: string; challenge: string; origin: string };
+    const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (client.type !== "webauthn.get" || client.challenge !== challenge) return null;
+    const signed = new Uint8Array([...s.authenticatorData, ...sha256(s.clientData)]);
+    return p256.verify(s.signature, sha256(signed), key.slice(0, 65), { prehash: false }) ? new URL(client.origin).host : null;
+  } catch {
+    return null; // whatever can't even be read isn't a signature
+  }
+}
+
+/** The passkey that signed an entry for a smart account on this site, or null. */
+function passkeyBehind(e: xdr.SorobanAuthorizationEntry, home: string): ProofCheck["signer"] {
   const c = credentials(e);
   const ids = field(c?.signature, "context_rule_ids");
   if (!c || ids?.type !== "scvVec") return null;
-  const payload = hash(buildAuthorizationEntryPreimage(e, c.signatureExpirationLedger, TESTNET.passphrase).toXDR());
-  // OpenZeppelin's AuthDigestPreimage: a struct, so a map with its names in order.
-  const pair = (k: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val });
-  const digest = hash(xdr.ScVal.scvMap([pair("account", new Address(account).toScVal()), pair("context_rule_ids", ids), pair("signature_payload", xdr.ScVal.scvBytes(payload))]).toXDR());
-  for (const s of passkeySignatures(c.signature)) {
-    const named = s.signer.type === "scvVec" ? s.signer.vec ?? [] : [];
-    const [verifier, key] = [named[1] && scValToNative(named[1]), bytesOf(named[2])];
-    if (verifier !== TESTNET.oz.webauthnVerifier || !key || key.length <= 65) continue;
-    const client = JSON.parse(new TextDecoder().decode(s.clientData)) as { type: string; challenge: string; origin: string };
-    const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    if (client.type !== "webauthn.get" || client.challenge !== challenge || new URL(client.origin).host !== home) continue;
-    const signed = new Uint8Array([...s.authenticatorData, ...sha256(s.clientData)]);
-    if (p256.verify(s.signature, sha256(signed), key.slice(0, 65), { prehash: false })) return { key: s.signer.toXDR("base64"), rules: (scValToNative(ids) as number[]).map(Number) };
-  }
-  return null;
+  const rules = (scValToNative(ids) as number[]).map(Number);
+  const digest = accountDigest(e, c.signatureExpirationLedger, rules);
+  // "" is a plain key, and never a site.
+  const by = [...accountSignatures(c.signature)].find(([signer, s]) => home && signedDigest(xdr.ScVal.fromXDR(signer, "base64"), digest, s) === home);
+  return by ? { key: by[0], rules } : null;
 }
 
 /**
@@ -955,7 +985,7 @@ export function checkProof(p: MessageProof, shown?: Pick<SocialMessage, "id" | "
     const a = webAuthArgs(mine());
     return a.account === p.author && a.chat_key === p.signed.key && a.home_domain === p.home && a.chat_key_scope === "chat" && p.signed.at < Number(a.chat_key_expires);
   });
-  if (StrKey.isValidContract(p.author)) step("A passkey signed that sign-in, on this site", () => !!(signer = passkeyBehind(mine(), p.author, p.home)));
+  if (StrKey.isValidContract(p.author)) step("A passkey signed that sign-in, on this site", () => !!(signer = passkeyBehind(mine(), p.home)));
   else step("The account's own key signed that sign-in", () => signedByServer(mine(), p.author));
   return { ok: steps.every((s) => s.ok), steps, signer };
 }
@@ -1277,6 +1307,14 @@ export class SocialClient {
 
   /* ---- requests ---- */
 
+  /**
+   * A route of the game server outside /social that asks who is there, like a squad's votes: `/squads/3/proposals`.
+   * Says who only if somebody is signed in. The server refuses what it can't do without.
+   */
+  game<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    return this.request<T>(method, path, body, this.base.slice(0, -"/social".length));
+  }
+
   private bearer(): Record<string, string> {
     return this.session ? { Authorization: `Bearer ${this.session.token}` } : {};
   }
@@ -1296,23 +1334,23 @@ export class SocialClient {
     await this.renewing;
   }
 
-  private async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  private async request<T>(method: "GET" | "POST", path: string, body?: unknown, base = this.base): Promise<T> {
     if (!path.startsWith("/auth")) await this.fresh();
     try {
-      return await this.send<T>(method, path, body);
+      return await this.send<T>(method, path, body, base);
     } catch (e) {
       if (!(e instanceof SocialError)) throw e;
       if (e.code === "TOKEN_EXPIRED") await this.fresh(true);
       // A server that restarted leaves dead connections behind. Reading again is safe; `act` sees to its own.
       else if (e.code !== "OFFLINE" || method !== "GET") throw e;
-      return this.send<T>(method, path, body);
+      return this.send<T>(method, path, body, base);
     }
   }
 
-  private async send<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  private async send<T>(method: "GET" | "POST", path: string, body?: unknown, base = this.base): Promise<T> {
     let res: Response;
     try {
-      res = await this.fetcher(this.base + path, {
+      res = await this.fetcher(base + path, {
         method,
         headers: { ...this.bearer(), ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(this.o.origin && typeof window === "undefined" ? { Origin: this.o.origin } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),

@@ -12,7 +12,7 @@ import { sideOf } from "../lib/fight";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
 import { cosign, loadSquad, type Proposal } from "../lib/squad";
-import { useStore } from "../lib/social";
+import { useStore, useTalk } from "../lib/social";
 import { TxLink } from "../components/common";
 import { useAct } from "../components/join";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
@@ -115,6 +115,7 @@ function Clash({ c }: { c: ClashCard }) {
 function Vote({ v }: { v: VoteCard }) {
   const w = useWallet();
   const s = useStore();
+  const talk = useTalk();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const holders = (s.mates.get(v.squad) ?? []).filter((x) => x.key);
@@ -127,7 +128,7 @@ function Vote({ v }: { v: VoteCard }) {
       const pr = votes.find((x) => x.id === v.id);
       const me = squad.members.find((x) => x.address === w.address && x.credentialId);
       if (!pr || !me) throw new Error("This vote can't be signed from this browser.");
-      const done = await cosign(squad, pr, me);
+      const done = await talk(me.address, () => cosign(squad, pr, me));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
     } catch (e) {
       setErr((e as Error).message);

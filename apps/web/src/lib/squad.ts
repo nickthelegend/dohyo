@@ -17,6 +17,7 @@ import { TESTNET, inviteMessage, vaultCall, type SquadOnChain, type Tx } from "@
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { api } from "./server";
+import { social } from "./social-client";
 
 export interface SquadMember {
   address: string;
@@ -43,7 +44,6 @@ export interface Proposal {
   summary: string;
   func: string;
   auth: string;
-  otherAuth: string[];
   contextRuleIds: number[];
   expiration: number;
   signers: string[];
@@ -190,12 +190,13 @@ export function passkeySigner(m: SquadMember): AuthDigestSigner {
   };
 }
 
-/** Puts a built call to the squad's vote: the vault's entry (unsigned) plus any other entries. */
-export async function propose(squad: Squad, tx: Tx<unknown>, summary: string, createdBy: string): Promise<Proposal> {
-  return api.post<Proposal>(`/squads/${squad.id}/proposals`, { summary, ...vaultCall(tx, squad.vault), createdBy });
+/** Puts a built call to the squad's vote. The server knows its members by their chat sign-in, and writes what the call does. */
+export function propose(squad: Squad, tx: Tx<unknown>): Promise<Proposal> {
+  const { func, auth, otherAuth } = vaultCall(tx, squad.vault);
+  return social.game<Proposal>("POST", `/squads/${squad.id}/proposals`, { func, auth, otherAuth });
 }
 
-/** Adds this member's passkey signature to a proposal; the server relays at the threshold. */
+/** Adds this member's passkey signature to a proposal. The server checks it, and relays at the threshold. */
 export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promise<Proposal> {
   const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
   const signed = await signAuthEntryWithSigners(entry, [passkeySigner(me)], {
@@ -204,6 +205,6 @@ export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promi
     contextRuleIds: pr.contextRuleIds,
     expiration: pr.expiration,
   });
-  return api.post<Proposal>(`/squads/${squad.id}/proposals/${pr.id}`, { auth: signed.toXDR("base64"), signer: me.address });
+  return social.game<Proposal>("POST", `/squads/${squad.id}/proposals/${pr.id}`, { auth: signed.toXDR("base64") });
 }
 
