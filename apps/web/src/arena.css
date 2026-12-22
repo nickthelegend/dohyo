@@ -159,7 +159,7 @@
 .slant-in { position: absolute; inset: 0 -90px; transform: skewX(9deg); }
 .slant-in img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s; opacity: 0.82; }
 .slant:hover img { opacity: 1; }
-.slant-in::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.92)); }
+.slant-in::after { content: ""; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 48%, rgba(0, 5, 7, 0.96)); }
 .slant-t { position: absolute; z-index: 1; left: 134px; bottom: 30px; display: grid; gap: 2px; }
 .slant:first-child .slant-t { left: 178px; }
 .slant-t b { font-size: 46px; font-weight: 800; letter-spacing: -1.8px; line-height: 1.05; }
@@ -289,7 +289,7 @@
 .oval { position: relative; height: min(760px, calc(100vh - 164px)); min-height: 540px; margin: 0 28px; }
 /* Only the stands and the lights: the ring in that picture would lie behind this one. */
 .oval::before { content: ""; position: absolute; inset: -68px -28px auto; height: 62%; background: var(--art-arena) 50% 0 / max(100%, 1180px) auto; opacity: 0.62; mask-image: linear-gradient(transparent 4%, #000 34%, #000 60%, transparent); }
-.oval-floor { position: absolute; left: 7%; top: 17%; width: 86%; height: 78%; overflow: visible; }
+.oval-floor { position: absolute; left: 7%; top: 12.5%; width: 86%; height: 82.5%; overflow: visible; }
 .oval-floor * { vector-effect: non-scaling-stroke; }
 .oval-floor path { fill: none; stroke-linecap: round; }
 .oval-floor .of-base { fill: #1c1206; stroke: #04181d; stroke-width: 3; }
@@ -345,6 +345,8 @@
 .vault-in { position: relative; display: grid; gap: 16px; justify-items: start; width: 440px; margin: 96px 28px 0; }
 .vault-in h2 { font-size: 54px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; text-wrap: balance; }
 .vault-in .inline-form { width: 100%; }
+/* The picture must not shine through a button that waits for a name. */
+.vault-in .inline-form .btn:disabled { opacity: 1; background: #0b3a42; color: #8fb9bf; }
 .pennants { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; padding: 0 28px; margin-top: 8px; }
 .pennant { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 12px 64px; min-height: 304px; background: var(--t-brand-line); clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%); transition: background 0.2s; }
 .pennant:hover { background: #125260; }
@@ -356,6 +358,7 @@
 .pennant .seat { border-color: var(--muted); background: var(--t-brand-line); }
 .pennant > b { font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
 .pn-sum { font-weight: 600; font-size: 16px; }
+.pn-sum.skel { width: 118px; height: 18px; margin: 3px 0; border-radius: 9px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* The button goes under the name here; beside it, it would sit on the owls. */
@@ -519,7 +522,8 @@
 .shelf { position: relative; isolation: isolate; overflow: hidden; }
 .shelf .bar { position: absolute; left: 0; right: 0; top: 0; }
 .shelf-art { position: relative; height: 356px; overflow: hidden; }
-.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; object-fit: cover; object-position: 50% 0; }
+/* On a wide screen the picture moves up, so the board with the prizes stays in view. */
+.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; margin-top: min(0px, 330px - 24%); object-fit: cover; object-position: 50% 0; }
 .shelf-art::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--bg)); }
 .medallion { display: flex; align-items: center; gap: 28px 44px; padding: 8px 28px 32px; }
 .medallion > .av-ring { width: fit-content; }
@@ -552,7 +556,7 @@
 .corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
 @container (max-width: 699px) {
   .shelf-art { height: 236px; }
-  .shelf-art img { height: 100%; }
+  .shelf-art img { height: 390px; margin-top: 0; }
   .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
   .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }
   .corner img { width: 128px; height: 128px; }

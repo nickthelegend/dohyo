@@ -98,7 +98,7 @@ function Pennant({ s, r, i, you, wants }: { s: Squad; r?: SquadRecord; i: number
         ))}
       </span>
       <b className="lines-2">{s.name}</b>
-      {s.vault ? <span className="num pn-sum">{r ? stroopsToXlm(r.balance, 1) : "…"} XLM in the vault</span> : <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>}
+      {s.vault ? r ? <span className="num pn-sum">{stroopsToXlm(r.balance, 1)} XLM in the vault</span> : <span className="pn-sum skel" /> : <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>}
       {!!r?.stats.wins && <span className="num gold">{r.stats.wins} won</span>}
       {wants ? <span className="chip-tag gold">Wants a fight, {wants.stake} XLM each</span> : you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
     </MLink>

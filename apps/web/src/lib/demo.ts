@@ -6,6 +6,7 @@
  */
 import { PRODUCT } from "@agon/sdk";
 import scriptAccounts from "../../../../deployments/script-accounts.json";
+import serverAccounts from "../../../../deployments/server-accounts.json";
 const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...[
     "CBT7L6SEDPAUWJ5PAXYVPHUWN7DJNK3BUI65AOB52F3E6PTFLKZ7LYU3",
@@ -43,8 +44,15 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...Object.entries(scriptAccounts).map(([a, by]) => [a, by.startsWith("pnpm demo") ? ("demo" as const) : ("probe" as const)]),
 ]);
 
-/** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
-const HOUSE = new Map<string, string>();
+/**
+ * The house bots, by address. Our own three are known before anything loads, so a bot never shows as a person first;
+ * the rest come from the Season contract's public register, so any server's bots are labelled.
+ */
+const HOUSE = new Map<string, string>([
+  [serverAccounts.talos, "Iwao"],
+  [serverAccounts.milon, "Kashi"],
+  [serverAccounts.atalanta, "Sugi"],
+]);
 export function noteHouse(address: string, name: string) {
   HOUSE.set(address, TODAY[name] ?? name);
 }

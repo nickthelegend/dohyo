@@ -210,7 +210,7 @@ export function Sidebar() {
       </nav>
       <div style={{ flex: 1 }} />
       <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>
-        <img src={ART.tabPlay} alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
+        <img src={ART.tabPlay} alt="" width={collapsed ? 32 : 28} height={collapsed ? 32 : 28} />
         {!collapsed && " Battle"}
       </button>
     </aside>
