@@ -20,7 +20,7 @@ const G: Record<string, ReactNode> = {
     <>
       <path d="M4 58L92 34V64H4Z" className="fire" />
       <path d="M4 46L18 48L30 36L44 40L58 24L72 28L90 10" />
-      <circle cx="90" cy="10" r="5" className="b fill" />
+      <circle cx="90" cy="10" r="5" className="b solid" />
     </>
   ),
   "hot-streak": (
@@ -42,15 +42,15 @@ const G: Record<string, ReactNode> = {
     <>
       <path d="M8 40L28 20L48 40L68 20L88 40" className="b" />
       {[28, 48, 68, 88].map((x, i) => (
-        <circle key={x} cx={x} cy={i % 2 ? 40 : 20} r="4.5" className="b fill" />
+        <circle key={x} cx={x} cy={i % 2 ? 40 : 20} r="4.5" className="b solid" />
       ))}
     </>
   ),
   "candle-call": (
     <>
       <path d="M30 8V56M66 8V56" />
-      <rect x="20" y="16" width="20" height="32" rx="4" className="u fill" />
-      <rect x="56" y="28" width="20" height="9" rx="3" className="d fill" />
+      <rect x="20" y="16" width="20" height="32" rx="4" className="u solid" />
+      <rect x="56" y="28" width="20" height="9" rx="3" className="d solid" />
     </>
   ),
   "coin-race": (
@@ -58,9 +58,9 @@ const G: Record<string, ReactNode> = {
       <path d="M6 32C26 30 36 14 78 12" className="gold" />
       <path d="M6 32C30 34 40 26 64 28" />
       <path d="M6 32C26 36 40 48 54 48" className="dim" />
-      <circle cx="82" cy="12" r="7" className="gold fill" />
-      <circle cx="68" cy="28" r="6" className="w fill" />
-      <circle cx="58" cy="48" r="6" className="dim fill" />
+      <circle cx="82" cy="12" r="7" className="gold solid" />
+      <circle cx="68" cy="28" r="6" className="w solid" />
+      <circle cx="58" cy="48" r="6" className="dim solid" />
     </>
   ),
   rewind: (
@@ -68,7 +68,7 @@ const G: Record<string, ReactNode> = {
       {[10, 24, 38, 52].map((x, i) => (
         <g key={x} className={i === 1 ? "d" : "u"}>
           <path d={`M${x} ${10 + i * 2}V${52 - i * 3}`} />
-          <rect x={x - 4} y={18 + (i % 2) * 6} width="8" height="18" rx="2" className="fill" />
+          <rect x={x - 4} y={18 + (i % 2) * 6} width="8" height="18" rx="2" className="solid" />
         </g>
       ))}
       <path d="M64 6V58" className="dash" />
@@ -77,7 +77,7 @@ const G: Record<string, ReactNode> = {
   ),
   mines: (
     <>
-      {[0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((r) => <rect key={`${c}${r}`} x={16 + c * 17} y={8 + r * 17} width="14" height="14" rx="4" className={c === 2 && r === 1 ? "d fill" : (c + r) % 3 === 0 ? "b" : "q"} />))}
+      {[0, 1, 2, 3].flatMap((c) => [0, 1, 2].map((r) => <rect key={`${c}${r}`} x={16 + c * 17} y={8 + r * 17} width="14" height="14" rx="4" className={c === 2 && r === 1 ? "d solid" : (c + r) % 3 === 0 ? "b" : "q"} />))}
     </>
   ),
   "more-or-less": (
@@ -94,7 +94,7 @@ const G: Record<string, ReactNode> = {
       <path d="M58 14H92" className="gold" />
       <path d="M58 30H92" className="b" />
       <path d="M58 48H92" className="dim" />
-      <circle cx="58" cy="30" r="5" className="w fill" />
+      <circle cx="58" cy="30" r="5" className="w solid" />
     </>
   ),
 };

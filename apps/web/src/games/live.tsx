@@ -161,11 +161,13 @@ export function DrawLine({ feed, finish, goal }: LiveProps) {
             if (!line.length) return <rect x={s.x(s.now)} y="0" width={s.x(s.now + DRAW) - s.x(s.now)} height={s.H} className="g-next" />;
             const from = start ?? s.now;
             const at = [{ t: 0, p: line[0].p }, ...line, ...(start === null ? [] : [{ t: DRAW, p: line[line.length - 1].p }])];
-            const d = at.map((q, i) => `${i ? "L" : "M"}${s.x(from + q.t).toFixed(1)} ${s.y(q.p).toFixed(1)}`).join("");
-            const wide = Math.max(10, s.y(s.price * (1 - band)) - s.y(s.price * (1 + band)));
+            const at0 = (q: Drawn, k = 1) => `${s.x(from + q.t).toFixed(1)} ${s.y(q.p * k).toFixed(1)}`;
+            const d = `M${at.map((q) => at0(q)).join("L")}`;
+            // What counts as inside: the same share above and below your line, as the score measures it.
+            const inside = `M${at.map((q) => at0(q, 1 + band)).join("L")}L${[...at].reverse().map((q) => at0(q, 1 - band)).join("L")}Z`;
             return (
               <>
-                <path d={d} className="g-band" style={{ strokeWidth: wide }} />
+                <path d={inside} className="g-band" />
                 <path d={d} className="g-mine" />
               </>
             );

@@ -13,14 +13,14 @@
 .glyph .dim, .glyph .dash { stroke: #4d6268; }
 .glyph .dash { stroke-dasharray: 4 6; }
 .glyph .q { stroke: none; fill: var(--s4); }
-.glyph rect.b:not(.fill) { fill: var(--t-brand-line); }
-.glyph .fill, .glyph .u .fill, .glyph .d .fill { fill: currentColor; stroke: none; }
-.glyph .b.fill { color: var(--brand); }
-.glyph .u.fill, .glyph .u .fill { color: var(--up); }
-.glyph .d.fill, .glyph .d .fill { color: var(--down); }
-.glyph .gold.fill { color: var(--gold-ink); }
-.glyph .dim.fill { color: #4d6268; }
-.glyph .w.fill { color: var(--ink); }
+.glyph rect.b:not(.solid) { fill: var(--t-brand-line); }
+.glyph .solid, .glyph .u .solid, .glyph .d .solid { fill: currentColor; stroke: none; }
+.glyph .b.solid { color: var(--brand); }
+.glyph .u.solid, .glyph .u .solid { color: var(--up); }
+.glyph .d.solid, .glyph .d .solid { color: var(--down); }
+.glyph .gold.solid { color: var(--gold-ink); }
+.glyph .dim.solid { color: #4d6268; }
+.glyph .w.solid { color: var(--ink); }
 .glyph .band { stroke: none; fill: var(--t-brand-line); }
 .glyph path.band { stroke: var(--t-brand-line); stroke-width: 18; fill: none; }
 .glyph .fire { stroke: none; fill: rgba(255, 69, 58, 0.45); }
@@ -48,7 +48,7 @@
 
 /* The one line over the board sits at its top, away from the price, and lets every tap through. */
 .g-goal { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 28px); margin: 0; padding: 10px 18px; border-radius: 14px; background: var(--ink); color: #000; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.4px; text-align: center; pointer-events: none; }
-.g-left { position: absolute; top: 12px; right: 16px; font-family: var(--display); font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -1px; pointer-events: none; }
+.g-left { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); font-family: var(--display); font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -1px; pointer-events: none; }
 
 .g-dock { display: grid; gap: 10px; padding: 12px var(--gutter); }
 .g-dock.row { display: flex; align-items: center; gap: 16px; min-height: 76px; }
@@ -76,7 +76,7 @@
 .cell.mine.miss text { fill: var(--down); }
 
 .g-next { fill: rgba(25, 230, 245, 0.05); }
-.g-band { fill: none; stroke: rgba(25, 230, 245, 0.17); stroke-linecap: butt; stroke-linejoin: round; }
+.g-band { fill: rgba(25, 230, 245, 0.17); stroke: rgba(25, 230, 245, 0.17); stroke-width: 6; stroke-linejoin: round; }
 .g-mine { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .g-fire { fill: rgba(255, 69, 58, 0.24); }
 .g-fire-line { fill: none; stroke: var(--down); stroke-width: 3; }
@@ -163,7 +163,7 @@
   .g-dock:not(.row) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
   .g-dock:not(.row) > :only-child { grid-column: 1 / -1; }
   .g-goal { top: 24px; font-size: 24px; line-height: 30px; padding: 14px 26px; border-radius: 18px; }
-  .g-left { top: 22px; right: 28px; font-size: 72px; }
+  .g-left { top: 22px; font-size: 72px; }
   .g-board.tiles { padding: 0 28px; }
   .g-mines, .g-pair { max-width: 860px; margin: auto; max-height: 560px; }
 }

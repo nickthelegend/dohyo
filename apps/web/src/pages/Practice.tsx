@@ -97,7 +97,7 @@ function Live({ g, symbol, onSymbol, round, finish }: { g: Game; symbol: string;
             <CoinToken sym={s} size={24} /> {s}
           </button>
         ))}
-        <span>Coinbase, live</span>
+        <span>Coinbase</span>
       </div>
       <Play key={round} feed={feed} goal={g.goal} finish={finish} />
     </>
