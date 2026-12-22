@@ -91,6 +91,7 @@ export class SignIn {
     if (!/^[0-9a-f]{64}$/.test(chatKey)) refuse("BAD_INPUT", "A chat key is 32 bytes in hex.");
     if (this.db.get("SELECT 1 FROM keys WHERE key = ?", chatKey)) refuse("BAD_INPUT", "That chat key has been used before. Make a new one.");
     if (!this.allowed(home)) refuse("NOT_ALLOWED", `Nobody can sign in at ${home.slice(0, 80) || "an unnamed site"} yet. Whoever runs this server has to add it to AGON_ORIGINS.`);
+    await this.pin(); // before the passkey prompt, not after it
     const now = Date.now();
     const latest = (await this.reach(() => this.chain.getLatestLedger())).sequence;
     const args = {
@@ -187,7 +188,10 @@ export class SignIn {
     const val = data.type === "contractData" ? data.contractData.val : null;
     const exe = val?.type === "scvContractInstance" ? val.instance.executable : null;
     const code = exe?.type === "contractExecutableWasm" ? Buffer.from(exe.wasmHash.toBytes()).toString("hex") : "none";
-    if (code !== WEB_AUTH.wasmHash) refuse("SETUP_REQUIRED", "Sign-in is off: the web-auth contract's code changed, and nobody has checked the new one.");
+    if (code !== WEB_AUTH.wasmHash) {
+      console.error(`[social] the web-auth contract ${WEB_AUTH.contract} runs ${code} now, not the code that was read. Sign-in stays off until WEB_AUTH in packages/sdk/src/social.ts names it.`);
+      refuse("SETUP_REQUIRED", "Nobody can sign in to chat right now: the contract that checks it was changed, and the change has to be looked at first. You can still read, and fights work as usual.");
+    }
     this.pinned = Date.now();
   }
 
@@ -196,7 +200,7 @@ export class SignIn {
       return await patient(fn);
     } catch (e) {
       console.error("sign-in couldn't reach testnet:", (e as Error).message?.slice(0, 200));
-      throw new Refused("CHAIN_DOWN", "Stellar testnet isn't answering, so nobody can sign in right now. Try again in a moment.", { retryAfter: 5 });
+      throw new Refused("CHAIN_DOWN", "Stellar testnet isn't answering, so nobody can sign in to chat right now. You can still read. Try again in a moment.", { retryAfter: 5 });
     }
   }
 
@@ -260,6 +264,8 @@ export class SignIn {
   /** The signature, the clock, and that it hasn't been here before. */
   check(v: Viewer, s: Signed, now = Date.now()) {
     if (typeof s !== "object" || s === null || typeof s.type !== "string" || typeof s.body !== "object" || s.body === null || typeof s.at !== "number") refuse("BAD_INPUT", "That isn't a signed action.");
+    // Everything in it is signed, or it isn't taken.
+    if (Object.keys(s).some((k) => !["type", "body", "key", "at", "nonce", "sig"].includes(k))) refuse("BAD_INPUT", "That isn't a signed action.");
     if (typeof s.nonce !== "string" || !/^[0-9a-f]{16,64}$/.test(s.nonce)) refuse("BAD_INPUT", "An action needs a random nonce.");
     if (s.key !== v.key || !checkSignature(v.home, v.address, s)) refuse("BAD_SIGNATURE", "The signature doesn't match, so nothing was done.");
     const before = this.db.get<{ result: string | null }>("SELECT result FROM done WHERE key = ? AND nonce = ?", s.key, s.nonce);
@@ -268,7 +274,8 @@ export class SignIn {
   }
   /** Uses up its nonce. In one transaction with what the action does. */
   spend(v: Viewer, s: Signed, now = Date.now()) {
-    this.db.run("INSERT INTO done (key, nonce, at) VALUES (?, ?, ?)", v.key, s.nonce, now);
+    // Two copies can pass the check together while one waits for testnet. Only the first gets here.
+    if (!this.db.run("INSERT INTO done (key, nonce, at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", v.key, s.nonce, now)) refuse("REPLAYED", "This has been done already.");
   }
   /** Keeps the answer for a client that lost it. */
   remember(v: Viewer, s: Signed, result: unknown) {
