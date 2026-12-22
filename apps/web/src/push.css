@@ -133,4 +133,7 @@
 .war-keys { display: flex; }
 .war-keys .av { margin-left: -10px; box-shadow: 0 0 0 3px #000507; border-radius: 50%; }
 .war-keys .av:first-child { margin-left: 0; }
+/* Under the squad's call: beside it they would lie on the names. */
+.st-fighter .war-keys { margin-top: 6px; }
+.st-fighter.b .war-keys { justify-content: flex-end; }
 @media (max-width: 899px) { .st-fighter .war-keys { display: none; } }

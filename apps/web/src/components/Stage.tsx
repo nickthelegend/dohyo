@@ -47,8 +47,8 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
         <span className="st-tag">
           <KindTag a={who} />
         </span>
+        {squad && <Keys vault={who} />}
       </span>
-      {squad && <Keys vault={who} />}
     </div>
   );
 }

@@ -152,7 +152,7 @@ export const Keys = ({ vault }: { vault?: string | null }) => {
   return s ? (
     <span className="war-keys" aria-label={s.members.map((x) => x.name).join(", ")}>
       {s.members.map((x) => (
-        <Avatar key={x.address} address={x.address} size={34} />
+        <Avatar key={x.address} address={x.address} size={28} />
       ))}
     </span>
   ) : null;
