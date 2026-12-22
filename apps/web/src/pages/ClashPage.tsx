@@ -1,23 +1,26 @@
 /**
- * One clash. The arena fills the top (the clock, both corners, the bell); under it the race between the bells,
- * and beside it the one thing you can do right now: take the corner, cheer, settle, or fight again.
+ * One clash. The arena and its race are one picture from edge to edge; the row under it holds the one thing you can
+ * do right now, and Share. Prices, steps, scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, RESOLUTION, market, priceToNumber, statusOf, stroopsToXlm, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, RESOLUTION, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useNow, utc, clock, short } from "../lib/hooks";
+import { usePoll, useNow, useWidth, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { useRace } from "../lib/live";
-import { AccountGate, CoinPicker, ContractLink, ErrorBox, Loading, SignNote, Xlm, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, BackBtn, BalancePill, CoinToken, DirPick } from "../components/ui";
+import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, useHouse, useNames, nameOf } from "../components/common";
+import { ART, AreaChart, Avatar, CoinToken, DirPick } from "../components/ui";
+import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Race } from "../components/Race";
+import { Sheet } from "../components/sheet";
 import { Stage } from "../components/Stage";
+import { useAct } from "../components/join";
 import { AnimatePresence, m } from "../components/motion";
 
 export default function ClashPage() {
@@ -31,11 +34,11 @@ export default function ClashPage() {
   useEffect(() => setHot(ph === "settling" || ph === "open"), [ph]);
   if (!/^\d{1,12}$/.test(id) || (c.error && !c.data))
     return (
-      <div className="page narrow">
-        <div className="title-row">
-          <BackBtn to="/play/clash" />
+      <div className="screen">
+        <Bar back="/play/clash" />
+        <div className="wrap">
+          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no clash #${id}.` : c.error} onRetry={c.reload} />
         </div>
-        <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no clash #${id}.` : c.error} onRetry={c.reload} />
       </div>
     );
   if (!c.data) return <Loading label={`Loading clash #${id}`} />;
@@ -67,6 +70,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const names = useNames();
   const race = useRace(c, now);
   const bells = useBells(c, now);
+  const [sheet, setSheet] = useState<"details" | "share" | "join" | null>(null);
+  const [ref, width] = useWidth(390);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const done = ph === "won" || ph === "draw" || ph === "void";
@@ -74,64 +79,100 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const am = move(c.a, bells.a);
   const bm = bSide ? move(bSide, bells.b) : null;
   const oracle = ph === "settling" && am !== null && bm !== null ? { a: am, b: bm } : null;
-  const youA = !!w.address && w.address === c.creator;
-  const playing = youA || (!!w.address && w.address === c.joiner);
-  const drawn = ph === "live" || ph === "settling" || done;
-  const unfought = ph === "expired" || ph === "cancelled";
+  const drawn = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
+  const off = ph === "expired" || ph === "cancelled" || ph === "void";
   // The oracle's verdict closes the line the moment it is published, a few seconds before the contract pays.
   const shown = oracle && !race.final ? { ...race, final: true, a: [...race.a.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.a }], b: [...race.b.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.b }] } : race;
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
+  const h = width < 700 ? 200 : 260;
 
   return (
-    <div className="page">
-      <div className="title-row">
-        <span className="row" style={{ gap: 6 }}>
-          <BackBtn to="/play/clash" />
-          <h1 className="t-h2">Clash #{String(c.id)}</h1>
-        </span>
-        <BalancePill balance={w.balance} signedIn={!!w.address} />
-      </div>
-      <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} />
-
-      <div className="cols areas fight-cols">
-        <div className="a-act side">
-          <Act c={c} ph={ph} now={now} playing={playing} youA={youA} reload={reload} />
-        </div>
-        <div className="a-top stack" style={{ gap: 14 }}>
-          <section className="panel">
-            <div className="row between wrap" style={{ gap: 6 }}>
-              <h2>{drawn ? "The race" : unfought ? `${c.a.market.symbol} right now` : "Where the prices are"}</h2>
-              <Watching c={c} live={ph === "live"} names={names} />
-            </div>
+    <div className="screen clash">
+      <Bar back="/play/clash" title={`Clash #${c.id}`} />
+      {off ? (
+        <CalledOff c={c} ph={ph}>
+          <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
+        </CalledOff>
+      ) : (
+        <>
+          <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} />
+          <section className="track" ref={ref} aria-label={drawn ? "The race" : "The price"}>
             {drawn && (race.line || race.final || oracle) ? (
               <>
-                <Race race={shown} elapsed={Math.max(0, now - start)} live={ph === "live"} aName={label(c.creator, "Corner A")} bName={label(c.joiner, "Corner B")} />
-                <p className="sub">
-                  {race.line
-                    ? "The line is Coinbase's public price feed, for watching. The ringed ends are Reflector's prices, and only those decide."
-                    : "There is no free live feed for this market, so only Reflector's two prices are drawn. Those are the ones that decide."}
-                </p>
+                <Race race={shown} elapsed={Math.max(0, now - start)} live={ph === "live"} aName={label(c.creator, "Corner A")} bName={label(c.joiner, "Corner B")} h={h} />
+                <div className="track-foot">
+                  {race.line && <span className="src">Coinbase</span>}
+                  <span className="src ring">Reflector decides</span>
+                  <Watching c={c} live={ph === "live"} names={names} />
+                </div>
               </>
             ) : drawn ? (
-              <p className="sub" style={{ padding: "28px 0" }}>There is no free live feed for this market. Reflector's closing price lands about 30 seconds after the final bell.</p>
+              <p className="quiet-line">No live line for {c.a.market.symbol}. Reflector's price decides.</p>
             ) : (
-              <PriceCard side={c.a} start={unfought ? now - 3600 : start} end={unfought ? now + RESOLUTION : end} now={now} stored={false} />
+              <PriceCard side={c.a} start={start} end={end} now={now} stored={false} h={h - 40} />
             )}
           </section>
-        </div>
-        <div className="a-rest stack" style={{ gap: 14 }}>
-          {!unfought && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
-          {done && <ShareCard c={c} />}
-          {!unfought && <details className="panel">
-            <summary>Reflector's five-minute records around this fight</summary>
+        </>
+      )}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />}
+
+      <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Clash #${c.id}`}>
+        <Steps c={c} ph={ph} now={now} />
+        {!off && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
+        <OnChain c={c} />
+        {!off && (
+          <details className="fold">
+            <summary>Reflector's records</summary>
             <PriceCard side={c.a} start={start} end={end} now={now} stored={done && !c.stale && c.a_start > 0n} />
             {bSide && bSide.market.symbol !== c.a.market.symbol && <PriceCard side={bSide} start={start} end={end} now={now} stored={done && !c.stale && c.b_start > 0n} />}
-          </details>}
-          <Rules c={c} start={start} end={end} />
+          </details>
+        )}
+        <Rules c={c} start={start} end={end} />
+        <details className="fold">
+          <summary>Ask the coach</summary>
           <Coach context={{ clash: Number(c.id) }} suggestions={["Explain this fight's score so far", `How has ${c.a.market.symbol} moved in the last hour?`]} />
+        </details>
+      </Sheet>
+      <Sheet open={sheet === "share"} onClose={() => setSheet(null)} title={done ? "Share the result" : "Share the fight"}>
+        {done && <Card c={c} />}
+        <div className="pair">
+          <CopyLink label="Copy link" main={!done} />
+          {done && (
+            <a className="btn ghost" href={api.cardUrl(c.id)} target="_blank" rel="noreferrer" download={`agon-clash-${c.id}.svg`}>
+              Open card
+            </a>
+          )}
         </div>
-      </div>
+      </Sheet>
+      <Sheet open={sheet === "join" && ph === "open"} onClose={() => setSheet(null)} title="Take the corner">
+        <JoinPick c={c} onDone={() => (setSheet(null), reload())} />
+      </Sheet>
     </div>
+  );
+}
+
+/** A fight that never happened: the money first, then the way back in. */
+function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNode }) {
+  const names = useNames();
+  const w = useWallet();
+  const both = !!c.joiner;
+  const locked = ph === "expired";
+  const mine = c.creator === w.address || (both && c.joiner === w.address);
+  return (
+    <section className="off" aria-label={`Clash ${c.id}`}>
+      <img src={locked ? ART.search : ART.refund} alt="" width={640} height={640} />
+      <div>
+        <h2>{locked ? "No rival came" : both ? "Both stakes returned" : "Stake returned"}</h2>
+        <p className="off-sum num">
+          {stroopsToXlm(both ? c.stake * 2n : c.stake)} <span>XLM</span>
+        </p>
+        <p className="off-to">
+          {locked ? "Waiting to go back to " : "Back with "}
+          {mine ? "you" : both ? `${nameOf(names, c.creator)} and ${nameOf(names, c.joiner)}` : nameOf(names, c.creator)}
+        </p>
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -143,21 +184,19 @@ function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<s
   const cheer = (k: 0 | 1) => api.watch(c.id, k).then(setCrowd, () => undefined);
   return (
     <span className="crowd">
-      <span>{crowd.watching === 1 ? "You're watching alone" : `${crowd.watching} watching`}</span>
-      {live && c.joiner && (
-        <>
-          {([c.creator, c.joiner] as string[]).map((who, k) => (
-            <button key={who} className={k ? "b" : "a"} onClick={() => cheer(k as 0 | 1)} aria-label={`Cheer for ${nameOf(names, who)}, ${crowd.cheers[k]} so far`}>
-              <Avatar address={who} size={24} /> Cheer
-              <AnimatePresence mode="popLayout" initial={false}>
-                <m.b key={crowd.cheers[k]} className="num" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.18 }}>
-                  {crowd.cheers[k]}
-                </m.b>
-              </AnimatePresence>
-            </button>
-          ))}
-        </>
-      )}
+      {live &&
+        c.joiner &&
+        ([c.creator, c.joiner] as string[]).map((who, k) => (
+          <button key={who} className={k ? "b" : "a"} onClick={() => cheer(k as 0 | 1)} aria-label={`Cheer for ${nameOf(names, who)}, ${crowd.cheers[k]} so far`}>
+            <Avatar address={who} size={26} />
+            <AnimatePresence mode="popLayout" initial={false}>
+              <m.b key={crowd.cheers[k]} className="num" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.18 }}>
+                {crowd.cheers[k]}
+              </m.b>
+            </AnimatePresence>
+          </button>
+        ))}
+      <span className="num">{crowd.watching} watching</span>
     </span>
   );
 }
@@ -170,25 +209,22 @@ function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: 
     ...(b ? [{ who: c.joiner ? nameOf(names, c.joiner) : "Open corner", s: b, p: bells.b, mv: bm }] : []),
   ];
   return (
-    <section className="panel">
-      <h2>The prices that decide</h2>
-      <p className="sub">The contract asks Reflector for these itself. Nobody can send it a number.</p>
+    <section>
+      <h3>Bell prices</h3>
       <div className="bells" role="table" aria-label="Reflector prices at both bells">
         <div role="row" className="bh">
           <span role="columnheader">Corner</span>
-          <span role="columnheader">{utc(start)}</span>
-          <span role="columnheader">{utc(end)}</span>
+          <span role="columnheader">{utc(start).slice(0, 5)}</span>
+          <span role="columnheader">{utc(end).slice(0, 5)}</span>
           <span role="columnheader">Score</span>
         </div>
         {rows.map((r, i) => (
           <div role="row" key={i}>
             <span role="cell" className="bw">
               <CoinToken sym={r.s.market.symbol} size={28} />
-              <span className="lines-1">
+              <span>
                 <b className="lines-1">{r.who}</b>
-                <span>
-                  {r.s.market.symbol} <i className={r.s.up ? "up" : "down"}>{r.s.up ? "▲ up" : "▼ down"}</i>
-                </span>
+                <i className={r.s.up ? "up" : "down"}>{r.s.up ? "▲ up" : "▼ down"}</i>
               </span>
             </span>
             <span role="cell" className="num">{usd(r.p[0])}</span>
@@ -201,120 +237,146 @@ function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: 
   );
 }
 
-/** The side column: what happens next, and the one button that matters in this phase. */
-function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: number; playing: boolean; youA: boolean; reload: () => void }) {
+/** Where the money is, step by step. */
+function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
+  const names = useNames();
+  const start = Number(c.start_ts);
+  const end = clashEnd(c);
+  const pot = stroopsToXlm(c.stake * 2n);
+  const decided = ph === "won" || ph === "draw" || ph === "void";
+  const unfought = ph === "expired" || ph === "cancelled";
+  const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought
+    ? [
+        { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
+        { t: "No rival", s: `Closed at ${utc(start)}`, on: "done" },
+        { t: "Stake returned", s: ph === "expired" ? "The keeper sends it back" : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
+      ]
+    : [
+        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(start)}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
+        { t: "Opening bell", s: utc(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
+        { t: "Final bell", s: `${utc(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
+        { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector missed a price" : ph === "draw" ? "Dead heat" : "By the contract", on: decided ? "done" : ph === "settling" ? "now" : "next" },
+      ];
+  return (
+    <ol className="steps">
+      {steps.map((s) => (
+        <li key={s.t} className={s.on}>
+          <b>{s.t}</b>
+          <span>{s.s}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The payout and the contract, as links. */
+function OnChain({ c }: { c: Clash }) {
+  const keeper = usePoll(() => api.keeper(), [], 60_000);
+  const tx = keeper.data?.log.find((l) => l.hash && l.action === `settle clash #${c.id}`)?.hash;
+  return (
+    <p className="links">
+      {tx && (
+        <a className="link" href={txUrl(tx)} target="_blank" rel="noreferrer">
+          Payout transaction ↗
+        </a>
+      )}
+      <span>
+        Contract <ContractLink id={DEPLOYMENT.clash!} />
+      </span>
+    </p>
+  );
+}
+
+/** One row: the action that fits this phase and this visitor, then Share and Details. */
+function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join") => void; reload: () => void }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();
+  const act = useAct();
+  const st = statusOf(c.status);
+  const youA = !!w.address && w.address === c.creator;
+  const playing = youA || (!!w.address && w.address === c.joiner);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
-  const keeper = usePoll(() => api.keeper(), [], 60_000);
-  const st = statusOf(c.status);
-  const pot = stroopsToXlm(c.stake * 2n);
+  const reserved = !!c.invited && c.invited !== w.address;
   const canSettle = st === "Matched" && now >= end + 60;
   const canCancel = (st === "Open" && (youA || now >= start)) || (st === "Matched" && now >= end + 86400);
-  const settle = async () => {
+  const settle = act(async () => {
     await w.send(await agon.clash.settle(c.id), `Settled clash #${c.id}`);
     reload();
-  };
-  const cancel = async () => {
+  });
+  const cancel = act(async () => {
     await w.send(await agon.clash.cancel(c.id), `Cancelled clash #${c.id}`);
     reload();
-  };
-  const settledTx = keeper.data?.log.find((l) => l.hash && l.action === `settle clash #${c.id}`)?.hash;
-  const decided = ph === "won" || ph === "draw" || ph === "void";
-  const unfought = ph === "expired" || ph === "cancelled";
-  const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought ? [
-    { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
-    { t: "No rival", s: ph === "expired" ? `Nobody took the corner before ${utc(start)}` : "Nobody took the corner", on: "done" },
-    { t: "Stake returned", s: ph === "expired" ? "Agon's keeper sends it back. Anyone else can too" : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
-  ] : [
-    { t: "Both stakes locked", s: c.joiner ? `${pot} XLM sits in the contract` : ph === "open" ? `Needs a rival before ${utc(start)}` : "Nobody took the corner", on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
-    { t: "Opening bell", s: `Reflector's ${utc(start)} price`, on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
-    { t: "Final bell", s: `Reflector's ${utc(end)} price, published about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
-    { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector never published one of the prices" : ph === "draw" ? "Dead heat" : "By the contract, in one transfer", on: decided ? "done" : ph === "settling" ? "now" : "next" },
-  ];
+  });
+  const take = act(async (who) => {
+    await w.send(await agon.clash.join(c.id, who, c.b), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+    reload();
+  });
+  const spin = w.busy ? <span className="spinner" /> : null;
+  let main;
+  if (canSettle)
+    main = (
+      <button className="btn lg" disabled={!!w.busy} onClick={settle}>
+        {spin} Settle now
+      </button>
+    );
+  else if (ph === "won" || ph === "draw" || ph === "void") main = <Rematch c={c} playing={playing} />;
+  else if (ph === "expired")
+    main = (
+      <button className="btn lg" disabled={!!w.busy} onClick={cancel}>
+        {spin} Send the stake back
+      </button>
+    );
+  else if (ph === "cancelled")
+    main = (
+      <Link className="btn lg" to={`/play/clash?rematch=${c.id}`}>
+        Rematch
+      </Link>
+    );
+  else if (ph === "open" && youA)
+    main = (
+      <>
+        <CopyLink label="Copy challenge link" main />
+        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in before the bell" : "Waiting for a rival"}</span>
+      </>
+    );
+  else if (ph === "open" && reserved) main = <span className="dock-note">Reserved for {names[c.invited!] ? nameOf(names, c.invited) : short(c.invited!)}</span>;
+  else if (ph === "open")
+    main = c.b_open ? (
+      <button className="btn lg" onClick={() => open("join")}>
+        Take the corner · {stroopsToXlm(c.stake)} XLM
+      </button>
+    ) : (
+      <button className="btn lg" disabled={!!w.busy} onClick={take}>
+        {spin} Lock {stroopsToXlm(c.stake)} XLM and fight
+      </button>
+    );
+  else
+    main = playing ? (
+      <CopyLink label="Copy link to watch" main />
+    ) : (
+      <Link className="btn lg" to="/play/clash">
+        {house?.ready ? "Fight Talos yourself" : "Open your own clash"}
+      </Link>
+    );
   return (
-    <>
-      {decided && <Rematch c={c} playing={playing} />}
-      {ph === "open" && !youA && (
-        <AccountGate why="Take the other corner with a passkey account.">
-          <JoinCard c={c} onDone={reload} />
-        </AccountGate>
+    <section className="dock" aria-label="What you can do">
+      {main}
+      {canCancel && ph !== "expired" && w.address && (
+        <button className="btn ghost" disabled={!!w.busy} onClick={cancel}>
+          {st === "Open" ? "Cancel and refund" : "Refund"}
+        </button>
       )}
-      {ph === "open" && youA && (
-        <section className="panel" style={{ textAlign: "center" }}>
-          <img className="state-art float" src={ART.search} alt="" width={96} height={96} />
-          <h2>Waiting for a rival</h2>
-          <p className="sub">
-            {c.invited
-              ? houseName(c.invited)
-                ? `${houseName(c.invited)} is on the way. He answers in seconds.`
-                : `Only ${nameOf(names, c.invited)} can take this corner. Send them the link.`
-              : house?.ready
-                ? "Send this page to a friend. If nobody shows up, the house bot steps in before the bell."
-                : "Send this page to a friend. Their passkey locks the same stake."}
-          </p>
-          <CopyLink label="Copy challenge link" />
-        </section>
-      )}
-      <section className="panel">
-        <h2>{decided || unfought ? "How it went" : "What happens next"}</h2>
-        <ol className="steps">
-          {steps.map((s) => (
-            <li key={s.t} className={s.on}>
-              <b>{s.t}</b>
-              <span>{s.s}</span>
-            </li>
-          ))}
-        </ol>
-        {canSettle && (
-          <div style={{ marginTop: 12 }}>
-            <p className="sub">Anyone can settle now. {keeper.data?.keeper ? "Agon's keeper is on it too." : ""}</p>
-            <AccountGate why="Settling needs a signed transaction.">
-              <button className="btn block" style={{ marginTop: 10 }} disabled={!!w.busy} onClick={() => settle().catch(w.report)}>
-                Settle now
-              </button>
-            </AccountGate>
-          </div>
-        )}
-        {canCancel && w.address && (
-          <button className="btn ghost block" style={{ marginTop: 12 }} disabled={!!w.busy} onClick={() => cancel().catch(w.report)}>
-            {st === "Open" ? "Cancel and refund" : "Refund (oracle never answered)"}
-          </button>
-        )}
-        <p className="sub" style={{ marginTop: 12 }}>
-          Clash contract <ContractLink id={DEPLOYMENT.clash!} />
-          {settledTx && (
-            <>
-              {" "}
-              · <a className="link" href={`https://stellar.expert/explorer/testnet/tx/${settledTx}`} target="_blank" rel="noreferrer">payout transaction ↗</a>
-            </>
-          )}
-        </p>
-      </section>
-      {unfought && (
-        <section className="panel">
-          <h2>Get a rival in seconds</h2>
-          <p className="sub">{house?.ready ? "Talos, the house bot, answers in seconds and puts up his own testnet XLM." : "Open a clash and send a friend the link."}</p>
-          <Link className="btn block" style={{ marginTop: 12, height: 52 }} to="/play/clash">
-            {house?.ready ? "Fight Talos" : "Open a clash"}
-          </Link>
-        </section>
-      )}
-      {(ph === "live" || ph === "waiting" || ph === "settling") && (
-        <section className="panel">
-          <h2>{playing ? "Bring a crowd" : "Your turn next"}</h2>
-          <p className="sub">{playing ? "Anyone with the link can watch this fight live. No account needed." : "Same rules, your call. You can be in the ring before this one ends."}</p>
-          {playing ? null : (
-            <Link className="btn opp block" style={{ marginTop: 12, height: 52 }} to="/play/clash">
-              {house?.ready ? "Fight Talos yourself" : "Open your own clash"}
-            </Link>
-          )}
-          <CopyLink label="Copy link to watch" />
-        </section>
-      )}
-    </>
+      <span className="dock-end">
+        <button className="btn ghost" onClick={() => open("share")}>
+          Share
+        </button>
+        <button className="btn ghost" onClick={() => open("details")}>
+          Details
+        </button>
+      </span>
+    </section>
   );
 }
 
@@ -322,70 +384,50 @@ function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: 
 function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   const w = useWallet();
   const now = useNow();
-  const names = useNames();
   const open = useOpenClash();
   const list = useClashes(w.activity.length, 8_000);
-  const rival = w.address === c.creator ? c.joiner : c.creator;
   const pair = [c.creator, c.joiner];
   const next = (list.data ?? []).find((x) => x.id > c.id && ["open", "waiting", "live"].includes(phaseOf(x, now)) && pair.includes(x.creator) && (pair.includes(x.joiner ?? "") || pair.includes(x.invited ?? "")) && x.creator !== (x.joiner ?? x.invited));
   const terms = playing && w.address ? rematchTerms(c, w.address) : null;
-  return (
-    <section className="panel hot">
-      {next ? (
-        <>
-          <h2>The rematch is on</h2>
-          <p className="sub">
-            {nameOf(names, next.creator)} opened clash #{String(next.id)}
-            {phaseOf(next, now) === "open" ? `. The corner closes in ${clock(Number(next.start_ts) - now)}.` : "."}
-          </p>
-          <Link className="btn opp block lg" style={{ marginTop: 14 }} to={`/clash/${next.id}`}>
-            {next.invited === w.address && phaseOf(next, now) === "open" ? "Accept the rematch" : "Go to the rematch"}
-          </Link>
-        </>
-      ) : terms ? (
-        <>
-          <h2>Run it back</h2>
-          <p className="sub">
-            Same coins, same calls, {terms.stake} XLM each against {nameOf(names, rival)}.
-          </p>
-          <button className="btn opp block lg" style={{ marginTop: 14 }} disabled={!!w.busy} onClick={() => open(terms).catch(w.report)}>
-            {w.busy ? <span className="spinner" /> : null} Rematch
-          </button>
-          <Link className="btn ghost block" style={{ marginTop: 8 }} to={`/play/clash?rematch=${c.id}`}>
-            Change the terms
-          </Link>
-        </>
-      ) : (
-        <>
-          <h2>Think you'd call it better?</h2>
-          <p className="sub">Start from the same coins and stake, with your own call.</p>
-          <Link className="btn opp block lg" style={{ marginTop: 14 }} to={`/play/clash?rematch=${c.id}`}>
-            Fight this one yourself
-          </Link>
-        </>
-      )}
-      <Link to="/play/clash" className="btn text" style={{ marginTop: 6 }}>
-        Clash again from scratch
+  if (next)
+    return (
+      <Link className="btn lg" to={`/clash/${next.id}`}>
+        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(Number(next.start_ts) - now)}` : "Go to the rematch"}
       </Link>
-    </section>
+    );
+  if (terms)
+    return (
+      <>
+        <button className="btn lg" disabled={!!w.busy} onClick={() => open(terms).catch(w.report)}>
+          {w.busy ? <span className="spinner" /> : null} Rematch
+        </button>
+        <Link className="btn ghost" to={`/play/clash?rematch=${c.id}`}>
+          Change terms
+        </Link>
+      </>
+    );
+  return (
+    <Link className="btn lg" to={`/play/clash?rematch=${c.id}`}>
+      Fight it yourself
+    </Link>
   );
 }
 
-function CopyLink({ label }: { label: string }) {
-  const [copied, setCopied] = useState(false);
+function CopyLink({ label, main }: { label: string; main?: boolean }) {
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   useEffect(() => {
     if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2_000);
+    const t = setTimeout(() => setCopied(null), 2_000);
     return () => clearTimeout(t);
   }, [copied]);
   return (
-    <button className="btn ghost block" style={{ marginTop: 12 }} onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied(true), () => setCopied(false))}>
-      {copied ? "Link copied" : label}
+    <button className={`btn ${main ? "lg" : "ghost"}`} onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied("yes"), () => setCopied("no"))}>
+      {copied === "yes" ? "Link copied" : copied === "no" ? "Copy the address bar" : label}
     </button>
   );
 }
 
-function PriceCard({ side, start, end, now, stored }: { side: Side; start: number; end: number; now: number; stored: boolean }) {
+function PriceCard({ side, start, end, now, stored, h = 200 }: { side: Side; start: number; end: number; now: number; stored: boolean; h?: number }) {
   // Live: Reflector's latest records. Over: the fight's own window, read boundary by boundary.
   const over = now >= end;
   const hist = usePoll(
@@ -402,108 +444,69 @@ function PriceCard({ side, start, end, now, stored }: { side: Side; start: numbe
   const idx = pts.findIndex((p) => Number(p.timestamp) >= start);
   const vals = pts.map((p) => priceToNumber(p.price));
   return (
-    <div className="chart-card" style={{ textAlign: "left" }}>
-      <div className="row between" style={{ marginBottom: 6 }}>
-        <span className="row" style={{ gap: 8 }}>
-          <CoinToken sym={side.market.symbol} size={24} />
-          <span className="t-label">{side.market.symbol} / USD</span>
-        </span>
-        <span className="t-small">{over ? "Reflector, before and during the fight" : "Reflector, every 5 minutes"}</span>
+    <div className="records">
+      <div className="records-h">
+        <CoinToken sym={side.market.symbol} size={24} />
+        <b>{side.market.symbol} / USD</b>
+        <span className="src ring">Reflector</span>
       </div>
       {hist.error ? (
         <ErrorBox error={hist.error} onRetry={hist.reload} />
       ) : hist.data && vals.length < 2 ? (
-        <p className="t-small" style={{ padding: "40px 24px", textAlign: "center" }}>
+        <p className="quiet-line">
           {!over
-            ? "Reflector has no records for this window yet."
+            ? "Reflector has no price here yet."
             : stored
-              ? "Reflector's rolling history no longer covers this window. The start and end prices above are the ones the contract stored when it settled."
-              : "Reflector's rolling history no longer covers this window."}
+              ? "Too old for Reflector's history. The contract kept both bell prices."
+              : "Too old for Reflector's history."}
         </p>
       ) : (
-        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={200} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records; the dashed line is the start price`} />
+        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records; the dashed line is the start price`} />
       )}
     </div>
   );
 }
 
-function JoinCard({ c, onDone }: { c: Clash; onDone: () => void }) {
+/** The other corner of an open challenge: any coin, either way. */
+function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   const w = useWallet();
+  const act = useAct();
   const [sym, setSym] = useState(c.a.market.symbol === "BTC" ? "ETH" : "BTC");
   const [up, setUp] = useState(true);
-  const invited = c.invited && c.invited !== w.address;
-  const join = async () => {
-    const side = c.b_open ? { market: { feed: market(sym).feed, symbol: sym }, up } : c.b;
-    const tx = await agon.clash.join(c.id, w.address!, side);
-    await w.send(tx, `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+  const join = act(async (who) => {
+    await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     onDone();
-  };
+  });
   return (
-    <section className="panel">
-      <div className="row between">
-        <h2>Take the other corner</h2>
-        <Xlm v={c.stake} />
-      </div>
-      {invited ? (
-        <div style={{ marginTop: 10 }}>
-          <ErrorBox error={`This challenge is reserved for ${short(c.invited!)}.`} />
-        </div>
-      ) : c.b_open ? (
-        <>
-          <div className="field-label">Your coin</div>
-          <CoinPicker value={sym} onChange={setSym} label="Your coin" />
-          <div className="field-label">Your call</div>
-          <DirPick up={up} onChange={setUp} sm />
-        </>
-      ) : (
-        <p className="t-small" style={{ marginTop: 6 }}>
-          You fight as <b style={{ color: "var(--ink)" }}>{c.b.market.symbol}</b> <span className={c.b.up ? "up" : "down"}>{c.b.up ? "▲ up" : "▼ down"}</span>.
-        </p>
-      )}
-      <button className="btn opp lg block" style={{ marginTop: 14 }} disabled={!!w.busy || !!invited} onClick={() => join().catch(w.report)}>
+    <>
+      <img className="sheet-spot" src={ART.escrow} alt="" width={640} height={640} />
+      <CoinPicker value={sym} onChange={setSym} label="Your coin" />
+      <DirPick up={up} onChange={setUp} />
+      <button className="btn lg block" disabled={!!w.busy} onClick={join}>
         {w.busy ? <span className="spinner" /> : null} Lock {stroopsToXlm(c.stake)} XLM and fight
       </button>
       <SignNote />
-    </section>
+    </>
   );
 }
 
-function ShareCard({ c }: { c: Clash }) {
-  const url = api.cardUrl(c.id);
+/** The result card, drawn by the server from the settled clash. */
+function Card({ c }: { c: Clash }) {
   const [failed, setFailed] = useState(false);
-  return (
-    <section className="panel">
-      <div className="row between">
-        <h2>Share the result</h2>
-        <span className="t-small">drawn from the on-chain result</span>
-      </div>
-      {failed ? (
-        <p className="t-small" style={{ marginTop: 8 }}>The share card comes from the Agon server, which isn't reachable right now.</p>
-      ) : (
-        <img src={url} alt={`Clash #${c.id} result card`} onError={() => setFailed(true)} style={{ width: "100%", borderRadius: 14, marginTop: 10, aspectRatio: "1200 / 630", objectFit: "cover", background: "var(--s3)" }} />
-      )}
-      <div className="grid2" style={{ marginTop: 10 }}>
-        <CopyLink label="Copy link" />
-        <a className="btn ghost" style={{ marginTop: 12 }} href={url} target="_blank" rel="noreferrer" download={`agon-clash-${c.id}.svg`}>
-          Open card
-        </a>
-      </div>
-    </section>
-  );
+  if (failed) return <ErrorBox error="The card needs the Agon server. Try again soon." />;
+  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Clash #${c.id} result card`} onError={() => setFailed(true)} width={1200} height={630} />;
 }
 
 function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {
   return (
-    <details className="panel">
-      <summary>How this fight is scored</summary>
-      <div className="stack" style={{ gap: 8, marginTop: 10, fontSize: 15.5 }}>
-        <p>
-          Each corner's score is its coin's % move from the Reflector price at <b>{utc(start)}</b> to the price at <b>{utc(end)}</b>, flipped for a down call. The contract reads both prices itself with <code>price(asset, timestamp)</code>, so nobody can time the result.
-        </p>
-        <p className="t-small">The higher score takes both stakes in one transfer. Equal scores, or a boundary Reflector never published, refund both. The bar under the fighters is the same gap, drawn.</p>
-        <p className="t-small">Fights last five minutes at the shortest because that is how often Reflector publishes a price on testnet. A one-minute fight would need a second oracle or a price somebody already knew.</p>
-        {c.stale && <ErrorBox error="An oracle price for one of the boundaries was missing, so the contract refunded both corners." />}
-      </div>
+    <details className="fold">
+      <summary>How it is scored</summary>
+      <p>
+        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. The contract reads both prices from Reflector itself.
+      </p>
+      <p>The higher score takes both stakes. A tie or a missing price returns them.</p>
+      <p>Reflector publishes every five minutes, so that is the shortest fight.</p>
+      {c.stale && <ErrorBox error="Reflector missed a price, so both stakes went back." />}
     </details>
   );
 }
