@@ -459,6 +459,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 }
 .join { display: grid; gap: 10px; }
 .join-art { width: 168px; height: 168px; object-fit: contain; margin: -6px auto 6px; }
+.join-no { font-size: 16px; line-height: 1.35; color: var(--down); }
 .join-note { text-align: center; font-size: 15px; color: var(--muted); margin-top: 4px; }
 .fold { border-top: 1px solid var(--line); }
 .fold > summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 17px; cursor: pointer; list-style: none; }
