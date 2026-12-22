@@ -3,7 +3,8 @@
  * and on a desk, and fails if the chart isn't in view without scrolling, has no data, or shows a price older than a
  * minute. It reads the real Reflector and the real exchange, and a real fight on testnet.
  *
- *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>] [--members: only those behind an account]
+ *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>]
+ *     [--visitors | --members: only what a visitor sees, or only what is behind an account] [--size=phone | --size=desk]
  *
  * With --keep it also opens the pickers behind an account: taking an open corner, a challenge in a squad's chat, the
  * vault's fight, calling a squad out, and a seat in a royale. Without it, it says that those weren't looked at.
@@ -16,7 +17,7 @@ import { WEB, kept, open, out, player, say } from "./players.ts";
 const SIZES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "desk", viewport: { width: 1440, height: 900 } },
-] as const;
+].filter((s) => !process.argv.some((a) => a.startsWith("--size=")) || process.argv.includes(`--size=${s.name}`));
 const agon = new Agon();
 let bad = 0;
 let good = 0;
@@ -149,7 +150,7 @@ async function members(b: Browser) {
     say("not looked at", "taking a corner, a challenge in the chat, the vault's fight, calling a squad out, a royale seat: they need --keep");
     return;
   }
-  const kai = await player(await b.newContext({ viewport: SIZES[1].viewport }), "Kai");
+  const kai = await player(await b.newContext({ viewport: { width: 1440, height: 900 } }), "Kai");
   // Corners close four minutes before a bell. Both sizes have to look at this one before that.
   const left = 300 - ((Date.now() / 1000 + JOIN_LEAD + 30) % 300);
   if (left < 120) await kai.page.waitForTimeout((left + 2) * 1000);
@@ -162,6 +163,8 @@ async function members(b: Browser) {
   await kai.page.waitForURL(/\/clash\/\d+/, { timeout: 120_000 });
   const clash = /clash\/(\d+)/.exec(kai.page.url())![1];
   say("Kai", `opened #${clash} with a free corner`);
+  // One page at a time: Kai comes back below for the squad's own pickers.
+  await kai.page.context().close();
   const squads = await agon.squads.list();
   const rival = squads.find((s) => String(s.id) !== kept.squad && s.vault);
   const table = (await agon.royale.list(0n, 10)).find((r) => statusOf(r.status) === "Open" && closesAt(r.start_ts) > Date.now() / 1000 + 90);
@@ -201,7 +204,7 @@ async function main() {
   const b = await chromium.launch({ channel: "chrome", headless: true });
   try {
     if (!process.argv.includes("--members")) await visitor(b);
-    await members(b);
+    if (!process.argv.includes("--visitors")) await members(b);
   } finally {
     await b.close().catch(() => undefined);
   }
