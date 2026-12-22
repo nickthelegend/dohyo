@@ -5,7 +5,7 @@
  * server. Prints the simulation's diagnostic events if a step fails. Session
  * rules need the kit's admin path, so the browser e2e covers those.
  *
- *   pnpm tsx scripts/probe-account.ts        (needs the agon server on :8787)
+ *   pnpm tsx scripts/probe-account.ts        (needs the server on :8787)
  */
 import { Address, Keypair, Operation, TransactionBuilder, hash, rpc, xdr, scValToNative } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
