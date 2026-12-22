@@ -99,7 +99,7 @@ async function stop() {
 /** The script everybody uses, and what it said. */
 function change(to: string): { ok: boolean; said: string } {
   const r = spawnSync(process.execPath, ["--import", "tsx", "scripts/switch-contracts.ts", to], { cwd: ROOT, env: process.env, encoding: "utf8" });
-  return { ok: r.status === 0, said: (r.stdout + r.stderr).split("\n").find((l) => /Nothing was changed|From /.test(l))?.replace(/^Error: /, "") ?? r.stderr.slice(-400) };
+  return { ok: r.status === 0, said: (r.stdout + r.stderr).split("\n").find((l) => /^(Error: Nothing was changed|From )/.test(l))?.replace(/^Error: /, "") ?? r.stderr.slice(-400) };
 }
 async function switchTo(name: string) {
   await until(`the way to "${name}" to be clear`, 900_000, async () => {
