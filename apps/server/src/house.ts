@@ -51,6 +51,9 @@ export interface HouseLog {
   seconds?: number;
 }
 
+/** What the bots are called, and whose key each one has. */
+export const BOTS = [["Talos", "TALOS"], ["Milon", "MILON"], ["Atalanta", "ATALANTA"]] as const;
+
 /** The corner a bot takes: the one on offer, or a random one that isn't the opponent's. */
 export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt): Side {
   if (!c.b_open) return c.b;
