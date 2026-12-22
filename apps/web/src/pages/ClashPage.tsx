@@ -20,6 +20,7 @@ import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, na
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
+import { NewCall } from "./Calls";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
 import { BellStrike, Stage } from "../components/Stage";
@@ -83,7 +84,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const names = useNames();
   const race = useRace(c, now, true);
   const bells = useBells(c, now);
-  const [sheet, setSheet] = useState<"details" | "share" | "join" | "chat" | null>(null);
+  const [sheet, setSheet] = useState<"details" | "share" | "post" | "join" | "chat" | null>(null);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const done = ph === "won" || ph === "draw" || ph === "void";
@@ -198,6 +199,14 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
             </a>
           )}
         </div>
+        {!off && !!w.address && [c.creator, c.joiner].includes(w.address) && (
+          <button className="btn ghost block" onClick={() => setSheet("post")}>
+            Post to Calls
+          </button>
+        )}
+      </Sheet>
+      <Sheet open={sheet === "post"} onClose={() => setSheet(null)} title="New call">
+        <NewCall clash={id} onDone={() => setSheet(null)} />
       </Sheet>
       <Sheet open={sheet === "join" && ph === "open"} onClose={() => setSheet(null)} title="Take the corner">
         <JoinPick c={c} onDone={() => (setSheet(null), reload())} />
@@ -429,7 +438,7 @@ function OnChain({ c }: { c: Clash }) {
 }
 
 /** One row: the action that fits this phase and this visitor, then Share and Details. */
-function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
+function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "post" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();

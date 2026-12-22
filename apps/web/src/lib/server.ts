@@ -21,21 +21,9 @@ export interface Health {
   toppingUp: boolean;
   relay: string | null;
   keeper: string | null;
-  coach: boolean;
+  /** Why the coach is off, in words to show as they are. */
+  coachOff: string | null;
 }
-export interface CoachStep {
-  tool: string;
-  input: unknown;
-  output: string;
-}
-export interface CoachReply {
-  ok: boolean;
-  model?: string;
-  answer?: string;
-  error?: string;
-  steps?: CoachStep[];
-}
-
 export interface HouseBot {
   name: string;
   address: string;
@@ -81,7 +69,6 @@ export const api = {
   health: () => j<Health>("/health"),
   /** Test XLM from the relay, for a new account that Friendbot couldn't fill. */
   welcome: (address: string) => j<{ data: { hash: string } }>("/relay/welcome", { method: "POST", body: JSON.stringify({ address }) }),
-  coach: (question: string, context: Record<string, unknown>) => j<CoachReply>("/coach", { method: "POST", body: JSON.stringify({ question, context }) }),
   keeper: () => j<{ keeper: string | null; log: { at: string; action: string; hash?: string; note?: string }[] }>("/keeper"),
   cardUrl: (id: bigint | number) => `${SERVER}/card/clash/${id}.svg`,
   get: <T,>(path: string) => j<T>(path),

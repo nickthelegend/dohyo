@@ -87,7 +87,7 @@ export function NewCall({ onDone, clash }: { onDone: () => void; clash?: string 
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string | null>(clash ?? null);
   const [busy, setBusy] = useState(false);
-  const mine = usePoll(async () => (await allClashes()).filter((c) => c.creator === w.address || c.joiner === w.address).slice(0, 12), [w.address]);
+  const mine = usePoll(async () => (await allClashes()).filter((c) => (c.creator === w.address || c.joiner === w.address) && (!clash || String(c.id) === clash)).slice(0, 12), [w.address, clash]);
   // The fight you are in is almost always the one you want to talk about.
   const id = picked ?? (mine.data?.[0] ? String(mine.data[0].id) : null);
   const send = act(async (who) => {

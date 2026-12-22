@@ -1,30 +1,40 @@
-import { ART } from "../art";
+import type { CoachAnswer } from "@agon/sdk";
 import { useState } from "react";
-import { api, type CoachReply } from "../lib/server";
+import { ART } from "../art";
+import { Unlock } from "../chat/Chat";
 import { usePoll } from "../lib/hooks";
+import { api } from "../lib/server";
+import { useStore, useTalk } from "../lib/social";
+import { social } from "../lib/social-client";
+import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "./common";
 import { Landed } from "./motion";
 
 /**
- * Optional coach: Claude Haiku on the Agon server, answering from live
- * Reflector and contract reads. Its tool calls are shown as they ran. It has no key or wallet, so it
- * can't play for you.
+ * Optional coach: Claude Haiku on this game's server, answering from live Reflector and contract reads. Its tool calls
+ * are shown as they ran. It has no key or wallet, so it can't play for you. Each question costs the server money, so
+ * it answers signed-in players only, a set number of times a day.
  */
 export function Coach({ context, suggestions }: { context: Record<string, unknown>; suggestions: string[] }) {
   const health = usePoll(() => api.health(), [], 0);
+  const w = useWallet();
+  const s = useStore();
+  const talk = useTalk();
   const [q, setQ] = useState("");
   const [asked, setAsked] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [reply, setReply] = useState<CoachReply | null>(null);
+  const [reply, setReply] = useState<CoachAnswer | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const off = health.data?.coachOff;
   const ask = async (question: string) => {
+    if (!w.address) return;
     setBusy(true);
     setErr(null);
     setReply(null);
     setAsked(question);
     setQ("");
     try {
-      const r = await api.coach(question, context);
+      const r = await talk(w.address, () => social.coach(question, context));
       if (!r.ok) setErr(r.error ?? "The coach could not answer.");
       setReply(r);
     } catch (e) {
@@ -36,13 +46,15 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
   return (
     <section className="coach">
       <p className="coach-h">
-        <img src={health.error ? ART.storm : health.data && !health.data.coach ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
+        <img src={health.error ? ART.storm : off ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
         <span>Claude Haiku reads the chain. It can't bet.</span>
       </p>
       {health.error ? (
         <ErrorBox error={`The coach is off. ${health.error}`} />
-      ) : health.data && !health.data.coach ? (
-        <ErrorBox error="Setup required: the server has no ANTHROPIC_API_KEY." />
+      ) : off ? (
+        <ErrorBox error={off} />
+      ) : !health.data ? null : s.standing !== "ready" ? (
+        <Unlock />
       ) : (
         <>
           <div className="chat-list" aria-live="polite">
