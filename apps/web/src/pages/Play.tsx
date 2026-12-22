@@ -429,8 +429,13 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
           ▼ Down
         </Link>
         <span className="splitbar" aria-hidden="true">
-          <i className="u" style={{ width: `${upPct}%`, opacity: tot ? 1 : 0.25 }} />
-          <i className="d" style={{ width: `${100 - upPct}%`, opacity: tot ? 1 : 0.25 }} />
+          {/* Plain grey until there is money on a side. */}
+          {tot > 0 && (
+            <>
+              <i className="u" style={{ width: `${upPct}%` }} />
+              <i className="d" style={{ width: `${100 - upPct}%` }} />
+            </>
+          )}
         </span>
       </div>
     </article>

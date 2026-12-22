@@ -470,7 +470,7 @@ i, em { font-style: normal; }
 .coach-h { display: flex; gap: 12px; align-items: center; color: var(--muted); margin-bottom: 12px; }
 
 /* ---------- bars ---------- */
-.splitbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; }
+.splitbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: rgba(255, 255, 255, 0.16); }
 .splitbar i { display: block; height: 100%; transition: width 0.6s var(--ease); }
 .splitbar .u { background: var(--up); }
 .splitbar .d { background: var(--down); }
