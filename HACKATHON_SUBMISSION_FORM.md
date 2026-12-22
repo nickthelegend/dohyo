@@ -9,7 +9,7 @@ Due **Dec 29 2026 20:00 UTC**. Prize amounts and tracks: copy them from the even
 | Network | Stellar testnet |
 | Repository | https://github.com/nickthelegend/agon _(private until submission)_ |
 | Demo video | _to record_ |
-| Live app | _not hosted yet; `pnpm install && pnpm start` runs all of it, and the Dockerfile and vercel.json are ready_ |
+| Live app | _not hosted yet; `pnpm start` runs all of it, and the Dockerfile and vercel.json are ready_ |
 | Team | Nivesh Gajengi |
 
 ## Description

@@ -11,7 +11,6 @@ Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 You need Node 22.13 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second person, no real money.
 
 ```bash
-pnpm install
 pnpm start
 ```
 
@@ -22,7 +21,7 @@ pnpm start
 
 A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen and every settled clash stays open to read. If nobody is fighting, that is the last real result.
 
-Ctrl-C stops everything. The first start takes longer (it builds the web app and funds its own testnet accounts).
+Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
 
 ## Fair bells
 

@@ -7,7 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "tsx scripts/start.ts",
+    "start": "pnpm install --frozen-lockfile && tsx scripts/start.ts",
     "build": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test",
