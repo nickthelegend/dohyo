@@ -16,6 +16,8 @@ import { RingFace } from "./Push";
 export interface Corner {
   who?: string | null;
   name: string;
+  /** The round picture of whoever stands in the ring for this corner, belt and all. */
+  face?: string;
   squad?: SquadBrief;
 }
 const COLOR = { a: "var(--brand)", b: "var(--opp)" } as const;
@@ -102,7 +104,7 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
       <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: x(p.t), top: ly }}>
-        {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
+        {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         <span style={{ marginLeft: step(p.t) }}>
           <b className="num">{pct(p.v)}</b>
           <i className="lines-1">{bare(c.name)}</i>
