@@ -1,0 +1,172 @@
+/* Practice: a hall of small games, and one table for all of them: the board, then what you do under it. */
+.hall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px var(--gutter) 0; }
+.hall-tile { position: relative; display: grid; gap: 14px; padding: 18px 16px 16px; border-radius: 20px; background: var(--s1); transition: background 0.15s; }
+.hall-tile:hover { background: var(--s2); }
+.hall-tile b { font-size: 18px; font-weight: 700; letter-spacing: -0.4px; }
+.hall-tile > span { position: absolute; right: 14px; top: 14px; font-size: 16px; font-weight: 700; }
+.hall-foot { margin: 18px var(--gutter) 0; font-size: 15px; color: var(--muted); }
+.glyph { width: 96px; height: 64px; fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.glyph .b { stroke: var(--brand); }
+.glyph .u { stroke: var(--up); }
+.glyph .d { stroke: var(--down); }
+.glyph .gold { stroke: var(--gold-ink); }
+.glyph .dim, .glyph .dash { stroke: #4d6268; }
+.glyph .dash { stroke-dasharray: 4 6; }
+.glyph .q { stroke: none; fill: var(--s4); }
+.glyph rect.b:not(.fill) { fill: var(--t-brand-line); }
+.glyph .fill, .glyph .u .fill, .glyph .d .fill { fill: currentColor; stroke: none; }
+.glyph .b.fill { color: var(--brand); }
+.glyph .u.fill, .glyph .u .fill { color: var(--up); }
+.glyph .d.fill, .glyph .d .fill { color: var(--down); }
+.glyph .gold.fill { color: var(--gold-ink); }
+.glyph .dim.fill { color: #4d6268; }
+.glyph .w.fill { color: var(--ink); }
+.glyph .band { stroke: none; fill: var(--t-brand-line); }
+.glyph path.band { stroke: var(--t-brand-line); stroke-width: 18; fill: none; }
+.glyph .fire { stroke: none; fill: rgba(255, 69, 58, 0.45); }
+
+/* One round fits one screen, and the page never scrolls under a finger that plays. */
+.game { display: flex; flex-direction: column; height: 100dvh; min-height: 560px; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+.g-table { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.g-best { font-size: 15px; color: var(--muted); }
+.g-best b { color: var(--gold-ink); font-weight: 700; }
+.g-coins { display: flex; align-items: center; gap: 6px; padding: 0 var(--gutter) 10px; }
+.g-coins button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 10px; border-radius: 14px; font-weight: 600; color: var(--muted); }
+.g-coins button[aria-pressed="true"] { background: var(--s2); color: var(--ink); }
+.g-coins > span { margin-left: auto; font-size: 14px; color: var(--dim); white-space: nowrap; }
+.g-board { position: relative; flex: 1; min-height: 0; display: flex; background: var(--s3); border-block: 1px solid var(--line); }
+.board { position: relative; flex: 1; min-width: 0; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.board svg { position: absolute; inset: 0; display: block; }
+.board > .spinner, .g-wait { position: absolute; inset: 0; margin: auto; }
+.g-wait { display: grid; place-content: center; justify-items: center; gap: 14px; }
+.board-err { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--muted); }
+.board-line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.board-fill { fill: rgba(238, 249, 250, 0.05); }
+.board-dot { fill: var(--ink); }
+.board-halo { fill: rgba(238, 249, 250, 0.22); transform-box: fill-box; transform-origin: center; animation: halo 1.4s var(--ease) infinite; }
+@keyframes halo { from { transform: scale(0.6); opacity: 1; } to { transform: scale(1.9); opacity: 0; } }
+
+/* The one line over the board sits at its top, away from the price, and lets every tap through. */
+.g-goal { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100% - 28px); margin: 0; padding: 10px 18px; border-radius: 14px; background: var(--ink); color: #000; font-size: 18px; line-height: 24px; font-weight: 700; letter-spacing: -0.4px; text-align: center; pointer-events: none; }
+.g-left { position: absolute; top: 12px; right: 16px; font-family: var(--display); font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -1px; pointer-events: none; }
+
+.g-dock { display: grid; gap: 10px; padding: 12px var(--gutter); }
+.g-dock.row { display: flex; align-items: center; gap: 16px; min-height: 76px; }
+.g-line { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+.g-sum { font-family: var(--display); font-size: 34px; font-weight: 600; letter-spacing: -1px; margin-left: auto; }
+.g-dots { display: flex; gap: 8px; }
+.g-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--s4); transition: background 0.2s; }
+.g-dots i.open { background: var(--brand); }
+.g-dots i.hit { background: var(--up); }
+.g-dots i.miss { background: var(--down); }
+.g-ask { margin: 0; min-height: 26px; font-size: 19px; font-weight: 700; letter-spacing: -0.4px; text-align: center; }
+.g-stop b { margin-left: 5px; color: var(--gold-ink); }
+.g-meter { flex: 1; height: 14px; border-radius: 7px; background: var(--s2); overflow: hidden; }
+.g-meter i { display: block; height: 100%; border-radius: 7px; background: var(--brand); transition: width 0.12s linear; }
+
+.cell rect { fill: rgba(157, 176, 181, 0.07); }
+.cell text { fill: var(--dim); font-size: 14px; font-weight: 600; text-anchor: middle; font-variant-numeric: tabular-nums; pointer-events: none; }
+.cell.shut rect { fill: rgba(157, 176, 181, 0.03); }
+.cell.on rect { fill: none; }
+.cell.mine rect { fill: rgba(25, 230, 245, 0.2); stroke: var(--brand); stroke-width: 2.5; }
+.cell.mine text { fill: var(--ink); font-size: 17px; font-weight: 700; }
+.cell.mine.hit rect { fill: var(--up); stroke: var(--up); }
+.cell.mine.hit text { fill: #03140a; }
+.cell.mine.miss rect { fill: rgba(255, 69, 58, 0.16); stroke: var(--down); }
+.cell.mine.miss text { fill: var(--down); }
+
+.g-next { fill: rgba(25, 230, 245, 0.05); }
+.g-band { fill: none; stroke: rgba(25, 230, 245, 0.17); stroke-linecap: butt; stroke-linejoin: round; }
+.g-mine { fill: none; stroke: var(--brand); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.g-fire { fill: rgba(255, 69, 58, 0.24); }
+.g-fire-line { fill: none; stroke: var(--down); stroke-width: 3; }
+.g-up { fill: rgba(48, 209, 88, 0.16); }
+.g-down { fill: rgba(255, 69, 58, 0.16); }
+.g-from { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 5 5; opacity: 0.7; }
+.g-bell { stroke: var(--ink); stroke-width: 2.5; }
+.g-zone rect { fill: rgba(25, 230, 245, 0.13); }
+.g-zone line { stroke: var(--brand); stroke-width: 3; stroke-linecap: round; }
+.g-zone circle { fill: var(--brand); }
+.leg line { stroke: var(--brand); stroke-width: 4; stroke-linecap: round; }
+.leg circle { fill: var(--brand); }
+.leg.right line { stroke: var(--up); }
+.leg.right circle { fill: var(--up); }
+.leg.wrong line { stroke: var(--down); }
+.leg.wrong circle { fill: var(--down); }
+.g-legs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.g-legs button { height: 52px; border-radius: 14px; font-size: 20px; font-weight: 700; background: var(--up-bg); color: var(--up); }
+.g-legs button.d { background: var(--down-bg); color: var(--down); }
+.g-legs button.right { background: var(--up); color: #03140a; }
+.g-legs button.wrong { background: var(--down-btn); color: #fff; }
+.g-candle line { stroke-width: 4; stroke-linecap: round; }
+.g-candle.u { color: var(--up); }
+.g-candle.d { color: var(--down); }
+.g-candle line { stroke: currentColor; }
+.g-candle rect { fill: currentColor; }
+.g-candle:not(.live) { opacity: 0.55; }
+.g-shapes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.g-shapes button { display: flex; align-items: center; justify-content: center; gap: 12px; height: 72px; border-radius: 18px; background: var(--s2); font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.g-shapes button:hover:not(:disabled) { background: var(--s4); }
+.g-shapes button[aria-pressed="true"] { background: var(--ink); color: #000; }
+.g-shapes button:disabled:not([aria-pressed="true"]) { opacity: 0.35; }
+.g-shapes path { stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.g-shapes rect { fill: currentColor; }
+
+.g-lane { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.g-head { position: absolute; left: 6px; top: 0; border-radius: 50%; }
+.g-head.mine { box-shadow: 0 0 0 3px var(--ink); }
+.g-runners { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.g-runners button { display: grid; justify-items: center; gap: 3px; padding: 12px 0 10px; border-radius: 16px; background: var(--s2); font-size: 16px; }
+.g-runners button:hover:not(:disabled) { background: var(--s4); }
+.g-runners button[aria-pressed="true"] { background: var(--ink); color: #000; }
+.g-runners button[aria-pressed="false"]:disabled { opacity: 0.55; }
+.g-runners i { font-style: normal; font-size: 14px; font-weight: 600; }
+.g-runners button[aria-pressed="true"] i { color: #234; }
+.g-old line { stroke: currentColor; stroke-width: 1.5; }
+.g-old rect { fill: currentColor; }
+.g-old.u { color: var(--up); }
+.g-old.d { color: var(--down); }
+
+.g-board.tiles { background: none; border: 0; padding: 0 var(--gutter); }
+.g-mines { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; max-height: 480px; margin: auto 0; height: 100%; }
+.g-mines button { display: grid; align-content: center; justify-items: center; gap: 6px; border-radius: 16px; background: var(--s2); font-size: 15px; transition: background 0.16s; }
+.g-mines button:hover:not(:disabled) { background: var(--s4); }
+.g-mines button.open { background: var(--s1); }
+.g-mines button.mine { background: var(--down-bg); }
+.g-mines button.hit { background: var(--down-btn); }
+.g-mines button.hit .down { color: #fff; }
+.g-pair { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 420px; margin: auto 0; height: 100%; }
+.g-pair button { display: grid; align-content: center; justify-items: center; gap: 12px; border-radius: 24px; background: var(--s2); transition: background 0.16s, opacity 0.2s; }
+.g-pair button:hover:not(:disabled) { background: var(--s4); }
+.g-pair b { font-size: 26px; letter-spacing: -0.8px; }
+.g-pair button > span:last-child { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; }
+.g-pair .best { box-shadow: inset 0 0 0 3px var(--up); }
+.g-pair .least { opacity: 0.55; }
+.g-pair .least.picked { box-shadow: inset 0 0 0 3px var(--down); opacity: 1; }
+
+.g-end { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--gutter); background: var(--s1); border-top: 1px solid var(--line); }
+.g-end span { display: grid; }
+.g-end b { font-family: var(--display); font-size: 48px; font-weight: 600; letter-spacing: -1.6px; line-height: 50px; }
+.g-end i { font-style: normal; font-size: 16px; color: var(--muted); }
+.g-end .btn { min-width: 160px; }
+
+@media (min-width: 900px) {
+  .hall { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; padding: 8px 28px 0; }
+  .hall-tile { padding: 26px 24px 22px; gap: 22px; border-radius: 24px; }
+  .hall-tile b { font-size: 21px; }
+  .glyph { width: 132px; height: 88px; }
+  .hall-foot { margin: 24px 28px 0; }
+  .game { padding-bottom: 0; }
+  .g-coins { padding: 0 28px 12px; }
+  .g-dock, .g-dock.row, .g-end { padding: 18px 28px 24px; }
+  .g-dock > *, .g-dock.row { max-width: none; }
+  .g-dock:not(.row) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
+  .g-dock:not(.row) > :only-child { grid-column: 1 / -1; }
+  .g-goal { top: 24px; font-size: 24px; line-height: 30px; padding: 14px 26px; border-radius: 18px; }
+  .g-left { top: 22px; right: 28px; font-size: 72px; }
+  .g-board.tiles { padding: 0 28px; }
+  .g-mines, .g-pair { max-width: 860px; margin: auto; max-height: 560px; }
+}
+.hub-foot { display: flex; flex-wrap: wrap; column-gap: 28px; }
+.pot-line .glyph { width: 60px; height: 40px; }
+@media (max-width: 699px) { .hub-foot .pot-line { margin-top: 14px; } }

@@ -1,6 +1,6 @@
 /** The rules of the practice games, as plain functions over real prices. No clock and no screen in here. */
 import type { Candle } from "../lib/live";
-import { between, priceAt, type Tick } from "./feed";
+import { between, priceAt, type Tick } from "./ticks";
 
 type Pts = readonly Tick[];
 export type Verdict = "up" | "down" | "same";
@@ -53,9 +53,11 @@ export function drawnAt(line: readonly Drawn[], t: number): number {
 }
 /** The share of the time so far that the price spent within `band` (a fraction) of your line. */
 export function shareInside(pts: Pts, line: readonly Drawn[], start: number, now: number, secs: number, band: number): number {
-  let [inside, n] = [0, 0];
-  for (let t = 0.2; t <= Math.min(secs, now - start) + 1e-9; t += 0.2) {
-    n++;
+  // Five looks a second, counted in whole steps: adding 0.2 up drifts off the second.
+  const n = Math.floor(Math.min(secs, now - start) * 5 + 1e-6);
+  let inside = 0;
+  for (let k = 1; k <= n; k++) {
+    const t = k / 5;
     const mine = drawnAt(line, t);
     if (Math.abs((priceAt(pts, start + t) ?? 0) / mine - 1) <= band) inside++;
   }

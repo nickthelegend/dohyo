@@ -18,6 +18,7 @@ import { SocialProvider } from "./lib/social";
 import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
+import Practice from "./pages/Practice";
 import { AnimatePresence, m, MotionRoot, RouteFade, SPRING } from "./components/motion";
 import { useReducedMotion } from "motion/react";
 
@@ -107,6 +108,8 @@ export default function App() {
               <Route path="/squads/:id" element={<SquadServer />} />
               <Route path="/squads/:id/:slug" element={<SquadServer />} />
               <Route path="/calls" element={<Calls />} />
+              <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/:game" element={<Practice />} />
               <Route path="/calls/:id" element={<CallPage />} />
               <Route path="/me" element={<Me />} />
               <Route path="/u/:address" element={<PlayerPage />} />

@@ -2,12 +2,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { candles, listen, product, type Candle } from "../lib/live";
 import { onReturn } from "../lib/wake";
+import type { Tick } from "./ticks";
 
-export interface Tick {
-  /** Seconds. */
-  t: number;
-  p: number;
-}
 /** One coin's last minutes, trade by trade. The same object all the time: the board reads it on every frame. */
 export interface Trail {
   symbol: string;
@@ -26,16 +22,6 @@ function push(pts: Tick[], x: Tick) {
   if (last && Math.floor(last.t / BEAT) === Math.floor(x.t / BEAT)) last.p = x.p;
   else pts.push(x);
   while (pts.length > 2 && pts[1].t < x.t - KEEP) pts.shift();
-}
-/** The price at a moment: the last trade before it. */
-export function priceAt(pts: readonly Tick[], t: number): number | undefined {
-  for (let i = pts.length - 1; i >= 0; i--) if (pts[i].t <= t) return pts[i].p;
-  return pts[0]?.p;
-}
-/** Everything it touched between two moments, the price it came in with included. */
-export function between(pts: readonly Tick[], from: number, to: number): Tick[] {
-  const first = priceAt(pts, from);
-  return [...(first === undefined ? [] : [{ t: from, p: first }]), ...pts.filter((x) => x.t > from && x.t <= to)];
 }
 export const lastOf = (f: Trail) => f.pts[f.pts.length - 1]?.p ?? 0;
 

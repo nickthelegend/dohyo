@@ -1,7 +1,8 @@
 /** The live board under every practice game: a coin's own trades running into the space where you play. */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useSize } from "../lib/hooks";
-import { lastOf, priceAt, type Trail } from "./feed";
+import { lastOf, type Trail } from "./feed";
+import { priceAt } from "./ticks";
 
 /** Redraws with the screen, thirty times a second at most, and only while `on`. */
 export function useFrame(on = true): number {

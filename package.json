@@ -10,7 +10,7 @@
     "start": "tsx scripts/start.ts",
     "build": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
     "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test",
+    "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test && pnpm --filter @agon/web run test",
     "test:testnet": "pnpm --filter @agon/sdk run test:testnet",
     "test:contracts": "cd contracts && CARGO_TARGET_DIR=target cargo test --release -j 2",
     "build:contracts": "cd contracts && CARGO_TARGET_DIR=target stellar contract build",

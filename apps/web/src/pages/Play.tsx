@@ -18,6 +18,7 @@ import { Bar } from "../components/shell";
 import { CallPick, Desk } from "../components/Desk";
 import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
+import { Glyph } from "../games/glyphs";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
 import { houseName } from "../lib/demo";
@@ -76,11 +77,18 @@ function Arena() {
           </MLink>
         ))}
       </nav>
+      <div className="hub-foot">
       <Link to="/leaderboard" className="pot-line">
         <img src={ART.trophy} alt="" width={36} height={36} />
         <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
         <span>this week's pot</span>
       </Link>
+      <Link to="/practice" className="pot-line">
+        <Glyph of="tap-grid" />
+        <b>Practice</b>
+        <span>for points</span>
+      </Link>
+      </div>
     </div>
   );
 }

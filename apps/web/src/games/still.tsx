@@ -1,12 +1,12 @@
 /** The practice games that don't run on one coin's trades: a race of four, an old hour, and today's changes. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CoinToken } from "../components/ui";
-import { formatUsd } from "@agon/sdk";
 import { useSize } from "../lib/hooks";
 import type { Candle } from "../lib/live";
 import { useFrame } from "./Board";
 import { POOL } from "./catalog";
-import { dayChanges, lastOf, priceAt, someHour, useTrail, type Trail } from "./feed";
+import { dayChanges, someHour, useTrail, type Trail } from "./feed";
+import { priceAt } from "./ticks";
 import { Goal, Left, nowS, Stop, UpDown, useBeat, useStreak, type GameProps } from "./kit";
 import { dealMines, minePoints, placeOf, racePoints, shuffled, verdict, type Tile } from "./rules";
 
@@ -306,5 +306,3 @@ export function MoreOrLess({ finish, goal }: GameProps) {
     </>
   );
 }
-
-export const priceOf = (f: Trail) => formatUsd(lastOf(f));
