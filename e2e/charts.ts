@@ -167,7 +167,8 @@ async function members(b: Browser) {
   await kai.page.context().close();
   const squads = await agon.squads.list();
   const rival = squads.find((s) => String(s.id) !== kept.squad && s.vault);
-  const table = (await agon.royale.list(0n, 10)).find((r) => statusOf(r.status) === "Open" && closesAt(r.start_ts) > Date.now() / 1000 + 90);
+  // A seat needs a table that waits for people. When there is none, Kai hosts a real one.
+  let table = (await agon.royale.list(0n, 10)).find((r) => statusOf(r.status) === "Open" && r.entries.length < r.max_players && closesAt(r.start_ts) > Date.now() / 1000 + 120)?.id;
   for (const { name, ...how } of SIZES) {
     const ivy = await player(await b.newContext(how), "Ivy");
     const page = ivy.page;
@@ -189,13 +190,23 @@ async function members(b: Browser) {
       await sam.page.getByRole("button", { name: "Call out", exact: true }).first().click({ timeout: 40_000 });
       await check(sam.page, name, "Calling a squad out");
     }
-    if (table) {
-      await sam.page.goto(`${WEB}/royale/${table.id}`);
-      await sam.page.getByRole("button", { name: /Take a seat/ }).click({ timeout: 30_000 });
-      await sam.page.locator(".sheet .coin-grid button:not([disabled])").nth(1).click();
-      await check(sam.page, name, "A seat in a royale", { picker: false });
-    } else say("not looked at", `a seat in a royale, ${name}: no table is open`);
+    if (!table) {
+      await sam.page.goto(`${WEB}/play/royale`);
+      await sam.page.getByRole("button", { name: "More", exact: true }).first().click();
+      await sam.page.getByRole("button", { name: "Friends first" }).click();
+      await sam.page.getByRole("button", { name: "Done" }).click();
+      await sam.page.getByRole("button", { name: /^Host for/ }).click();
+      await sam.page.waitForURL(/\/royale\/\d+/, { timeout: 120_000 });
+      table = BigInt(/royale\/(\d+)/.exec(sam.page.url())![1]);
+      say("Kai", `hosts royale #${table}`);
+    }
     await sam.page.context().close();
+    const guest = await player(await b.newContext(how), "Ivy");
+    await guest.page.goto(`${WEB}/royale/${table}`);
+    await guest.page.getByRole("button", { name: /Take a seat/ }).click({ timeout: 30_000 });
+    await guest.page.locator(".sheet .coin-grid button:not([disabled])").nth(1).click();
+    await check(guest.page, name, "A seat in a royale", { picker: false });
+    await guest.page.context().close();
   }
 }
 
