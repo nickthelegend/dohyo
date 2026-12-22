@@ -116,7 +116,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
   }, [ring, ph, decided, left, way, lost, winner, you, ahead, nameA, nameB]);
 
   return (
-    <section className={`stage is-${ph} ${decided ? "decided" : ""}`} aria-label={`Clash ${c.id}`} data-technique={way?.id}>
+    <section className={`stage is-${ph} ${decided ? "decided" : ""}`} aria-label={`Fight ${c.id}`} data-technique={way?.id}>
       <Ring
         ref={ring}
         a={pair.a}

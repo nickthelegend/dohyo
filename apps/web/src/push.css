@@ -100,7 +100,12 @@
   .screen.clash:not(:has(.off)) { padding-bottom: 0; }
   .track-coin.over { left: 28px; }
   .fight-hud { padding: 70px 28px 0; }
-  .track { flex-basis: 40%; }
+  /* You trade on the lines, so on a desk they get at least 30% of its height, before the bell too. */
+  .track { flex-basis: max(43%, 340px); }
+  .track:has(> .pc) { flex-basis: max(48%, 384px); }
+  .dock .throw { flex: 1; min-width: 0; padding: 0; gap: 0; }
+  .dock .throw button { width: 50px; height: 50px; }
+  .dock .throw img { width: 42px; height: 42px; }
   .st-clock { font-size: 52px; line-height: 56px; letter-spacing: -2px; }
   .st-clock.word { font-size: 38px; line-height: 44px; }
   .st-pot { font-size: 16px; }

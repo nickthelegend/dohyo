@@ -214,7 +214,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
           <PastChart past={match.hour.a} start={match.hour.start} />
         ) : error ? (
           <div className="err" role="alert">
-            <p>No prices, so no bout. {error}</p>
+            <p>No prices, so no fight. {error}</p>
             <button className="btn sm" onClick={retry}>
               Try again
             </button>
@@ -236,9 +236,17 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
             <UpDown off={!match} onPick={go} />
             <p className="bout-note">A real hour from the past, played fast. No money.</p>
           </>
+        ) : stage === "over" && !end?.done ? (
+          <>
+            {/* The bell has rung: nothing left to press, so the result stands where the button was. */}
+            <p className={`bout-verdict ${won ? "won" : ""}`} role="status">
+              {verdict}
+            </p>
+            {match && <Note start={match.hour.start} />}
+          </>
         ) : !end?.done ? (
           <>
-            <button className={`btn lg cheer ${loud ? "beat" : ""}`} onPointerDown={cheer} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && cheer()} disabled={stage === "over"}>
+            <button className={`btn lg cheer ${loud ? "beat" : ""}`} onPointerDown={cheer} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && cheer()}>
               <i key={loud} aria-hidden="true" />
               Cheer
             </button>
@@ -252,7 +260,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
                 Again
               </button>
               <Link className="btn lg ghost" to="/play/clash">
-                Real fight
+                Fight
               </Link>
             </div>
             {match && <Note start={match.hour.start} />}
