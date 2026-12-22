@@ -31,22 +31,24 @@
 /* ---------- a squad's header ---------- */
 .srv-head { position: relative; padding: 0 16px 14px; }
 .srv-banner { position: absolute; inset: 0 0 auto; width: 100%; height: 148px; object-fit: cover; mask-image: linear-gradient(#000 30%, transparent); }
-.srv-id { position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding-top: 88px; }
+.srv-id { position: relative; padding-top: 88px; }
 .srv-id .crest { box-shadow: 0 0 0 5px var(--s3); }
-.lv { display: grid; gap: 6px; width: 92px; }
-.lv b { font-size: 14px; text-align: right; }
-.lv > i { height: 5px; border-radius: 3px; background: var(--s4); overflow: hidden; }
+.lv { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.lv b { font-size: 15px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.lv > i { flex: 1; height: 5px; border-radius: 3px; background: var(--s4); overflow: hidden; }
 .lv > i > i { display: block; height: 100%; border-radius: 3px; background: var(--brand); }
 .srv-head h1 { position: relative; margin-top: 12px; font-size: 27px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.12; }
 .srv-facts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; min-height: 36px; }
 .srv-money { font-weight: 700; }
 .srv-on { font-size: 15px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .srv-acts { display: flex; gap: 8px; margin-top: 12px; min-height: 44px; }
-.srv-side > .err { margin: 0 16px 14px; }
+.srv-off { margin: 0 16px 14px; font-size: 15px; text-align: left; color: var(--muted); }
+.srv-off u { color: var(--brand-soft); text-underline-offset: 3px; }
 
 .srv-chans { display: grid; padding: 0 8px 14px; }
 .srv-chans h2, .lobby h2 { font-size: 15px; font-weight: 600; letter-spacing: -0.1px; color: var(--muted); padding: 16px 10px 6px; display: flex; gap: 7px; }
-.lobby h2 .num { color: var(--dim); }
+.lobby h2 .num, .lobby h2 small { color: var(--dim); }
+.lobby h2 small { margin-left: auto; font-size: 14px; font-weight: 400; }
 .chan { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 17px; font-weight: 500; color: var(--muted); }
 .chan i { width: 24px; text-align: center; font-size: 21px; font-weight: 500; color: var(--dim); }
 .chan img { width: 24px; height: 24px; object-fit: contain; }
@@ -86,6 +88,11 @@
 .chan-open img { width: 148px; height: 148px; object-fit: contain; margin-left: -8px; }
 .chan-open h3 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.1; margin-top: 8px; }
 
+.gate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px 24px 60px; }
+.gate img { width: min(56vw, 230px); height: auto; }
+.gate h3 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; }
+.gate p { max-width: 22em; font-size: 17px; margin-bottom: 14px; color: var(--muted); }
+
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline-offset: -3px; }
 .chat-in { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 6px; }
@@ -99,26 +106,26 @@
 .msg.head { padding-top: 14px; }
 .msg-side { width: 42px; flex-shrink: 0; }
 .msg-side time { display: block; padding-top: 11px; font-size: 12px; text-align: right; color: var(--dim); opacity: 0; }
-.msg-in { min-width: 0; max-width: min(100%, 620px); display: flex; flex-direction: column; align-items: flex-start; }
+.msg-in { flex: 1; min-width: 0; max-width: 620px; display: flex; flex-direction: column; align-items: flex-start; }
 .msg-in > header { display: flex; align-items: center; gap: 7px; min-height: 22px; margin-bottom: 4px; font-size: 16px; }
 .msg-in > header time, .old { font-size: 13px; color: var(--dim); }
-.who, .msg-in > header b { font-weight: 650; letter-spacing: -0.2px; }
-.who:hover { text-decoration: underline; text-underline-offset: 3px; }
-.who.captain { color: var(--gold-ink); }
-.who.keyholder { color: var(--brand-soft); }
+.by, .msg-in > header b { font-weight: 650; letter-spacing: -0.2px; }
+.by:hover { text-decoration: underline; text-underline-offset: 3px; }
+.by.captain { color: var(--gold-ink); }
+.by.keyholder { color: var(--brand-soft); }
 /* A run of messages reads as one block: cut like the ring's corner where it starts, closed where it ends. */
-.bubble { background: var(--s1); padding: 9px 14px; border-radius: 6px 16px 16px 6px; font-size: 16px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg.head .bubble { border-radius: 3px 16px 16px 6px; }
-.msg.last .bubble { border-bottom-left-radius: 16px; }
-.msg.mine .bubble { background: var(--t-brand-line); }
-.msg.bot .bubble { background: none; padding: 0; }
-.bubble.gone { color: var(--dim); background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.say { max-width: 100%; color: var(--ink); background: var(--s1); padding: 9px 14px; border-radius: 6px 16px 16px 6px; font-size: 16px; line-height: 1.42; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.head .say { border-radius: 3px 16px 16px 6px; }
+.msg.last .say { border-bottom-left-radius: 16px; }
+.msg.own .say { background: var(--t-brand-line); }
+.msg.bot .say { background: none; padding: 0; }
+.say.gone { color: var(--dim); background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
 .msg.sending { opacity: 0.55; }
 .jumbo { line-height: 1.18; }
 .jumbo.n1 { font-size: 58px; } .jumbo.n2 { font-size: 48px; } .jumbo.n3 { font-size: 40px; }
 .sticker { width: 168px; height: 168px; object-fit: contain; }
-.at { font-weight: 600; color: var(--brand-soft); }
-.at.me { background: var(--brand); color: var(--on-brand); border-radius: 5px; padding: 0 4px; }
+.ping { font-weight: 600; color: var(--brand-soft); }
+.ping.me { background: var(--brand); color: var(--on-brand); border-radius: 5px; padding: 0 4px; }
 .quote { display: flex; gap: 6px; max-width: 100%; margin: 0 0 3px; padding: 2px 0 2px 10px; border-left: 3px solid var(--s4); font-size: 15px; color: var(--muted); text-align: left; }
 .quote:hover { color: var(--ink); border-color: var(--brand); }
 .quote b { font-weight: 600; white-space: nowrap; }
@@ -142,14 +149,14 @@
   .msg:hover .msg-side time { opacity: 1; }
 }
 /* In a DM your side is the right one, like your corner in a fight is always yours. */
-.msg.dm.mine { flex-direction: row-reverse; }
-.msg.dm.mine .msg-side, .msg.dm .msg-in > header { display: none; }
-.msg.dm.mine .msg-in { align-items: flex-end; }
-.msg.dm.mine .bubble { border-radius: 16px 6px 6px 16px; }
-.msg.dm.mine.head .bubble { border-top-right-radius: 3px; }
-.msg.dm.mine.last .bubble { border-bottom-right-radius: 16px; }
-.steps { display: grid; justify-items: start; gap: 6px; max-width: 100%; }
-.steps code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--s1); border-radius: 10px; padding: 10px 12px; color: var(--muted); }
+.msg.dm.own { flex-direction: row-reverse; }
+.msg.dm.own .msg-side, .msg.dm .msg-in > header { display: none; }
+.msg.dm.own .msg-in { align-items: flex-end; }
+.msg.dm.own .say { border-radius: 16px 6px 6px 16px; }
+.msg.dm.own.head .say { border-top-right-radius: 3px; }
+.msg.dm.own.last .say { border-bottom-right-radius: 16px; }
+.tools { display: grid; justify-items: start; gap: 6px; max-width: 100%; }
+.tools code { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--s1); border-radius: 10px; padding: 10px 12px; color: var(--muted); }
 .typing { height: 22px; padding: 0 20px 4px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .typing i { width: 22px; height: 6px; background: radial-gradient(circle at 3px 3px, var(--brand) 3px, transparent 3.3px) 0 0 / 8px 6px; animation: blink 0.7s ease-in-out infinite alternate; }
 
@@ -160,7 +167,7 @@
 .card header b .num { color: var(--muted); font-weight: 500; }
 .cc-state { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 15px; font-weight: 600; }
 .cc.live .cc-state { color: var(--ink); }
-.cc-ring { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-bottom: 14px; }
+.cc-ring { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; align-items: center; padding-bottom: 14px; }
 .cc-corner { display: grid; justify-items: center; gap: 5px; min-width: 0; text-align: center; font-size: 15px; }
 .cc-corner b.lines-1 { max-width: 100%; font-weight: 600; font-size: 16px; }
 .cc-corner.lost { opacity: 0.5; }
@@ -192,9 +199,9 @@
 .card.line > .num { text-align: right; }
 
 /* ---------- writing ---------- */
-.composer { position: relative; padding: 8px 16px 0; flex-shrink: 0; }
-.composer.closed { min-height: 60px; }
-.composer-row { display: flex; align-items: flex-end; gap: 8px; }
+.writer { position: relative; padding: 8px 16px 0; flex-shrink: 0; }
+.writer.closed { min-height: 60px; }
+.writer-row { display: flex; align-items: flex-end; gap: 8px; }
 .round { width: 48px; height: 48px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0; background: var(--s2); color: var(--ink); transition: transform 0.14s var(--ease), background 0.15s; }
 .round:hover { background: var(--s4); }
 .round:active { transform: scale(0.92); }
@@ -274,10 +281,12 @@
   .msg-side { width: 38px; }
   .msg-side .av { width: 38px; height: 38px; }
   .msg-side time { display: none; }
-  .bubble { font-size: 17px; line-height: 1.36; }
+  .say { font-size: 17px; line-height: 1.36; }
   .sticker { width: 150px; height: 150px; }
-  .composer { padding: 6px 10px 0; }
-  .picker { left: 0; right: 0; width: auto; height: min(46dvh, 420px); border-radius: 20px 20px 0 0; }
+  .writer { padding: 6px 10px 0; }
+  /* The keyboard takes its own room, so the newest message stays in sight. */
+  .writer > .picker { position: static; width: auto; height: min(44dvh, 400px); margin: 8px -10px 0; border-radius: 0; box-shadow: none; background: var(--s3); }
+  .writer:has(> .picker) ~ .typing { display: none; }
   .plus { left: 10px; right: 10px; justify-content: space-around; }
   .fav { opacity: 0.55; }
   .chat-down { right: 14px; }

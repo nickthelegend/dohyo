@@ -222,13 +222,13 @@ export function Unlock() {
   const { unlock, busy, error } = useUnlock();
   if (s.error)
     return (
-      <div className="composer closed">
+      <div className="writer closed">
         <ErrorBox error={s.error} onRetry={() => void store.load()} />
       </div>
     );
-  if (s.standing === "loading" || w.restoring) return <div className="composer closed" role="status" aria-label="Opening your chat" />;
+  if (s.standing === "loading" || w.restoring) return <div className="writer closed" role="status" aria-label="Opening your chat" />;
   return (
-    <div className="composer closed">
+    <div className="writer closed">
       <span className="unlock">
         {s.standing === "none" ? <img src={ART.wave} alt="" width={56} height={56} /> : <Avatar address={w.address} size={44} ring="you" />}
         <span className="grow">

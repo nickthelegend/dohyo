@@ -18,7 +18,7 @@ function Text({ m, me }: { m: Shown; me?: string }) {
       const here = part.startsWith(`${location.origin}/`);
       out.push(here ? <Link key={i} className="link" to={part.slice(location.origin.length)}>{part.slice(location.origin.length + 1)}</Link> : <a key={i} className="link" href={part} target="_blank" rel="noreferrer nofollow">{part}</a>);
     } else
-      part.split(/(@[\p{L}\p{N}._-]+)/u).forEach((w, k) => out.push(k % 2 && m.mentions.length ? <span key={`${i}.${k}`} className={`at ${me && m.mentions.includes(me) ? "me" : ""}`}>{w}</span> : w));
+      part.split(/(@[\p{L}\p{N}._-]+)/u).forEach((w, k) => out.push(k % 2 && m.mentions.length ? <span key={`${i}.${k}`} className={`ping ${me && m.mentions.includes(me) ? "me" : ""}`}>{w}</span> : w));
   });
   return <>{out}</>;
 }
@@ -52,7 +52,7 @@ export const Message = memo(function Message({ m, head, last, me, role, dm, lit,
   const react = (emoji: string, on: boolean) => void social.react(m.id, emoji, on).catch(onError);
   const real = m.id > 0 && !m.deleted;
   return (
-    <article id={`m${m.id}`} className={`msg ${head ? "head" : ""} ${last ? "last" : ""} ${mine ? "mine" : ""} ${dm ? "dm" : ""} ${bot ? "bot" : ""} ${lit ? "lit" : ""} ${m.sending ? "sending" : ""}`} {...(real && onMenu ? hold : {})} onContextMenu={(e) => real && onMenu && matchMedia("(pointer: coarse)").matches && e.preventDefault()}>
+    <article id={`m${m.id}`} className={`msg ${head ? "head" : ""} ${last ? "last" : ""} ${mine ? "own" : ""} ${dm ? "dm" : ""} ${bot ? "bot" : ""} ${lit ? "lit" : ""} ${m.sending ? "sending" : ""}`} {...(real && onMenu ? hold : {})} onContextMenu={(e) => real && onMenu && matchMedia("(pointer: coarse)").matches && e.preventDefault()}>
       <span className="msg-side">
         {head ? (
           bot ? (
@@ -75,7 +75,7 @@ export const Message = memo(function Message({ m, head, last, me, role, dm, lit,
               </>
             ) : (
               <>
-                <Link to={`/u/${m.author}`} className={`who ${role ?? ""}`}>
+                <Link to={`/u/${m.author}`} className={`by ${role ?? ""}`}>
                   {m.name || `${m.author.slice(0, 4)}…${m.author.slice(-4)}`}
                 </Link>
                 {role && role !== "friend" && <Key captain={role === "captain"} />}
@@ -138,14 +138,14 @@ export const Message = memo(function Message({ m, head, last, me, role, dm, lit,
 });
 
 function Body({ m, me }: { m: Shown; me?: string }) {
-  if (m.deleted) return <p className="bubble gone">{m.deleted === "captain" ? "Removed by the captain" : "Deleted"}</p>;
+  if (m.deleted) return <p className="say gone">{m.deleted === "captain" ? "Removed by the captain" : "Deleted"}</p>;
   const sticker = m.sticker ? stickerById(m.sticker) : undefined;
   const big = !m.card && !m.sticker ? jumbo(m.text) : 0;
   return (
     <>
       {sticker && <img className="sticker" src={sticker.src} alt={`${sticker.name} sticker`} width={168} height={168} />}
-      {m.sticker && !sticker && <p className="bubble gone">A sticker this version doesn't have</p>}
-      {big ? <p className={`jumbo n${big}`}>{m.text}</p> : m.text && <p className="bubble">{<Text m={m} me={me} />}</p>}
+      {m.sticker && !sticker && <p className="say gone">A sticker this version doesn't have</p>}
+      {big ? <p className={`jumbo n${big}`}>{m.text}</p> : m.text && <p className="say">{<Text m={m} me={me} />}</p>}
       {m.card && <CardView card={m.card} />}
     </>
   );
@@ -156,7 +156,7 @@ function Coach({ c }: { c: NonNullable<Shown["coach"]> }) {
   const [open, setOpen] = useState(false);
   if (!c.steps.length && !c.error) return null;
   return (
-    <span className="steps">
+    <span className="tools">
       {c.error && <span className="card-err">{c.error}</span>}
       {c.steps.length > 0 && (
         <button className="more quiet" aria-expanded={open} onClick={() => setOpen((x) => !x)}>

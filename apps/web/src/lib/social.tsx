@@ -24,7 +24,8 @@ export interface Thread {
 /** "none": no account. "locked": an account whose passkey hasn't approved a chat key in this browser. */
 export type Standing = "none" | "locked" | "loading" | "ready";
 
-const says = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** A game server without the social part answers "not found" to all of it. */
+const says = (e: unknown) => (e instanceof SocialError && e.status === 404 && e.message === "not found" ? "The chat is off on this server." : e instanceof Error ? e.message : String(e));
 const none: Thread = { messages: [], before: false, after: false, loading: true, mark: 0 };
 const TYPING_MS = 6_000;
 
@@ -65,6 +66,7 @@ class Store {
     this.standing = account ? "locked" : "none";
     this.connect();
     this.changed();
+    for (const id of this.shown.keys()) void this.open(id);
   }
   private reset() {
     this.stop?.();
@@ -375,5 +377,7 @@ export function useSquadServer(id: string) {
   return { squad: s.squads.get(id), mates: s.mates.get(id), error, reload: () => again((x) => x + 1) };
 }
 
+/** Whether the server said where somebody is at all. */
+export const presenceKnown = (s: Store, p: Pick<Person, "address" | "presence">) => !!(s.presence.get(p.address) ?? p.presence);
 /** Where somebody is: what the stream said last, or what came with their name. */
 export const presenceOf = (s: Store, p: Pick<Person, "address" | "presence">): Presence["state"] => (s.presence.get(p.address) ?? p.presence)?.state ?? "offline";

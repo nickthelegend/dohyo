@@ -7,13 +7,13 @@ import { useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { social, store, presenceOf, useSquadServer, useStore } from "../lib/social";
+import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useUnlock } from "../lib/social";
 import { allSquads, loadSquad, type Proposal, type Squad } from "../lib/squad";
 import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { api } from "../lib/server";
 import { ErrorBox, KindTag } from "../components/common";
-import { Avatar, BackBtn, Money, Seg } from "../components/ui";
+import { ART, Avatar, BackBtn, Money, Seg } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { Chat } from "../chat/Chat";
@@ -34,8 +34,10 @@ function useMySquads(): SquadRail[] {
   return known ?? (chain.data ?? []).map((x) => ({ id: x.id, name: x.name, crest: "", banner: "", level: 1, role: x.founder === w.address ? "captain" : "keyholder", unread: 0, mentions: 0 }));
 }
 
-function Rail({ on }: { on?: string }) {
-  const mine = useMySquads();
+function Rail({ on, looking }: { on?: string; looking?: { id: string; name: string } }) {
+  const own = useMySquads();
+  // A squad you only look at stands on the rail too, for as long as you do.
+  const mine: SquadRail[] = looking && !own.some((x) => x.id === looking.id) ? [...own, { ...looking, crest: "", banner: "", level: 1, role: "friend", unread: 0, mentions: 0 }] : own;
   return (
     <nav className="srv-rail" aria-label="Your squads">
       <Link to="/play/squads" className={`rail-item ${on ? "" : "on"}`} aria-label="All squads" title="All squads" aria-current={on ? undefined : "page"}>
@@ -101,18 +103,23 @@ export default function SquadServer() {
       </div>
     );
   const main = slug ?? (desk ? (role ? "general" : "vault") : undefined);
+  const known = !!chain.data && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
-  // A removed channel, or a link to one that never was.
-  if (slug && slug !== "vault" && squad?.role && !channel) return <Navigate to={`/squads/${id}${hash}`} replace />;
+  // Talk is for the squad only. The same goes for a channel that was removed or never was.
+  if (slug && slug !== "vault" && ((known && !role) || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
   const lobby = <Lobby list={list} squad={squad} captain={role === "captain"} />;
   return (
     <div className={`srv ${main ? "in" : "home"}`}>
-      {(desk || !main) && <Rail on={id} />}
+      {(desk || !main) && <Rail on={id} looking={name ? { id, name } : undefined} />}
       {(desk || !main) && (
         <aside className="srv-side" aria-label={name ?? "Squad"}>
           <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} reload={reload} />
-          <Channels id={id} squad={squad} on={main} chain={chain.data} />
-          {error && <ErrorBox error={error} onRetry={reload} />}
+          <Channels id={id} squad={squad} on={main} chain={chain.data} member={!!role} />
+          {error && !role && (
+            <button className="srv-off" onClick={reload}>
+              {error} <u>Retry</u>
+            </button>
+          )}
           {!desk && lobby}
         </aside>
       )}
@@ -120,6 +127,10 @@ export default function SquadServer() {
         <section className="srv-main">
           {main === "vault" ? (
             <SquadVault back={desk ? undefined : `/squads/${id}`} />
+          ) : s.standing !== "ready" ? (
+            <Gate id={id} slug={main} back={!desk} />
+          ) : error && !squad ? (
+            <Gate id={id} slug={main} back={!desk} error={error} onRetry={reload} />
           ) : (
             <ChannelView id={id} slug={main} name={name} channel={channel} list={list} captain={role === "captain"} back={!desk} onPeople={wide ? undefined : () => setPeople(true)} online={list.filter((p) => presenceOf(s, p) !== "offline").length} />
           )}
@@ -147,16 +158,16 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
       <Banner s={brief} />
       <div className="srv-id">
         <Crest s={brief} size={68} />
-        {lv && (
-          <span className="lv" role="img" aria-label={`Level ${lv.level}, ${lv.points} of ${lv.next} points`}>
-            <b className="num">Level {lv.level}</b>
-            <i aria-hidden="true">
-              <i style={{ width: `${Math.max(4, ((lv.points - from) / (lv.next - from)) * 100)}%` }} />
-            </i>
-          </span>
-        )}
       </div>
       <h1 className="lines-2">{name ?? <span className="skel" style={{ display: "block", height: 30, width: 150 }} />}</h1>
+      {lv && (
+        <span className="lv" role="img" aria-label={`Level ${lv.level}, ${lv.points} of ${lv.next} points`}>
+          <b className="num">Level {lv.level}</b>
+          <i aria-hidden="true">
+            <i style={{ width: `${Math.max(4, ((lv.points - from) / (lv.next - from)) * 100)}%` }} />
+          </i>
+        </span>
+      )}
       <div className="srv-facts">
         <span className="srv-money">{rec.data ? <Money stroops={rec.data.balance} size={30} /> : chain && !chain.vault ? <b>{3 - chain.members.length} seats open</b> : <span className="skel" style={{ display: "inline-block", width: 110, height: 30 }} />}</span>
         {(on > 0 || fighting > 0) && (
@@ -246,7 +257,10 @@ function InviteLink({ squad }: { squad: string }) {
   );
 }
 
-function Channels({ id, squad, on, chain }: { id: string; squad?: Server; on?: string; chain?: Squad }) {
+/** Every squad has these three. Before your chat is open they lead to the one button that opens it. */
+const FIRST = ["general", "calls", "wars"];
+
+function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server; on?: string; chain?: Squad; member: boolean }) {
   const w = useWallet();
   const me = chain?.members.find((m) => m.address === w.address);
   const votes = usePoll(() => (me && chain?.vault ? api.get<Proposal[]>(`/squads/${id}/proposals`) : Promise.resolve([])), [id, chain?.vault, me?.address], 10_000);
@@ -258,7 +272,14 @@ function Channels({ id, squad, on, chain }: { id: string; squad?: Server; on?: s
         <span className="grow">Vault</span>
         {mine > 0 && <span className="badge num">{mine} to sign</span>}
       </Link>
-      {squad?.role && squad.channels.length > 0 && <h2>Channels</h2>}
+      {!squad?.role &&
+        member &&
+        FIRST.map((c) => (
+          <Link key={c} to={`/squads/${id}/${c}`} className={`chan ${on === c ? "on" : ""}`} aria-current={on === c ? "page" : undefined}>
+            <i aria-hidden="true">#</i>
+            <span className="grow">{c}</span>
+          </Link>
+        ))}
       {squad?.channels.map((c) => <Chan key={c.id} id={id} c={c} on={c.id === squadChannel(id, on)} />)}
     </nav>
   );
@@ -279,6 +300,34 @@ const TALK: Record<string, { art: string; line: string }> = {
   calls: { art: "/art/glaux-think.webp", line: "Who goes up?" },
   wars: { art: "/art/glaux-cheer.webp", line: "Who do we fight?" },
 };
+
+/** The talk behind one passkey prompt, or the reason it isn't there. */
+function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; back: boolean; error?: string; onRetry?: () => void }) {
+  const s = useStore();
+  const { unlock, busy, error: refused } = useUnlock();
+  const off = error ?? s.error;
+  return (
+    <>
+      <header className="chan-head">
+        {back && <BackBtn to={`/squads/${id}`} />}
+        <i aria-hidden="true">#</i>
+        <h2 className="grow">{slug}</h2>
+      </header>
+      {s.standing === "loading" && !off ? (
+        <div className="gate" role="status" aria-label="Opening your chat" />
+      ) : (
+        <div className="gate">
+          <img src={off ? ART.think : ART.wave} alt="" width={640} height={640} />
+          <h3>{off ? "No chat right now" : "Open your chat"}</h3>
+          <p>{off ?? refused ?? "Your passkey opens it for 7 days. It can only talk, never pay."}</p>
+          <button className={`btn lg ${off ? "ghost" : ""}`} disabled={busy} onClick={() => (off ? (onRetry ?? (() => void store.load()))() : void unlock())}>
+            {busy && <span className="spinner" />} {off ? "Try again" : "Use passkey"}
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
 
 function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, online }: { id: string; slug: string; name?: string; channel?: Channel; list: SquadMate[]; captain: boolean; back: boolean; onPeople?: () => void; online: number }) {
   const cid = squadChannel(id, slug);
@@ -334,11 +383,11 @@ function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; ca
     const state = presenceOf(s, p);
     const clash = (s.presence.get(p.address) ?? p.presence)?.clash;
     return (
-      <li key={p.address} className={state}>
+      <li key={p.address} className={presenceKnown(s, p) ? state : ""}>
         <button onClick={() => setWho(p)}>
           <span className="face">
             <Avatar address={p.address} size={40} />
-            {(s.presence.has(p.address) || p.presence) && <i className={`pres ${state}`} aria-label={state} role="img" />}
+            {presenceKnown(s, p) && <i className={`pres ${state}`} aria-label={state} role="img" />}
           </span>
           <span className="grow">
             <b className="lines-1">
@@ -363,13 +412,13 @@ function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; ca
   return (
     <div className="lobby">
       <h2>
-        Hold a key <span className="num">{keys.length}</span>
+        Hold a key <span className="num">{keys.length}</span> <small>on chain</small>
       </h2>
       <ul>{keys.map(row)}</ul>
       {squad && (
         <>
           <h2>
-            Friends <span className="num">{friends.length}</span>
+            Friends <span className="num">{friends.length}</span> <small>chat only</small>
           </h2>
           {friends.length > 0 ? <ul>{friends.map(row)}</ul> : <p className="lobby-none">{captain ? "Invite the first one" : "Nobody yet"}</p>}
         </>

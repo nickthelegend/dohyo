@@ -104,10 +104,10 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
       submit();
     }
   };
-  if (closed) return <div className="composer closed">{closed}</div>;
+  if (closed) return <div className="writer closed">{closed}</div>;
   const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
   return (
-    <div className="composer" ref={box}>
+    <div className="writer" ref={box}>
       {found.length > 0 && (
         <div className="names" role="listbox" aria-label="People">
           {found.map((p, i) => (
@@ -129,7 +129,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
           </button>
         </div>
       )}
-      <div className="composer-row">
+      <div className="writer-row">
         {plus.length > 0 && (
           <button className="round" aria-label="Add something" aria-expanded={panel === "plus"} onClick={() => toggle("plus")}>
             <Icon d="M12 5v14M5 12h14" w={2.4} size={24} />
@@ -146,6 +146,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
             onChange={(e) => {
               setText(e.target.value);
               setPick(0);
+              setPanel(null);
               if (Date.now() - typed.current > 3_500 && e.target.value.trim()) {
                 typed.current = Date.now();
                 void social.typing(channel).catch(() => undefined);
