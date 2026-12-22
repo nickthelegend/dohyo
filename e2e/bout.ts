@@ -37,6 +37,35 @@ const LOOK = `(() => {
   const heads = [s.a, s.b].filter(Boolean).map((m) => ({ left: m.head.x + box.left, right: m.head.x + m.head.width + box.left, top: m.head.y + box.top, bottom: m.head.y + m.head.height + box.top }));
   return { ...s, a: s.a && { x: s.a.x, pose: s.a.pose }, b: s.b && { x: s.b.x, pose: s.b.pose }, stage: document.querySelector("[data-stage]")?.dataset.stage, shout: ring.querySelector(".shout")?.textContent, covered: heads.some((h) => hit(w, h)), under: heads.some((h) => hit(hud, h)), over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight };
 })()`;
+/** In every frame: how far the two faces at the lines' ends cover each other, and the words beside them. For the moments the lines cross. */
+const WATCH = `(() => {
+  const m = (window.__ends = { faces: 0, words: 0, jump: 0, frames: 0 });
+  let was = null;
+  const over = (p, q) => Math.min(Math.min(p.right, q.right) - Math.max(p.left, q.left), Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
+  const step = () => {
+    const e = ["a", "b"].map((k) => document.querySelector(".race-end." + k));
+    if (e[0] && e[1]) {
+      const f = e.map((x) => x.firstElementChild.getBoundingClientRect());
+      const w = e.map((x) => x.lastElementChild);
+      const seen = w.every((x) => Number(getComputedStyle(x).opacity) > 0.25);
+      // Round faces: they touch when their middles are closer than one of them is wide.
+      m.faces = Math.max(m.faces, f[0].width - Math.hypot(f[0].x - f[1].x, f[0].y - f[1].y));
+      if (seen) m.words = Math.max(m.words, over(w[0].getBoundingClientRect(), w[1].getBoundingClientRect()));
+      if (was) m.jump = Math.max(m.jump, ...f.map((r, i) => Math.hypot(r.x - was[i].x, r.y - was[i].y)));
+      was = f;
+      m.frames++;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+})()`;
+/** The part of the screen the prices have: on a desk at least 30%, a phone shares its height with the buttons. */
+const share = (page: Page) => page.evaluate(`document.querySelector(".bout-lines").getBoundingClientRect().height / innerHeight`) as Promise<number>;
+const lines = async (page: Page, name: string, when: string) => {
+  const part = await share(page);
+  say(name, `the lines have ${Math.round(part * 100)}% of the height ${when}`);
+  if (part < (name === "desk" ? 0.3 : 0.25)) no(name, `the lines have only ${Math.round(part * 100)}% of the height ${when}`);
+};
 interface Look {
   phase: string;
   stage?: string;
@@ -84,6 +113,8 @@ try {
     await shot("1-pick");
     const wide = (await look(page))!;
     if (wide.over > 0 || wide.tall > 0) no(name, `${wide.over} px too wide, ${wide.tall} px too tall`);
+    await lines(page, name, "before the pick");
+    await page.evaluate(WATCH);
     await page.getByRole("button", { name: arg("call") === "down" ? "Down" : "Up" }).click();
     for (const [ms, what] of [[620, "2-stamp"], [2_050, "3-salt"], [1_000, "4-line"], [1_330, "5-crash"], [350, "6-fight"]] as const) {
       await page.waitForTimeout(ms);
@@ -112,6 +143,7 @@ try {
       if (clock === "0:05" && !seen.has("ten")) (seen.add("ten"), await shot(`${n++}-last-ten`));
       if (clock === "0:20" && !seen.has("mid")) {
         seen.add("mid");
+        await lines(page, name, "in the bout");
         say(name, `middle frame ${x.frame.toFixed(1)} ms, of it ${x.work.toFixed(1)} ms drawing; ${pictures.length} pictures, ${new Set(pictures).size} different`);
         await page.getByRole("button", { name: "Cheer" }).click();
         await page.waitForTimeout(90);
@@ -124,11 +156,15 @@ try {
     for (const [ms, what] of [[350, "throw"], [700, "flying"], [900, "landed"], [900, "to-winner"], [900, "winner"], [2_600, "result"]] as const) {
       await page.waitForTimeout(ms);
       await shot(`${n++}-${what}`);
+      if (await page.locator(".practice-bout button:disabled").count()) no(name, "a dead button stands there after the bell");
       const x = (await look(page))!;
       if (x.covered) no(name, `"${x.shout}" is over a face at the end`);
     }
     const x = (await look(page))!;
     say(name, `lead at the bell ${x.lead.toFixed(2)}, ${turns} turns, furthest ${most.toFixed(2)}, hands ${apart.toFixed(1)} units off at most, ${await page.locator(".bar-title").innerText()}, ${await page.locator(".found").innerText()}`);
+    const ends = (await page.evaluate("window.__ends")) as { faces: number; words: number; jump: number; frames: number };
+    say(name, `faces at the lines: ${ends.faces > 0 ? `${ends.faces.toFixed(0)} px over each other` : "never touched"}, words ${ends.words > 1 ? `${ends.words.toFixed(0)} px over each other` : "never touched"}, longest step in a frame ${ends.jump.toFixed(0)} px, ${ends.frames} frames`);
+    if (ends.faces > 1 || ends.words > 2) no(name, "the two at the lines' ends covered each other");
     say(name, `${Math.round(bytes / 1024)} KB of fighters and ring`);
     if (!bytes || bytes > 700 * 1024) no(name, "the pictures of a first bout have to stay under 700 KB");
     if (apart > 60) no(name, `the hands were ${apart.toFixed(0)} units apart`);

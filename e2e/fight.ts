@@ -3,7 +3,7 @@
  * and stays to the end: the two have to stand where the score is at once, without an entrance, and nobody may fly before
  * Reflector's prices are out. With --id it opens finished ones: they show how it ended, without playing it again.
  *
- *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150]
+ *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell] [--way]
  */
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -56,9 +56,52 @@ function fits(who: string, x: Look) {
   if (x.lap > 0) no(who, `a name runs ${x.lap} px into the words in the middle`);
   if (!x.race || x.race.out) no(who, "the lines aren't all on the screen");
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
+  // You trade on the lines: on a desk they get at least 30% of its 900 pixels.
+  if (who.startsWith("desk") && x.race && x.race.h < 270) no(who, `the lines are only ${x.race.h} px high`);
 }
 
 const ids = arg("id")?.split(",").map(BigInt);
+/** --bell: from half a minute before the opening bell of the next fight until the two are at it. */
+if (process.argv.includes("--bell")) {
+  const next = (await agon.clash.list(0n, 25)).filter((c) => statusOf(c.status) === "Matched" && Number(c.start_ts) > now() + 22).sort((a, b) => Number(a.start_ts - b.start_ts))[0];
+  if (!next) {
+    console.log("nobody waits for a bell right now");
+    process.exit(3);
+  }
+  const bell = Number(next.start_ts);
+  say("all", `#${next.id} starts in ${Math.round(bell - now())} s: ${next.a.market.symbol} ${next.a.up ? "up" : "down"} against ${next.b.market.symbol} ${next.b.up ? "up" : "down"}`);
+  await new Promise((r) => setTimeout(r, Math.max(0, bell - now() - 30) * 1000));
+  const crowd = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
+  await Promise.all(
+    SIZES.map(async ({ name, ...how }) => {
+      const page = await (await crowd.newContext(how)).newPage();
+      page.on("pageerror", (e) => no(name, `page error: ${e.message}`));
+      const shot = (what: string) => page.screenshot({ path: `${out}/bell-${name}-${what}.jpg`, type: "jpeg", quality: 88 });
+      await page.goto(`${WEB}/clash/${next.id}`);
+      await page.waitForSelector(".ring.on", { timeout: 40_000 });
+      await page.waitForTimeout(1_500);
+      const calm = (await look(page))!;
+      if (calm.ring !== "rest" || calm.s?.a !== "ready" || calm.s?.b !== "ready") no(name, `before the bell the ring says ${calm.ring}: ${calm.s?.a}, ${calm.s?.b}`);
+      fits(name, calm);
+      await shot("1-waiting");
+      const said: string[] = [];
+      const seen = new Set<string>();
+      let n = 2;
+      while (now() < bell + 14) {
+        const x = (await look(page))!;
+        const at = now() - bell;
+        if (x.shout && !said.includes(x.shout)) said.push(x.shout), say(name, `"${x.shout}" ${at.toFixed(1)} s after the bell`), await shot(`${n++}-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
+        for (const [t, what] of [[-4, "stamp"], [-2.2, "salt"], [-0.8, "line"], [1.2, "crash"], [8, "at-it"]] as const) if (at >= t && !seen.has(what)) seen.add(what), say(name, `${what}: ring ${x.ring}, ${x.s?.a} and ${x.s?.b}, ${x.clock}`), await shot(`${n++}-${what}`);
+        await page.waitForTimeout(80);
+      }
+      const x = (await look(page))!;
+      if (x.ring !== "live" || x.s?.a !== "push" || x.s?.b !== "push") no(name, `14 s after the bell the ring says ${x.ring}: ${x.s?.a}, ${x.s?.b}`);
+    }),
+  );
+  await crowd.close();
+  say("all", bad ? `${bad} things wrong` : "good");
+  process.exit(bad ? 1 : 0);
+}
 // Asked before any browser starts, so looking for a fight costs nothing.
 const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
 if (!ids && !live) {
@@ -127,6 +170,14 @@ try {
       say(name, `#${id}: ${x ? `${x.ring}, ${x.clock}, ${x.s?.a} and ${x.s?.b}` : "called off"}`);
       if (x?.shout) no(name, `#${id} was over long ago, and it shouts "${x.shout}"`);
       if (x) fits(`${name} #${id}`, x);
+      // The game server names how it was won. It works that out by itself after its start, one fight a second.
+      if (process.argv.includes("--way")) {
+        const t = now();
+        await page.waitForSelector(".st-way", { timeout: 90_000 }).catch(() => no(name, `#${id} still has no name for how it was won`));
+        say(name, `#${id}: "${await page.locator(".st-way").innerText().catch(() => "")}" after ${Math.round(now() - t)} s, ring ${await page.locator(".stage").getAttribute("data-technique")}`);
+        const y = await look(page);
+        if (y) fits(`${name} #${id}`, y);
+      }
       await page.screenshot({ path: `${out}/fight-${name}-${id}.jpg`, type: "jpeg", quality: 88 });
       await page.context().close();
     }
