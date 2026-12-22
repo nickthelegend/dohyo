@@ -27,7 +27,7 @@ async function main() {
     await open(ivy);
 
     // A mention finds its way to somebody reading another channel.
-    await type(kai, `@Ivy look at this ${stamp}`);
+    await type(kai, `@${ivy.name} look at this ${stamp}`);
     await ivy.page.locator(".chan .badge, .rail-item .badge").first().waitFor({ timeout: 15_000 }).catch((e) => fail(ivy, "no badge for a mention", e));
     ok(true, "a mention shows as a badge while Ivy reads another channel");
     await ivy.page.getByRole("link", { name: /general/ }).first().click();
@@ -35,7 +35,7 @@ async function main() {
     await ivy.page.waitForFunction("!document.querySelector('.chan .badge')", undefined, { timeout: 15_000 }).catch((e) => fail(ivy, "the badge stays after reading", e));
     ok(true, "and goes once it is read");
     await ivy.page.locator(".writer textarea").pressSequentially("so", { delay: 60 });
-    await kai.page.waitForFunction("/Ivy is typing/.test(document.querySelector('.typing')?.innerText ?? '')", undefined, { timeout: 10_000 }).catch((e) => fail(kai, "typing", e));
+    await kai.page.waitForFunction(`(document.querySelector('.typing')?.innerText ?? '').includes("${ivy.name} is typing")`, undefined, { timeout: 10_000 }).catch((e) => fail(kai, "typing", e));
     ok(true, "Kai sees Ivy typing");
     await ivy.page.locator(".writer textarea").fill("");
 

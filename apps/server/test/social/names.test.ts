@@ -37,6 +37,17 @@ test("nor is a captain's, for anybody else", async () => {
   expect((await cy.client.act("profile.edit", { name: "Oskar" })).name).toBe("Oskar");
 });
 
+test("a name can be asked for before there is an account", async () => {
+  const ada = await w.enter(ADA);
+  await ada.client.act("profile.edit", { name: "Nadia" });
+  const [new_, bo] = [w.visitor(), await w.enter(BO)];
+  await bo.client.act("profile.edit", { name: "Oskar" });
+  expect(await new_.whyNot("Rin")).toBeNull();
+  for (const [name, why] of [["Mi1on", "looks like Milon"], ["nad1a", "looks like Nadia, the captain of Iron Lotus"], ["oskar", "is taken"], ["Dohyo", "looks like the app"], ["Нina", "one alphabet"], ["J@ck", "letters, numbers"], ["", "letters, numbers"]])
+    expect(await new_.whyNot(name), name).toContain(why);
+  expect(await bo.client.whyNot("Oskar")).toBeNull(); // their own
+});
+
 test("a seat signed for on the contract as a house bot isn't shown as one", () => {
   const { x } = w.social;
   const s = x.facts.squads.get(SQUAD)!;

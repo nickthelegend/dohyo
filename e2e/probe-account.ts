@@ -1,6 +1,7 @@
 /** Probe: one passkey account end to end (create, deposit, session key). Prints the activity list. */
 import { chromium } from "@playwright/test";
 import { virtualAuthenticator } from "./authenticator.ts";
+import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
@@ -9,7 +10,7 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 page.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 300)); });
 await virtualAuthenticator(page);
 await page.goto(`${WEB}/me`);
-await page.getByLabel("Fighter name").fill("Probe");
+await page.getByLabel("Fighter name").fill(await freeName(WEB, "Probe"));
 await page.getByRole("button", { name: "Create my passkey account" }).click();
 await waitText(page, "Room wallet");
 console.log("account", await page.locator('a[href*="/contract/C"]').first().getAttribute("href"));

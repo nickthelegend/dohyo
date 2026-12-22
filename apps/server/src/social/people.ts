@@ -7,7 +7,7 @@ import { brief, clashCard } from "./cards.ts";
 import { mayRead, parseChannel, writeChannel } from "./chat.ts";
 import { account, apart, art, blocks, count, follows, knows, mutes, nameOf, only, person, squadsOf, text, yes, type Commit, type Context } from "./context.ts";
 import { nameKey } from "./db.ts";
-import { refuse } from "./errors.ts";
+import { Refused, refuse } from "./errors.ts";
 import { captainLike, imitates, oneAlphabet } from "./names.ts";
 import { notify } from "./notices.ts";
 
@@ -53,26 +53,42 @@ export const settingsOf = (p: Row): Settings => {
   return { private: !!p.private, dms: p.dms, notify: Object.fromEntries(NOTICE_KINDS.map((k) => [k, set[k] !== false])) as Settings["notify"] };
 };
 
+/** A name as somebody may write one. */
+function aName(name: unknown): string {
+  if (typeof name !== "string" || !name || cleanName(name) !== name) return refuse("BAD_INPUT", `A name is up to ${SOCIAL_LIMITS.name} letters, numbers, spaces and . _ - '.`);
+  if (!oneAlphabet(name)) refuse("BAD_INPUT", "Keep to one alphabet in a name. Letters of two look alike, and somebody could pass for somebody else.");
+  return name;
+}
+// Names from before sign-in were never proven, so they give way to somebody who signs for one.
+const PROVEN = "EXISTS (SELECT 1 FROM keys WHERE account = people.address)";
+/** Refuses a name that is somebody else's or looks like it. `viewer` is null for somebody who has no account yet. */
+function mustBeFree(x: Context, name: string, viewer: string | null) {
+  const like = imitates(x, name) ?? (viewer && name === nameOf(x, viewer) ? null : captainLike(x, name, viewer ?? "")); // what they're called already stays theirs
+  if (like) refuse("BAD_INPUT", like);
+  if (x.db.get(`SELECT 1 FROM people WHERE name_key = ? AND address != ? AND ${PROVEN}`, nameKey(name), viewer ?? "")) refuse("BAD_INPUT", "That name is taken.");
+}
+/** Whether a name could be yours, asked before there is an account to give it to. */
+export function whyNot(x: Context, name: unknown, viewer: string | null): { why: string | null } {
+  try {
+    mustBeFree(x, aName(name), viewer);
+    return { why: null };
+  } catch (e) {
+    if (e instanceof Refused && e.code === "BAD_INPUT") return { why: e.message };
+    throw e;
+  }
+}
+
 export async function editProfile(x: Context, viewer: string, b: In<"profile.edit">): Promise<Commit<Profile>> {
   only(b, ["name", "bio", "picture"]);
   const set: [string, string][] = [];
-  if (b.name !== undefined) {
-    if (typeof b.name !== "string" || !b.name || cleanName(b.name) !== b.name) refuse("BAD_INPUT", `A name is up to ${SOCIAL_LIMITS.name} letters, numbers, spaces and . _ - '.`);
-    if (!oneAlphabet(b.name)) refuse("BAD_INPUT", "Keep to one alphabet in a name. Letters of two look alike, and somebody could pass for somebody else.");
-    set.push(["name", b.name], ["name_key", nameKey(b.name)]);
-  }
+  if (b.name !== undefined) set.push(["name", aName(b.name)], ["name_key", nameKey(b.name)]);
   if (b.bio !== undefined) set.push(["bio", text(b.bio, SOCIAL_LIMITS.bio, "A bio")]);
   if (b.picture !== undefined) set.push(["picture", art(b.picture, "That picture")]);
   const now = await profile(x, viewer, viewer);
   return () => {
     if (b.name !== undefined) {
-      const key = nameKey(b.name);
-      const like = imitates(x, b.name) ?? (b.name === nameOf(x, viewer) ? null : captainLike(x, b.name, viewer)); // what they're called already stays theirs
-      if (like) refuse("BAD_INPUT", like);
-      // Names from before sign-in were never proven, so they give way to somebody who signs for one.
-      const proven = "EXISTS (SELECT 1 FROM keys WHERE account = people.address)";
-      if (x.db.get(`SELECT 1 FROM people WHERE name_key = ? AND address != ? AND ${proven}`, key, viewer)) refuse("BAD_INPUT", "That name is taken.");
-      x.db.run(`UPDATE people SET name = '', name_key = '' WHERE name_key = ? AND address != ? AND NOT ${proven}`, key, viewer);
+      mustBeFree(x, b.name, viewer);
+      x.db.run(`UPDATE people SET name = '', name_key = '' WHERE name_key = ? AND address != ? AND NOT ${PROVEN}`, nameKey(b.name), viewer);
     }
     for (const [k, v] of set) x.db.run(`UPDATE people SET ${k} = ? WHERE address = ?`, v, viewer);
     for (const s of squadsOf(x, viewer)) x.bus.publish(`squad:${s}`, { type: "squad_changed", squad: s });

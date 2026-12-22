@@ -73,7 +73,7 @@ async function main() {
     say("Ivy", "joined the talk with the link");
     await type(ivy, "hey! no key for me, I'm here to watch");
     await bar(kai, "no key for me", "Reply");
-    await type(kai, "@Ivy best seat in the house");
+    await type(kai, `@${ivy.name} best seat in the house`);
     await bar(noa, "three keys", "React 🔥").catch(() => undefined);
     await bar(ren, "best seat", "React 😂");
     await bar(ivy, "best seat", "React 😂");

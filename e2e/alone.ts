@@ -10,6 +10,7 @@ import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
@@ -46,7 +47,7 @@ try {
   // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
   await go(page, "/home");
   await page.getByRole("button", { name: /^Fight Iwao/ }).click({ timeout: 60_000 });
-  await page.getByLabel("Fighter name").fill("Ada");
+  await page.getByLabel("Fighter name").fill(await freeName(WEB, "Ada"));
   await shot(page, "alone-name");
   await page.getByRole("button", { name: "Create my passkey account" }).click();
   await page.waitForURL(/\/clash\/\d+/, { timeout: 180_000 });

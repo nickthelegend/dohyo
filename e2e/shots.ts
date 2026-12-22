@@ -9,6 +9,7 @@ import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { AUDIT } from "./audit.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
+import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
@@ -85,7 +86,7 @@ async function signIn(ctx: BrowserContext): Promise<Page> {
   await virtualAuthenticator(page);
   await page.goto(`${WEB}/me`);
   await page.getByRole("button", { name: "Pick your name" }).click();
-  await page.getByLabel("Fighter name").first().fill("Ada");
+  await page.getByLabel("Fighter name").first().fill(await freeName(WEB, "Ada"));
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   await page.waitForTimeout(4000);

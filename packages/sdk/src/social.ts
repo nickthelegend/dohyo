@@ -1345,6 +1345,10 @@ export class SocialClient {
   profile(address: string) {
     return this.request<Profile>("GET", `/people/${address}`);
   }
+  /** Why a name can't be yours, in words to show, or null when it can. Needs no account, so ask before making one. */
+  async whyNot(name: string): Promise<string | null> {
+    return (await this.request<{ why: string | null }>("GET", `/name${query({ q: name })}`)).why;
+  }
   followers(address: string) {
     return this.request<Person[]>("GET", `/people/${address}/followers`);
   }
