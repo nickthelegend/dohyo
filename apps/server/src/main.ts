@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { StrKey, xdr } from "@stellar/stellar-sdk";
-import { credentialAddress, server as testnet } from "@agon/sdk";
+import { PRODUCT, credentialAddress, server as testnet } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
@@ -356,7 +356,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`agon server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
+  console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
 });
 
 function stop() {
