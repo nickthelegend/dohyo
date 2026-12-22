@@ -17,7 +17,7 @@ Your own verdict comes with Reflector's next prices, five to ten minutes after y
 ```bash
 pnpm verify
 ```
-It looks up all 349 transactions this repo claims on `horizon-testnet.stellar.org`. All must be `successful`.
+It looks up all 427 transactions this repo claims on `horizon-testnet.stellar.org`. All must be `successful`.
 
 ## 3. Read the chain yourself
 ```bash

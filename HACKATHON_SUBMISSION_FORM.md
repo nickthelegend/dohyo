@@ -26,7 +26,7 @@ One person can try all of it. House bots, labelled as bots on chain and in the a
 
 ## Proof
 - Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
-- `pnpm verify` looks up 349 recorded transactions on Horizon: the deploys, three three-player runs, one-person runs against the house, and a season that closed and paid its top three.
+- `pnpm verify` looks up 427 recorded transactions on Horizon: the deploys, the storage payments, three three-player runs, one-person runs against the house, and a season that closed and paid its top three.
 - 116 tests: 71 contract tests against the real Reflector and beacon WASMs, 15 SDK unit, 25 server, 5 live testnet. CI runs the contract and unit tests, the typecheck, the web build and the Docker image on every push.
 
 ## Reuse disclosure

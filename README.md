@@ -36,7 +36,7 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live clas
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 349 recorded transactions on Horizon, the house bots' own exhibition fights included.
+Every row is on Stellar testnet. `pnpm verify` looks up all 427 recorded transactions on Horizon, the house bots' own exhibition fights and the storage payments included.
 
 | Claim | On chain | Code |
 |---|---|---|
