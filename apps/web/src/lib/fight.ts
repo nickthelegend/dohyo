@@ -46,7 +46,7 @@ export function useOpenClash(stay = false) {
     // Told before it opens, or a house bot would take the friend's corner within seconds.
     const expected = BigInt(resultOf<bigint>(tx));
     if (t.hold) await api.hold("clash", expected).catch(() => undefined);
-    const id = BigInt(await w.sendNew(tx, (n) => `Opened clash #${n}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`));
+    const id = BigInt(await w.sendNew(tx, (n) => `Opened fight #${n}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`));
     if (t.hold && id !== expected) await api.hold("clash", id).catch(() => undefined);
     if (!stay) nav(`/clash/${id}`);
     return id;

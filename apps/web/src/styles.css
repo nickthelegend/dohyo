@@ -1,6 +1,6 @@
 /*
  * Agon's base kit: tokens, type, the shell, buttons, form controls, sheets and states. The screens are in arena.css.
- * One action colour (electric cyan, "your corner"), marble for the rival's corner, laurel gold only for winners, pots
+ * One action colour (electric cyan, "your corner"), bone white for the rival's corner, straw gold only for winners, pots
  * and trophies, green and red only for price up and down. Flat: nothing glows and nothing is bevelled.
  */
 /* Arial with Readex Pro's widths and line height, so nothing moves when the real font takes over. */
@@ -23,7 +23,7 @@
   --brand-deep: #0b8fa0;
   --t-brand: #03161b;
   --t-brand-line: #0d3a43;
-  /* the rival's corner: marble */
+  /* the rival's corner: bone white */
   --opp: #e4dcc6;
   --on-opp: #16130b;
   --opp-bg: rgba(228, 220, 198, 0.13);
@@ -233,7 +233,7 @@ i, em { font-style: normal; }
 .sidebar.collapsed .nav-item img { width: 32px; height: 32px; }
 .sidebar.collapsed .side-go { padding: 0; }
 .sidebar.collapsed .nav-item:hover img { filter: grayscale(0.2) brightness(1.1); }
-.side-go img { flex-shrink: 0; filter: brightness(0); }
+.side-go img { flex-shrink: 0; }
 /* the name of a picture button, for a mouse or the Tab key */
 .tip { position: fixed; z-index: 90; transform: translateY(-50%); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #000304; font-size: 16px; font-weight: 650; white-space: nowrap; pointer-events: none; animation: tip-in 0.12s var(--ease); }
 @keyframes tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
@@ -304,6 +304,8 @@ i, em { font-style: normal; }
 .btn:hover:not(:disabled) { background: var(--brand-soft); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; }
+/* Often it says why it waits ("Hardly moves today"), so it stays readable, and no picture shines through. */
+.btn:not(.ghost, .text):disabled { opacity: 1; background: #0b3a42; color: #8fb9bf; }
 .btn.sm { height: 44px; padding: 0 16px; border-radius: 12px; }
 .btn.lg { height: 56px; padding: 0 28px; border-radius: 16px; font-size: 18px; letter-spacing: -0.3px; }
 .btn.block { display: flex; width: 100%; }

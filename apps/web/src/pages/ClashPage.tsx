@@ -4,7 +4,7 @@
  * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
-import { ART, CAST, TAUNTS } from "../art";
+import { CAST, TAUNTS, large } from "../art";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
@@ -332,7 +332,7 @@ function CalledOff({ c, ph, pair, children }: { c: Clash; ph: Phase; pair: Retur
           <Ring a={pair.a} b={pair.b} phase="even" pace={0.22} leads={{ a: "", b: "" }} label={`${nameOf(names, c.creator)} and ${nameOf(names, c.joiner!)} bow`} />
         </div>
       ) : (
-        <img src={locked ? ART.search : ART.refund} alt="" width={640} height={640} />
+        <img {...large(locked ? "search" : "refund")} />
       )}
       <div>
         <h2>{locked ? "No rival came" : both ? "Both stakes returned" : "Stake returned"}</h2>

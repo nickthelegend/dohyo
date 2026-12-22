@@ -18,6 +18,7 @@ import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { Strip } from "../components/Strip";
 import { QuickFight } from "../components/QuickFight";
+import { TournamentCard, useCard } from "../bout/Card";
 import { Avatar, Empty, SkeletonRows } from "../components/ui";
 
 /** The one fight worth the big screen: yours before others', and the closer to a bell the better. */
@@ -39,6 +40,7 @@ export default function Home() {
   const names = useNames();
   const list = useClashes(w.activity.length, 8_000);
   const [chain, setChain] = useState(false);
+  const card = useCard(w.address, `card ${w.activity.length}`);
   const all = list.data ?? [];
   const main = featured(all, now, w.address);
   const race = useRace(main, now);
@@ -61,6 +63,11 @@ export default function Home() {
       )}
       {main ? <Strip c={main} now={now} race={race} /> : list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : <div className="strip skel" />}
       <div className="wrap">
+        {card && (
+          <Link className="home-card" to="/me">
+            <TournamentCard t={card} />
+          </Link>
+        )}
         {list.data ? <FightList list={[...on, ...over]} now={now} title={on.length ? "In the ring" : "Results"} max={3} more="/play/clash#all" wide /> : !list.error && <SkeletonRows n={1} h={76} />}
         <LatestCall />
         <button className="more quiet" onClick={() => setChain(true)}>
@@ -96,7 +103,7 @@ function Events({ now }: { now: number }) {
   const ev = usePoll(() => recentEvents(20), [], 60_000);
   if (ev.loading && !ev.data) return <SkeletonRows n={5} h={56} />;
   if (ev.error) return <ErrorBox error={ev.error} onRetry={ev.reload} />;
-  if (!ev.data!.length) return <Empty art={ART.empty}>No contract events in the last day.</Empty>;
+  if (!ev.data!.length) return <Empty art={ART.asleep}>No contract events in the last day.</Empty>;
   return (
     <ul className="feed">
       {ev.data!.map((e) => (

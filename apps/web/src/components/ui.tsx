@@ -6,14 +6,14 @@ import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
-import { ART, CAST, avatarOf } from "../art";
+import { ART, CAST, faceOf } from "../art";
 import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
   const chosen = usePicture(address);
-  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
+  const img = <img className={`av ${className ?? ""}`} src={faceOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
   if (!ring) return img;
   return <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{img}</span>;
 }
@@ -203,7 +203,7 @@ function PastFight() {
   return (
     <div className="past">
       <Link to="/clash/83">
-        <b>Past fight, Dec 22</b> Clash #83, {CAST.rival} won the 4 XLM pot
+        <b>Past fight, Dec 22</b> Fight #83, {CAST.rival} won the 4 XLM pot
       </Link>
       <p className="links">
         {PAST.map(([step, hash]) => (
@@ -327,14 +327,14 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, from: o
 }
 
 /* ---------- ranks (Agon's own thresholds, from on-chain wins) ---------- */
-export type Tier = "bronze" | "silver" | "gold" | "platinum" | "obsidian" | "diamond";
+export type Tier = "straw" | "bronze" | "silver" | "gold" | "cyan" | "black";
 export const RANKS: { t: Tier; label: string; at: number }[] = [
-  { t: "bronze", label: "Bronze", at: 0 },
-  { t: "silver", label: "Silver", at: 2 },
-  { t: "gold", label: "Gold", at: 6 },
-  { t: "platinum", label: "Platinum", at: 12 },
-  { t: "obsidian", label: "Obsidian", at: 25 },
-  { t: "diamond", label: "Diamond", at: 50 },
+  { t: "straw", label: "Straw", at: 0 },
+  { t: "bronze", label: "Bronze", at: 2 },
+  { t: "silver", label: "Silver", at: 6 },
+  { t: "gold", label: "Gold", at: 12 },
+  { t: "cyan", label: "Cyan", at: 25 },
+  { t: "black", label: "Black", at: 50 },
 ];
 export function tierOf(wins: number): Tier {
   return [...RANKS].reverse().find((r) => wins >= r.at)!.t;

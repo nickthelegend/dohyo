@@ -167,45 +167,32 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   );
 }
 
-/** A point on the round floor, as a fraction `t` of the way round and `r` out from the middle. The box squashes it into an oval. */
+/** A point on the ring, `t` of the way round and `r` out from the middle. The box squashes the round ring into an oval. */
 const at = (t: number, r: number) => `${(500 + Math.cos(t * Math.PI * 2) * r).toFixed(1)} ${(500 + Math.sin(t * Math.PI * 2) * r).toFixed(1)}`;
-const line = (pts: [number, number][]) => pts.map(([t, r], i) => `${i ? "L" : "M"}${at(t, r)}`).join("");
+const ROPE = 462;
+/** The straw bales of the ring, each a short bend of the circle with a gap to the next. */
+const BALES = Array.from({ length: 40 }, (_, k) => {
+  const [from, to] = [(k + 0.17) / 40, (k + 0.83) / 40];
+  return `M${at(from, ROPE)}A${ROPE} ${ROPE} 0 0 1 ${at(to, ROPE)}`;
+}).join("");
 
-const RIM = 494;
-const STONE = 436;
-/** The Greek key on the rim: one hook, repeated all the way round. */
-const HOOK: [number, number][] = [[0, 0], [0, 1], [0.76, 1], [0.76, 0.32], [0.36, 0.32], [0.36, 0.66]];
-const KEYS = 66;
-const KEY = Array.from({ length: KEYS }, (_, k) => line(HOOK.map(([u, v]) => [(k + u) / KEYS, STONE + 11 + v * (RIM - STONE - 22)]))).join("");
-/** The joints between the floor stones: an outer course and an inner one, laid like bricks. */
-const JOINTS = [...Array.from({ length: 18 }, (_, k) => line([[(k + 0.5) / 18, 312], [(k + 0.5) / 18, STONE]])), ...Array.from({ length: 11 }, (_, k) => line([[k / 11, 196], [k / 11, 312]]))].join("");
-const CRACKS = [
-  [[0.06, 430], [0.075, 398], [0.066, 366], [0.088, 338]],
-  [[0.41, 196], [0.4, 232], [0.422, 262], [0.41, 300]],
-  [[0.57, 432], [0.582, 404], [0.57, 380]],
-  [[0.645, 312], [0.66, 284], [0.65, 252], [0.67, 226]],
-  [[0.86, 434], [0.848, 400], [0.866, 372], [0.852, 340], [0.87, 316]],
-  [[0.31, 420], [0.322, 388], [0.312, 356]],
-].map((c) => line(c as [number, number][])).join("");
-
-/** The ring everyone stands on: paved stone inside a gold key, like the one in the arena art. */
+/** The ring everyone stands on: clay inside a ring of straw bales, on its raised mound. */
 function Floor() {
   return (
     <svg className="oval-floor" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
       <defs>
-        <radialGradient id="stone">
-          <stop offset="0" stopColor="#0a3a45" />
-          <stop offset="1" stopColor="#031a20" />
+        <radialGradient id="ground">
+          <stop offset="0" stopColor="#6a4720" />
+          <stop offset="0.7" stopColor="#4a3014" />
+          <stop offset="1" stopColor="#2e1d0b" />
         </radialGradient>
       </defs>
-      <circle className="of-base" cx="500" cy="522" r={RIM} />
-      <circle className="of-rim" cx="500" cy="500" r={RIM} />
-      <path className="of-key" d={KEY} />
-      <circle className="of-stone" cx="500" cy="500" r={STONE} fill="url(#stone)" />
-      <circle className="of-joint" cx="500" cy="500" r={312} />
-      <circle className="of-joint" cx="500" cy="500" r={196} />
-      <path className="of-joint" d={JOINTS} />
-      <path className="of-crack" d={CRACKS} />
+      <circle className="of-base" cx="500" cy="526" r="498" />
+      <circle className="of-mound" cx="500" cy="500" r="498" />
+      <circle cx="500" cy="500" r={ROPE} fill="url(#ground)" />
+      <path className="of-ink" d={BALES} />
+      <path className="of-straw" d={BALES} />
+      <path className="of-light" d={BALES} />
     </svg>
   );
 }

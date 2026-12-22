@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { PARTY, formatUsd, type Party, type PartyMove, type PartyRound } from "@agon/sdk";
-import { avatarOf, pic } from "../art";
+import { faceOf, pic } from "../art";
 import { Unlock } from "../chat/Chat";
 import { ErrorBox, nameOf, useNames } from "../components/common";
 import { MLink, reveal } from "../components/motion";
@@ -291,7 +291,7 @@ function Line({ s, who, price, from, to, you, first }: { s: Scale; who: string; 
       <clipPath id={id}>
         <circle cx={x} cy={y} r="16" />
       </clipPath>
-      <image href={avatarOf(who, chosen)} x={x - 16} y={y - 16} width="32" height="32" clipPath={`url(#${id})`} />
+      <image href={faceOf(who, chosen)} x={x - 16} y={y - 16} width="32" height="32" clipPath={`url(#${id})`} />
       <circle cx={x} cy={y} r="17" />
     </g>
   );

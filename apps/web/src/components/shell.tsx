@@ -1,6 +1,6 @@
 /**
  * The app shell, Clashy's: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
- * the Battle button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
+ * the Fight button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
 import { useState, type ReactNode } from "react";
@@ -209,9 +209,9 @@ export function Sidebar() {
         ))}
       </nav>
       <div style={{ flex: 1 }} />
-      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>
-        <img src={ART.tabPlay} alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
-        {!collapsed && " Battle"}
+      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Fight" data-tip={collapsed ? "Fight" : undefined}>
+        <img src={ART.tabPlay} alt="" width={collapsed ? 32 : 28} height={collapsed ? 32 : 28} />
+        {!collapsed && " Fight"}
       </button>
     </aside>
   );

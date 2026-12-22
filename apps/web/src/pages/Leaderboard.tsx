@@ -159,7 +159,7 @@ export default function Leaderboard() {
         <p className="hint">Stakes of 1 XLM or more count. The same pair scores three times a week. House bots can't win the pot.</p>
         <h3>All time</h3>
         <dl className="kv big">
-          <dt>Clash won, lost</dt>
+          <dt>Fight won, lost</dt>
           <dd className="num">+25, −15</dd>
           <dt>Royale won</dt>
           <dd className="num">+40</dd>

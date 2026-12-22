@@ -64,13 +64,13 @@ function Clash({ c }: { c: ClashCard }) {
   const take = act(async (who) => {
     await mayPlay(BigInt(c.stake));
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
-    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} with a stake of ${stroopsToXlm(BigInt(c.stake))} XLM`);
+    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined fight #${c.id} with a stake of ${stroopsToXlm(BigInt(c.stake))} XLM`);
   });
   // Your squad was called out, and you hold one of its keys.
   const mine = useMyVaults();
   const answer = open && !!c.invited && mine.some((s) => s.vault === c.invited);
   const invite = usePoll(() => (answer ? agon.clash.get(BigInt(c.id)) : Promise.resolve(undefined)), [answer, c.id]);
-  const title = open ? (c.war ? "Called out" : "Challenge") : c.war ? "Squad war" : "Clash";
+  const title = open ? (c.war ? "Called out" : "Challenge") : c.war ? "Squad war" : "Fight";
   return (
     <div className={`card cc ${live ? "live" : ""}`}>
       <header>

@@ -159,7 +159,7 @@
 .slant-in { position: absolute; inset: 0 -90px; transform: skewX(9deg); }
 .slant-in img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s; opacity: 0.82; }
 .slant:hover img { opacity: 1; }
-.slant-in::after { content: ""; position: absolute; inset: 55% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.92)); }
+.slant-in::after { content: ""; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 48%, rgba(0, 5, 7, 0.96)); }
 .slant-t { position: absolute; z-index: 1; left: 134px; bottom: 30px; display: grid; gap: 2px; }
 .slant:first-child .slant-t { left: 178px; }
 .slant-t b { font-size: 46px; font-weight: 800; letter-spacing: -1.8px; line-height: 1.05; }
@@ -207,7 +207,7 @@
 /* ---------- rooms ---------- */
 .sky::before, .ringside::before, .vault-scene::before, .shelf-art::before { content: ""; position: absolute; inset: 0 0 auto; height: 132px; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.86) 34%, transparent); pointer-events: none; }
 .sky { position: relative; height: 380px; overflow: hidden; isolation: isolate; }
-.sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -1; }
+.sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; z-index: -1; }
 .sky::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--bg)); z-index: -1; }
 .sky-in { z-index: 1; position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-size: 18px; font-weight: 600; }
 .sky-clock { font-size: 128px; font-weight: 700; letter-spacing: -6px; line-height: 1; }
@@ -287,22 +287,22 @@
 .ringside .seg { background: var(--s1); }
 .join-table { min-height: 44px; display: inline-flex; align-items: center; font-size: 17px; }
 .oval { position: relative; height: min(760px, calc(100vh - 164px)); min-height: 540px; margin: 0 28px; }
-.oval::before { content: ""; position: absolute; inset: -68px -28px auto; height: 62%; background: var(--art-arena) 50% 34% / cover; opacity: 0.62; mask-image: linear-gradient(transparent 4%, #000 34%, #000 60%, transparent); }
-.oval-floor { position: absolute; left: 7%; top: 17%; width: 86%; height: 78%; overflow: visible; }
+/* Only the stands and the lights: the ring in that picture would lie behind this one. */
+.oval::before { content: ""; position: absolute; inset: -68px -28px auto; height: 62%; background: var(--art-arena) 50% 0 / max(100%, 1180px) auto; opacity: 0.62; mask-image: linear-gradient(transparent 4%, #000 34%, #000 60%, transparent); }
+.oval-floor { position: absolute; left: 7%; top: 12.5%; width: 86%; height: 82.5%; overflow: visible; }
 .oval-floor * { vector-effect: non-scaling-stroke; }
-.oval-floor path, .oval-floor .of-joint { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.oval-floor .of-base { fill: #010b0e; stroke: #6f5a1f; stroke-width: 2; }
-.oval-floor .of-rim { fill: #02141a; stroke: var(--gold); stroke-width: 3; }
-.oval-floor .of-key { stroke: var(--gold); stroke-width: 3; }
-.oval-floor .of-stone { stroke: var(--gold); stroke-width: 3; }
-.oval-floor .of-joint { stroke: #02141a; stroke-width: 3; }
-.oval-floor .of-crack { stroke: #021217; stroke-width: 2; }
+.oval-floor path { fill: none; stroke-linecap: round; }
+.oval-floor .of-base { fill: #1c1206; stroke: #04181d; stroke-width: 3; }
+.oval-floor .of-mound { fill: #573a19; stroke: #04181d; stroke-width: 3; }
+.oval-floor .of-ink { stroke: #04181d; stroke-width: 25; }
+.oval-floor .of-straw { stroke: #c8932b; stroke-width: 18; }
+.oval-floor .of-light { stroke: #f0c765; stroke-width: 5; }
 .oval-mid { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
 .oval-mid p { display: flex; align-items: center; gap: 8px; }
 .oval-mid .big-pot { display: block; }
 .os { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: 128px; text-align: center; font-size: 16px; font-weight: 600; }
-.os-face { position: relative; display: block; border-radius: 50%; outline: 8px solid #052028; background: #052028; }
-.os-face .coin { position: absolute; right: -8px; bottom: -4px; outline: 4px solid #052028; }
+.os-face { position: relative; display: block; border-radius: 50%; outline: 8px solid #3a2510; background: #3a2510; }
+.os-face .coin { position: absolute; right: -8px; bottom: -4px; outline: 4px solid #3a2510; }
 .os > b { max-width: 100%; margin-top: 6px; }
 .oval.many .os .av { width: 64px; height: 64px; }
 .os:hover > b { color: var(--brand-soft); }
@@ -310,12 +310,12 @@
 .os.won > .num, .os.won > b { color: var(--gold-ink); }
 .os.ko .av { filter: grayscale(1); opacity: 0.4; }
 .os.ko > b { color: var(--muted); }
-.os.empty .seat { width: 72px; height: 72px; background: #02161b; }
+.os.empty .seat { width: 72px; height: 72px; background: #2a1a09; border-color: #a9813d; }
 .your-fighter { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
 .your-fighter b { display: block; color: var(--ink); font-size: 18px; }
 @container (max-width: 699px) {
   .ringside { min-height: 600px; }
-  .ringside > img { left: 0; object-position: 66% 50%; height: 330px; }
+  .ringside > img { left: 0; object-position: 100% 50%; height: 330px; }
   .ringside::after { background: linear-gradient(transparent 200px, var(--bg) 322px); }
   .ringside-in { width: auto; margin: 226px var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
@@ -326,7 +326,9 @@
   .oval.many .os { width: 52px; }
   .oval.many .os .av { width: 44px; height: 44px; }
   .oval.many .os > b, .oval.many .os > .num, .oval.many .os > .chip-tag { display: none; }
-  .oval-floor .of-key, .oval-floor .of-rim, .oval-floor .of-stone { stroke-width: 2; }
+  .oval-floor .of-ink { stroke-width: 16; }
+  .oval-floor .of-straw { stroke-width: 11; }
+  .oval-floor .of-light { stroke-width: 3; }
   .oval-mid { font-size: 16px; top: 51%; }
   .oval-mid .big-pot { font-size: 60px; letter-spacing: -2.4px; }
   .os { width: 100px; font-size: 14px; }
@@ -338,7 +340,7 @@
 
 /* ---------- squads ---------- */
 .vault-scene { position: relative; height: 500px; overflow: hidden; isolation: isolate; }
-.vault-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; z-index: -1; }
+.vault-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; z-index: -1; }
 .vault-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.82), transparent 52%), linear-gradient(transparent 80%, var(--bg)); }
 .vault-in { position: relative; display: grid; gap: 16px; justify-items: start; width: 440px; margin: 96px 28px 0; }
 .vault-in h2 { font-size: 54px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; text-wrap: balance; }
@@ -354,6 +356,7 @@
 .pennant .seat { border-color: var(--muted); background: var(--t-brand-line); }
 .pennant > b { font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
 .pn-sum { font-weight: 600; font-size: 16px; }
+.pn-sum.skel { width: 118px; height: 18px; margin: 3px 0; border-radius: 9px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* The button goes under the name here; beside it, it would sit on the owls. */
@@ -517,7 +520,8 @@
 .shelf { position: relative; isolation: isolate; overflow: hidden; }
 .shelf .bar { position: absolute; left: 0; right: 0; top: 0; }
 .shelf-art { position: relative; height: 356px; overflow: hidden; }
-.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; object-fit: cover; object-position: 50% 0; }
+/* On a wide screen the picture moves up, so the board with the prizes stays in view. */
+.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; margin-top: min(0px, 330px - 24%); object-fit: cover; object-position: 50% 0; }
 .shelf-art::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--bg)); }
 .medallion { display: flex; align-items: center; gap: 28px 44px; padding: 8px 28px 32px; }
 .medallion > .av-ring { width: fit-content; }
@@ -531,6 +535,13 @@
 .rank-btn:hover { color: var(--brand-soft); }
 .profile .dock { border-top: 1px solid var(--line); }
 .pnl { padding-top: 24px; }
+/* The card of fifteen on Home and on a profile: words left, stars right, so the stars keep a sane size on a desk. */
+.home-card, .me-card { display: block; margin-top: 24px; }
+.me-card { display: grid; }
+@media (min-width: 700px) {
+  .home-card .tcard, .me-card { grid-template-columns: minmax(0, auto) minmax(0, 560px); align-items: center; justify-content: space-between; padding: 18px 24px; }
+  .home-card .tcard p, .me-card p { gap: 14px; }
+}
 @container (max-width: 919px) {
   .medallion { gap: 24px 28px; }
   .medallion .av { width: 128px; height: 128px; }
@@ -543,7 +554,7 @@
 .corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
 @container (max-width: 699px) {
   .shelf-art { height: 236px; }
-  .shelf-art img { width: auto; height: 372px; max-width: none; margin-left: -330px; }
+  .shelf-art img { height: 390px; margin-top: 0; }
   .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
   .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }
   .corner img { width: 128px; height: 128px; }
@@ -559,16 +570,16 @@
 .signed-out { overflow: hidden; isolation: isolate; padding: 0; }
 .signed-out picture img, .nowhere > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .signed-out picture img { object-position: 50% 100%; }
-.signed-out > div { position: absolute; left: 0; right: 0; top: 16%; display: grid; justify-items: center; gap: 22px; text-align: center; padding: 0 var(--gutter); }
+.signed-out > div { position: absolute; left: 56px; top: 24%; width: min(44%, 480px); display: grid; justify-items: start; gap: 26px; }
 .signed-out h2, .nowhere h1:not(.bar-title) { font-size: 76px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
 .nowhere { overflow: hidden; isolation: isolate; padding: 0; }
 .nowhere::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.8), transparent 60%); }
 .nowhere > div { position: absolute; left: var(--gutter); bottom: 16%; display: grid; gap: 24px; justify-items: start; }
 @media (min-width: 900px) { .nowhere > div { left: 56px; } }
 @media (max-width: 699px) {
-  .signed-out > div { top: 88px; }
-  .signed-out picture img { inset: 84px 0 0; height: calc(100% - 156px); object-position: 40% 100%; }
-  .nowhere > img { height: 68%; object-position: 84% 100%; mask-image: linear-gradient(#000 84%, transparent); }
+  .signed-out > div { left: 0; right: 0; top: 88px; width: auto; justify-items: center; text-align: center; padding: 0 var(--gutter); }
+  .signed-out picture img { inset: 84px 0 0; height: calc(100% - 156px); object-fit: contain; }
+  .nowhere > img { top: 72px; height: 58%; object-position: 94% 100%; mask-image: linear-gradient(#000 84%, transparent); }
   .nowhere::after { display: none; }
   .nowhere > div { bottom: 124px; }
   .signed-out h2, .nowhere h1:not(.bar-title) { font-size: 44px; letter-spacing: -1.6px; }
