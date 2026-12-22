@@ -4,8 +4,8 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
-import { useNavigate } from "react-router-dom";
-import { formatUsd, stroopsToXlm } from "@agon/sdk";
+import { Link, useNavigate } from "react-router-dom";
+import { TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
 import { houseName } from "../lib/demo";
 import { Pill, useCountUp } from "./motion";
 
@@ -243,12 +243,48 @@ export function FeeLine({ xlm }: { xlm: string }) {
   );
 }
 
+/** The relay's account is being filled before it can pay. */
+export function MoreLine() {
+  return (
+    <p className="fee-line" role="status">
+      Getting more test XLM
+    </p>
+  );
+}
+
+/** Nobody can pay for a new fight right now, so here is a real one: every link is its record on Stellar. */
+const PAST: [string, string][] = [
+  ["Account", "2be4192e463a94dafd40a807e430f1eb99340d60f9fb6d43a3090e9f9f117223"],
+  ["Opened", "c7e95ac6675936db86e3806af2a5e0d1ac0b7a4d52474bdc7acb5305e6e70d7d"],
+  ["Joined", "e18f8e835bd8636fc1dd6ae9b076e4dbf557ca230944feb2a1abeaa9d8764e19"],
+  ["Paid", "7d5a1065f4ac30eea27b96788c888f8b28eeadd67a098d94ee8535eb7f20e695"],
+  ["Scored", "3a88b6930550e5153fdbdc8998fdd53bb6290cd83322a6618cdf14030c0ceab6"],
+];
+function PastFight() {
+  return (
+    <div className="past">
+      <Link to="/clash/83">
+        <b>Past fight, Dec 22</b> Clash #83, Talos won 4 XLM
+      </Link>
+      <p className="links">
+        {PAST.map(([step, hash]) => (
+          <a key={step} className="link" href={txUrl(hash)} target="_blank" rel="noreferrer">
+            {step} ↗
+          </a>
+        ))}
+      </p>
+    </div>
+  );
+}
+const cantPay = (msg: string) => msg.includes(TOO_DEAR) || /friendbot|isn't letting this server/i.test(msg);
+
 export function ErrorLine({ msg, onRetry, retry = "Retry" }: { msg: string; onRetry?: () => void; retry?: string }) {
   return (
     <div className="err" role="alert">
       <span className="x" aria-hidden="true">!</span>
       <div className="grow">
         <div>{msg}</div>
+        {cantPay(msg) && <PastFight />}
         {onRetry && (
           <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={onRetry}>
             {retry}
