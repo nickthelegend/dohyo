@@ -91,6 +91,8 @@ export const ART = Object.fromEntries(Object.entries(FILES).map(([k, [file]]) =>
 const ALT: Partial<Record<Slot, string>> = { tunnel: "Kaji with a lantern in the dark tunnel to the ring" };
 /** For an <img>: the picture with its own size, so nothing jumps while it loads. */
 export const pic = (s: Slot) => ({ src: ART[s], width: FILES[s][1], height: FILES[s][2], alt: ALT[s] ?? "" });
+/** For the three moods that stand 480 px wide on a desk: sharp there, and a phone keeps to the small file. */
+export const large = (s: "search" | "refund" | "cheer") => ({ ...pic(s), srcSet: `${ART[s]} 640w, ${ART[s].replace(".webp", "-960.webp")} 960w`, sizes: "(max-width: 699px) 210px, 480px" });
 
 /* ---- what players pick from ---- */
 

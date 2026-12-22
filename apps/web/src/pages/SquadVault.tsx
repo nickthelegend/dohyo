@@ -3,7 +3,7 @@
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
  * inbox that passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
-import { ART, CAST } from "../art";
+import { ART, CAST, large, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { botLeft, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@agon/sdk";
@@ -74,7 +74,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
     <div className="screen squad">
       <Bar back={back} title={back ? s.name : "The vault"} />
       <section className="keys">
-        <img className="keys-art" src={s.vault ? ART.escrow : ART.cheer} alt="" width={640} height={640} />
+        <img className="keys-art" {...(s.vault ? pic("escrow") : large("cheer"))} />
         <div className="keys-in">
           <div className="keys-row">
             {[0, 1, 2].map((i) => {
