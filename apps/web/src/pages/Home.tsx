@@ -52,7 +52,7 @@ export default function Home() {
         <Link to={`/clash/${called.id}`} className="callout">
           <Avatar address={called.creator} size={44} ring="opp" />
           <b className="grow lines-1">{nameOf(names, called.creator)} called you out</b>
-          <span className="num gold">{stroopsToXlm(called.stake)} XLM</span>
+          <span className="num gold">{stroopsToXlm(called.stake, 0)} XLM each</span>
           <span className="btn sm">Answer</span>
         </Link>
       )}

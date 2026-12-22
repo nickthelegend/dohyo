@@ -68,8 +68,7 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
         </span>
       </span>
       <span className={`fr-sum num ${won ? "gold" : ""}`}>
-        {won ? "+" : ""}
-        {stroopsToXlm(won ? c.stake : c.stake * 2n)}
+        {stroopsToXlm(c.stake * 2n, 0)} <i>XLM pot</i>
       </span>
     </MLink>
   );
@@ -97,7 +96,9 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
           {kind && <span className="chip-tag">{kind}</span>}
         </span>
       </span>
-      <span className="fr-sum num gold">{stroopsToXlm(r.stake * BigInt(r.entries.length), 0)}</span>
+      <span className="fr-sum num gold">
+        {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <i>XLM pot</i>
+      </span>
     </MLink>
   );
 }

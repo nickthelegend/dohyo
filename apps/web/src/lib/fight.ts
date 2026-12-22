@@ -1,6 +1,6 @@
 /** Opening a clash, the same way from Home, the lobby and a rematch. */
 import { useNavigate } from "react-router-dom";
-import { JOIN_LEAD, market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
+import { JOIN_LEAD, RESOLUTION, market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
 import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
@@ -12,6 +12,12 @@ import { useWallet } from "./wallet";
 export const LEAD = JOIN_LEAD + 30;
 /** A bet in a room stops a moment before the house does, so an empty side can still get its answer. */
 export const BET_LEAD = JOIN_LEAD + 20;
+
+/** The two bells of a fight opened now. */
+export const nextBell = (now: number, rounds = 1, lead = LEAD) => {
+  const start = nextBoundary(lead, now);
+  return { start, end: start + rounds * RESOLUTION };
+};
 
 export const sideOf = (symbol: string, up: boolean): Side => ({ market: { feed: market(symbol).feed, symbol }, up });
 

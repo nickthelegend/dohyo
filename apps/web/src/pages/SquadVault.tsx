@@ -5,16 +5,17 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, JOIN_LEAD, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { clock, usePoll, useNow, utc } from "../lib/hooks";
-import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
-import { ART, Avatar, DirPick, Empty, Money, Seg } from "../components/ui";
+import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
+import { ART, Avatar, Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
+import { CallPick } from "../components/Desk";
 import { useAct } from "../components/join";
 import { CallOutButton } from "../components/war";
 import { agon, allClashes } from "../lib/arena";
@@ -282,7 +283,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
             <span className="grow">
               <b>Looking for a rival squad</b>
               <span className="num">
-                {waiting.symbol} {waiting.up ? "up" : "down"}, {waiting.stake} XLM
+                {waiting.symbol} {waiting.up ? "up" : "down"}, {waiting.stake} XLM each
               </span>
             </span>
             {me && (
@@ -368,7 +369,7 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
           >
             <b className="lines-1">{x.name}</b>
             <span className="num">
-              {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM
+              {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM each
             </span>
           </button>
         ))}
@@ -378,18 +379,16 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
           <input className="input" placeholder="Clash #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Clash number" />
         </>
       )}
-      <h3>Your call</h3>
-      <CoinPicker value={sym} onChange={setSym} label="Squad coin" />
-      <DirPick up={up} onChange={setUp} sm />
+      <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Squad coin" bet={{ start, end: start + RESOLUTION }} />
       {mode === "rival" && (
         <>
-          <h3>Stake (XLM)</h3>
-          <Seg label="Stake in XLM" value={stake} onChange={setStake} items={SQUAD_STAKES.map((x) => ({ key: String(x), label: String(x) }))} />
+          <h3>Stake, each squad</h3>
+          <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={SQUAD_STAKES.map((x) => ({ key: String(x), label: String(x) }))} />
         </>
       )}
       {mode === "open" && (
         <>
-          <h3>Stake (XLM)</h3>
+          <h3>Stake in XLM, each side</h3>
           <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />
         </>
       )}

@@ -14,6 +14,7 @@ import { ART, Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
+import { PriceChart } from "../components/PriceChart";
 import { kindOfAll } from "../lib/demo";
 import { pct } from "../lib/live";
 
@@ -99,7 +100,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         })}
         <div className="oval-mid">
           <p className="big-pot num">
-            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM</span>
+            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM pot</span>
           </p>
           <p>{line}</p>
           {kind && <span className="chip-tag">{kind}</span>}
@@ -109,7 +110,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       <section className="dock" aria-label="What you can do">
         {joining && !mine && r.entries.length < r.max_players ? (
           <button className="btn lg" onClick={() => setSheet("join")}>
-            Take a seat · {stroopsToXlm(r.stake, 0)} XLM
+            Take a seat for {stroopsToXlm(r.stake, 0)} XLM
           </button>
         ) : canStart ? (
           <button className="btn lg" disabled={!!w.busy} onClick={run("start")}>
@@ -256,6 +257,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
           </button>
         ))}
       </div>
+      {pick >= 0 && <PriceChart small symbol={r.pool[pick].symbol} bet={{ up: true, start: Number(r.start_ts), end: Number(r.start_ts) + RESOLUTION }} />}
       <button className="btn lg block" disabled={!!w.busy} onClick={join}>
         {w.busy ? <span className="spinner" /> : null} Enter for {stroopsToXlm(r.stake)} XLM
       </button>

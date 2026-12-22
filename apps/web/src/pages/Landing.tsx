@@ -103,7 +103,7 @@ function Hero() {
               ) : (
                 <b>{ph === "won" ? `${bare(nameOf(names, c.winner))} won` : "Bell!"}</b>
               )}
-              <span className="lx-gold num">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
+              <span className="lx-gold num">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
               {kind && <span className="chip-tag">{kind}</span>}
             </span>
             {corner("a")}
@@ -183,7 +183,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
     <>
       <div className="lx-wrap lx-one-h">
         <h2 id="one-h">
-          {nameOf(names, c.winner)} took <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
+          {nameOf(names, c.winner)} took the <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
         </h2>
         {kindOfAll([c.creator, c.joiner]) && <span className="chip-tag">{kindOfAll([c.creator, c.joiner])}</span>}
         <span className="lx-one-sides">

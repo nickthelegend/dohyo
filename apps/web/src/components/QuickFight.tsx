@@ -32,7 +32,7 @@ export function QuickFight() {
         <OutOfXlm why={house.out} />
       ) : (
         <div className="desk-go">
-          <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
+          <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null}
             {w.busy ? (
@@ -40,7 +40,7 @@ export function QuickFight() {
             ) : (
               <span className="two">
                 {talos ? "Fight Talos" : "Challenge anyone"}
-                <i className="pays num">Win {stake * 2} XLM</i>
+                <i className="pays num">Winner gets {stake * 2} XLM</i>
               </span>
             )}
           </button>

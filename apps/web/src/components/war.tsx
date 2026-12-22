@@ -3,13 +3,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { usePoll } from "../lib/hooks";
+import { useNow, usePoll } from "../lib/hooks";
+import { nextBell } from "../lib/fight";
+import { CallPick } from "./Desk";
 import { api } from "../lib/server";
 import { cosign, type Proposal, type Squad } from "../lib/squad";
 import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
 import { social, useTalk } from "../lib/social";
-import { CoinPicker, ErrorBox, useVaults } from "./common";
-import { Avatar, DirPick, Seg } from "./ui";
+import { ErrorBox, useVaults } from "./common";
+import { Avatar, Seg } from "./ui";
 import { Sheet } from "./sheet";
 import { Crest } from "../chat/crest";
 
@@ -58,6 +60,7 @@ export function CallOutButton({ rival, className }: { rival: Squad; className: s
 }
 
 function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
+  const now = useNow();
   const w = useWallet();
   const nav = useNavigate();
   const talk = useTalk();
@@ -89,9 +92,8 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
     <>
       <Versus a={me} b={rival} />
       {mine.length > 1 && <Seg label="Your squad" value={as} onChange={setAs} items={mine.map((s) => ({ key: s.id, label: s.name }))} />}
-      <CoinPicker value={symbol} onChange={setSymbol} label="Coin" few={4} />
-      <DirPick up={up} onChange={setUp} sm />
-      <Seg label="Stake in XLM" unit="XLM" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
+      <CallPick symbol={symbol} onSymbol={setSymbol} up={up} onUp={setUp} bet={nextBell(now, 1, lead)} />
+      <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
       <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
       <button className="btn lg block" disabled={busy || !!w.busy} onClick={() => void go()}>
         {busy ? <span className="spinner" /> : null} Sign for {me.name}
@@ -132,7 +134,7 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
   if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
   return (
     <button className={className} disabled={busy || !votes.data} onClick={() => void go()}>
-      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Accept for ${mine.name} · ${stroopsToXlm(c.stake, 0)} XLM`}
+      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Put in ${stroopsToXlm(c.stake, 0)} XLM for ${mine.name}`}
     </button>
   );
 }

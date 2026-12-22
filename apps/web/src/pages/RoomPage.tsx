@@ -1,22 +1,24 @@
 /**
- * A room. The price is the object: its line, the two sides you can take with what each pays, and one row to bet.
+ * A room is the trading desk for one coin: its chart with the round on it, the two sides with what each pays, and one
+ * button. A round you are already in stays on the chart until it is over.
  * The chat sits beside it on a desk and in a sheet on a phone (it is kept on the game's server, not on chain).
  */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, formatUsd, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { DEPLOYMENT, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { BET_LEAD } from "../lib/fight";
 import { Chat } from "../chat/Chat";
-import { usePoll, useMedia, useNow, useWidth, utc, clock } from "../lib/hooks";
-import { agon, lastHour } from "../lib/arena";
-import { ContractLink, ErrorBox, KindTag, Loading, Move, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, CoinToken, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
+import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
+import { agon } from "../lib/arena";
+import { hhmm } from "../lib/prices";
+import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
+import { ART, Avatar, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { Coach } from "../components/Coach";
-import { m as mm, reveal, useGlide } from "../components/motion";
+import { Desk } from "../components/Desk";
 
 export default function RoomPage() {
   const { id = "" } = useParams();
@@ -37,52 +39,55 @@ export default function RoomPage() {
 function RoomView({ room }: { room: Room }) {
   const w = useWallet();
   const now = useNow();
-  const [box, W] = useWidth(800);
   const beside = useMedia("(min-width: 1240px)");
   const [sheet, setSheet] = useState<"rounds" | "board" | "chat" | "coach" | "rules" | null>(null);
   const period = Number(room.period);
-  const lock = openRound(period, now, BET_LEAD);
+  const open = openRound(period, now, BET_LEAD);
+  // Closed rounds that aren't over: the one running, and the one whose opening price is being set.
+  const closed = Array.from({ length: Math.ceil(open / period) - Math.floor(now / period) }, (_, k) => Math.floor(now / period) * period + k * period);
+  const bets = usePoll(() => (w.address ? Promise.all(closed.map((l) => agon.rooms.betOf(room.id, l, w.address!))) : Promise.resolve([])), [room.id, closed[0], closed.length, w.address, w.activity.length], 0);
+  const mine = closed.filter((_, k) => (bets.data?.[k]?.amount ?? 0n) > 0n);
+  // The contract takes bets three rounds ahead, so this one and the next always fit.
+  const rounds = [...mine, open, open + period];
   const [target, setTarget] = useState<number | null>(null);
-  const lockTs = target && target >= lock ? target : lock;
+  const lockTs = target && rounds.includes(target) ? target : (mine[0] ?? open);
   const round = usePoll(() => agon.rooms.round(room.id, lockTs), [room.id, lockTs, w.activity.length], 10_000);
-  const hour = usePoll(() => lastHour(room.market), [room.market.symbol, Math.floor(now / 60)], 0);
-  const h = hour.data;
+  // The rows in the lobby used to link here with ?side=down; those links still work.
+  const [params] = useSearchParams();
+  const [pick, setPick] = useState(params.get("side") !== "down");
+  const bet = usePoll(() => (w.address ? agon.rooms.betOf(room.id, lockTs, w.address) : Promise.resolve(null)), [room.id, lockTs, w.address, w.activity.length], 15_000);
+  const already = bet.data && bet.data.amount > 0n ? bet.data : null;
+  const up = already ? already.up : pick;
+  const taking = lockTs >= open;
   const close = () => setSheet(null);
 
   return (
     <div className="screen room">
-      <Bar back="/play/rooms" title={room.name} />
       <div className="room-cols">
         <div className="room-main">
-          <header className="room-h">
-            <CoinToken sym={room.market.symbol} size={56} />
-            <p className="room-price num">{h ? `$${formatUsd(h.price)}` : hour.error ? "–" : "…"}</p>
-            {h && <Move of={h} />}
-            <span className="room-lock">
-              Locks in <b className="num">{clock(lockTs - now)}</b>
-            </span>
-          </header>
-          <div ref={box} className="room-chart">
-            {hour.error && !h ? <ErrorBox error={hour.error} onRetry={hour.reload} /> : <AreaChart values={h?.vals ?? []} labels={h?.pts.map((p) => utc(p.timestamp))} h={W < 700 ? 220 : 400} from={`${h?.over} ago`} ariaLabel={`${room.market.symbol} on Reflector over the last ${h?.over}`} />}
-          </div>
-          <Bet room={room} lock={lock} lockTs={lockTs} period={period} pickRound={(k) => setTarget(lock + k)} round={round.data} error={round.error} onDone={round.reload} />
-          <Rounds room={room} lock={lock} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />
-          <nav className="room-nav" aria-label="More about this room">
-            {!beside && (
-              <button className="btn ghost" onClick={() => setSheet("chat")}>
-                Chat
+          <Bar back="/play/rooms" title={room.name} />
+          <Desk symbol={room.market.symbol} bet={{ up, start: lockTs, end: lockTs + period }} bell={taking ? { word: "Bets close in", at: lockTs - BET_LEAD } : now < lockTs ? { word: "Bell in", at: lockTs } : { word: "Ends in", at: lockTs + period }} label="Bet on this round">
+            <Bet room={room} lockTs={lockTs} taking={taking} rounds={rounds} onRound={setTarget} up={up} onUp={setPick} round={round.data} error={round.error} already={already} onDone={() => (round.reload(), bet.reload(), bets.reload())} />
+          </Desk>
+          <div className="wrap">
+            <Rounds room={room} lock={Math.floor(now / period) * period + period} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />
+            <nav className="room-nav" aria-label="More about this room">
+              {!beside && (
+                <button className="btn ghost" onClick={() => setSheet("chat")}>
+                  Chat
+                </button>
+              )}
+              <button className="btn ghost" onClick={() => setSheet("board")}>
+                Board
               </button>
-            )}
-            <button className="btn ghost" onClick={() => setSheet("board")}>
-              Board
-            </button>
-            <button className="btn ghost" onClick={() => setSheet("coach")}>
-              Coach
-            </button>
-            <button className="btn ghost" onClick={() => setSheet("rules")}>
-              Rules
-            </button>
-          </nav>
+              <button className="btn ghost" onClick={() => setSheet("coach")}>
+                Coach
+              </button>
+              <button className="btn ghost" onClick={() => setSheet("rules")}>
+                Rules
+              </button>
+            </nav>
+          </div>
         </div>
         {beside && (
           <aside className="room-chat" aria-label="Room chat">
@@ -103,10 +108,10 @@ function RoomView({ room }: { room: Room }) {
       <Sheet open={sheet === "rules"} onClose={close} title="Rules">
         <div className="fold-open">
           <p>
-            Up wins if {room.market.symbol} is higher at {utc(lockTs + period)} than at {utc(lockTs)}. Reflector's prices decide.
+            Up wins if {room.market.symbol} is higher at {utc(lockTs + period)} than at {utc(lockTs)}. Reflector's prices decide, each the average of the five minutes before.
           </p>
           <p>Winners split the whole pool by what they put in. A flat price, one empty side or a missing price sends every bet back.</p>
-          <p>An empty side gets a bet from Talos, the house bot, when he is on.</p>
+          <p>Bets close a little over four minutes before the first of the two. An empty side gets a bet from Talos, the house bot, when he is on.</p>
         </div>
         <p className="links">
           <span>
@@ -118,16 +123,12 @@ function RoomView({ room }: { room: Room }) {
   );
 }
 
-/** Both sides with their pools and what they pay, then the amount and one button. */
-function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { room: Room; lock: number; lockTs: number; period: number; pickRound: (k: number) => void; round?: Round; error: string | null; onDone: () => void }) {
+/** Both sides with their pools and what they pay, then the round, the amount and one button. */
+function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, already, onDone }: { room: Room; lockTs: number; /** Bets are still open. */ taking: boolean; rounds: number[]; onRound: (lock: number) => void; up: boolean; onUp: (up: boolean) => void; round?: Round; error: string | null; already: { up: boolean; amount: bigint } | null; onDone: () => void }) {
   const w = useWallet();
   const act = useAct();
-  // The rows in the lobby link here with ?side=up or ?side=down.
-  const [params] = useSearchParams();
-  const [up, setUp] = useState(params.get("side") !== "down");
   const [amount, setAmount] = useState("1");
   const bal = usePoll(() => (w.address ? agon.rooms.balance(w.address) : Promise.resolve(null)), [w.address, w.activity.length], 15_000);
-  const mine = usePoll(() => (w.address ? agon.rooms.betOf(room.id, lockTs, w.address) : Promise.resolve(null)), [room.id, lockTs, w.address, w.activity.length], 15_000);
   const useSession = !!w.session;
   const v = (() => {
     try {
@@ -136,19 +137,16 @@ function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { 
       return 0n;
     }
   })();
-  const already = mine.data && mine.data.amount > 0n ? mine.data : null;
-  const side = already ? already.up : up;
   const pools = { up: round?.up_pool ?? 0n, down: round?.down_pool ?? 0n };
   const tot = Number(pools.up + pools.down);
-  const [pool, other] = side ? [pools.up, pools.down] : [pools.down, pools.up];
+  const [pool, other] = up ? [pools.up, pools.down] : [pools.down, pools.up];
   const est = v > 0n && other > 0n ? v + (other * v) / (pool + v) : null;
   const bet = act(async (who) => {
-    const tx = await agon.rooms.bet(who, room.id, lockTs, side, v);
-    const label = `Bet ${amount} XLM ${side ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
+    const tx = await agon.rooms.bet(who, room.id, lockTs, up, v);
+    const label = `Bet ${amount} XLM ${up ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
     if (useSession) await w.sendWithSession(tx, label);
     else await w.send(tx, label);
     onDone();
-    mine.reload();
     bal.reload();
   });
   const deposit = act(async (who) => {
@@ -159,12 +157,12 @@ function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { 
     const p = isUp ? pools.up : pools.down;
     const o = isUp ? pools.down : pools.up;
     return (
-      <button className={isUp ? "u" : "d"} aria-label={isUp ? "Up" : "Down"} aria-describedby={isUp ? "pool-up" : "pool-down"} aria-pressed={side === isUp} disabled={!!already && already.up !== isUp} onClick={() => setUp(isUp)} style={{ flexGrow: tot ? 1 + (Number(p) / tot) * 1.2 : 1 }}>
+      <button className={isUp ? "u" : "d"} aria-label={isUp ? "Up" : "Down"} aria-describedby={isUp ? "pool-up" : "pool-down"} aria-pressed={up === isUp} disabled={(!!already && already.up !== isUp) || !taking} onClick={() => onUp(isUp)}>
         <b>
           <span aria-hidden="true">{isUp ? "▲" : "▼"}</span> {isUp ? "Up" : "Down"}
         </b>
         <span id={isUp ? "pool-up" : "pool-down"} className="num">
-          {round ? `${stroopsToXlm(p, p ? 1 : 0)} XLM` : "…"}
+          {round ? `${stroopsToXlm(p, p ? 1 : 0)} XLM in` : "…"}
           {p > 0n && o > 0n ? <i>pays {(tot / Number(p)).toFixed(2)}x</i> : null}
         </span>
       </button>
@@ -172,39 +170,43 @@ function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { 
   };
   const short = w.address && bal.data !== undefined && bal.data !== null && bal.data < v;
   return (
-    <section className="bet" aria-label="Bet on this round">
+    <>
       {error && <ErrorBox error={error} onRetry={onDone} />}
       <div className="pools" role="group" aria-label="Direction">
         {zone(true)}
         {zone(false)}
       </div>
-      <div className="dock flat">
-        <Seg sm label="Which round" value={lockTs - lock} onChange={pickRound} items={[0, 1, 2].map((k) => ({ key: k * period, label: k === 0 ? "Next" : utc(lock + k * period).slice(0, 5) }))} />
-        <label className="amount">
-          <span className="sr-only">Amount (XLM)</span>
-          <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <i>XLM</i>
-        </label>
-        {short ? (
-          <button className="btn lg" disabled={!!w.busy} onClick={deposit}>
-            {w.busy ? <span className="spinner" /> : null} Deposit 5 XLM
-          </button>
-        ) : (
-          <button className="btn lg" disabled={!!w.busy || v <= 0n} onClick={bet}>
-            {w.busy ? <span className="spinner" /> : null} Bet {amount || 0} XLM {side ? "Up" : "Down"}
-          </button>
+      <div className="room-row2">
+        <Seg sm label="Which round" value={lockTs} onChange={onRound} items={rounds.map((l) => ({ key: l, label: hhmm(l) }))} />
+        {taking && (
+          <label className="amount">
+            <span className="sr-only">Amount (XLM)</span>
+            <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <i>XLM</i>
+          </label>
         )}
-        <span className="dock-note">
-          {already ? (
-            <b className="in">
+      </div>
+      {!taking ? null : short ? (
+        <button className="btn lg" disabled={!!w.busy} onClick={deposit}>
+          {w.busy ? <span className="spinner" /> : null} Deposit 5 XLM
+        </button>
+      ) : (
+        <button className="btn lg" disabled={!!w.busy || v <= 0n} onClick={bet}>
+          {w.busy ? <span className="spinner" /> : null}
+          <span className="two">
+            Bet {amount || 0} XLM {up ? "Up" : "Down"}
+            {est !== null && <i className="pays num">Pays {stroopsToXlm(est)} XLM</i>}
+          </span>
+        </button>
+      )}
+      {(already || w.address) && (
+        <p className="room-note">
+          {already && (
+            <b className={already.up ? "up" : "down"}>
               You're in: {stroopsToXlm(already.amount)} XLM {already.up ? "Up" : "Down"}
             </b>
-          ) : est !== null ? (
-            <>
-              Pays <b className="num gold">{stroopsToXlm(est)} XLM</b>
-            </>
-          ) : null}
-          {w.address && bal.data && !useSession ? (
+          )}
+          {w.address && bal.data && !useSession && taking ? (
             <Link className="link" to="/me#session">
               Skip the passkey
             </Link>
@@ -214,9 +216,9 @@ function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { 
               Room wallet <b>{stroopsToXlm(bal.data)}</b>
             </span>
           )}
-        </span>
-      </div>
-    </section>
+        </p>
+      )}
+    </>
   );
 }
 

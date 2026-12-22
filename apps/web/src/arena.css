@@ -130,6 +130,7 @@
 .off .dock { border: 0; padding: 28px 0 0; background: none; }
 .off .dock-end { margin: 0; }
 .off h2 { font-size: 44px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; }
+.fr-sum i { display: block; font-style: normal; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); text-align: right; letter-spacing: 0; }
 .off-sum { font-size: 128px; font-weight: 700; letter-spacing: -6px; line-height: 1.05; }
 .off-sum span { font-size: 0.3em; letter-spacing: -0.5px; color: var(--muted); }
 .off-to { font-size: 18px; color: var(--muted); }
@@ -182,17 +183,7 @@
   .pot-line { margin-top: 4px; }
 }
 
-/* ---------- clash setup: the fork ---------- */
-.fork { position: relative; overflow: hidden; }
-.fork svg { display: block; }
-.arm { fill: none; stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; opacity: 0.4; transition: opacity 0.2s; }
-.arm.on { opacity: 1; }
-.fork-coin { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; border: 6px solid var(--bg); }
-.fork-price { position: absolute; left: var(--gutter); top: 10px; display: flex; align-items: baseline; gap: 12px; font-size: 20px; color: var(--muted); font-weight: 600; }
-.fork-price b { font-size: 56px; letter-spacing: -2.2px; line-height: 1; color: var(--ink); }
-.fork .dir { position: absolute; right: 28px; top: 0; bottom: 0; width: 24%; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; gap: 14px; padding: 12px 0; }
-.fork .dir button { height: 100%; font-size: 34px; letter-spacing: -1px; }
-.setup .coin-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); margin: 20px 0; }
+/* ---------- clash setup ---------- */
 .terms { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; text-align: left; height: 56px; padding: 0 18px; border-radius: 16px; background: var(--s1); flex: 1; min-width: 0; }
 .terms:hover { background: var(--s2); }
 .terms { align-content: center; line-height: 1.3; }
@@ -200,23 +191,10 @@
 .terms > span { font-size: 15px; color: var(--muted); grid-column: 1; }
 .terms .chip-tag { height: 20px; }
 .terms em { grid-row: 1 / 3; grid-column: 2; color: var(--brand-soft); font-weight: 600; }
-.setup .dock .seg { min-width: 300px; }
-@media (min-width: 900px) { .fork-price { left: 28px; } }
 @container (max-width: 919px) {
-  .setup .dock { flex-wrap: wrap; }
-  .setup .dock > .btn.lg { flex: 1; }
   .terms { order: 1; flex: 1 1 100%; }
 }
 @container (max-width: 699px) {
-  .fork-price span { display: none; }
-  .fork-price b { font-size: 38px; letter-spacing: -1.4px; }
-  .fork .dir { right: var(--gutter); width: 34%; }
-  .fork .dir button { font-size: 24px; }
-  .setup .coin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0; }
-  .setup .coin-grid > * { min-height: 64px; flex-direction: row; gap: 8px; }
-  .setup .coin-grid .coin { width: 26px !important; height: 26px !important; }
-  .setup .coin-grid .dots { height: auto; }
-  .setup .dock .seg { min-width: 0; }
   .terms { flex: 1 1 100%; }
 }
 
@@ -231,7 +209,7 @@
 .filters .btn { margin-left: auto; }
 .pill-select { width: 148px; height: 44px; border-radius: 12px; font-weight: 600; font-size: 16px; }
 .room-row { display: flex; align-items: center; gap: 28px; min-height: 92px; border-top: 1px solid var(--line); }
-.rr-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 180px 112px; align-items: center; gap: 16px; min-height: 72px; }
+.rr-main { flex: 1; min-width: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 180px 112px 128px; align-items: center; gap: 16px; min-height: 72px; }
 .rr-main:hover b { color: var(--brand-soft); }
 .rr-name { display: grid; min-width: 0; }
 .rr-name b { font-size: 18px; font-weight: 600; letter-spacing: -0.3px; }
@@ -239,14 +217,11 @@
 .spark { width: 100%; height: 44px; display: block; }
 .rr-price { display: grid; justify-items: end; font-size: 15px; }
 .rr-price b { font-size: 18px; }
-.rr-bet { display: grid; grid-template-columns: 84px 104px 104px; gap: 8px; align-items: center; }
-.rr-bet a { height: 48px; border-radius: 12px; background: var(--s2); display: grid; place-items: center; font-weight: 700; transition: background 0.15s, color 0.15s; }
-.rr-bet a.up:hover { background: var(--up); color: #03140a; }
-.rr-bet a.down:hover { background: var(--down-btn); color: #fff; }
-.rr-pool { font-weight: 600; text-align: right; padding-right: 8px; color: var(--muted); }
-.rr-bet .splitbar { grid-column: 2 / 4; height: 5px; }
+.rr-bet { display: grid; align-content: center; justify-items: center; gap: 7px; height: 52px; padding: 0 16px; border-radius: 14px; background: var(--s2); font-size: 16px; font-weight: 700; }
+.rr-main:hover .rr-bet { background: var(--s4); }
+.rr-bet .splitbar { width: 100%; height: 5px; }
 .rows-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; font-size: 16px; color: var(--muted); }
-@container (max-width: 899px) { .rr-main { grid-template-columns: 48px minmax(0, 1fr) 112px; } .rr-main .spark { display: none; } }
+@container (max-width: 899px) { .rr-main { grid-template-columns: 48px minmax(0, 1fr) 112px 128px; } .rr-main .spark { display: none; } }
 @container (max-width: 699px) {
   .sky { height: 300px; }
   .sky > img { height: 400px; object-position: 50% 0; }
@@ -257,22 +232,16 @@
   .pill-select { flex: 1; height: 48px; }
   .filters .btn { flex: 1; margin: 0; }
   .room-row { flex-direction: column; align-items: stretch; gap: 0; padding: 10px 0 14px; }
-  .rr-main { gap: 12px; }
-  .rr-bet { grid-template-columns: 1fr 1fr; }
-  .rr-pool { display: none; }
-  .rr-bet .splitbar { grid-column: 1 / 3; }
+  .rr-main { gap: 12px; grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .rr-main .coin { width: 44px !important; height: 44px !important; }
+  .rr-bet { display: none; }
 }
 
 /* ---------- one room ---------- */
 .room-cols { display: flex; }
-.room-main { flex: 1; min-width: 0; padding: 8px var(--gutter) 24px; }
-.room-h { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 18px; font-weight: 600; }
-.room-price { font-size: 68px; font-weight: 700; letter-spacing: -3px; line-height: 1; }
-.room-lock { margin-left: auto; color: var(--muted); }
-.room-lock b { color: var(--ink); font-size: 28px; letter-spacing: -0.8px; margin-left: 6px; }
-.room-chart { margin-top: 14px; }
-.pools { display: flex; gap: 10px; margin-top: 16px; }
-.pools button { flex: 1 1 0; min-width: 132px; height: 84px; border-radius: 18px; padding: 0 22px; background: var(--s1); color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; transition: flex-grow 0.6s var(--ease), background 0.15s, color 0.15s; }
+.room-main { flex: 1; min-width: 0; container-type: inline-size; padding-bottom: 24px; }
+.pools { display: flex; gap: 10px; }
+.pools button { flex: 1 1 0; min-width: 132px; height: 76px; border-radius: 18px; padding: 0 22px; background: var(--s1); color: var(--muted); display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; transition: flex-grow 0.6s var(--ease), background 0.15s, color 0.15s; }
 .pools button:hover:not(:disabled) { background: var(--s2); color: var(--ink); }
 .pools button b { font-size: 26px; letter-spacing: -0.6px; }
 .pools button b span { font-size: 0.75em; }
@@ -289,17 +258,10 @@
 .room-nav { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 .room-chat { width: 380px; flex-shrink: 0; border-left: 1px solid var(--line); }
 .room-chat .chat { position: sticky; top: 0; height: calc(100dvh - 70px); }
-@media (min-width: 900px) { .room-main { padding: 8px 28px 24px; } }
 @container (max-width: 699px) {
-  .room-price { font-size: 46px; letter-spacing: -1.8px; }
-  .room-h { gap: 10px 12px; }
-  .room-h > .coin { width: 40px !important; height: 40px !important; }
-  .room-lock b { font-size: 20px; }
-  .pools button { min-width: 0; padding: 0 14px; height: 76px; }
-  .pools button b { font-size: 21px; }
+  .pools button { min-width: 0; padding: 0 14px; border-radius: 16px; }
+  .pools button b { font-size: 20px; }
   .pools button > span { font-size: 15px; }
-  .bet .dock .seg { flex: 1; }
-  .bet .dock .amount { width: 118px; }
   .medals { gap: 8px; }
   .medals i { width: 36px; height: 36px; }
   .medals > span { font-size: 13px; }

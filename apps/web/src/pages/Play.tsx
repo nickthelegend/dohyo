@@ -5,21 +5,22 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
+import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
-import { usePoll, useNow, useWidth, utc, clock } from "../lib/hooks";
+import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { ART, Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
+import { CallPick, Desk } from "../components/Desk";
+import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
 import { houseName } from "../lib/demo";
 import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
-import { useTick } from "../lib/live";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
 
@@ -83,61 +84,11 @@ function Arena() {
   );
 }
 
-/* ------------------------------ Clash: one line, two ways it can go ------------------------------ */
+/* ------------------------------ Clash: the desk, with every choice ------------------------------ */
 
 const STAKES = [1, 2, 5, 10];
 const LENGTHS = [1, 2, 3, 6, 12];
 type Rival = "house" | "friend" | "player";
-
-/** The coin's last hour from Reflector, run up to now, and your call as the two ways it can go next. */
-function Fork({ sym, up, onUp }: { sym: string; up: boolean; onUp: (up: boolean) => void }) {
-  const hist = usePoll(() => agon.oracle.history(sideOf(sym, true).market, 13), [sym], 60_000);
-  const tick = useTick(sym);
-  const [ref, W] = useWidth(1100);
-  const phone = W < 700;
-  const H = phone ? 300 : 430;
-  const vals = (hist.data ?? []).map((p) => priceToNumber(p.price)).reverse();
-  const price = tick?.price ?? vals[vals.length - 1];
-  if (tick && vals.length) vals.push(tick.price);
-  const end = W * (phone ? 0.46 : 0.6);
-  const mid = H / 2;
-  const lo = Math.min(...vals);
-  const hi = Math.max(...vals);
-  const last = vals[vals.length - 1];
-  // The line always arrives at the coin in the middle, so both ways out are the same length.
-  const reach = Math.max(hi - last, last - lo) || 1;
-  const pts = vals.map((v, i) => [(i / Math.max(1, vals.length - 1)) * end, mid - ((v - last) / reach) * H * 0.3] as const);
-  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
-  const arm = (to: number) => `M${end} ${mid}C${end + W * 0.09} ${mid} ${end + W * 0.08} ${to} ${W * (phone ? 0.62 : 0.74)} ${to}`;
-  return (
-    <div className="fork" ref={ref} style={{ height: H }}>
-      <svg width={W} height={H} aria-hidden="true">
-        <defs>
-          <linearGradient id="fork-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--brand)" stopOpacity="0.22" />
-            <stop offset="1" stopColor="var(--brand)" stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {vals.length > 1 && (
-          <>
-            <path d={`${d}L${end} ${H}L0 ${H}Z`} fill="url(#fork-fill)" />
-            <path d={d} fill="none" stroke="var(--brand)" strokeWidth="3" strokeLinejoin="round" />
-          </>
-        )}
-        <path className={up ? "arm on" : "arm"} d={arm(H * 0.25)} stroke="var(--up)" />
-        <path className={up ? "arm" : "arm on"} d={arm(H * 0.75)} stroke="var(--down)" />
-      </svg>
-      <span className="fork-coin" style={{ left: end, top: mid }}>
-        <CoinToken sym={sym} size={phone ? 72 : 112} />
-      </span>
-      <p className="fork-price">
-        <b className="num">{price ? `$${formatUsd(price)}` : hist.error ? "No price" : "…"}</b>
-        <span>{sym}</span>
-      </p>
-      <DirPick up={up} onChange={onUp} />
-    </div>
-  );
-}
 
 function ClashLobby() {
   const w = useWallet();
@@ -226,27 +177,32 @@ function ClashLobby() {
           <ErrorBox error={old.error} />
         </div>
       )}
-      <Fork key={sym} sym={sym} up={up} onUp={setUp} />
-      <div className="wrap">
-        <CoinPicker value={sym} onChange={setSym} label="Your coin" few={7} />
-      </div>
-      <section className="dock" aria-label="Your fight">
-        <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={stakes.map((s) => ({ key: s, label: s }))} />
+      <Desk symbol={sym} onSymbol={setSym} bet={{ up, start, end: start + rounds * RESOLUTION }} bell={{ word: "Bell in", at: start }} label="Your fight">
+        <DirPick up={up} onChange={setUp} />
+        {house?.out ? (
+          <OutOfXlm why={house.out} />
+        ) : (
+          <div className="desk-go">
+            <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={stakes.map((s) => ({ key: s, label: s }))} />
+            <button className="btn lg" disabled={!!w.busy} onClick={submit}>
+              {w.busy ? <span className="spinner" /> : null}
+              <span className="two">
+                {rival === "house" ? "Fight Talos" : rival === "player" ? "Send it" : "Challenge anyone"}
+                <i className="pays num">Winner gets {stake * 2} XLM</i>
+              </span>
+            </button>
+          </div>
+        )}
         <button className="terms" onClick={() => setMore(true)}>
           <b>
             <span className="lines-1">vs {foe}</span> {rival === "house" && <span className="chip-tag">Bot</span>}
           </b>
           <span>
-            {rounds * 5} min · bell in <i className="num">{clock(start - now)}</i>
+            {them ? `${them.sym} ${them.up ? "up" : "down"}` : "any coin"}, {rounds * 5} min
           </span>
-          <em>More</em>
+          <em>Change</em>
         </button>
-        {house?.out ? <OutOfXlm why={house.out} /> : (
-          <button className="btn lg" disabled={!!w.busy} onClick={submit}>
-            {w.busy ? <span className="spinner" /> : null} {rival === "house" ? "Fight Talos" : "Find a rival"} · {stake} XLM
-          </button>
-        )}
-      </section>
+      </Desk>
 
       <div className="wrap">
         <FightList list={openOnes} now={now} title="Open corners" max={3} wide />
@@ -277,10 +233,9 @@ function ClashLobby() {
           <Choice on={mode === "open"} onClick={() => setMode("open")} icon={<img src={ART.radar} alt="" width={36} height={36} />} title="They choose" sub="When they join" />
         </div>
         {mode === "pick" && (
-          <>
-            <CoinPicker value={oSym} onChange={setOSym} label="Their coin" />
-            <DirPick up={oUp} onChange={setOUp} sm />
-          </>
+          <div ref={toView}>
+            <CallPick symbol={oSym} onSymbol={setOSym} up={oUp} onUp={setOUp} label="Their coin" bet={{ start, end: start + rounds * RESOLUTION }} />
+          </div>
         )}
 
         <h3>Length</h3>
@@ -414,25 +369,19 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
           <b className="num">{h ? `$${formatUsd(h.price)}` : hour.error ? "–" : "…"}</b>
           {h && <Move of={h} />}
         </span>
-      </Link>
-      <div className="rr-bet">
-        <span className="rr-pool num">{tot > 0 ? `${tot.toFixed(0)} XLM` : "Empty"}</span>
-        <Link className="up" to={`/rooms/${room.id}?side=up`} aria-label={`Up on ${room.name}, ${tot ? upPct : 0}% of the pool`}>
-          ▲ Up
-        </Link>
-        <Link className="down" to={`/rooms/${room.id}?side=down`} aria-label={`Down on ${room.name}, ${tot ? 100 - upPct : 0}% of the pool`}>
-          ▼ Down
-        </Link>
-        <span className="splitbar" aria-hidden="true">
-          {/* Plain grey until there is money on a side. */}
-          {tot > 0 && (
-            <>
-              <i className="u" style={{ width: `${upPct}%` }} />
-              <i className="d" style={{ width: `${100 - upPct}%` }} />
-            </>
-          )}
+        <span className="rr-bet">
+          <span className="num">{tot > 0 ? `${tot.toFixed(0)} XLM pot` : "Bet"}</span>
+          <span className="splitbar" aria-hidden="true">
+            {/* Plain grey until there is money on a side. */}
+            {tot > 0 && (
+              <>
+                <i className="u" style={{ width: `${upPct}%` }} />
+                <i className="d" style={{ width: `${100 - upPct}%` }} />
+              </>
+            )}
+          </span>
         </span>
-      </div>
+      </Link>
     </article>
   );
 }
@@ -449,6 +398,15 @@ function Spark({ values, up }: { values: number[]; up: boolean }) {
     </svg>
   );
 }
+
+/** What a choice opens further down a sheet comes into view by itself. */
+const toView = (el: HTMLElement | null) => {
+  const sheet = el?.closest(".sheet");
+  if (!el || !sheet) return;
+  const [a, b] = [el.getBoundingClientRect(), sheet.getBoundingClientRect()];
+  // Only the sheet: scrollIntoView would push the page behind it as well.
+  sheet.scrollBy({ top: a.top + a.height / 2 - (b.top + b.height / 2), behavior: "smooth" });
+};
 
 function CreateRoom() {
   const w = useWallet();
@@ -523,14 +481,14 @@ function RoyaleHost() {
         <Bar title="Royale" />
         <div className="ringside-in">
           <p className="big-pot num">
-            {stroopsToXlm(xlmToStroops(stake) * BigInt(seats), 0)} <span>XLM</span>
+            {stroopsToXlm(xlmToStroops(stake) * BigInt(seats), 0)} <span>XLM pot</span>
           </p>
           <p className="ringside-k">Last one standing</p>
           <Seg label="Seats" value={max} onChange={setMax} items={[3, 4, 6, 8, 12, 16].map((n) => ({ key: n, label: n }))} />
-          <Seg label="Entry" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
+          <Seg label="Entry" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <div className="pair">
             <button className="btn lg" disabled={!!w.busy || pool.length < 2} onClick={submit}>
-              {w.busy ? <span className="spinner" /> : null} Host · {stake} XLM
+              {w.busy ? <span className="spinner" /> : null} Host for {stake} XLM
             </button>
             <button className="btn ghost" onClick={() => setMore(true)}>
               More
@@ -538,7 +496,7 @@ function RoyaleHost() {
           </div>
           {openTable && (
             <Link className="link join-table" to={`/royale/${openTable.id}`}>
-              Or join #{String(openTable.id)} · {stroopsToXlm(openTable.stake, 0)} XLM · {clock(closesAt(openTable.start_ts) - now)}
+              Or join #{String(openTable.id)} for {stroopsToXlm(openTable.stake, 0)} XLM, {clock(closesAt(openTable.start_ts) - now)} left
             </Link>
           )}
         </div>
@@ -598,6 +556,11 @@ function RoyaleHost() {
             </option>
           ))}
         </select>
+        {pick && (
+          <div ref={toView}>
+            <PriceChart small symbol={pick} bet={{ up: true, start, end: start + RESOLUTION }} />
+          </div>
+        )}
         <details className="fold">
           <summary>Who deals the coins?</summary>
           <p>drand, a public randomness network. The royale commits to a round that hasn't happened yet, and Lathra's beacon checks its signature on chain. The same seed breaks ties.</p>

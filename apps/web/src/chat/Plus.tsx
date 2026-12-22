@@ -6,9 +6,10 @@ import { useNow, usePoll } from "../lib/hooks";
 import { allClashes, phaseOf } from "../lib/arena";
 import { sideOf, useOpenClash } from "../lib/fight";
 import { store } from "../lib/social";
-import { CoinPicker, ErrorBox, nameOf, useNames } from "../components/common";
-import { CoinToken, DirPick, Empty, Seg, SkeletonRows } from "../components/ui";
+import { ErrorBox, nameOf, useNames } from "../components/common";
+import { CoinToken, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
+import { CallPick } from "../components/Desk";
 import type { Plus } from "./Composer";
 
 export function usePlus(channel: string) {
@@ -44,9 +45,8 @@ function Challenge({ onDone }: { onDone: (c: CardRef) => void }) {
   const go = async () => onDone({ kind: "clash", id: String(await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, hold: true })) });
   return (
     <>
-      <CoinPicker value={sym} onChange={setSym} label="Your coin" few={7} />
-      <DirPick up={up} onChange={setUp} sm />
-      <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5, 10].map((n) => ({ key: n, label: n }))} />
+      <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" />
+      <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5, 10].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg block" disabled={!!w.busy} onClick={() => void go().catch(w.report)}>
         {w.busy ? <span className="spinner" /> : null} Challenge everyone here
       </button>
@@ -74,7 +74,7 @@ function Mine({ onPick }: { onPick: (c: CardRef) => void }) {
               <b className="lines-1">{foe ? nameOf(names, foe) : "Open corner"}</b>
               <span>{ph === "won" ? (c.winner === w.address ? "You won" : "You lost") : ph === "live" ? "Live" : ph === "open" || ph === "waiting" ? "Soon" : "Over"}</span>
             </span>
-            <span className="num">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
+            <span className="num">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
           </button>
         );
       })}

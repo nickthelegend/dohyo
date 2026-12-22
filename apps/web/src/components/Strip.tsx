@@ -45,7 +45,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
       {score("b")}
       {who("a")}
       <span className="strip-pot">
-        {ph === "live" && <LiveDot />} {stroopsToXlm(c.stake * 2n, 0)} XLM {kind && <span className="chip-tag">{kind}</span>}
+        {ph === "live" && <LiveDot />} {stroopsToXlm(c.stake * 2n, 0)} XLM pot {kind && <span className="chip-tag">{kind}</span>}
       </span>
       {who("b")}
     </Link>

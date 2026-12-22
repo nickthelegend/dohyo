@@ -63,7 +63,7 @@
 .desk { display: grid; gap: 10px; padding: 0 var(--gutter); min-width: 0; }
 .desk-act { display: grid; gap: 10px; min-width: 0; }
 .desk-go { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
-.desk-go .seg-unit { padding: 0 10px 0 4px; font-size: 15px; }
+.desk-go .seg-unit { padding: 0 10px 0 2px; font-size: 14px; line-height: 16px; width: min-content; text-align: center; }
 .desk-go .seg button { padding: 0 4px; }
 .desk-go .btn.lg { width: 100%; padding: 0 12px; }
 .desk-more { justify-self: center; color: var(--muted); font-size: 15px; min-height: 44px; display: flex; align-items: center; }
@@ -71,12 +71,13 @@
 
 @container (max-width: 859px) {
   /* One screen: what is left between the top bar and the tab bar goes to the chart. */
-  .desk { grid-template: auto auto minmax(300px, 1fr) auto / minmax(0, 1fr); height: calc(100dvh - var(--bar, 56px) - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: 600px; padding-bottom: 10px; }
+  .desk { grid-template: auto auto minmax(300px, 1fr) auto / minmax(0, 1fr); height: calc(100dvh - var(--bar, 68px) - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: 600px; padding-bottom: 10px; }
   .desk .pc { margin: 0 calc(var(--gutter) * -1); }
   .desk .pc-foot { padding: 0 var(--gutter); }
   .desk .cchips { margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
   .desk .dir button { height: 58px; font-size: 21px; border-radius: 16px; }
   .desk-more { display: none; }
+  .desk.one { grid-template-rows: auto minmax(240px, 1fr) auto; }
 }
 @container (min-width: 860px) {
   .desk { grid-template: auto auto 1fr / minmax(0, 1fr) clamp(340px, 31%, 420px); gap: 18px 32px; padding: 0 28px; height: clamp(500px, calc(100vh - 300px), 720px); }
@@ -88,7 +89,31 @@
   .desk-act { grid-column: 2; align-content: start; gap: 14px; }
   .desk .dir button { height: 76px; }
   .desk-go { grid-template-columns: 1fr; gap: 14px; }
+  .desk.one { grid-template-rows: auto 1fr; }
+  .desk.one .pc { grid-row: 1 / 3; }
 }
+
+/* Beside the talk a room is narrow, but its edges are still the desk's. */
+@media (min-width: 900px) {
+  .room-main .desk { padding: 0 28px; }
+  .room-main .desk .pc { margin: 0 -28px; }
+  .room-main .desk .pc-foot { padding: 0 28px; }
+}
+/* The round and the amount, side by side. */
+.room-row2 { display: flex; gap: 10px; min-width: 0; }
+.room-row2 .seg { flex: 1; min-width: 0; }
+.room-row2 .amount { width: 128px; flex-shrink: 0; }
+.room-note { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; margin: 0; font-size: 15px; color: var(--muted); }
+.room-note .num b { color: var(--ink); }
+
+/* ---------- a call in a sheet ---------- */
+.call { display: grid; gap: 10px; min-width: 0; }
+.call .pc.small { margin-bottom: 0; }
+.sheet .cchips { margin: 0 -24px; padding: 0 24px; }
+.sheet .cchips > * { background: var(--s2); }
+.sheet .cchips > *:hover, .sheet .cchips > [aria-pressed="true"] { background: var(--s4); }
+.sheet .pc-set rect.on { fill: var(--s4); }
+@media (max-width: 699px) { .sheet .cchips { margin: 0 -20px; padding: 0 20px; } }
 
 /* ---------- Up and Down: both in their own colour, the picked one outlined ---------- */
 .dir button.u, .pools button.u { background: var(--up); color: #03140a; }
@@ -127,7 +152,7 @@
   .strip-man.b { right: 18px; }
 }
 .home .bar { position: relative; }
-@container (max-width: 859px) { .home .bar { height: 56px; } }
+@container (max-width: 859px) { .home .bar { height: 56px; } .home .desk { --bar: 56px; } }
 .strip.skel { background-size: 200% 100%; }
 /* A second, quieter line in a button: what a win pays. */
 .btn .pays { display: block; font-size: 14px; line-height: 17px; font-weight: 600; opacity: 0.78; letter-spacing: 0; }

@@ -7,7 +7,6 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { cleanName, contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api } from "../lib/server";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
 import { store, useStore, useTalk, useUnlock } from "../lib/social";
 import { agon, allClashes, useRoyales } from "../lib/arena";

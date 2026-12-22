@@ -264,7 +264,7 @@ function PastFight() {
   return (
     <div className="past">
       <Link to="/clash/83">
-        <b>Past fight, Dec 22</b> Clash #83, Talos won 4 XLM
+        <b>Past fight, Dec 22</b> Clash #83, Talos won the 4 XLM pot
       </Link>
       <p className="links">
         {PAST.map(([step, hash]) => (

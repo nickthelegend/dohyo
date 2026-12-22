@@ -20,8 +20,6 @@ export interface Bet {
   /** Opening and final bell. */
   start: number;
   end: number;
-  /** Coin against coin isn't won by direction alone, so the filled side says something else there. */
-  word?: string;
 }
 
 const RANGES: { key: Range; label: string }[] = [
@@ -135,10 +133,17 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   // The candle being drawn now ends in the future, so the past ends with it.
   const edge = rows.length ? Math.floor(now / step) * step + step : now;
   const from = edge - SPAN[range];
-  const ahead = bet && bet.end > now ? Math.max(104, Math.min(230, right * 0.3)) : 14;
+  const ahead = bet && bet.end > now ? Math.max(114, Math.min(230, right * 0.3)) : 14;
   const X0 = right - ahead;
   const past = (t: number) => ((t - from) / SPAN[range]) * X0;
-  const x = (t: number) => (t <= now || !bet ? past(t) : X0 + ((t - now) / (bet.end - now)) * ahead);
+  // The fight keeps more than half of what is ahead, however far away its opening bell is.
+  const wait = bet && bet.start > now ? Math.min(0.45, (bet.start - now) / (bet.end - now)) : 0;
+  const x = (t: number) => {
+    if (t <= now || !bet) return past(t);
+    if (t < bet.start) return X0 + ((t - now) / (bet.start - now)) * wait * ahead;
+    const open = Math.max(now, bet.start);
+    return X0 + (wait + ((t - open) / (bet.end - open)) * (1 - wait)) * ahead;
+  };
 
   const seen = useMemo(() => rows.filter((c) => c.t >= from), [rows, from]);
   const marks = useMemo(() => dots.filter((d) => d.t >= from), [dots, from]);
@@ -179,6 +184,9 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   const yt = beat && Math.abs(yb - yp) < 26 ? yp + (yb > yp || (yb === yp && bet?.up === false) ? 26 : -26) : yb;
   const zone = bet && bet.end > now ? { x: Math.max(0, x(bet.start)), w: 0 } : null;
   if (zone) zone.w = right - zone.x;
+  // Its word stands in the larger part of the filled side, clear of the price running through it.
+  const [za, zb] = bet?.up ? [top, yb] : [yb, bot];
+  const yw = yp <= za || yp >= zb ? (za + zb) / 2 : yp - za > zb - yp ? (za + yp) / 2 : (yp + zb) / 2;
   const setting = !!zone && !!decider.forming?.length;
   const sx = setting ? Math.max(0, x(bet!.start - 300)) : 0;
   const formed = setting ? decider.forming!.map((d, i) => `${i ? "L" : "M"}${x(d.t).toFixed(1)} ${y(d.p).toFixed(1)}`).join("") : "";
@@ -197,8 +205,9 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   };
   // Over the past the cross snaps to what happened there; over the future it is just a time and a price.
   const hit = at && at.x < X0 ? nearest(from + (at.x / X0) * SPAN[range], seen, line ? marks : [], step) : null;
+  const later = (k: number) => (!bet ? now : k < wait ? now + (k / wait) * (bet.start - now) : Math.max(now, bet.start) + ((k - wait) / (1 - wait)) * (bet.end - Math.max(now, bet.start)));
   const cx = at ? (hit ? past(hit.t) : at.x) : 0;
-  const when = at ? (hit ? hit.at : bet ? now + ((at.x - X0) / ahead) * (bet.end - now) : now) : 0;
+  const when = at ? (hit ? hit.at : bet ? later((at.x - X0) / ahead) : now) : 0;
 
   return (
     <svg
@@ -206,7 +215,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
       width={W}
       height={H}
       role="img"
-      aria-label={`${symbol} at $${formatUsd(price)}${bet?.up === undefined ? "" : `. You win if Reflector's average is ${bet.up ? "above" : "below"} $${formatUsd(base)} at ${hhmm(bet.end)}; exactly on it returns both stakes`}`}
+      aria-label={`${symbol} at $${formatUsd(price)}${bet?.up === undefined ? "" : `. ${bet.up ? "Up" : "Down"} is right if Reflector's average is ${bet.up ? "above" : "below"} $${formatUsd(base)} at ${hhmm(bet.end)}`}`}
       onPointerDown={move}
       onPointerMove={(e) => (e.pointerType === "mouse" || at) && move(e)}
       onPointerUp={(e) => e.pointerType !== "mouse" && setAt(null)}
@@ -225,7 +234,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
       {levels(lo, hi, H < 220 ? 3 : 6).map((v) => (
         <g key={v}>
           <line x1="0" x2={right} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          {Math.abs(y(v) - yp) > 20 && (!beat || Math.abs(y(v) - yt) > 20) && y(v) > 8 && y(v) < bot - 4 && (
+          {Math.abs(y(v) - yp) > 20 && (!beat || Math.abs(y(v) - yt) > 20) && y(v) > (zone ? 34 : 8) && y(v) < bot - 4 && (
             <text x={W - R + 8} y={y(v) + 4.5} className="pc-t">
               {formatUsd(v)}
             </text>
@@ -248,8 +257,8 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
       {zone && bet!.up !== undefined && (
         <g className="pc-zone">
           <rect x={zone.x} width={zone.w} y={bet!.up ? top : yb + 1} height={Math.max(0, bet!.up ? yb - 1 - top : bot - yb - 1)} fill={bet!.up ? "var(--up)" : "var(--down)"} opacity="0.24" />
-          <text x={zone.x + zone.w / 2} y={bet!.up ? (top + yb) / 2 + 5 : (yb + bot) / 2 + 5} textAnchor="middle" fill={bet!.up ? "var(--up)" : "var(--down)"}>
-            {bet!.up ? "▲" : "▼"} {bet!.word ?? "Win"}
+          <text x={zone.x + zone.w / 2} y={yw + 5} textAnchor="middle" fill={bet!.up ? "var(--up)" : "var(--down)"}>
+            {bet!.up ? "▲ Up" : "▼ Down"}
           </text>
         </g>
       )}

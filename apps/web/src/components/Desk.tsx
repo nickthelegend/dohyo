@@ -7,12 +7,13 @@ import { FIGHT_MARKETS } from "@agon/sdk";
 import { clock, useNow } from "../lib/hooks";
 import { useMoves, useQuote } from "../lib/prices";
 import { PriceChart, Quote, type Bet } from "./PriceChart";
-import { CoinToken } from "./ui";
+import { nextBell } from "../lib/fight";
+import { CoinToken, DirPick } from "./ui";
 
 export function Desk({ symbol, onSymbol, bet, bell, label = "Your call", children }: { symbol: string; onSymbol?: (s: string) => void; bet?: Bet; /** What the clock beside the price counts down to. */ bell?: { word: string; at: number }; label?: string; children: ReactNode }) {
   const now = useNow();
   return (
-    <section className="desk" aria-label={label}>
+    <section className={`desk ${onSymbol ? "" : "one"}`} aria-label={label}>
       {onSymbol && <CoinChips value={symbol} onChange={onSymbol} label="Coin" />}
       <Quote symbol={symbol}>
         {bell && (
@@ -58,6 +59,18 @@ export function CoinChips({ value, onChange, label, first = FIRST }: { value: st
           ))}
         </select>
       </label>
+    </div>
+  );
+}
+
+/** The same in a sheet: the coins, a smaller chart with the bet on it, and the call. */
+export function CallPick({ symbol, onSymbol, up, onUp, bet, label = "Coin", children }: { symbol: string; onSymbol: (s: string) => void; up: boolean; onUp: (up: boolean) => void; /** Left out: five minutes from the next bell a fight can take. */ bet?: Omit<Bet, "up">; label?: string; children?: ReactNode }) {
+  const now = useNow();
+  return (
+    <div className="call">
+      <CoinChips value={symbol} onChange={onSymbol} label={label} />
+      <PriceChart small symbol={symbol} bet={{ ...(bet ?? nextBell(now)), up }} />
+      {children ?? <DirPick up={up} onChange={onUp} sm />}
     </div>
   );
 }
