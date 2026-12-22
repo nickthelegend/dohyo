@@ -157,7 +157,8 @@ export class House {
   async start(intervalMs = 3_000) {
     await Promise.all(this.bots.map(async (b) => {
       await ensureFunded(b.kp);
-      const [name] = await b.agon.season.houseNames([b.address]);
+      // Every Season contract has to know its bots before it scores a fight of theirs.
+      const [name] = await b.agon.each()[0].season.houseNames([b.address]);
       if (!name) {
         const { hash } = await b.send(b.agon.season.h, () => b.agon.season.declareHouse(b.address, b.name));
         this.note(b, "registered as a house bot", hash);

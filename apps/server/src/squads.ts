@@ -8,7 +8,7 @@
  */
 import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
-import { Agon, DEPLOYMENT, TESTNET, accountDigest, accountSignatures, credentialAddress, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
+import { Agon, TESTNET, accountDigest, accountSignatures, credentialAddress, holdsKey, patient, gameAt, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
 import type { Proposal } from "./store.ts";
 import { refuse } from "./social/errors.ts";
 
@@ -71,10 +71,10 @@ export function voteKind(func: string, entry: xdr.SorobanAuthorizationEntry, vau
     const under = entry.rootInvocation.subInvocations.map(read);
     if (root.contract === TESTNET.xlm && root.fn === "transfer") return root.args[0] === vault && !under.length ? "payment" : null;
     const [stake] = under;
-    if (root.contract !== DEPLOYMENT.clash || !((root.fn === "open" && root.args[0] === vault) || (root.fn === "join" && root.args[1] === vault))) return null;
+    if (gameAt(root.contract)?.game !== "clash" || !((root.fn === "open" && root.args[0] === vault) || (root.fn === "join" && root.args[1] === vault))) return null;
     // The stake goes to the Clash contract, and nothing else goes with it.
     const one = under.length === 1 && stake?.leaf && stake.contract === TESTNET.xlm && stake.fn === "transfer";
-    return one && stake.args[0] === vault && stake.args[1] === DEPLOYMENT.clash ? "fight" : null;
+    return one && stake.args[0] === vault && stake.args[1] === root.contract ? "fight" : null;
   } catch {
     return null;
   }

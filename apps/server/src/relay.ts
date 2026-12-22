@@ -10,8 +10,8 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
-import { clock, entryOf, startOf, tooClose } from "./bells.ts";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
 
 export interface RelayResult {
   success: boolean;
@@ -21,7 +21,7 @@ export interface RelayResult {
 }
 
 export function allowedTargets(): Set<string> {
-  return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
+  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, TESTNET.xlm]);
 }
 
 interface Bells {
@@ -126,6 +126,7 @@ export class Relay {
     }
     let entry: { bell: number; forBot?: boolean } | null = null;
     try {
+      if (outdated(func)) return { success: false, error: OUTDATED, code: "OLD_CONTRACT" };
       const into = entryOf(func, this.isBot);
       const start = into && !("bell" in into) ? await this.bells.start(into.kind, into.id) : null;
       entry = into && "bell" in into ? into : start === null ? null : { bell: start };

@@ -3,7 +3,7 @@
  * proposed it: "lunch money" on a vote that empties the vault would be a trap.
  */
 import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, contractId, credentialAddress } from "@agon/sdk";
+import { TESTNET, credentialAddress, gameAt } from "@agon/sdk";
 import { xlm } from "./facts.ts";
 
 interface Side {
@@ -32,7 +32,7 @@ export function describeVote(nameOf: (address: string) => string, auth: string):
     const fn = String(f.contractFn.functionName);
     const args = f.contractFn.args.map((a) => scValToNative(a) as unknown);
     if (contract === TESTNET.xlm && fn === "transfer" && args[0] === credentialAddress(entry)) return `Send ${xlm(String(args[2]))} XLM to ${nameOf(String(args[1])) ? `${nameOf(String(args[1]))}, ${short(String(args[1]))}` : short(String(args[1]))}`;
-    if (contract === contractId("clash")) {
+    if (gameAt(contract)?.game === "clash") {
       if (fn === "open") {
         const [, a, b, stake, start, , invited] = args as [string, Side, Side | undefined, bigint, bigint, number, string | undefined];
         return `Open a fight${invited ? ` with ${who(invited)}` : ""}, ${xlm(String(stake))} XLM each: ${call(a)}${b ? ` against ${call(b)}` : ""}, bell at ${clock(start)}`;

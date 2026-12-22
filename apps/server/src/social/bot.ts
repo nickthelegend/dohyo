@@ -3,7 +3,7 @@
  * once, with the transaction where there is one. It never posts for the house's own fights.
  */
 import type { CardRef } from "@agon/sdk";
-import { contractId, squadChannel } from "@agon/sdk";
+import { gameAt, squadChannel } from "@agon/sdk";
 import { keep } from "./cards.ts";
 import { scopeOf } from "./chat.ts";
 import { nameOf, type Context } from "./context.ts";
@@ -31,7 +31,7 @@ export function tell(x: Context, c: Change) {
 function moved(x: Context, c: Extract<Change, { kind: "moved" }>) {
   const lines = c.moves.map((m) => {
     const amount = `${exactly(m.amount)} XLM`;
-    if (c.clash && m.other === contractId("clash")) return m.out ? `The vault paid ${amount} into fight #${c.clash}.` : `Fight #${c.clash} paid the vault ${amount}.`;
+    if (c.clash && gameAt(m.other)?.game === "clash") return m.out ? `The vault paid ${amount} into fight #${c.clash}.` : `Fight #${c.clash} paid the vault ${amount}.`;
     return m.out ? `The vault paid ${name(x, m.other)} ${amount}.` : `${name(x, m.other)} paid the vault ${amount}.`;
   });
   say(x, squadChannel(c.squad), `moved:${c.hash}`, lines.join(" "), undefined, c.hash);

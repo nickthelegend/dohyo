@@ -7,7 +7,7 @@
  */
 import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, FIRST_DEPLOY_LEDGER, STROOPS, TESTNET, contractId, cursorLedger, patient, server as testnet, statusOf, stroopsToXlm,
+  Agon, FIRST_DEPLOY_LEDGER, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
 } from "@agon/sdk";
 import type { Db } from "./db.ts";
@@ -255,7 +255,7 @@ export function movesOf(events: xdr.ContractEvent[], account: string): Moves {
     if (!e.contractId) continue;
     const contract = StrKey.encodeContract(e.contractId.value);
     const [what, a, b] = e.body.v0.topics.map(native);
-    if (contract === contractId("clash") && what === "clash") out.clash = String(b);
+    if (what === "clash" && gameAt(contract)?.game === "clash") out.clash = String(b);
     if (contract !== TESTNET.xlm || what !== "transfer" || (a !== account && b !== account)) continue;
     const data = native(e.body.v0.data) as bigint | { amount: bigint };
     out.moves.push({ out: a === account, other: String(a === account ? b : a), amount: String(typeof data === "bigint" ? data : data.amount) });
@@ -353,13 +353,15 @@ export class Feed {
       if (page.length < 25) break;
       before = page.at(-1)!.id;
     }
-    for (let before = 0n; ; ) {
-      const page = await this.agon.clash.list(before, 25);
-      const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
-      for (const c of page) this.facts.putClash(clashFact(c));
-      if (page.length < 25 || old) break;
-      before = BigInt(page.at(-1)!.id);
-    }
+    // Every contract on its own: a page of fights that are all known and over ends the search there.
+    for (const { clash } of this.agon.each())
+      for (let before = 0n; ; ) {
+        const page = await clash.list(before, 25);
+        const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
+        for (const c of page) this.facts.putClash(clashFact(c));
+        if (page.length < 25 || old) break;
+        before = BigInt(page.at(-1)!.id);
+      }
     for (const c of [...this.facts.running.values()]) await this.clash(c.id);
     for (const b of this.facts.openBets()) await this.bet(b.room, b.lockTs, b.player);
     for (const r of await this.agon.royale.list(0n, 20)) this.facts.putRoyale(royaleFact(r));
@@ -372,7 +374,7 @@ export class Feed {
     this.recordsAt = Date.now();
   }
   async record(squad: string) {
-    const r = await this.agon.squads.record(BigInt(squad));
+    const r = await this.agon.squads.record(BigInt(squad), this.facts.squads.get(squad)?.vault);
     this.facts.putRecord(squad, { balance: String(r.balance), fights: r.stats.fights, wins: r.stats.wins, losses: r.stats.losses, draws: r.stats.draws });
   }
 
@@ -483,7 +485,7 @@ export class Feed {
 
   /** Reads the events since last time, and then whatever they name. */
   async follow() {
-    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "squads"] as const).map(contractId) }];
+    const filters = eventFilters(["clash", "rooms", "royale"], true);
     const latest = (await patient(() => this.chain.getLatestLedger())).sequence;
     let cursor = this.db.meta("feed_cursor");
     const first = async () => {
