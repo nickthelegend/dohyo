@@ -72,9 +72,13 @@ class Store {
   /** Follows the wallet's account: picks up a session this browser has, or waits for a passkey approval. */
   async use(account: string | null) {
     if (account === this.account && this.stop) return;
+    const left = this.account && this.account !== account;
     this.account = account;
     this.reset();
     this.settled = false;
+    // Whoever signs out of the app leaves no chat key behind, not in this browser and not on the server.
+    if (left) await social.signOut().catch(() => undefined);
+    if (account !== this.account) return;
     if (account && (await social.restore(account).catch(() => false))) return this.load();
     if (account !== this.account) return;
     this.settled = true;
