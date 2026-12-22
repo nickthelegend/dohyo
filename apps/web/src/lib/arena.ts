@@ -23,19 +23,8 @@ export const clashEnd = (c: Clash) => Number(c.start_ts) + c.rounds * RESOLUTION
 export function useClashes(dep: unknown = 0, every = 15_000) {
   return usePoll(() => agon.clash.list(0n, 25), [dep], every);
 }
-/** Every clash, newest first, paging the contract's list (capped at 400). */
-export async function allClashes(): Promise<Clash[]> {
-  const out: Clash[] = [];
-  let before = 0n;
-  while (out.length < 400) {
-    const page = await agon.clash.list(before, 25);
-    if (!page.length) break;
-    out.push(...page);
-    before = BigInt(page[page.length - 1].id);
-    if (before <= 1n) break;
-  }
-  return out;
-}
+/** Every clash, newest first, capped at 400. */
+export const allClashes = (): Promise<Clash[]> => agon.clash.all(400);
 export function useRoyales(dep: unknown = 0, every = 20_000) {
   return usePoll(() => agon.royale.list(0n, 20), [dep], every);
 }

@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 import { pick, useMyName } from "./names";
 
@@ -34,6 +34,8 @@ export interface Session {
   ruleId: number;
   validUntil: number;
   account: string;
+  /** The Rooms contract it may call. Missing on keys from before there was a second one. */
+  rooms?: string;
 }
 
 interface WalletState {
@@ -51,6 +53,8 @@ interface WalletState {
   error: string | null;
   activity: Activity[];
   session: Session | null;
+  /** This browser has a session key, but for a Rooms contract that is no longer in use. A new one takes one passkey tap. */
+  sessionMoved: boolean;
   /** Makes the account and returns its address. */
   create(name: string): Promise<string>;
   /** Fills the account with free test XLM and returns its address. */
@@ -141,7 +145,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
-  const [session, setSession] = useState<Session | null>(null);
+  const [held, setSession] = useState<Session | null>(null);
+  const session = held && (held.rooms ?? roomsFor(0)) === DEPLOYMENT.rooms ? held : null;
   const addrRef = useRef<string | null>(null);
 
   const adopt = useCallback((contractId: string, cred: string) => {
@@ -316,7 +321,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const latest = await rpcServer.getLatestLedger();
         const validUntil = latest.sequence + Math.round((hours * 3600) / LEDGER_SECONDS);
         const tx = await kit.rules.add(
-          createCallContractContext(DEPLOYMENT.rooms!),
+          createCallContractContext(DEPLOYMENT.rooms),
           "Rooms session",
           [createEd25519Signer(TESTNET.oz.ed25519Verifier, kp.rawPublicKey())],
           new Map(),
@@ -326,7 +331,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const rule = tx.result as ContextRule;
         const r = await kit.signAndSubmitAdmin(tx);
         if (!r.success) throw r.error;
-        const s: Session = { secret: kp.secret(), publicKey: kp.publicKey(), ruleId: Number(rule.id), validUntil, account: acct };
+        const s: Session = { secret: kp.secret(), publicKey: kp.publicKey(), ruleId: Number(rule.id), validUntil, account: acct, rooms: DEPLOYMENT.rooms };
         localStorage.setItem(sessKey(acct), JSON.stringify(s));
         setSession(s);
         record({ label: `Session key added (rule #${s.ruleId}, Rooms only)`, hash: r.hash, at: Date.now(), via: "passkey" });
@@ -392,6 +397,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     error,
     activity,
     session,
+    sessionMoved: !!held && !session,
     create,
     topUp,
     connect,
