@@ -297,7 +297,7 @@
 .oval-floor .of-stone { stroke: var(--gold); stroke-width: 3; }
 .oval-floor .of-joint { stroke: #02141a; stroke-width: 3; }
 .oval-floor .of-crack { stroke: #021217; stroke-width: 2; }
-.oval-mid { position: absolute; left: 50%; top: 47.5%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
+.oval-mid { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
 .oval-mid p { display: flex; align-items: center; gap: 8px; }
 .oval-mid .big-pot { display: block; }
 .os { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: 128px; text-align: center; font-size: 16px; font-weight: 600; }

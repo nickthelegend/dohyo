@@ -9,7 +9,7 @@ import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRoun
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
-import { usePoll, useMedia, useNow, clock } from "../lib/hooks";
+import { usePoll, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
@@ -52,8 +52,6 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const now = useNow();
   const names = useNames();
   const act = useAct();
-  // The ring is upright on a phone, so there is more room between the pot and whoever stands above and below it.
-  const upright = useMedia("(max-width: 699px)");
   const [sheet, setSheet] = useState<"join" | "details" | null>(null);
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
@@ -71,7 +69,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       await w.send(tx, what === "start" ? `Dealt royale #${r.id}` : `Advanced royale #${r.id}`);
       reload();
     });
-  const [middle, reach] = seats.length > 8 ? [56, 27] : upright ? [53, 25] : [55, 20];
+  const [middle, reach] = seats.length > 8 ? [56, 27] : [53, 25];
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
