@@ -31,7 +31,7 @@ export default function RoomPage() {
         </div>
       </div>
     );
-  return <RoomView room={room.data!} />;
+  return <RoomView key={room.data!.id} room={room.data!} />;
 }
 
 function RoomView({ room }: { room: Room }) {

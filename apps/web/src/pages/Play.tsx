@@ -226,7 +226,7 @@ function ClashLobby() {
           <ErrorBox error={old.error} />
         </div>
       )}
-      <Fork sym={sym} up={up} onUp={setUp} />
+      <Fork key={sym} sym={sym} up={up} onUp={setUp} />
       <div className="wrap">
         <CoinPicker value={sym} onChange={setSym} label="Your coin" few={7} />
       </div>

@@ -63,9 +63,9 @@ function listen(p: string, f: (t: Tick) => void) {
 /** The latest traded price of one coin, or null when there is no live line for it. */
 export function useTick(symbol?: string): Tick | null {
   const p = symbol ? product(symbol) : null;
-  const [tick, setTick] = useState<Tick | null>(() => (p ? last.get(p) ?? null : null));
+  // Kept with its coin: when the coin changes, the old coin's price must not be read as the new one's.
+  const [got, setGot] = useState<{ p: string | null; tick: Tick | null }>({ p: null, tick: null });
   useEffect(() => {
-    setTick(p ? last.get(p) ?? null : null);
     if (!p) return;
     // At most three updates a second: BTC can trade fifty times in one.
     let due: ReturnType<typeof setTimeout> | null = null;
@@ -74,7 +74,7 @@ export function useTick(symbol?: string): Tick | null {
       next = t;
       due ??= setTimeout(() => {
         due = null;
-        setTick(next);
+        setGot({ p, tick: next });
       }, 330);
     });
     return () => {
@@ -82,7 +82,7 @@ export function useTick(symbol?: string): Tick | null {
       if (due) clearTimeout(due);
     };
   }, [p]);
-  return tick;
+  return p ? (got.p === p ? got.tick : last.get(p) ?? null) : null;
 }
 
 /* ---- the path so far ---- */
@@ -106,20 +106,21 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
   const symbol = side?.market.symbol;
   const p = symbol ? product(symbol) : null;
   const over = Date.now() / 1000 >= end;
+  const key = `${symbol}:${start}`;
   const past = usePoll(
-    async () => (p && Date.now() / 1000 > start ? candles(p, start - 600, Math.min(end, Date.now() / 1000)) : []),
+    async () => ({ key, rows: p && Date.now() / 1000 > start ? await candles(p, start - 600, Math.min(end, Date.now() / 1000)) : [] }),
     [p, start, end, over],
     live ? 20_000 : 0,
   );
   const tick = useTick(live ? symbol : undefined);
   const seen = useRef<{ key: string; ticks: Tick[] }>({ key: "", ticks: [] });
-  const key = `${symbol}:${start}`;
   if (seen.current.key !== key) seen.current = { key, ticks: [] };
   const ticks = seen.current.ticks;
   if (tick && tick.at >= start && tick.at <= end + 2 && ticks[ticks.length - 1]?.at !== tick.at) ticks.push(tick);
   return useMemo(() => {
     if (!side || !p) return [];
-    const rows = past.data ?? [];
+    // The poll keeps its last answer while it loads; after a new bell that answer is the last fight's.
+    const rows = past.data?.key === key ? past.data.rows : [];
     const at = rows.find((c) => c[0] >= start && c[0] < start + 60);
     const before = [...rows].reverse().find((c) => c[0] < start);
     const base = at ? at[1] : before ? before[2] : ticks[0]?.price;
@@ -135,7 +136,7 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
     return out;
     // `tick` stands for the mutable list it was just pushed to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [side?.up, p, past.data, start, end, tick]);
+  }, [side?.up, p, key, past.data, start, end, tick]);
 }
 
 export interface Race {
