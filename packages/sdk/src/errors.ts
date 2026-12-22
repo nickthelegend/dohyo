@@ -51,6 +51,8 @@ export const FRIENDLY: Record<string, string> = {
   TooManySquads: "You're in 20 squads already.",
 };
 
+export const NOT_ENOUGH = "Not enough XLM for this.";
+
 export class AgonError extends Error {
   constructor(
     message: string,

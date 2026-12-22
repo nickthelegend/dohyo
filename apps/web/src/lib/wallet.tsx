@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, PRODUCT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -79,7 +79,7 @@ const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
 function makeKit() {
-  return new SmartAccountKit({
+  const kit = new SmartAccountKit({
     rpcUrl: TESTNET.rpcUrl,
     networkPassphrase: TESTNET.passphrase,
     accountWasmHash: TESTNET.oz.accountWasmHash,
@@ -90,6 +90,14 @@ function makeKit() {
     storage: new LocalStorageAdapter(),
     timeoutInSeconds: 60,
   });
+  // Signing in on a new device: the account is looked up on the ledger, not in the kit's indexer (see birth.ts).
+  const indexer = kit.indexer!;
+  indexer.lookupWalletCandidates = async (credential) => {
+    const { sequence } = await rpcServer.getLatestLedger();
+    const born = await birthOf(credential, kit.deployerPublicKey, async (id) => (await indexer.getContractDetails(id))?.summary.first_seen_ledger);
+    return { schema: 2, complete: true, indexedThroughLedger: sequence, candidates: born ? [{ ...born, currentWasmHash: born.birthWasmHash, derivedAddress: true, collision: false }] : [] };
+  };
+  return kit;
 }
 
 const actKey = (a: string) => `agon:activity:${a}`;
@@ -287,6 +295,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const transfer = useCallback(
     (to: string, xlm: number, label: string) =>
       guard(label, async () => {
+        if ((await xlmBalance(addrRef.current!)) < xlmToStroops(String(xlm))) throw new Error(NOT_ENOUGH);
         const r = await kit.transfer(TESTNET.xlm, to, xlm);
         if (!r.success) throw r.error;
         record({ label, hash: r.hash, at: Date.now(), via: "passkey" });

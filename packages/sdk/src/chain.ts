@@ -4,11 +4,11 @@
  * scripts), a passkey smart account (kit.signAndSubmit) or a session key
  * (signAuthEntryWithSigners + relay).
  */
-import { Account, contract, rpc, scValToNative, Keypair, Operation, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
+import { Account, contract, rpc, scValToNative, Keypair, Operation, StrKey, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
-import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
+import { AgonError, NOT_ENOUGH, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
 import { INCLUSION_FEE, pay, roomy, sendTwice } from "./fees.js";
 
 export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
@@ -63,6 +63,19 @@ export async function patient<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
   }
 }
 
+/**
+ * The XLM contract's "not enough" carries number 10, which each game contract uses for something else. The number alone
+ * would tell a player short of XLM that a clash is reserved for somebody else, so the contract that failed is checked.
+ */
+function short(sim: rpc.Api.SimulateTransactionErrorResponse): AgonError | undefined {
+  for (const e of sim.events) {
+    const { contractId, body } = e.event;
+    if (!contractId || StrKey.encodeContract(contractId.value) !== TESTNET.xlm) continue;
+    const data = scValToNative(body.v0.data) as unknown;
+    if (Array.isArray(data) && /balance/.test(String(data[0]))) return new AgonError(NOT_ENOUGH, 10, "NotEnoughXlm");
+  }
+}
+
 export class Handle {
   readonly client: contract.Client;
   constructor(
@@ -98,7 +111,7 @@ export class Handle {
       throw explain(e, this.errors);
     }
     const sim = tx.simulation;
-    if (sim && rpc.Api.isSimulationError(sim)) throw explain(sim.error, this.errors);
+    if (sim && rpc.Api.isSimulationError(sim)) throw short(sim) ?? explain(sim.error, this.errors);
     return unwrap<T>(tx.result, this.errors);
   }
 
@@ -111,7 +124,7 @@ export class Handle {
       throw explain(e, this.errors);
     }
     const sim = tx.simulation;
-    if (sim && rpc.Api.isSimulationError(sim)) throw explain(sim.error, this.errors);
+    if (sim && rpc.Api.isSimulationError(sim)) throw short(sim) ?? explain(sim.error, this.errors);
     unwrap(tx.result, this.errors);
     return tx;
   }
