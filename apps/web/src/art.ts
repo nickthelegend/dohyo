@@ -11,33 +11,35 @@ export const CAST = { mascot: "Kaji", rival: "Iwao", seats: ["Kashi", "Sugi"] } 
 
 const FILES = {
   // The mascot, one picture per mood. All of them are stickers too.
-  mascot: ["mascot.webp", 640, 640],
-  win: ["mascot-win.webp", 640, 640],
-  ko: ["mascot-ko.webp", 640, 640],
-  cheer: ["glaux-cheer.webp", 640, 640],
-  wave: ["glaux-wave.webp", 640, 640],
-  think: ["glaux-think.webp", 640, 640],
-  wait: ["glaux-wait.webp", 640, 640],
-  search: ["glaux-search.webp", 640, 640],
-  draw: ["glaux-draw.webp", 640, 640],
-  lost: ["glaux-lost.webp", 640, 640],
-  storm: ["glaux-storm.webp", 640, 640],
-  refund: ["glaux-refund.webp", 640, 640],
-  setup: ["glaux-setup.webp", 640, 640],
+  mascot: ["kaji-ready.webp", 640, 640],
+  win: ["kaji-win.webp", 640, 640],
+  ko: ["kaji-sit.webp", 640, 640],
+  cheer: ["kaji-cheering.webp", 640, 640],
+  wave: ["kaji-waving.webp", 640, 640],
+  think: ["kaji-thinking.webp", 640, 640],
+  wait: ["kaji-waiting.webp", 640, 640],
+  search: ["kaji-searching.webp", 640, 640],
+  draw: ["kaji-shrugging.webp", 640, 640],
+  lost: ["kaji-sad.webp", 640, 640],
+  storm: ["kaji-lost.webp", 640, 640],
+  refund: ["kaji-shrugging.webp", 640, 640],
+  setup: ["kaji-asleep.webp", 640, 640],
   rankUp: ["rank-up.webp", 512, 512],
   bot: ["fighters/iwao-ready.webp", 687, 691],
   // Scenes, edge to edge.
-  arena: ["arena-night.webp", 1280, 853],
-  clashScene: ["clash-scene.webp", 1280, 853],
-  faceoff: ["arena-faceoff.webp", 1536, 1024],
-  faceoffTall: ["arena-faceoff-tall.webp", 1080, 1500],
+  arena: ["ring-night.webp", 1536, 1024],
+  arenaTall: ["ring-tall.webp", 1024, 1536],
+  clashScene: ["nose-to-nose.webp", 1536, 1024],
+  faceoff: ["push-wide.webp", 1536, 1024],
+  faceoffTall: ["push-tall.webp", 1024, 1536],
   bellStrike: ["bell-strike.webp", 1536, 1024],
-  pot: ["season-pot.webp", 1536, 1024],
-  vault: ["squad-vault.webp", 1536, 1024],
+  pot: ["pot-night.webp", 1536, 1024],
+  vault: ["squad-house.webp", 1536, 1024],
   ring: ["royale-ring.webp", 1536, 1024],
-  tunnel: ["lost-tunnel.webp", 1536, 1024],
-  stadium: ["stadium.webp", 1600, 1066],
-  banner: ["banner.webp", 1400, 587],
+  tunnel: ["tunnel.webp", 1536, 1024],
+  stadium: ["winner.webp", 1536, 1024],
+  banner: ["banner-shelf.webp", 1536, 1024],
+  training: ["training.webp", 1536, 1024],
   // Objects on a clear ground.
   clash: ["tile-clash.webp", 640, 640],
   royale: ["tile-royale.webp", 640, 640],
@@ -77,7 +79,7 @@ const FILES = {
 export type Slot = keyof typeof FILES;
 export const ART = Object.fromEntries(Object.entries(FILES).map(([k, [file]]) => [k, `/art/${file}`])) as Record<Slot, string>;
 /** The few pictures that say something the words beside them don't. */
-const ALT: Partial<Record<Slot, string>> = { tunnel: "Glaux holding a lantern in a dark tunnel under the arena" };
+const ALT: Partial<Record<Slot, string>> = { tunnel: "Kaji with a lantern in the dark tunnel to the ring" };
 /** For an <img>: the picture with its own size, so nothing jumps while it loads. */
 export const pic = (s: Slot) => ({ src: ART[s], width: FILES[s][1], height: FILES[s][2], alt: ALT[s] ?? "" });
 
