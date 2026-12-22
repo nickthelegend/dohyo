@@ -8,6 +8,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
 import type { ActionName, CardRef, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
+import { ensureFunded } from "../keys.ts";
 import type { Proposal } from "../store.ts";
 import { Bus, type Conn, type Ref, type Scope } from "./bus.ts";
 import { checkCard, keep, writeCard } from "./cards.ts";
@@ -52,7 +53,7 @@ const MOST_BODY = 32_000;
 export class Social {
   readonly x: Context;
   readonly secrets: Secrets;
-  private readonly timers: ReturnType<typeof setInterval>[] = [];
+  private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private readonly visitor: (req: IncomingMessage) => string;
   private readonly actions: Handlers;
   /** What the watchers of each fight and the friends of each person were told last. */
@@ -83,16 +84,27 @@ export class Social {
     });
   }
 
-  /** Follows the chain and keeps presence fresh. */
+  /** Follows the chain, keeps presence fresh, and makes the server's half of the sign-in exist on testnet. */
   start() {
     this.x.feed?.start();
+    if (this.x.feed) void this.fund();
     this.timers.push(
       setInterval(() => this.look(), 2_000),
       setInterval(() => this.x.sign.tidy(), 60_000),
     );
   }
+  /** Its account only has to exist: the web-auth contract asks it for a signature, never for XLM. */
+  private async fund(wait = 3_000): Promise<void> {
+    try {
+      await ensureFunded(this.secrets.web, 1);
+      console.log("[social] sign-in ready");
+    } catch (e) {
+      console.error(`[social] sign-in waits for Friendbot: ${(e as Error).message.slice(0, 160)}`);
+      this.timers.push(setTimeout(() => void this.fund(Math.min(60_000, wait * 2)), wait));
+    }
+  }
   stop() {
-    this.timers.forEach(clearInterval);
+    this.timers.forEach(clearTimeout);
     this.x.feed?.stop();
     this.x.bus.stop();
     this.x.db.close();
@@ -415,6 +427,11 @@ export class Social {
       return squads.squadServer(x, id, viewer);
     }
     return refuse("NOT_FOUND", "There is nothing here.");
+  }
+
+  /** Whether an account has ever signed in here. From then on nothing unsigned counts as theirs, also on the old routes. */
+  speaksFor(address: string): boolean {
+    return !!this.x.db.get("SELECT 1 FROM keys WHERE account = ?", address);
   }
 
   /** Runs a change that isn't a signed action, and tells its readers. */
