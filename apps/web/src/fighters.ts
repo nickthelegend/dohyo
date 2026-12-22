@@ -22,14 +22,14 @@ export const PLAYABLE = [
 ] as const;
 /** The poses that are drawn. */
 export const DRAWN: Record<string, readonly Pose[]> = {
-  hana: ["ready", "push", "win", "lost", "sit"],
-  goro: ["ready", "push", "win", "lost", "sit"],
-  mimi: ["ready", "push", "win", "lost"],
-  sen: ["ready", "push", "win", "lost"],
-  leo: ["ready", "push", "win", "lost"],
-  taku: ["ready", "push", "win", "lost"],
-  kaji: ["ready", "push", "win", "lost", "sit"],
-  iwao: ["ready", "push", "win", "lost"],
+  hana: POSES,
+  goro: POSES,
+  mimi: POSES,
+  sen: POSES,
+  leo: POSES,
+  taku: POSES,
+  kaji: POSES,
+  iwao: POSES,
 };
 
 /** One fighter of a bout: an address per pose. A pose that isn't drawn yet is missing; `ready` is always there. */
