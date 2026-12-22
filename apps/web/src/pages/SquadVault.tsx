@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, JOIN_LEAD, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
@@ -327,7 +327,7 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
   const [clashId, setClashId] = useState("");
   const [err, setErr] = useState<string | null>(null);
   // With a house seat the second signature takes seconds; two people need time to both open the page.
-  const start = nextBoundary(s.members.some((x) => scriptedKind(x.address) === "house") ? 75 : 600, now);
+  const start = nextBoundary(JOIN_LEAD + (s.members.some((x) => scriptedKind(x.address) === "house") ? 75 : 600), now);
   const go = async () => {
     setErr(null);
     try {

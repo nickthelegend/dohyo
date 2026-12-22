@@ -73,7 +73,7 @@ const viewer = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.to
 
 export const api = {
   house: () => j<House>("/house"),
-  /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before the bell. */
+  /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before it closes. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
   waitingSquads: () => j<SquadWaiting[]>("/squads/waiting"),

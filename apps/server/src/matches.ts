@@ -6,7 +6,7 @@
  * Who is waiting is kept in memory, and only while one of the squad's members has its page open, so nobody is paired
  * with a squad that went home.
  */
-import { Agon, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@agon/sdk";
+import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@agon/sdk";
 import type { VaultSquad } from "./squads.ts";
 import type { Proposal, Vote } from "./store.ts";
 
@@ -125,7 +125,7 @@ export class Matches {
     this.waiting.delete(a.squad.id);
     this.waiting.delete(b.squad.id);
     const lead = [a, b].reduce((n, x) => n + (x.squad.members.some(this.isHouse) ? SIGN.bot : SIGN.people), 0);
-    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(lead) };
+    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(JOIN_LEAD + lead) };
     this.pairs = [pair, ...this.pairs.slice(0, 200)];
     try {
       const tx = await this.agon.clash.open({ creator: a.squad.vault, a: a.side, b: b.side, stake: BigInt(a.stake) * XLM, startTs: pair.startTs, rounds: 1, invited: b.squad.vault });
@@ -160,14 +160,14 @@ export class Matches {
     return (await this.ask(who.squad.id, { summary, ...vaultCall(tx, who.squad.vault), createdBy: who.by })).id;
   }
 
-  /** Squads that left, and pairs whose bell came first. A stake already in an unjoined clash goes back at the bell. */
+  /** Squads that left, and pairs that didn't sign before their fight closed, four minutes ahead of the bell. A stake already in an unjoined clash goes back at the bell. */
   private expire() {
     const now = Date.now();
     for (const [id, w] of this.waiting) if (now - w.seen >= GONE_MS) this.waiting.delete(id);
     for (const p of this.pairs) {
-      if (p.done || p.error || now / 1000 < p.startTs) continue;
-      p.error = `${(p.clash ? p.b : p.a).squad.name} didn't sign before the bell.${p.clash ? " The stake goes back." : ""}`;
-      if (p.vote) this.drop(p.vote, "The bell came before two members signed.");
+      if (p.done || p.error || now / 1000 < closesAt(p.startTs)) continue;
+      p.error = `${(p.clash ? p.b : p.a).squad.name} didn't sign in time.${p.clash ? " The stake goes back at the bell." : ""}`;
+      if (p.vote) this.drop(p.vote, "Two members didn't sign in time.");
       p.vote = undefined;
     }
   }

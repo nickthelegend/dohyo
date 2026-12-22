@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
-import type { Clash } from "@agon/sdk";
+import { JOIN_LEAD, type Clash } from "@agon/sdk";
 import { HOUSE_MAX_STAKE, House, pickSide, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
@@ -9,7 +9,7 @@ const NOW = 1_797_900_000;
 const clash = (over: Partial<Clash> = {}): Clash =>
   ({
     id: 1n, creator: "PLAYER", a: side("XLM", true), b: side("XLM", false), b_open: false, stake: 10_000_000n,
-    start_ts: BigInt(NOW + 200), rounds: 1, status: { tag: "Open" }, ...over,
+    start_ts: BigInt(NOW + JOIN_LEAD + 200), rounds: 1, status: { tag: "Open" }, ...over,
   }) as Clash;
 
 describe("what the house takes", () => {
@@ -23,12 +23,15 @@ describe("what the house takes", () => {
     expect(wants(clash({ invited: "FRIEND" }), bots, NOW, false)).toBe(false);
     expect(wants(clash({ invited: "TALOS" }), bots, NOW, false)).toBe(true);
   });
-  it("keeps a fight held for a friend until just before the bell", () => {
+  it("keeps a fight held for a friend until just before it closes", () => {
     expect(wants(clash(), bots, NOW, true)).toBe(false);
-    expect(wants(clash({ start_ts: BigInt(NOW + 35) }), bots, NOW, true)).toBe(true);
+    expect(wants(clash({ start_ts: BigInt(NOW + JOIN_LEAD + 35) }), bots, NOW, true)).toBe(true);
   });
-  it("doesn't try to join when the bell is too close for it to land", () => {
-    expect(wants(clash({ start_ts: BigInt(NOW + 5) }), bots, NOW, false)).toBe(false);
+  it("never joins in the last four minutes before the bell, not even a fight meant for it", () => {
+    for (const left of [JOIN_LEAD + 5, JOIN_LEAD, JOIN_LEAD - 1, 60, 5]) {
+      expect(wants(clash({ start_ts: BigInt(NOW + left) }), bots, NOW, false)).toBe(false);
+      expect(wants(clash({ start_ts: BigInt(NOW + left), invited: "TALOS" }), bots, NOW, false)).toBe(false);
+    }
   });
 });
 

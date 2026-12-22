@@ -10,7 +10,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, TESTNET, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
+  Agon, JOIN_LEAD, TESTNET, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
@@ -62,7 +62,7 @@ await server("/house/meet", { address: who }); // this script signs for itself, 
 console.log(`playing as ${who}\n`);
 
 // --- a clash with an open corner ---
-const start = nextBoundary(75);
+const start = nextBoundary(JOIN_LEAD + 75);
 const id = await send<bigint>("Opened a clash: XLM up, any rival", agon.clash.h, agon.clash.open({ creator: who, a: side("XLM", true), stake: 2n * XLM, startTs: start, rounds: 1 }));
 const taken = await until<Clash>("the house taking the clash", 60, async () => {
   const c = await agon.clash.get(id);
@@ -72,7 +72,7 @@ log(`${nameOf(taken.value.joiner)} took clash #${id} with ${taken.value.b.market
 
 // --- a room round ---
 await send("Put 10 XLM in the room wallet", agon.rooms.h, agon.rooms.deposit(who, 10n * XLM));
-const lock = nextBoundary(40);
+const lock = nextBoundary(JOIN_LEAD + 40);
 await send(`Bet 1 XLM up in room 1 for the ${new Date(lock * 1000).toISOString().slice(11, 16)} round`, agon.rooms.h, agon.rooms.bet(who, 1, lock, true, XLM));
 const bet = await until("the house betting the other side", 40, async () => {
   const r = await agon.rooms.round(1, lock);
@@ -81,7 +81,7 @@ const bet = await until("the house betting the other side", 40, async () => {
 log(`The house bet ${stroopsToXlm(bet.value.down_pool)} XLM down`, undefined, bet.seconds);
 
 // --- a royale ---
-const bell = nextBoundary(45);
+const bell = nextBoundary(JOIN_LEAD + 45);
 const pool = ["BTC", "ETH", "XLM", "SOL"].map((s) => ({ feed: 0, symbol: s }));
 const rid = await send<bigint>("Opened a two-seat royale", agon.royale.h, agon.royale.create({ creator: who, stake: XLM, startTs: bell, maxPlayers: 2, pool, pick: 2 }));
 const entered = await until("the house entering the royale", 40, async () => {
@@ -92,7 +92,7 @@ log(`${nameOf(entered.value.entries[1].player)} entered royale #${rid}`, undefin
 
 // --- a squad: two house seats, then a vault move signed by you and co-signed by the house ---
 const { id: sid, vault } = await makeSquad(me, "Solo Owls", 5n, server, log);
-const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(60), rounds: 1 });
+const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1 });
 const pr = await server<Vote>(`/squads/${sid}/proposals`, { summary: "Squad opens a clash: ETH up, 2 XLM", ...vaultCall(vtx, vault), createdBy: who });
 log("The squad's vault opened a clash: your signature plus one house co-signature", await signVote(me, sid, pr, server));
 

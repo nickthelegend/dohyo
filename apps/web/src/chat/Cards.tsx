@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
+import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
@@ -54,7 +54,7 @@ function Clash({ c }: { c: ClashCard }) {
   const chain = usePoll(() => (live ? agon.clash.get(BigInt(c.id)) : Promise.resolve(undefined)), [live, c.id]);
   const race = useRace(chain.data, now);
   const over = c.status === "Settled" || c.status === "Refunded";
-  const open = c.status === "Open" && now < c.startTs;
+  const open = c.status === "Open" && now < closesAt(c.startTs);
   const final = (s: CardSide) => (s.score === undefined ? null : Number(s.score) / 1e7);
   const [a, b] = over ? [final(c.a), final(c.b)] : live ? [race.aNow, race.bNow] : [undefined, undefined];
   const share = typeof a === "number" && typeof b === "number" ? 50 + pushOf(a, b) * 42 : 50;
@@ -84,7 +84,9 @@ function Clash({ c }: { c: ClashCard }) {
             )
           ) : over ? (
             c.winner ? "Over" : "Stakes went back"
-          ) : now < c.startTs && (open || c.status === "Matched") ? (
+          ) : open ? (
+            `Closes in ${clock(closesAt(c.startTs) - now)}`
+          ) : now < c.startTs && c.status === "Matched" ? (
             `Bell in ${clock(c.startTs - now)}`
           ) : (
             "Never started"

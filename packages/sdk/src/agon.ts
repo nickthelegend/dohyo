@@ -318,6 +318,19 @@ export class Agon {
   }
 }
 
+/**
+ * Every corner, seat and bet closes this many seconds before its opening bell.
+ *
+ * Reflector's price at a bell is the average of the five minutes before it, so it gives itself away while they run:
+ * picking the side it leans to wins six rounds in ten one minute before the bell, and half of them four minutes before
+ * (scripts/late-pick.ts, TESTING.md).
+ */
+export const JOIN_LEAD = 240;
+/** When a fight, a royale or a room round whose opening bell is at `startTs` stops taking anybody. */
+export const closesAt = (startTs: number | bigint): number => Number(startTs) - JOIN_LEAD;
+/** The room round that still takes bets: the next lock at least `leadSeconds` away. */
+export const openRound = (period: number, nowSec = Math.floor(Date.now() / 1000), leadSeconds = JOIN_LEAD): number => Math.ceil((nowSec + leadSeconds) / period) * period;
+
 /** The next 300 s boundary at least `leadSeconds` from now. */
 export function nextBoundary(leadSeconds = 30, nowSec = Math.floor(Date.now() / 1000)): number {
   return Math.ceil((nowSec + leadSeconds) / RESOLUTION) * RESOLUTION;

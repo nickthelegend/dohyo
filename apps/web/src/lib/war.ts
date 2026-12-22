@@ -10,7 +10,7 @@ import { store } from "./social";
 import { propose, type Proposal, type Squad } from "./squad";
 
 export const WAR_STAKES = ["2", "5", "10"];
-/** Four people have to sign before the bell, in two browsers after two others. */
+/** Four people have to sign, in two browsers after two others, and be done four minutes before the bell. */
 export const WAR_LEADS = [
   { key: 900, label: "15 min" },
   { key: 3_600, label: "1 hour" },

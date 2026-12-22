@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useMedia, useNow, useWidth, utc, clock, short } from "../lib/hooks";
@@ -294,11 +294,11 @@ function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
   const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought
     ? [
         { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
-        { t: "No rival", s: `Closed at ${utc(start)}`, on: "done" },
-        { t: "Stake returned", s: ph === "expired" ? "The keeper sends it back" : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
+        { t: "No rival", s: `Closed at ${utc(closesAt(start))}`, on: "done" },
+        { t: "Stake returned", s: ph === "expired" ? `The keeper sends it back after ${utc(start)}` : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
       ]
     : [
-        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(start)}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
+        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(closesAt(start))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
         { t: "Opening bell", s: utc(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
         { t: "Final bell", s: `${utc(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
         { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector missed a price" : ph === "draw" ? "Dead heat" : "By the contract", on: decided ? "done" : ph === "settling" ? "now" : "next" },
@@ -369,6 +369,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       </button>
     );
   else if (ph === "won" || ph === "draw" || ph === "void") main = <Rematch c={c} playing={playing} />;
+  else if (ph === "expired" && !canCancel) main = null;
   else if (ph === "expired")
     main = (
       <button className="btn lg" disabled={!!w.busy} onClick={cancel}>
@@ -385,7 +386,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
     main = (
       <>
         <CopyLink label="Copy challenge link" main />
-        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in before the bell" : "Waiting for a rival"}</span>
+        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in if nobody comes" : "Waiting for a rival"}</span>
       </>
     );
   else if (ph === "open" && reserved && invitedMine) main = <AcceptWar c={c} />;
@@ -445,7 +446,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   if (next)
     return (
       <Link className="btn lg" to={`/clash/${next.id}`}>
-        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(Number(next.start_ts) - now)}` : "Go to the rematch"}
+        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(closesAt(next.start_ts) - now)}` : "Go to the rematch"}
       </Link>
     );
   if (terms)
@@ -555,8 +556,9 @@ function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {
     <details className="fold">
       <summary>How it is scored</summary>
       <p>
-        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. The contract reads both prices from Reflector itself.
+        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. Both prices are Reflector's, read by the contract itself, and each is the average of the five minutes before its bell.
       </p>
+      <p>Nobody can join later than four minutes before the opening bell. After that, its price starts to show.</p>
       <p>The higher score takes both stakes. A tie or a missing price returns them.</p>
       <p>Reflector publishes every five minutes, so that is the shortest fight.</p>
       {c.stale && <ErrorBox error="Reflector missed a price, so both stakes went back." />}

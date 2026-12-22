@@ -16,6 +16,30 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests,
 | SDK live testnet | `pnpm test:testnet` | 13 | queries Dohyo contract events in Soroban RPC's retention window, decodes the clash #4 settle call to the Clash contract on Horizon, Reflector XLM history, settled clash #4, fetches and BLS-verifies drand round 34906014, asks Clash, Royale and Rooms whether they accept every coin the app offers, and sends two calls from a throwaway account: a normal transaction offering 429.4967295 XLM and a fee bump offering one stroop more ([`b0a5a10a…`](https://stellar.expert/explorer/testnet/tx/b0a5a10ae2322e926ccedd6b82ed85521d94e3fc8857b852effe9a63a2777c3d)). An almost empty account pays for a real room deposit by topping itself up first. A passkey alone leads to its account and to the transaction that made it, and an account short of XLM is told exactly that. A season-pot call sent eight ledgers after simulation is turned away with 5% spare ([`fa567fc8…`](https://stellar.expert/explorer/testnet/tx/fa567fc8ccfe7198bd5825fa0fba1f2a1b18b30cee490c8b04670f674943e7d7)) and lands with 0.1 XLM ([`4fb123c3…`](https://stellar.expert/explorer/testnet/tx/4fb123c3fdb75decac059dcb097baedfc1c0b06820a2be28f8a96943bcb9bc4a)); a transfer offered at half its price fails, is simulated again and lands ([`b022a0ed…`](https://stellar.expert/explorer/testnet/tx/b022a0ed4513bf48ab0b444496f1ab0bb69d915a3cc871fde9777955ab2e663e)) |
 | **Total** | | **157** | |
 
+## What a bell's price is
+
+`pnpm late-pick` (no key, about a minute) reads Reflector's published prices and Coinbase's public one-minute candles. Run on Dec 22, 19:10 UTC.
+
+**Which reading of the exchange picks the same winner as Reflector?** Its last 198 rounds of five minutes:
+
+| Coin | Price at the moment of the bell | Average of the five minutes before it |
+|---|---|---|
+| XLM | 136 (69%) | 179 (90%) |
+| BTC | 137 (69%) | 185 (93%) |
+| ETH | 144 (73%) | 184 (93%) |
+| SOL | 127 (64%) | 187 (94%) |
+
+**How often does it win to pick the side that is ahead, this long before the opening bell?** A week, about 1,890 rounds per coin:
+
+| Coin | At the bell | 1 min | 2 min | 3 min | 4 min | 5 min |
+|---|---|---|---|---|---|---|
+| XLM | 69% | 61% | 57% | 54% | **49%** | 49% |
+| BTC | 71% | 63% | 56% | 51% | **49%** | 50% |
+| ETH | 70% | 64% | 57% | 52% | **48%** | 48% |
+| SOL | 70% | 64% | 59% | 53% | **51%** | 48% |
+
+So `JOIN_LEAD` is four minutes, for players and house bots alike. The unit tests check that a house bot never answers later than that, not even a fight meant for it. The contracts deployed today don't enforce it yet.
+
 ## When testnet storage gets dear
 
 Most of a call's fee is rent for the storage it writes, and testnet's price for a new 1 KB entry for 30 days went from 10 to 121 XLM between 10:08 and 15:17 UTC on Dec 22. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.
