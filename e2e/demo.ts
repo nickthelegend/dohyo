@@ -23,6 +23,7 @@
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { freeName } from "./names.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
 
@@ -61,7 +62,7 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
   if (headed) await page.evaluate(`window.moveTo(${x}, 0)`).catch(() => undefined);
   await page.goto(`${WEB}/me`);
   await page.getByRole("button", { name: "Pick your name" }).click();
-  await page.getByLabel("Fighter name").first().fill(name);
+  await page.getByLabel("Fighter name").first().fill(await freeName(WEB, name));
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   // The transactions sheet lists what the account did, and the app keeps that list under its address.

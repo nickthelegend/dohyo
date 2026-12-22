@@ -124,14 +124,6 @@
 .bells .bw { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bells .bw > span:last-child { display: grid; min-width: 0; }
 .bells .sc { font-weight: 700; }
-.steps { list-style: none; margin: 0; padding: 0; display: grid; }
-.steps li { position: relative; display: grid; padding: 0 0 16px 32px; }
-.steps li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--s4); }
-.steps li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 24px; bottom: -1px; width: 2px; background: var(--s4); }
-.steps .done::before { background: var(--ink); }
-.steps .now::before { background: var(--brand); }
-.steps .next b { color: var(--muted); }
-.steps span { color: var(--muted); font-size: 15px; }
 .share-card { width: 100%; height: auto; border-radius: 14px; background: var(--s2); }
 .off { display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px var(--gutter) 40px; min-height: calc(100vh - 116px); }
 .off img { width: min(480px, 42cqi); height: auto; }
@@ -292,9 +284,11 @@
 .ringside .seg { background: var(--s1); }
 .join-table { min-height: 44px; display: inline-flex; align-items: center; font-size: 17px; }
 /* The ring of a royale. Everything on it is placed by share of the picture: --x and --y point from the middle, --rx and --ry say how far out the stands are. */
-.oval { --rx: 35%; --ry: 24%; --cy: 54%; --stand: 136px; --tall-man: 144px; --wide-man: 176px; position: relative; height: min(780px, calc(100vh - 150px)); min-height: 540px; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; isolation: isolate; }
-.oval::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(46% 52% at 50% 52%, transparent 12%, rgba(0, 5, 7, 0.56) 58%, rgba(0, 5, 7, 0.76) 92%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
-.oval.many { --rx: 38%; --ry: 32%; --cy: 50%; --stand: 92px; }
+.oval { --rx: 35%; --ry: 28%; --cy: 54%; --stand: 128px; --tall-man: 126px; --wide-man: 158px; position: relative; height: min(780px, calc(100vh - 150px)); min-height: 540px; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; isolation: isolate; }
+.oval::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(46% 52% at 50% 52%, transparent 12%, rgba(0, 5, 7, 0.48) 58%, rgba(0, 5, 7, 0.62) 92%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.oval.many { --rx: 38%; --ry: 33%; --cy: 50%; --stand: 92px; }
+.oval.over { --ry: 32%; --cy: 50%; }
+.oval.over.crowd .os-says { display: none; }
 .os { position: absolute; left: calc(50% + var(--x) * var(--rx)); top: calc(var(--cy) + var(--y) * var(--ry)); width: var(--stand); transform: translate(-50%, -50%); font-size: 16px; font-weight: 600; }
 .os-block { display: block; width: 100%; height: auto; filter: brightness(0.66) saturate(0.9); }
 .os.empty .os-block { opacity: 0.7; }
@@ -332,8 +326,12 @@
   .ringside-in { width: auto; margin: 226px var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
   .big-pot { font-size: 84px; letter-spacing: -4px; }
-  .oval { --rx: 31%; --ry: 32%; --cy: 52%; --stand: 78px; --tall-man: 80px; --wide-man: 90px; aspect-ratio: auto; width: 100%; height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 640px; }
-  .oval::before { background-image: radial-gradient(52% 46% at 50% 50%, transparent 12%, rgba(0, 5, 7, 0.56) 60%, rgba(0, 5, 7, 0.76) 94%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
+  .oval { --rx: 34%; --ry: 32%; --cy: 52%; --stand: 78px; --tall-man: 80px; --wide-man: 90px; aspect-ratio: auto; width: 100%; height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 640px; }
+  .oval::before { background-image: radial-gradient(52% 46% at 50% 50%, transparent 12%, rgba(0, 5, 7, 0.48) 60%, rgba(0, 5, 7, 0.62) 94%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
+  .oval.some { --ry: 31%; --cy: 51%; --stand: 66px; --tall-man: 68px; --wide-man: 78px; }
+  .oval.some .os-says { padding: 1px 7px 2px; font-size: 13px; line-height: 15px; }
+  .oval.some .os-says .num { font-size: 12px; }
+  .oval.over { --rx: 36%; --stand: 66px; --cy: 50%; }
   .oval.many { --rx: 35.5%; --ry: 37%; --cy: 50%; --stand: 54px; }
   .os .coin { width: 24px !important; height: 24px !important; right: -3px; bottom: 0; outline-width: 2px; }
   .oval.many .os .av { width: 38px; height: 38px; outline-width: 2px; }
@@ -342,7 +340,12 @@
   .os-says { display: grid; justify-items: center; gap: 0; height: auto; padding: 2px 7px; font-size: 14px; line-height: 17px; }
   .os-says b { max-width: 84px; }
   .os-says .num { font-size: 13px; }
+  /* Narrow, so it stays between the ones who stand left and right. */
   .oval-mid { font-size: 15px; gap: 5px; }
+  .oval-mid p:not(.big-pot, .oval-line) { display: grid; justify-items: center; gap: 0; }
+  .oval-mid p > b { font-size: 24px; line-height: 1.15; }
+  .oval-mid p > .live-dot { display: none; }
+  .oval-mid .chip-tag { height: auto; max-width: 104px; padding: 4px 8px; white-space: normal; line-height: 1.15; }
   .oval-mid .big-pot { font-size: 46px; letter-spacing: -2px; }
   .oval-cup { width: 104px; height: 104px; }
   .oval-line { font-size: 26px; }
@@ -367,9 +370,13 @@
 .pennant .faces > * + * { margin-left: -14px; }
 .pennant .seat { border-color: var(--muted); background: var(--t-brand-line); }
 .pennant > b { font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
-.pn-sum { font-weight: 600; font-size: 16px; }
+.pn-level { font-size: 15px; font-weight: 600; color: var(--brand-soft); margin-top: -4px; }
+.pn-vault { font-size: 38px; font-weight: 700; letter-spacing: -1.4px; line-height: 1; margin-top: 10px; }
+.pn-vault small { font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.pn-sum { font-weight: 600; font-size: 16px; line-height: 1.25; }
 .pn-sum.skel { width: 118px; height: 18px; margin: 3px 0; border-radius: 9px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
+.pennant .faces .seat { margin-top: 0; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* The button goes under the name here; beside it, it would sit on the owls. */
 @container (min-width: 700px) and (max-width: 1099px) {
@@ -451,21 +458,7 @@
   .board-top .seg { flex: 1 1 100%; }
   .board-top .seg button { flex: 1; }
 }
-.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; align-items: end; margin-top: 18px; }
-.pod { display: grid; justify-items: center; min-width: 0; }
-.pod-who { display: grid; justify-items: center; gap: 8px; max-width: 100%; padding: 0 10px 18px; font-size: 22px; letter-spacing: -0.4px; }
-.pod-who:hover b { color: var(--brand-soft); }
-.pod-who .seat { width: 116px; height: 116px; }
 .twin { white-space: nowrap; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
-.step { width: 100%; display: grid; align-content: start; justify-items: center; gap: 2px; padding-top: 16px; background: var(--s1); font-size: 20px; font-weight: 600; }
-.step > b { font-size: 60px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
-.p1 .step { height: 250px; background: var(--gold); color: var(--on-gold); }
-.p1 .step .gold { color: var(--on-gold); }
-.p2 .step { height: 196px; background: var(--s4); }
-.p3 .step { height: 156px; background: var(--s2); }
-.step .gold { font-size: 26px; font-weight: 700; letter-spacing: -0.6px; }
-.p1 .step .gold { font-size: 34px; }
-.pod-who .crest { flex-shrink: 0; }
 .board-left { text-align: center; color: var(--muted); font-size: 17px; margin-top: 10px; }
 .board-weeks { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 4px -10px 14px; }
 .board-weeks button { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 17px; font-weight: 600; color: var(--muted); white-space: nowrap; }
@@ -491,6 +484,25 @@
 .z3 > a { min-height: 92px; } .z3 b { font-size: 32px; } .z3 i, .z3 .bz-pts { font-size: 28px; }
 .z4 > a { min-height: 72px; } .z4 b { font-size: 21px; letter-spacing: -0.01em; } .z4 i, .z4 .bz-pts { font-size: 21px; }
 .bz > a > i, .bz-pts { flex: 0 0 72px; width: 72px; }
+/* The three best of a week or of a game, in the same hall as a royale. */
+.hall { position: relative; isolation: isolate; width: min(1040px, 100%); height: min(620px, calc(100vh - 300px)); min-height: 440px; margin: 6px auto 20px; }
+.hall::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(44% 56% at 50% 46%, transparent 10%, rgba(0, 5, 7, 0.48) 60%, rgba(0, 5, 7, 0.64) 94%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.hall-pod { --w: 200px; --man: 190px; position: absolute; left: var(--x); bottom: var(--b); width: var(--w); transform: translateX(-50%); display: grid; justify-items: center; gap: 8px; }
+.hall-pod.h1 { --x: 50%; --b: 9%; --w: 256px; --man: 280px; z-index: 1; }
+.hall-pod.h2 { --x: 21%; --b: 19%; }
+.hall-pod.h3 { --x: 79%; --b: 19%; }
+.hall-stand { position: relative; display: block; width: 100%; font-weight: 700; text-align: center; }
+.hall-stand > img:first-child { display: block; width: 100%; height: auto; filter: brightness(0.7) saturate(0.9); }
+.h1 .hall-stand > img:first-child { filter: brightness(0.86); }
+.hall-man { position: absolute; left: 50%; bottom: 55%; width: calc(var(--w) * 1.25); height: var(--man); max-width: none; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); }
+.h3 .hall-man { transform: translateX(-50%) scaleX(-1); }
+.hall-stand > b { position: absolute; left: 0; right: 0; bottom: 25%; font-size: calc(var(--w) * 0.19); font-weight: 800; letter-spacing: -1px; line-height: 1; text-shadow: 0 2px 8px rgba(0, 5, 7, 0.8); }
+.h1 .hall-stand > b { color: var(--gold-ink); }
+.hall-stand > span { position: absolute; left: 0; right: 0; bottom: 6%; font-size: clamp(14px, calc(var(--w) * 0.08), 19px); line-height: 1.2; text-shadow: 0 1px 6px rgba(0, 5, 7, 0.9); }
+.hall-says { display: flex; align-items: center; gap: 8px; max-width: calc(var(--w) * 1.35); min-height: 44px; padding: 0 12px 0 7px; border-radius: 13px; background: rgba(0, 5, 7, 0.8); font-size: 18px; }
+.hall-says b { min-width: 0; }
+.hall-pod.empty .hall-says { padding: 0 12px; color: var(--muted); }
+.hall-pod:hover .hall-says b { color: var(--brand-soft); }
 .podium-0 { display: grid; justify-items: center; gap: 20px; padding: 10px 0 30px; text-align: center; }
 .podium-0 img { width: 360px; height: auto; }
 .podium-0 h2 { font-size: 40px; font-weight: 700; letter-spacing: -1.2px; }
@@ -503,15 +515,15 @@
   .board-pot { margin: 0; flex: 1; }
   .board-pot img { width: 44px; height: 44px; }
   .board-pot .money { font-size: 30px !important; }
-  .podium { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pod-who { font-size: 16px; padding: 0 4px 12px; gap: 6px; }
-  .pod-who .av, .pod-who .seat { width: 76px; height: 76px; }
-  .p1 .pod-who .av { width: 96px; height: 96px; }
-  .step { font-size: 16px; }
-  .step > b { font-size: 44px; }
-  .step .gold { font-size: 18px; }
-  .p1 .step .gold { font-size: 22px; }
-  .p1 .step { height: 190px; } .p2 .step { height: 150px; } .p3 .step { height: 124px; }
+  .hall { height: min(560px, calc(100dvh - 370px)); min-height: 400px; margin: 4px calc(var(--gutter) * -1) 16px; width: auto; }
+  .hall::before { background-image: radial-gradient(56% 50% at 50% 46%, transparent 10%, rgba(0, 5, 7, 0.48) 62%, rgba(0, 5, 7, 0.64) 96%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
+  .hall-pod { --w: 112px; --man: 128px; gap: 5px; }
+  .hall-pod.h1 { --w: 158px; --man: 214px; --b: 9%; }
+  .hall-pod.h2 { --x: 20%; --b: 37%; }
+  .hall-pod.h3 { --x: 80%; --b: 37%; }
+  .hall-pod:not(.h1) .hall-stand > b { bottom: 31%; }
+  .hall-says { flex-wrap: wrap; justify-content: center; gap: 2px 6px; max-width: 130px; padding: 5px 9px; font-size: 14px; line-height: 1.2; text-align: center; }
+  .hall-says .crest { display: none; }
   .bz { margin: 0 18px; }
   .bz > a { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
   .bz > a > i { width: 24px; }
@@ -561,7 +573,7 @@
 .corner img { width: 200px; height: 200px; object-fit: contain; }
 .corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
 @container (max-width: 699px) {
-  .shelf-art { height: 236px; }
+  .shelf-art { height: 196px; }
   .shelf-art img { height: 390px; margin-top: 0; }
   .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
   .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }

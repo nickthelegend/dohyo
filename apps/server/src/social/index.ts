@@ -493,6 +493,8 @@ export class Social {
         return podium(x, viewer);
       case "/posts":
         return posts.feed(x, viewer, { before: number(q.get("before")), of: q.get("of") ? account(q.get("of")) : undefined, following: q.get("following") === "true" });
+      case "/name":
+        return people.whyNot(x, q.get("q"), viewer);
       case "/search":
         return search(x, q.get("q"), viewer);
       case "/discover":

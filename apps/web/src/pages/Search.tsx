@@ -12,7 +12,7 @@ import { social } from "../lib/social-client";
 import { useStore } from "../lib/social";
 import { Crest } from "../chat/crest";
 import { Icon } from "../chat/Message";
-import { ErrorBox } from "../components/common";
+import { ErrorBox, useNames } from "../components/common";
 import { FightList } from "../components/clash-bits";
 import { PersonRow } from "../components/person";
 import { Bar } from "../components/shell";
@@ -51,6 +51,7 @@ export default function Search() {
   const fights = useMemo(() => r?.fights.map(clashOf) ?? [], [r]);
   // Who is in them, from the chain: people's squads come first, and one of only our own accounts says so.
   const { kind, people } = useSquadPeople(!!r?.squads.length);
+  useNames();
   const none = r && got.q === typed && !r.players.length && !r.squads.length && !r.coins.length && !r.fights.length;
   const coins = r ? r.coins.map((c) => c.symbol) : typed ? [] : POPULAR;
   return (

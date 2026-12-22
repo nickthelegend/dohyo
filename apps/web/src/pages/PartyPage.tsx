@@ -8,7 +8,8 @@ import { PARTY, formatUsd, type Party, type PartyMove, type PartyRound } from "@
 import { faceOf, pic } from "../art";
 import { Unlock } from "../chat/Chat";
 import { ErrorBox, nameOf, useNames } from "../components/common";
-import { MLink, reveal } from "../components/motion";
+import { Hall } from "../components/hall";
+import { MLink } from "../components/motion";
 import { BackBtn, Avatar, CoinToken, SkeletonRows } from "../components/ui";
 import { Board, useFrame, type Scale } from "../games/Board";
 import { useTrail } from "../games/feed";
@@ -354,29 +355,16 @@ function Over({ p, back }: { p: Party; back: string }) {
         </div>
       ) : (
         <>
-          <div className="podium">
-            {[1, 0, 2].map((i) => {
-              const q = table[i];
-              return (
-                <div key={i} className={`pod p${i + 1}`}>
-                  {q ? (
-                    <MLink {...reveal(i)} to={`/u/${q.address}`} className="pod-who">
-                      <Avatar address={q.address} size={i === 0 ? 148 : 116} ring={place(q) === 1 ? "gold" : undefined} />
-                      <b className="lines-1">{q.address === w.address ? "You" : q.name || nameOf(names, q.address)}</b>
-                    </MLink>
-                  ) : (
-                    <span className="pod-who">
-                      <span className="seat" />
-                    </span>
-                  )}
-                  <div className="step">
-                    {q && <b className="num">{place(q)}</b>}
-                    {q && <span className="num">{q.points === 1 ? "1 point" : `${q.points} points`}</span>}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <Hall
+            label="The three best"
+            best={table.slice(0, 3).map((q) => ({
+              to: `/u/${q.address}`,
+              who: q.address,
+              place: place(q),
+              score: q.points === 1 ? "1 point" : `${q.points} points`,
+              name: <b className="lines-1">{q.address === w.address ? "You" : q.name || nameOf(names, q.address)}</b>,
+            }))}
+          />
           {table.length > 3 && <Seats p={{ ...p, players: table.slice(3) }} />}
           {p.why && <p className="pt-why">{p.why}</p>}
         </>

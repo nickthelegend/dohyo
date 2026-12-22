@@ -19,7 +19,7 @@ import {
 } from "smart-account-kit";
 import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
-import { pick, useMyName } from "./names";
+import { nameNo, pick, useMyName } from "./names";
 
 export interface Activity {
   label: string;
@@ -221,6 +221,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const create = useCallback(
     (display: string) =>
       guard("Creating your passkey account", async () => {
+        // A name that is somebody else's is refused here, while it can still be changed, and not silently at the first sign-in.
+        const no = display ? await nameNo(display) : null;
+        if (no) throw new Error(no.why);
         const r = await kit.createWallet(PRODUCT, display || `${PRODUCT} fighter`, {
           autoSubmit: true,
         });

@@ -10,7 +10,7 @@ import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRoun
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
-import { usePoll, useNow, clock } from "../lib/hooks";
+import { usePoll, useNow, clock, useMedia } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
@@ -74,6 +74,8 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const winner = st === "Finished" && r.winner ? r.entries.find((e) => e.player === r.winner) : undefined;
   // The winner stands in the middle, so the others share the stands.
   const round = seats.filter((e) => !winner || e !== winner);
+  const many = round.length > (winner ? 5 : 8);
+  const phone = useMedia("(max-width: 699px)");
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
@@ -99,12 +101,12 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
     <div className="screen royale">
       <Bar back="/play/royale" title={`Royale #${r.id}`} />
       <section
-        className={`oval ${round.length > 8 ? "many" : ""}`}
+        className={`oval ${many ? "many" : round.length > 4 ? "some" : ""} ${winner ? "over" : ""} ${winner && round.length > 9 ? "crowd" : ""}`}
         style={{ "--wide": `url(${ART.royaleFloor})`, "--tall": `url(${ART.royaleTall})` } as CSSProperties}
         aria-label={joining ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`}
       >
         {round.map((e, i) => (
-          <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} at={place(i, round.length)} many={round.length > 8} />
+          <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} at={place(i, round.length, !!winner, phone)} many={many} />
         ))}
         <div className={`oval-mid ${winner ? "won" : ""}`}>
           {winner ? <Champion e={winner} /> : <img className="oval-cup" src={ART.royaleCup} alt="" />}
@@ -174,9 +176,27 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   );
 }
 
-/** Where the `i`th of `n` stands, as a direction from the middle. Nobody stands straight above or below it: that is where the cup and the words are. */
-function place(i: number, n: number): [x: number, y: number] {
-  const a = (n % 2 ? 0.5 + i / n : 0.25 + (i + 0.5) / n) * Math.PI * 2;
+/**
+ * Where the `i`th of `n` stands, as a direction from the middle. Nobody stands straight above or below it: that is where
+ * the cup and the words are. Around a winner they sit left and right only, last to fall at the top.
+ */
+function place(i: number, n: number, won: boolean, phone: boolean): [x: number, y: number] {
+  const left = i % 2 === 0;
+  const side = left ? Math.ceil(n / 2) : Math.floor(n / 2);
+  // The upright ring of a phone holds five to eight whole figures only one above the other, along its two long sides.
+  if (phone && !won && n > 4 && n <= 8) {
+    const y = -1 + (2 * (i >> 1)) / (side - 1);
+    const x = 0.52 + 0.48 * Math.sqrt(1 - y * y);
+    return [left ? -x : x, y];
+  }
+  if (won) {
+    const [top, low] = side > 4 ? [-66, 46] : [-52, 38];
+    const a = (side === 1 ? 0 : top + ((low - top) * (i >> 1)) / (side - 1)) * (Math.PI / 180);
+    return [left ? -Math.cos(a) : Math.cos(a), Math.sin(a)];
+  }
+  const even = (n % 2 ? 0.5 + i / n : 0.25 + (i + 0.5) / n) * Math.PI * 2;
+  // The ring is wide, so the ones at its two ends would stand on each other's heads: they move apart, towards the corners.
+  const a = even + (n > 8 ? 0.07 : 0.12) * Math.sin(4 * even);
   return [Math.cos(a), Math.sin(a)];
 }
 

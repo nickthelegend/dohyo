@@ -1,7 +1,9 @@
 /** The players of a scripted run: passkey accounts in their own browsers, and what each of them does with the chat. */
 import type { BrowserContext, Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { SocialClient, memorySessions } from "../packages/sdk/dist/index.js";
 import { virtualAuthenticator } from "./authenticator.ts";
+import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
 export const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
@@ -22,6 +24,7 @@ export const say = (who: string, what: string) => console.log(`${((Date.now() - 
 export const DESK = { width: 1440, height: 900 };
 
 export interface Player {
+  /** What the others see: the name asked for, or with a number behind it. */
   name: string;
   page: Page;
   address: string;
@@ -44,17 +47,19 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
     await page.getByRole("button", { name: "I already have a passkey" }).click();
     await waitText(page, "Room wallet", 90_000);
     say(name, `back as ${had.address}`);
-    return { name, page, address: had.address, approvals };
+    const called = (await new SocialClient({ server: process.env.AGON_SERVER ?? `${WEB}/api`, sessions: memorySessions() }).profile(had.address).catch(() => null))?.name;
+    return { name: called || name, page, address: had.address, approvals };
   }
-  await page.getByLabel("Fighter name").first().fill(name);
+  const called = await freeName(WEB, name);
+  await page.getByLabel("Fighter name").first().fill(called);
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   await page.waitForFunction("Object.values(localStorage).some((v) => /Funded /.test(v))", undefined, { timeout: 120_000 });
   const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
   kept.players[name] = { address, passkeys: (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials };
   save();
-  say(name, `account ${address}`);
-  return { name, page, address, approvals };
+  say(called, `account ${address}`);
+  return { name: called, page, address, approvals };
 }
 export const fail = async (p: Player, what: string, e: unknown): Promise<never> => {
   await p.page.screenshot({ path: `${out}/failed-${p.name}.jpg`, type: "jpeg", quality: 80 });

@@ -49,9 +49,10 @@ const HouseCtx = createContext<{ house?: House; error: string | null }>({ error:
 
 /** House-bot labels come from the Season contract's register, so they hold even when the server is down. */
 const asked = new Set<string>();
-async function learnHouse() {
+async function learnHouse(squads: Squad[]) {
   const [clashes, royales] = await Promise.all([agon.clash.list(0n, 25), agon.royale.list(0n, 10)]);
-  const who = [...clashes.flatMap((c) => [c.creator, c.joiner]), ...royales.flatMap((r) => r.entries.map((e) => e.player))];
+  // Forty a round, the recent fighters first. What a squad's member calls themselves proves nothing, so members are asked for too.
+  const who = [...clashes.flatMap((c) => [c.creator, c.joiner]), ...royales.flatMap((r) => r.entries.map((e) => e.player)), ...squads.flatMap((s) => s.members.map((m) => m.address))];
   const fresh = [...new Set(who)].filter((a): a is string => !!a && a.startsWith("G") && !asked.has(a)).slice(0, 40);
   if (!fresh.length) return 0;
   const names = await agon.season.houseNames(fresh);
@@ -69,8 +70,9 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     const vaults = new Map<string, Squad>();
     const [old, squads] = await Promise.all([
       api.get<{ name: string; vault?: string }[]>("/squads").catch(() => []),
-      allSquads().catch(() => []),
-      learnHouse().catch(() => 0),
+      allSquads()
+        .catch(() => [])
+        .then((all) => learnHouse(all).then(() => all, () => all)),
     ]);
     // A squad's vault plays as one corner; show it under the squad's name.
     for (const s of old) if (s.vault) n[s.vault] = `${s.name} (squad)`;

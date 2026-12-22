@@ -4,6 +4,8 @@
  */
 import { pic } from "../art";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { NameNo } from "@agon/sdk";
+import { nameNo } from "../lib/names";
 import { useWallet } from "../lib/wallet";
 import { Sheet } from "./sheet";
 
@@ -14,6 +16,9 @@ export function JoinProvider({ children }: { children: ReactNode }) {
   const w = useWallet();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [name, setName] = useState("");
+  /** Why the name can't be had, with a free one like it. */
+  const [no, setNo] = useState<NameNo | null>(null);
+  const [asking, setAsking] = useState(false);
   const { address, balance, topUp } = w;
   // An account with nothing in it (friendbot was down when it was made, or it lost everything) is filled first.
   const join = useCallback(
@@ -30,6 +35,13 @@ export function JoinProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w.address, w.busy]);
   const run = (p: Promise<string>) => p.then(answer, () => undefined);
+  const make = async (wanted: string) => {
+    setAsking(true);
+    const why = await nameNo(wanted).finally(() => setAsking(false));
+    setNo(why);
+    if (!why) await run(w.create(wanted));
+  };
+  const busy = !!w.busy || w.restoring || asking;
   return (
     <Ctx.Provider value={join}>
       {children}
@@ -38,18 +50,28 @@ export function JoinProvider({ children }: { children: ReactNode }) {
           className="join"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(w.address ? w.topUp() : w.create(name.trim()));
+            void (w.address ? run(w.topUp()) : make(name.trim()));
           }}
         >
           <img className="join-art" {...pic("wave")} />
           <label className="input-at">
             <span className="sr-only">Fighter name</span>
-            <input className="input" maxLength={24} placeholder="your_name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+            <input className="input" maxLength={24} placeholder="your_name" value={name} onChange={(e) => (setName(e.target.value), setNo(null))} autoComplete="off" aria-invalid={!!no} aria-describedby={no ? "join-no" : undefined} />
           </label>
-          <button className="btn lg block" disabled={!!w.busy || w.restoring}>
-            {w.busy || w.restoring ? <span className="spinner" /> : null} {w.busy ? `${w.busy}…` : w.address ? "Get my test XLM" : "Create my passkey account"}
+          {no && (
+            <p className="join-no" id="join-no" role="alert">
+              {no.why}
+            </p>
+          )}
+          {no?.free && (
+            <button type="button" className="btn lg block" disabled={busy} onClick={() => (setName(no.free!), void make(no.free!))}>
+              Use {no.free}
+            </button>
+          )}
+          <button className={`btn lg block ${no?.free ? "ghost" : ""}`} disabled={busy || !!no}>
+            {busy ? <span className="spinner" /> : null} {w.busy ? `${w.busy}…` : w.address ? "Get my test XLM" : "Create my passkey account"}
           </button>
-          <button type="button" className="btn ghost block" disabled={!!w.busy || w.restoring} onClick={() => void run(w.connect())}>
+          <button type="button" className="btn ghost block" disabled={busy} onClick={() => void run(w.connect())}>
             I already have a passkey
           </button>
           <p className="join-note">Free test XLM. No seed phrase.</p>
