@@ -311,8 +311,8 @@
 .os.ko .av { filter: grayscale(1); opacity: 0.4; }
 .os.ko > b { color: var(--muted); }
 .os.empty .seat { width: 72px; height: 72px; background: #02161b; }
-.mine { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
-.mine b { display: block; color: var(--ink); font-size: 18px; }
+.your-fighter { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
+.your-fighter b { display: block; color: var(--ink); font-size: 18px; }
 @container (max-width: 699px) {
   .ringside { min-height: 600px; }
   .ringside > img { left: 0; object-position: 66% 50%; height: 330px; }

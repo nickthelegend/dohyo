@@ -128,7 +128,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           </Link>
         )}
         {mine && (
-          <span className="mine">
+          <span className="your-fighter">
             {mine.slot === UNDEALT ? <img src={ART.lots} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
             <span>
               Your fighter
