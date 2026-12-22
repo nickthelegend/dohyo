@@ -8,14 +8,13 @@
  * Prints and saves every transaction hash, and how long the house took to answer.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { ed25519 } from "@noble/curves/ed25519.js";
-import { Keypair, rpc, xdr } from "@stellar/stellar-sdk";
-import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
+import { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, TESTNET, credentialAddress, hostCall, inviteMessage, market, nextBoundary, ruleIdsFor, sendWithKeypair, statusOf, stroopsToXlm,
+  Agon, TESTNET, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
+import { makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
 const XLM = 10_000_000n;
@@ -92,36 +91,10 @@ const entered = await until("the house entering the royale", 40, async () => {
 log(`${nameOf(entered.value.entries[1].player)} entered royale #${rid}`, undefined, entered.seconds);
 
 // --- a squad: two house seats, then a vault move signed by you and co-signed by the house ---
-const invite = ed25519.utils.randomSecretKey();
-const sid = await send<bigint>("Started a squad", agon.squads.h, agon.squads.create({ founder: who, name: "Solo Owls", memberName: "Solo", key: me.rawPublicKey(), invite: ed25519.getPublicKey(invite) }));
-const passes = Object.fromEntries(house.bots.map((b) => [b.address, Buffer.from(ed25519.sign(inviteMessage(sid, b.address), invite)).toString("hex")]));
-const { hashes } = await server<{ hashes: string[] }>(`/house/squad/${sid}`, { passes });
-hashes.forEach((h, i) => log(i === 1 ? `The third seat filled and the contract deployed the vault of squad #${sid}` : `A house bot took a seat in squad #${sid}`, h));
-const vault = (await agon.squads.get(sid)).vault!;
-const { Address, Contract, TransactionBuilder, nativeToScVal } = await import("@stellar/stellar-sdk");
-const rpcServer = new rpc.Server(TESTNET.rpcUrl);
-let pay = new TransactionBuilder(await rpcServer.getAccount(who), { fee: "100000", networkPassphrase: TESTNET.passphrase })
-  .addOperation(new Contract(TESTNET.xlm).call("transfer", new Address(who).toScVal(), new Address(vault).toScVal(), nativeToScVal(5n * XLM, { type: "i128" })))
-  .setTimeout(60)
-  .build();
-pay = await rpcServer.prepareTransaction(pay);
-pay.sign(me);
-const paid = await rpcServer.sendTransaction(pay);
-await rpcServer.pollTransaction(paid.hash, { attempts: 30 });
-log("Put 5 XLM in the vault", paid.hash);
-
+const { id: sid, vault } = await makeSquad(me, "Solo Owls", 5n, server, log);
 const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(60), rounds: 1 });
-const call = hostCall(vtx.built!);
-const auth = call.auth.find((a) => credentialAddress(xdr.SorobanAuthorizationEntry.fromXDR(a, "base64")) === vault)!;
-const contextRuleIds = ruleIdsFor(xdr.SorobanAuthorizationEntry.fromXDR(auth, "base64"), 0);
-const expiration = (await rpcServer.getLatestLedger()).sequence + 300;
-const pr = await server<{ id: string }>(`/squads/${sid}/proposals`, { summary: "Squad opens a clash: ETH up, 2 XLM", func: call.func, auth, otherAuth: [], contextRuleIds, expiration, createdBy: who });
-const signed = await signAuthEntryWithSigners(auth, [new Ed25519Signer(me as never, TESTNET.oz.ed25519Verifier)], {
-  networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds, expiration,
-});
-const done = await server<{ status: string; hash?: string; error?: string }>(`/squads/${sid}/proposals/${pr.id}`, { auth: signed, signer: who });
-if (done.status !== "submitted") throw new Error(`squad move: ${done.error}`);
-log("The squad's vault opened a clash: your signature plus one house co-signature", done.hash);
+const pr = await server<Vote>(`/squads/${sid}/proposals`, { summary: "Squad opens a clash: ETH up, 2 XLM", ...vaultCall(vtx, vault), createdBy: who });
+log("The squad's vault opened a clash: your signature plus one house co-signature", await signVote(me, sid, pr, server));
 
 // --- the season pot ---
 const season = await agon.season.season();

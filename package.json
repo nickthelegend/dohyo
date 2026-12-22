@@ -23,6 +23,8 @@
     "demo": "tsx e2e/demo.ts",
     "proof": "tsx scripts/record-proof.ts",
     "solo": "tsx scripts/play-alone.ts",
+    "squads": "tsx scripts/two-squads.ts",
+    "close:season": "tsx scripts/close-season.ts",
     "test:browser": "tsx e2e/alone.ts",
     "extend:storage": "tsx scripts/extend-storage.ts"
   },
