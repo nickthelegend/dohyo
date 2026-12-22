@@ -27,6 +27,10 @@
 /* One unit for the whole screen, so the words, the clock and the fighters keep their places at any size. */
 .lx-hero { --u: min(1vw, 1.6vh); position: relative; height: 100vh; min-height: 620px; max-height: 1100px; overflow: hidden; isolation: isolate; }
 .lx-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; z-index: -1; }
+/* Wider than 8:5 the picture would have to grow taller than the screen, up into the title and the logo. It stops there and fades out. */
+@media (min-width: 700px) and (min-aspect-ratio: 8/5) {
+  .lx-hero-art { inset: 0 auto auto 50%; width: auto; max-width: none; aspect-ratio: 8 / 5; transform: translateX(-50%); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+}
 .lx-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; z-index: -1; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 70%); }
 .lx-h1 { position: absolute; left: 0; right: 0; top: calc(6.6 * var(--u)); text-align: center; font-weight: 700; font-size: calc(5.3 * var(--u)); letter-spacing: -0.045em; line-height: 1.04; }
 .lx-go { position: absolute; left: 0; right: 0; bottom: calc(10.2 * var(--u)); z-index: 2; display: flex; justify-content: center; }

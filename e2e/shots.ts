@@ -56,6 +56,9 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
       await page.waitForTimeout(1000);
       await page.evaluate("1");
     }
+    // A picture in the wrong font is worse than none.
+    const missing = await page.evaluate("document.fonts.ready.then((f) => [...f].filter((x) => x.status === 'error').map((x) => x.family + ' ' + x.unicodeRange.slice(0, 12)))");
+    if ((missing as string[]).length) throw new Error(`${name} at ${w}: fonts didn't load: ${(missing as string[]).join(", ")}`);
     const over = await page.evaluate("document.documentElement.scrollWidth - innerWidth");
     const file = `${out}/${name}${tag}-${w}.jpg`;
     await page.screenshot({ path: file, type: "jpeg", quality: 88 });
