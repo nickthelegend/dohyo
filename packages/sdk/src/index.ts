@@ -6,6 +6,7 @@ export { EACH, MOST, fund, topUp } from "./top-up.js";
 export { SentError, payWith, sendOnce, spendable } from "./fee-bump.js";
 export * from "./types.js";
 export * from "./markets.js";
+export * from "./still.js";
 export * from "./chain.js";
 export * from "./reserve.js";
 export * from "./agon.js";
