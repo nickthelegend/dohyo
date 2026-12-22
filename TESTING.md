@@ -77,6 +77,27 @@ What this doesn't cover: at 4,000, scoring a royale with eight or more players w
 
 One real top-up, Dec 22 15:33 UTC: an account that could spend 2 XLM paid 18.21 XLM for a room deposit. Friendbot filled a throwaway account ([`f46b50dc…`](https://stellar.expert/explorer/testnet/tx/f46b50dc39c396fe29f6611e9a925e95bb3ad0c80a1c8402e7f81490cef04c1f)), it merged into the payer ([`423ef553…`](https://stellar.expert/explorer/testnet/tx/423ef553673d0172b28849efd73f1eef11d88f4fb7d822d5b9917a29ed485874)), and the deposit went through ([`278a7c3b…`](https://stellar.expert/explorer/testnet/tx/278a7c3b82403a208cb18a83af0754546d6b72154cb83bbc5bb2bce9d976a6a2)).
 
+## A server's first start
+
+The chat waits until a new server has read every squad, room and fight from testnet once. Measured on Dec 22 2026 against
+`soroban-testnet.stellar.org`:
+
+| | Before | Now |
+|---|---|---|
+| First read, one set of contracts | 29 s | 3.1 to 3.2 s |
+| First read, two sets | 73 s | 3.9 to 4.1 s |
+
+Half of that was our own reading, one squad after another. The rest was Node 26: its `fetch` sends everything for one host over a
+single HTTP/2 connection and waits for each answer before the next request.
+
+| Six requests at once | Until the last answer |
+|---|---|
+| Node 22.22 and 24.23 | 0.76 s |
+| Node 26.5 | 4.4 s |
+| Node 26.5 with [`apps/server/src/http.ts`](apps/server/src/http.ts) | 0.76 s |
+
+So `import "./http.ts"` has to stay the first line of the server's `main.ts`, although nothing there seems to use it.
+
 ## End-to-end on testnet
 
 | Check | Command | Result |
