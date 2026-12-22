@@ -46,8 +46,8 @@ async function free(port: number) {
 }
 
 const [major, minor] = process.versions.node.split(".").map(Number);
-if (major < 22 || (major === 22 && minor < 12)) {
-  console.error(`${PRODUCT} needs Node 22.12 or newer. This is ${process.versions.node}.`);
+if (major < 22 || (major === 22 && minor < 13)) {
+  console.error(`${PRODUCT} needs Node 22.13 or newer. This is ${process.versions.node}.`);
   process.exit(1);
 }
 build("@agon/sdk", "packages/sdk/dist/index.js", ["packages/sdk/src", "packages/sdk/tsconfig.json"]);

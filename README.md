@@ -8,7 +8,7 @@ Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
 ## Try it in 60 seconds
 
-You need Node 22.12 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second person, no real money.
+You need Node 22.13 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second person, no real money.
 
 ```bash
 pnpm install
