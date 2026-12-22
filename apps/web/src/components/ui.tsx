@@ -6,7 +6,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
-import { ART, avatarOf } from "../art";
+import { ART, CAST, avatarOf } from "../art";
 import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
 
@@ -203,7 +203,7 @@ function PastFight() {
   return (
     <div className="past">
       <Link to="/clash/83">
-        <b>Past fight, Dec 22</b> Clash #83, Talos won the 4 XLM pot
+        <b>Past fight, Dec 22</b> Clash #83, {CAST.rival} won the 4 XLM pot
       </Link>
       <p className="links">
         {PAST.map(([step, hash]) => (

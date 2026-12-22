@@ -46,8 +46,10 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
 /** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
 const HOUSE = new Map<string, string>();
 export function noteHouse(address: string, name: string) {
-  HOUSE.set(address, name);
+  HOUSE.set(address, TODAY[name] ?? name);
 }
+/** The first season keeps the names it was played with. They are the same three accounts, so the app says today's. */
+const TODAY: Record<string, string> = { Talos: "Iwao", Milon: "Kashi", Atalanta: "Sugi" };
 /** A house bot's registered name, or undefined for everyone else. */
 export function houseName(address?: string | null) {
   return address ? HOUSE.get(address) : undefined;

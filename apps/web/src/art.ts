@@ -5,8 +5,8 @@
  */
 import { houseName } from "./lib/demo";
 
-/** The names that come with the pictures. The bots' have to be the ones registered on the Season contract. */
-export const CAST = { mascot: "Glaux", rival: "Talos", seats: ["Milon", "Atalanta"] } as const;
+/** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
+export const CAST = { mascot: "Glaux", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
 
 const FILES = {
   // The mascot, one picture per mood. All of them are stickers too.

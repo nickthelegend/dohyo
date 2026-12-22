@@ -4,7 +4,7 @@
 
 Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
-![A live clash: your coin against Talos, one line each, with the time to the bell](docs/screens/clash-live.jpg)
+![A live clash: your coin against Iwao, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
 ## Try it in 60 seconds
 
@@ -15,8 +15,8 @@ pnpm start
 ```
 
 1. Open the address it prints (`http://localhost:5190`, or the next free port).
-2. Press **Fight Talos now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
-3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
+2. Press **Fight Iwao now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
+3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
 A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen and every settled clash stays open to read. If nobody is fighting, that is the last real result.
@@ -48,8 +48,8 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 621 recorded transac
 | Claim | On chain | Code |
 |---|---|---|
 | The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled clash #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:350`](contracts/clash/src/lib.rs#L350) |
-| One person can play alone: a house bot takes your clash | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by Talos seconds later | [`apps/server/src/house.ts:213`](apps/server/src/house.ts#L213) |
-| House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Talos registered as a house bot | [`contracts/season/src/lib.rs:320`](contracts/season/src/lib.rs#L320) |
+| One person can play alone: a house bot takes your clash | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:213`](apps/server/src/house.ts#L213) |
+| House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Iwao registered as a house bot, under his first name Talos | [`contracts/season/src/lib.rs:320`](contracts/season/src/lib.rs#L320) |
 | The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read clash #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:337`](contracts/season/src/lib.rs#L337) |
 | Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:445`](contracts/season/src/lib.rs#L445) |
 | A finished season pays its own top three, 50/30/20 | [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14) closed a 30-minute season on a copy of the contract (same code, shorter week) | [`contracts/season/src/lib.rs:474`](contracts/season/src/lib.rs#L474) |
@@ -97,7 +97,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 |---|---|
 | Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
 | Your account | A real OpenZeppelin smart account behind a passkey. Dohyo's server pays the network fee, shows the most it can be while you sign, and pays only for Dohyo's contracts, XLM transfers and setting up accounts |
-| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition fight. They stop while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
+| **Iwao, Kashi and Sugi** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. The first season has the same three accounts as Talos, Milon and Atalanta. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition fight. They stop while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
 | **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Dohyo has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public trades, averaged over five minutes the way Reflector does it, for watching only. The verdict uses Reflector alone, so in a close fight the line can still end on one side and the verdict on the other |
