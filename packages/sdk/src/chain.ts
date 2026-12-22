@@ -9,6 +9,7 @@ import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
 import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
+import { sendTwice, withMargin } from "./fees.js";
 
 export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
 export type Tx<T = unknown> = contract.AssembledTransaction<T>;
@@ -119,34 +120,30 @@ export interface Sent<T> {
   ledger?: number;
 }
 
-/**
- * Rent can grow between simulation and inclusion; testnet then fails with
- * insufficient refundable fee. Adds 25% to the resource fee (unused fee is refunded).
- */
-export function addFeeMargin(tx: Tx) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const t = tx as any;
-  const data = t.simulationData?.transactionData;
-  if (!data) return;
-  const fee = BigInt(data.resourceFee ?? 0);
-  t.simulationTransactionData = new SorobanDataBuilder(data).setResourceFee(fee + fee / 4n).build();
-}
-
 /** A transaction that passed simulation and failed on the ledger: almost always somebody else's call landed first. */
 export const LOST_RACE = "Someone else's transaction landed first";
 
 /** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). */
 export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
   if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
-  addFeeMargin(tx);
   const signer = contract.basicNodeSigner(kp, TESTNET.passphrase);
+  let next: Tx | null = tx;
+  const once = async () => {
+    // The second time round it is a new transaction: a new sequence number, simulated at the new price.
+    const t = next ?? ((await contract.AssembledTransaction.build(tx.options)) as Tx);
+    next = null;
+    const data = t.simulationData.transactionData; // throws what simulation said, if it failed
+    // The SDK signs for the fee in this field.
+    (t as unknown as { simulationTransactionData: unknown }).simulationTransactionData = new SorobanDataBuilder(data).setResourceFee(withMargin(BigInt(data.resourceFee))).build();
+    const sent = await t.signAndSend({ signTransaction: signer.signTransaction });
+    return { sent, res: sent.getTransactionResponse as rpc.Api.GetTransactionResponse | undefined };
+  };
   try {
-    const sent = await tx.signAndSend({ signTransaction: signer.signTransaction });
-    const resp = sent.getTransactionResponse as rpc.Api.GetSuccessfulTransactionResponse | undefined;
+    const { sent, res } = await sendTwice(once);
+    const resp = res as rpc.Api.GetSuccessfulTransactionResponse | undefined;
     const hash = resp?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
     // The SDK hands back a failed transaction with its simulated result, so check the ledger's own answer.
-    const status = (sent.getTransactionResponse as rpc.Api.GetTransactionResponse | undefined)?.status;
-    if (status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${status ?? "not sent"} ${hash})`);
+    if (res?.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${res?.status ?? "not sent"} ${hash})`);
     const result = resp?.returnValue === undefined ? (undefined as T) : unwrap<T>(sent.result, h.errors);
     return { hash, result, ledger: resp?.ledger };
   } catch (e) {

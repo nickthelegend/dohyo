@@ -1,5 +1,6 @@
 export * from "./network.js";
 export * from "./errors.js";
+export * from "./fees.js";
 export * from "./types.js";
 export * from "./markets.js";
 export * from "./chain.js";
