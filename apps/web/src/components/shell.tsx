@@ -142,14 +142,14 @@ export function Sidebar() {
       </div>
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} title={collapsed ? t.label : undefined}>
+          <Link key={t.to} to={t.to} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
             {on === t.to && <Pill id="side-pill" />}
             <img src={`/art/tab-${t.icon}.webp`} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
           </Link>
         ))}
         <div className="nav-gap" />
-        <NavLink to="/leaderboard" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} title={collapsed ? "Leaderboard" : undefined}>
+        <NavLink to="/leaderboard" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} aria-label={collapsed ? "Leaderboard" : undefined} data-tip={collapsed ? "Leaderboard" : undefined}>
           {({ isActive }) => (
             <>
               {isActive && <Pill id="side-pill" />}
@@ -158,14 +158,14 @@ export function Sidebar() {
             </>
           )}
         </NavLink>
-        <Link to="/play/royale" className={`nav-item ${royale ? "on" : ""}`} aria-current={royale ? "page" : undefined} title={collapsed ? "Royale" : undefined}>
+        <Link to="/play/royale" className={`nav-item ${royale ? "on" : ""}`} aria-current={royale ? "page" : undefined} aria-label={collapsed ? "Royale" : undefined} data-tip={collapsed ? "Royale" : undefined}>
           {royale && <Pill id="side-pill" />}
           <img src={ART.royale} alt="" width={26} height={26} />
           <span className="nav-label">Royale</span>
         </Link>
       </nav>
       <div style={{ flex: 1 }} />
-      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash">
+      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>
         <img src="/art/tab-play.webp" alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
         {!collapsed && " Battle"}
       </button>

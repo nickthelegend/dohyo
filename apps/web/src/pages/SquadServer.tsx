@@ -41,19 +41,19 @@ function Rail({ on, looking }: { on?: string; looking?: { id: string; name: stri
   const mine: SquadRail[] = looking && !own.some((x) => x.id === looking.id) ? [...own, { ...looking, crest: "", banner: "", level: 1, role: "friend", unread: 0, mentions: 0 }] : own;
   return (
     <nav className="srv-rail" aria-label="Your squads">
-      <Link to="/play/squads" className={`rail-item ${on ? "" : "on"}`} aria-label="All squads" title="All squads" aria-current={on ? undefined : "page"}>
+      <Link to="/play/squads" className={`rail-item ${on ? "" : "on"}`} aria-label="All squads" data-tip="All squads" aria-current={on ? undefined : "page"}>
         <span className="rail-ic">
           <Icon size={24} d="M20 20l-4.2-4.200M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z" w={2.2} />
         </span>
       </Link>
       {mine.length > 0 && <hr />}
       {mine.map((s) => (
-        <Link key={s.id} to={`/squads/${s.id}`} className={`rail-item ${on === s.id ? "on" : ""} ${s.unread ? "unread" : ""}`} aria-label={`${s.name}${s.unread ? `, ${s.unread} unread` : ""}`} title={s.name} aria-current={on === s.id ? "page" : undefined}>
+        <Link key={s.id} to={`/squads/${s.id}`} className={`rail-item ${on === s.id ? "on" : ""} ${s.unread ? "unread" : ""}`} aria-label={`${s.name}${s.unread ? `, ${s.unread} unread` : ""}`} data-tip={s.name} aria-current={on === s.id ? "page" : undefined}>
           <Crest s={s} size={48} />
           {s.mentions > 0 && <span className="badge num">{s.mentions}</span>}
         </Link>
       ))}
-      <Link to="/play/squads#start" className="rail-item" aria-label="Start a squad" title="Start a squad">
+      <Link to="/play/squads#start" className="rail-item" aria-label="Start a squad" data-tip="Start a squad">
         <span className="rail-ic">
           <Icon size={24} d="M12 5v14M5 12h14" w={2.2} />
         </span>
@@ -77,6 +77,9 @@ export function SquadsHome() {
 
 /* ------------------------------ one squad ------------------------------ */
 
+/** How many of them have the app open right now, as far as anyone can tell. */
+const hereIn = (s: ReturnType<typeof useStore>, list: SquadMate[]) => list.filter((p) => ["online", "watching"].includes(presenceOf(s, p))).length;
+
 export default function SquadServer() {
   const { id: at = "", slug } = useParams();
   const w = useWallet();
@@ -95,6 +98,8 @@ export default function SquadServer() {
   const keys: SquadMate[] = (chain.data?.members ?? []).map((m) => ({ address: m.address, name: m.name, picture: "", key: true, role: m.address === chain.data!.founder ? ("captain" as const) : ("keyholder" as const), since: chain.data!.createdAt }));
   const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))];
   const { hash } = useLocation();
+  // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
+  const first = useRef<{ id: string; main: string }>(undefined);
 
   if (chain.error && !chain.data)
     return (
@@ -104,8 +109,6 @@ export default function SquadServer() {
         </div>
       </div>
     );
-  // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
-  const first = useRef<{ id: string; main: string }>(undefined);
   if (chain.data && !w.restoring && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
   const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
   const known = !!chain.data && !w.restoring && s.settled && (s.standing !== "ready" || !!squad || !!error);
@@ -137,7 +140,7 @@ export default function SquadServer() {
           ) : error && !squad ? (
             <Gate id={id} slug={main} back={!desk} error={error} onRetry={reload} />
           ) : (
-            <ChannelView id={id} slug={main} name={name} channel={channel} list={list} captain={role === "captain"} back={!desk} onPeople={wide ? undefined : () => setPeople(true)} online={list.filter((p) => presenceOf(s, p) !== "offline").length} />
+            <ChannelView id={id} slug={main} name={name} channel={channel} list={list} captain={role === "captain"} back={!desk} onPeople={wide ? undefined : () => setPeople(true)} online={hereIn(s, list)} />
           )}
         </section>
       )}
@@ -155,7 +158,8 @@ function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad
   const [invite, setInvite] = useState(false);
   const [more, setMore] = useState(false);
   const rec = usePoll(() => (chain?.vault ? agon.squads.record(BigInt(chain.id)) : Promise.resolve(null)), [chain?.vault, w.activity.length], 20_000);
-  const on = list.filter((p) => presenceOf(st, p) !== "offline").length;
+  // A fight goes on with the fighter's page closed, so being in one doesn't count as being here.
+  const on = hereIn(st, list);
   const fighting = list.filter((p) => presenceOf(st, p) === "fighting").length;
   const lv = s && squadLevel(s.facts);
   const from = lv ? 10 * lv.level * (lv.level - 1) : 0;
@@ -183,7 +187,7 @@ function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad
         <span className="srv-money">{rec.data ? <Money stroops={rec.data.balance} size={30} /> : chain && !chain.vault ? <b>{chain.members.length === 2 ? "One seat" : "Two seats"} open</b> : <span className="skel" style={{ display: "inline-block", width: 110, height: 30 }} />}</span>
         {(on > 0 || fighting > 0) && (
           <span className="num srv-on">
-            <i className="pres online" aria-hidden="true" /> {on} here{fighting > 0 && `, ${fighting} fighting`}
+            <i className={`pres ${on > 0 ? "online" : "fighting"}`} aria-hidden="true" /> {[on > 0 && `${on} here`, fighting > 0 && `${fighting} fighting`].filter(Boolean).join(", ")}
           </span>
         )}
       </div>

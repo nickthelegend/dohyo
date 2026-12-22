@@ -5,13 +5,13 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { clock, usePoll, useNow, utc } from "../lib/hooks";
 import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
-import { ART, Avatar, DirPick, Money, Seg } from "../components/ui";
+import { ART, Avatar, DirPick, Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -52,6 +52,9 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   const others = usePoll(async () => (member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, member?.address], 8_000);
   const current = votes.data?.find((v) => v.status === "collecting") ?? votes.data?.[0];
   const st = rec.data?.stats;
+  // A war has a squad's vault in both corners.
+  const names = useNames();
+  const war = (c: Clash) => [c.creator, c.joiner].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
   // "Fight" beside the channels leads straight to the form.
   const nav = useNavigate();
   useEffect(() => {
@@ -98,15 +101,18 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
       {match.data && !(match.data.pair?.yourTurn && current?.status === "collecting") && <Match s={s} me={member?.address} state={match.data} now={now} reload={match.reload} />}
       {s.vault && <Vote s={s} list={votes.data ?? []} error={votes.error} reload={votes.reload} onSent={() => (fights.reload(), rec.reload())} />}
 
+      {/* Beside the squad's own list, that list has the button to fight. */}
       <section className="dock" aria-label="What you can do">
         {s.vault && member ? (
           <>
-            <button className="btn lg" onClick={() => setSheet("fight")}>
-              Pick a fight
-            </button>
+            {back && (
+              <button className="btn lg" onClick={() => setSheet("fight")}>
+                Pick a fight
+              </button>
+            )}
             <Fund s={s} />
           </>
-        ) : s.vault ? (
+        ) : s.vault && back ? (
           <Link className="btn lg" to={`/play/clash?against=${s.vault}`}>
             Call this squad out
           </Link>
@@ -119,7 +125,16 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
       </section>
 
       <div className="wrap">
-        {fights.error ? <ErrorBox error={fights.error} onRetry={fights.reload} /> : <FightList list={fights.data ?? []} now={now} title="Fights" max={3} wide />}
+        {fights.error ? (
+          <ErrorBox error={fights.error} onRetry={fights.reload} />
+        ) : fights.data?.length ? (
+          <>
+            <FightList list={fights.data.filter(war)} now={now} title="Wars" max={3} wide />
+            <FightList list={fights.data.filter((c) => !war(c))} now={now} title="Fights" max={6} wide />
+          </>
+        ) : (
+          fights.data && s.vault && <Empty art={ART.emptyRing}>No fights yet</Empty>
+        )}
       </div>
 
       <Sheet open={sheet === "fight"} onClose={() => setSheet(null)} title="Fight as the squad">
