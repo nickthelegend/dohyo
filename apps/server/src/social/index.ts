@@ -77,8 +77,9 @@ export class Social {
     this.visitor = o.visitor ?? ((req) => req.socket.remoteAddress ?? "");
     const facts = new Facts(db);
     const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
+    const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
-    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts), house: o.house ?? (() => new Map()), votes: o.votes ?? (() => []) };
+    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes };
     this.actions = this.handlers();
     for (const id of facts.squads.keys()) chat.openChannels(this.x, id);
     facts.onChange((c) => {
@@ -89,7 +90,7 @@ export class Social {
       } else if (c.kind === "record") bus.publish(`squad:${c.squad}`, { type: "squad_changed", squad: c.squad });
       else if (c.kind === "clash") this.cardMoved({ kind: "clash", id: c.now.id });
       else if (c.kind === "royale") this.cardMoved({ kind: "royale", id: c.now.id });
-      else for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
+      else if (c.kind === "round") for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
       careful("the bot", () => bot.tell(this.x, c));
       bus.flush();
     });
@@ -535,6 +536,8 @@ export function openSocial(o: SocialSetup): Social | Closed {
   }
 }
 
+/** The votes that went out, for the feed to look up what they moved. */
+const sent = (votes: Proposal[]) => votes.flatMap((v) => (v.status === "submitted" && v.hash ? [{ squad: v.squad, hash: v.hash, at: v.createdAt }] : []));
 const STREAMING = Symbol("the response is a stream");
 const header = (req: IncomingMessage, name: string) => (Array.isArray(req.headers[name]) ? req.headers[name][0] : (req.headers[name] as string | undefined));
 const number = (v: unknown): number | undefined => {

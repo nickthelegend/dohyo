@@ -6,8 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { TESTNET } from "@agon/sdk";
-import type { ClashFact, SquadFact } from "../../src/social/facts.ts";
+import { TESTNET, contractId } from "@agon/sdk";
+import { movesOf, type ClashFact, type SquadFact } from "../../src/social/facts.ts";
 import { openSocial } from "../../src/social/index.ts";
 import type { Proposal } from "../../src/store.ts";
 import { ADA, BO, CY, MILON, NIA, World, recorded } from "./harness.ts";
@@ -135,6 +135,26 @@ test("a vote's card says what the vault would really do, whatever the proposer w
   await expect(nia.client.card({ kind: "vote", squad: "1", id: "lunch" })).rejects.toEqual(code("NOT_ALLOWED"));
   await expect(ada.client.say("room:1", { card: { kind: "vote", squad: "1", id: "lunch" } })).rejects.toEqual(code("NOT_ALLOWED"));
 }, 20_000);
+
+test("the bot tells what a vault paid and got from the transactions themselves, to its squad only", async () => {
+  // Three transactions of clash 85 on testnet, as recorded: opened, joined and settled.
+  const txs = JSON.parse(readFileSync(new URL("./moves.json", import.meta.url), "utf8")) as { hash: string; events: string[] }[];
+  const read = (i: number, id: string) => movesOf(txs[i].events.map((e) => xdr.ContractEvent.fromXDR(e, "base64")), squad(id).vault!);
+  const fights = contractId("clash");
+  expect([0, 1, 2].map((i) => read(i, "19"))).toEqual([{ clash: "85", moves: [{ out: true, other: fights, amount: "20000000" }] }, { clash: "85", moves: [] }, { clash: "85", moves: [] }]);
+  expect([0, 1, 2].map((i) => read(i, "20"))).toEqual([{ clash: "85", moves: [] }, { clash: "85", moves: [{ out: true, other: fights, amount: "20000000" }] }, { clash: "85", moves: [{ out: false, other: fights, amount: "40000000" }] }]);
+
+  const [rat, crane] = [await w.enter(squad("20").founder), await w.enter(squad("19").founder)];
+  const { facts } = w.social.x;
+  for (const i of [1, 2, 2]) facts.vaultMoved("20", txs[i].hash, read(i, "20"));
+  facts.vaultMoved("20", "tx-lunch", { moves: [{ out: true, other: NIA, amount: "12345678" }, { out: false, other: ADA, amount: "10000000" }] });
+  expect((await rat.client.messages("squad:20:general")).messages.map((m) => [m.by, m.text, m.hash])).toEqual([
+    ["bot", "The vault paid 2 XLM into fight #85.", txs[1].hash],
+    ["bot", "Fight #85 paid the vault 4 XLM.", txs[2].hash],
+    ["bot", "The vault paid Nia 1.2345678 XLM. Ada paid the vault 1 XLM.", "tx-lunch"],
+  ]);
+  expect((await crane.client.messages("squad:19:general")).messages).toEqual([]);
+});
 
 test("search finds players, squads, coins and fights that are on", async () => {
   const [ada, nia] = [await w.enter(ADA), await w.enter(NIA)];
