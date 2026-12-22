@@ -3,6 +3,9 @@
  * One action colour (electric cyan, "your corner"), marble for the rival's corner, laurel gold only for winners, pots
  * and trophies, green and red only for price up and down. Flat: nothing glows and nothing is bevelled.
  */
+/* Arial with Readex Pro's widths and line height, so nothing moves when the real font takes over. */
+@font-face { font-family: "Readex fallback"; font-weight: 100 500; src: local("Arial"), local("ArialMT"); size-adjust: 107.12%; ascent-override: 93.35%; descent-override: 23.34%; line-gap-override: 0%; }
+@font-face { font-family: "Readex fallback"; font-weight: 501 900; src: local("Arial Bold"), local("Arial-BoldMT"); size-adjust: 104.4%; ascent-override: 95.79%; descent-override: 23.95%; line-gap-override: 0%; }
 :root {
   --bg: #000507;
   --s1: #09151a;
@@ -40,7 +43,7 @@
   --t-gold: #120f06;
   --t-gold-line: #3a2f10;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter Variable", Inter, system-ui, sans-serif;
-  --display: "Readex Pro Variable", "Readex Pro", var(--font);
+  --display: "Readex Pro Variable", "Readex Pro", "Readex fallback", var(--font);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: 18px;
   color-scheme: dark;
