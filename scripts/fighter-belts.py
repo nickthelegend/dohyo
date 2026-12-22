@@ -26,17 +26,20 @@ GROUNDS = {
 }
 # Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
 CAST = {
-    "hana": ({"ready": 407, "push": 348, "win": 298, "lost": 320, "sit": 425}, (790, 235, 262)),
-    "goro": ({"ready": 266, "push": 278, "win": 292, "lost": 265, "sit": 332}, (625, 400, 215)),
-    "mimi": ({"ready": 347, "push": 340, "lost": 345}, (835, 400, 235)),
-    "sen": ({"ready": 1, "push": 1, "lost": 1.05}, (640, 185, 205)),
-    "leo": ({"ready": 1, "push": 1}, (600, 215, 235)),
-    "taku": ({"ready": 230, "push": 225}, (645, 165, 175)),
-    "kaji": ({"ready": 462, "push": 346, "win": 338, "lost": 330, "sit": 380}, (850, 240, 255)),
-    "iwao": ({"ready": 427, "push": 353, "win": 345}, (825, 235, 245)),
+    "hana": ({"ready": 407, "push": 358, "win": 289, "lost": 334, "sit": 425}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 266, "win": 311, "lost": 279, "sit": 332}, (625, 400, 215)),
+    "mimi": ({"ready": 338, "push": 328, "win": 291, "lost": 362}, (835, 400, 235)),
+    "sen": ({"ready": 210, "push": 227, "win": 216, "lost": 235}, (640, 185, 205)),
+    "leo": ({"ready": 283, "push": 297, "win": 272, "lost": 317}, (600, 215, 235)),
+    "taku": ({"ready": 227, "push": 218, "win": 193, "lost": 254}, (645, 165, 175)),
+    "kaji": ({"ready": 462, "push": 365, "win": 383, "lost": 393, "sit": 380}, (850, 240, 255)),
+    "iwao": ({"ready": 427, "push": 363, "win": 350, "lost": 278}, (825, 235, 245)),
 }
 # The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
-WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600}}
+WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540}}
+
+# Leo has gold hair tips at the height of the rope: his rope is right of and below these.
+MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "win": (460, 540), "lost": (420, 430)}}
 
 
 def ramp(x, lo, hi, soft):
@@ -49,7 +52,7 @@ def rgb_of(h, s, v):
     return v[..., None] * (1 - s[..., None] * (1 - np.clip(np.abs(k - 3) - 1, 0, 1)))
 
 
-def belt(rgb, look, wood=0, hair=1 / 3):
+def belt(rgb, look, wood=0, hair=1 / 3, mane=(0, 0)):
     """`rgb` in 0..1. The cloth is every cyan in the drawing; the rope is its gold, below the hair (that share of the height) only."""
     v, low = rgb.max(-1), rgb.min(-1)
     d = v - low
@@ -68,12 +71,13 @@ def belt(rgb, look, wood=0, hair=1 / 3):
     if wood:
         return out
     rope = ramp(h, 40, 54, 4) * ramp(s, 0.55, 1, 0.12) * ramp(v, 0.3, 1, 0.1)
-    rope[: int(rope.shape[0] * hair)] = 0
+    rope[: max(int(rope.shape[0] * hair), mane[1])] = 0
+    rope[:, : mane[0]] = 0
     return out + rope[..., None] * (rgb_of(np.full_like(h, 185), np.clip(s, 0, 0.9), v) - out)
 
 
 def save(im, name):
-    im.save(OUT / f"{name}.webp", quality=82, alpha_quality=90, method=6)
+    im.save(OUT / f"{name}.webp", quality=76, alpha_quality=85, method=6)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -90,7 +94,7 @@ for name, (heads, (cx, cy, r)) in CAST.items():
         box = drawn.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
         k = SCALE * heads["ready"] / heads[pose]
         for look in BELTS:
-            rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0), 0.3 if pose == "lost" else 1 / 3) if look else px[..., :3]
+            rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0), 0.3 if pose == "lost" else 1 / 3, MANE.get(name, {}).get(pose, (0, 0))) if look else px[..., :3]
             full = Image.fromarray((np.clip(np.dstack([rgb, px[..., 3]]), 0, 1) * 255).round().astype("uint8"), "RGBA")
             cut = full.crop(box)
             save(cut.resize((round(cut.width * k), round(cut.height * k)), Image.LANCZOS), f"{name}-{pose}{look}")

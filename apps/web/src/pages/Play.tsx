@@ -24,7 +24,7 @@ import { useAct } from "../components/join";
 import Squads from "./Squads";
 import { houseName } from "../lib/demo";
 import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
-import { LENGTHS, notToday } from "../lib/offer";
+import { LENGTHS, notToday, plainName } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
@@ -204,8 +204,8 @@ function ClashLobby() {
             <button className="btn lg" disabled={!!w.busy || fits === null} onClick={submit}>
               {w.busy ? <span className="spinner" /> : null}
               <span className="two">
-                {fits === null ? notToday(offer, sym) : rival === "house" ? `Fight ${CAST.rival}` : rival === "player" ? "Send it" : "Challenge anyone"}
-                {fits !== null && <i className="pays num">Winner gets {stake * 2} XLM</i>}
+                {fits === null ? plainName(sym) : rival === "house" ? `Fight ${CAST.rival}` : rival === "player" ? "Send it" : "Challenge anyone"}
+                <i className="pays num">{fits === null ? offer.why : `Winner gets ${stake * 2} XLM`}</i>
               </span>
             </button>
           </div>

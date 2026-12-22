@@ -26,6 +26,7 @@
     "solo": "tsx scripts/play-alone.ts",
     "squads": "tsx scripts/two-squads.ts",
     "close:season": "tsx scripts/close-season.ts",
+    "name:bots": "tsx scripts/name-bots.ts",
     "test:browser": "tsx e2e/alone.ts",
     "extend:storage": "tsx scripts/extend-storage.ts",
     "late-pick": "tsx scripts/late-pick.ts",

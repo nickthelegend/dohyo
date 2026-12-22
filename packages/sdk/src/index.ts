@@ -18,3 +18,4 @@ export * from "./birth.js";
 export * from "./events.js";
 export * from "./social.js";
 export * from "./votes.js";
+export * from "./bout.js";

@@ -8,7 +8,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
 import type { xdr } from "@stellar/stellar-sdk";
-import type { ActionName, CardRef, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
+import type { ActionName, CardRef, Day, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
 import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
 import type { Proposal } from "../store.ts";
@@ -18,6 +18,7 @@ import * as chat from "./chat.ts";
 import { account, apart, maySee, nameOf, person, presenceOf, roleIn, type Commit, type Context } from "./context.ts";
 import { Db, importOld } from "./db.ts";
 import * as bot from "./bot.ts";
+import { Bouts } from "./bouts.ts";
 import * as coach from "./coach.ts";
 import { coinbase, type Prices } from "./coinbase.ts";
 import { Refused, refuse } from "./errors.ts";
@@ -48,8 +49,10 @@ export interface SocialSetup {
   chain?: boolean;
   /** Sites that may sign people in, like AGON_ORIGINS. */
   origins?: string;
-  /** Where the party game's prices come from: Coinbase, or a recording of it in tests. */
+  /** Where the party game's prices and a fight's minutes come from: Coinbase, or a recording of it in tests. */
   prices?: Prices;
+  /** The last day of Reflector's prices by coin, once they are read. */
+  days?: () => ReadonlyMap<string, Day> | null;
 }
 
 type Handler<K extends ActionName> = { limit: LimitKind; do(x: Context, viewer: string, s: Signed<K>): Commit<SocialActions[K]["out"]> | Promise<Commit<SocialActions[K]["out"]>> };
@@ -85,8 +88,10 @@ export class Social {
     const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
     const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
-    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db), parties: null! };
-    this.x.parties = new Parties(this.x, o.prices ?? coinbase());
+    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db), parties: null!, bouts: null! };
+    const prices = o.prices ?? coinbase();
+    this.x.parties = new Parties(this.x, prices);
+    this.x.bouts = new Bouts(this.x, prices, o.days ?? (() => null), (id) => this.boutMoved(id));
     this.actions = this.handlers();
     for (const id of facts.squads.keys()) chat.openChannels(this.x, id);
     facts.onChange((c) => {
@@ -95,7 +100,12 @@ export class Social {
         if (c.before) this.seatsMoved(c.before.members.map((m) => m.address), c.now.members.map((m) => m.address), c.now.id);
         bus.publish(`squad:${c.now.id}`, { type: "squad_changed", squad: c.now.id });
       } else if (c.kind === "record") bus.publish(`squad:${c.squad}`, { type: "squad_changed", squad: c.squad });
-      else if (c.kind === "clash") this.cardMoved({ kind: "clash", id: c.now.id });
+      else if (c.kind === "clash") {
+        this.x.bouts.met(c.now);
+        this.cardMoved({ kind: "clash", id: c.now.id });
+        // Now both sides are known, so the ring has its size.
+        if (c.now.joiner && !c.before?.joiner) this.boutMoved(c.now.id);
+      } else if (c.kind === "scored") this.boutMoved(c.clash);
       else if (c.kind === "royale") this.cardMoved({ kind: "royale", id: c.now.id });
       else if (c.kind === "round") for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
       careful("the bot", () => bot.tell(this.x, c));
@@ -115,7 +125,7 @@ export class Social {
       setInterval(() => careful("the party games", () => this.x.parties.tick()), 200),
       setInterval(() => careful("tidying up", () => (this.x.sign.tidy(), this.x.play.tidy())), 60_000),
     );
-    if (this.x.feed) this.timers.push(setInterval(() => void this.lookUp(this.x.feed!), 10_000));
+    if (this.x.feed) this.timers.push(setInterval(() => void this.lookUp(this.x.feed!), 10_000), setInterval(() => careful("the bouts", () => this.x.bouts.tick()), 1_000));
   }
   private looking = false;
   private async lookUp(feed: Feed) {
@@ -136,6 +146,7 @@ export class Social {
   }
   stop() {
     this.stopped = true;
+    this.x.bouts.stop();
     this.timers.forEach(clearTimeout);
     this.x.feed?.stop();
     this.x.bus.stop();
@@ -171,6 +182,10 @@ export class Social {
       }
       case "member_joined":
         return x.facts.squads.has(ref.squad) && roleIn(x, ref.squad, ref.who) ? { type: "member_joined", squad: ref.squad, member: squads.mate(x, ref.squad, ref.who, viewer) } : null;
+      case "bout": {
+        const c = x.facts.clashes.get(ref.clash);
+        return c ? { type: "bout", bout: x.bouts.of(c) } : null;
+      }
       case "notice": {
         const notice = notes.writeNotice(x, ref.id, viewer);
         return notice && { type: "notice", notice };
@@ -188,6 +203,13 @@ export class Social {
     }
   }
 
+  /** For whoever has the fight open. Its cards say how it was won too, but only news is worth telling them. */
+  private boutMoved(id: string) {
+    const c = this.x.facts.clashes.get(id);
+    if (!c) return;
+    this.x.bus.publish(`clash:${id}`, { type: "bout", clash: id });
+    if (this.x.bouts.technique(id) && Date.now() / 1000 - c.settledAt < 600) this.cardMoved({ kind: "clash", id });
+  }
   private cardMoved(ref: CardRef) {
     for (const m of this.x.db.all<{ id: number; channel: string }>("SELECT id, channel FROM messages WHERE card = ? ORDER BY id DESC LIMIT 200", keep(ref))) this.x.bus.publish(chat.scopeOf(m.channel), { type: "card", channel: m.channel, id: m.id });
     for (const p of this.x.db.all<{ id: number }>("SELECT id FROM posts WHERE call = ? ORDER BY id DESC LIMIT 200", keep(ref))) this.x.bus.publish("all", { type: "post_changed", id: p.id });
@@ -483,6 +505,11 @@ export class Social {
     }
     const table = /^\/party\/(\d{1,15})$/.exec(path);
     if (table) return x.parties.read(table[1], viewer);
+    const bout = /^\/bouts\/([1-9]\d{0,11})$/.exec(path);
+    if (bout) {
+      if (!x.facts.clashes.has(bout[1])) x.limits.take("chain", viewer ?? ip);
+      return x.bouts.of(x.facts.clashes.get(bout[1]) ?? (await x.feed?.clash(bout[1])) ?? refuse("NOT_FOUND", "There is no such fight."));
+    }
     const proof = /^\/messages\/(\d{1,15})\/proof$/.exec(path);
     if (proof) return chat.proofOf(x, Number(proof[1]), viewer);
     const aPost = /^\/posts\/(\d{1,15})$/.exec(path);
