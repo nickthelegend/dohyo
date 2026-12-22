@@ -25,7 +25,7 @@ const no = (who: string, what: string) => (bad++, say(`BAD ${who}`, what));
 /** The ring's own account of itself, and whether the words that are up cover a face. A string, so no build step touches it. */
 const LOOK = `(() => {
   const ring = document.querySelector(".ring");
-  const s = window.__ring?.();
+  const s = window.__bout?.see();
   if (!ring || !s) return null;
   const box = ring.getBoundingClientRect();
   const w = ring.querySelector(".shout")?.getBoundingClientRect();
