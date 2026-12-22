@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { PRODUCT } from "../../packages/sdk/src/brand.ts";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), { name: "product-name", transformIndexHtml: (html) => html.replaceAll("%PRODUCT%", PRODUCT) }],
   define: { global: "globalThis" },
   resolve: {
     alias: {

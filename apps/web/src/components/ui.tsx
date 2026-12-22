@@ -5,7 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
-import { TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
+import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
 import { houseName } from "../lib/demo";
 import { Pill, useCountUp } from "./motion";
 
@@ -238,7 +238,7 @@ export function Empty({ art, children }: { art: string; children: ReactNode }) {
 export function FeeLine({ xlm }: { xlm: string }) {
   return (
     <p className="fee-line" role="status">
-      Network fee about <b className="num">{xlm} XLM</b>, paid by Agon
+      Network fee about <b className="num">{xlm} XLM</b>, paid by {PRODUCT}
     </p>
   );
 }

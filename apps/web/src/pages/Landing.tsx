@@ -6,7 +6,7 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
 import { agon, clashEnd, lastHour, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "../components/common";
@@ -387,8 +387,8 @@ const FAQ: [string, string][] = [
   ["Who are Talos, Milon and Atalanta?", "House bots with their own test XLM. They see no price before you do and can't win the season pot. Demo and Script tags mark players our own scripts drive."],
   ["What if a price is missing?", "Both stakes go back."],
   ["How does Royale stay fair?", "A drand round published after entries close deals the coins. Lathra's beacon contract checks it on chain."],
-  ["What can a session key do?", "Only bet in Rooms, until it expires. Your smart account enforces that, not Agon."],
-  ["Who pays the fees?", "Agon's relay. Your passkey still signs every action."],
+  ["What can a session key do?", `Only bet in Rooms, until it expires. Your smart account enforces that, not ${PRODUCT}.`],
+  ["Who pays the fees?", `${PRODUCT}'s relay. Your passkey still signs every action.`],
   ["Who made the art?", "ChatGPT drew it. The app layout comes from Clashy, our sister game."],
 ];
 

@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, RESOLUTION, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useNow, useWidth, utc, clock, short } from "../lib/hooks";
@@ -138,7 +138,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         <div className="pair">
           <CopyLink label="Copy link" main={!done} />
           {done && (
-            <a className="btn ghost" href={api.cardUrl(c.id)} target="_blank" rel="noreferrer" download={`agon-clash-${c.id}.svg`}>
+            <a className="btn ghost" href={api.cardUrl(c.id)} target="_blank" rel="noreferrer" download={`${PRODUCT.toLowerCase()}-clash-${c.id}.svg`}>
               Open card
             </a>
           )}
@@ -493,7 +493,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
 /** The result card, drawn by the server from the settled clash. */
 function Card({ c }: { c: Clash }) {
   const [failed, setFailed] = useState(false);
-  if (failed) return <ErrorBox error="The card needs the Agon server. Try again soon." />;
+  if (failed) return <ErrorBox error={`The card needs the ${PRODUCT} server. Try again soon.`} />;
   return <img className="share-card" src={api.cardUrl(c.id)} alt={`Clash #${c.id} result card`} onError={() => setFailed(true)} width={1200} height={630} />;
 }
 

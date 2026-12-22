@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, RESOLUTION, TESTNET, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
@@ -287,7 +287,7 @@ function Draw({ r }: { r: Royale }) {
           <ContractLink id={DEPLOYMENT.royale!} />
         </dd>
         <dt>Referee</dt>
-        <dd>{keeper.data?.keeper ? "Agon's keeper, on" : "Anyone"}</dd>
+        <dd>{keeper.data?.keeper ? `${PRODUCT}'s keeper, on` : "Anyone"}</dd>
       </dl>
       <details className="fold">
         <summary>Who deals the coins?</summary>

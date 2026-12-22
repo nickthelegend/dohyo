@@ -5,7 +5,7 @@
  * key and no wallet: it can't bet, join or sign anything.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { Agon, MARKETS, formatUsd, priceToNumber, statusOf, scorePct, stroopsToXlm, market } from "@agon/sdk";
+import { Agon, MARKETS, PRODUCT, formatUsd, priceToNumber, statusOf, scorePct, stroopsToXlm, market } from "@agon/sdk";
 
 const MODEL = "claude-haiku-5-5";
 const agon = new Agon();
@@ -27,12 +27,12 @@ const tools: Anthropic.Tool[] = [
   },
   {
     name: "get_clash",
-    description: "Reads one Agon Clash from the testnet contract: corners and their players, stake, start, rounds, status and (after settlement) the start and end prices the contract stored and the scores.",
+    description: "Reads one Clash from the testnet contract: corners and their players, stake, start, rounds, status and (after settlement) the start and end prices the contract stored and the scores.",
     input_schema: { type: "object", properties: { id: { type: "integer" } }, required: ["id"], additionalProperties: false },
   },
   {
     name: "get_room_round",
-    description: "Reads an Agon trading-room round: Up and Down pools, bettors and outcome. Leave lock_ts out for the round that is open now; otherwise pass a unix-seconds boundary the round locks at.",
+    description: "Reads a trading-room round: Up and Down pools, bettors and outcome. Leave lock_ts out for the round that is open now; otherwise pass a unix-seconds boundary the round locks at.",
     input_schema: {
       type: "object",
       properties: { room: { type: "integer" }, lock_ts: { type: "integer", description: "unix seconds, a multiple of the room period" } },
@@ -108,7 +108,7 @@ export async function coach(question: string, context: Record<string, unknown>) 
     { role: "user", content: `Context from the app: ${JSON.stringify(context)}\n\nQuestion: ${question}` },
   ];
   const system =
-    "You are the Agon coach on Stellar testnet. Agon fights are settled by Reflector oracle prices at 5-minute boundaries. " +
+    `You are the ${PRODUCT} coach on Stellar testnet. ${PRODUCT} fights are settled by Reflector oracle prices at 5-minute boundaries. ` +
     "Use the tools for any number you quote. Explain odds, pools and recent price moves plainly in 2-5 short sentences. " +
     "You can't place bets or move funds, and you never tell the player which side to take; you explain what the data shows. " +
     "Past moves don't predict the next 5 minutes, so say so when it matters.";

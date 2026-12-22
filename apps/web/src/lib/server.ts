@@ -1,4 +1,6 @@
 /** The Agon server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
+import { PRODUCT } from "@agon/sdk";
+
 /** Set VITE_AGON_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
 export const SERVER = (import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
 
@@ -7,7 +9,7 @@ async function j<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(SERVER + path, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
   } catch {
-    throw new Error(`The Agon server at ${SERVER} is not reachable. Start it with pnpm run server.`);
+    throw new Error(`The ${PRODUCT} server at ${SERVER} is not reachable. Start it with pnpm run server.`);
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error((body && (body.error as string)) || `server ${res.status}`);

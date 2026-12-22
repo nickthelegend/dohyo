@@ -1,3 +1,4 @@
+export { PRODUCT } from "./brand.js";
 export * from "./network.js";
 export * from "./errors.js";
 export * from "./fees.js";

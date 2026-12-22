@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
@@ -145,7 +145,7 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
                 {x.name || "Fighter"}
                 {x.address === s.founder ? ", founder" : ""}
               </dt>
-              <dd>{x.credentialId ? "Passkey" : scriptedKind(x.address) === "house" ? "On Agon's server" : "Plain key"}</dd>
+              <dd>{x.credentialId ? "Passkey" : scriptedKind(x.address) === "house" ? `On ${PRODUCT}'s server` : "Plain key"}</dd>
             </div>
           ))}
         </dl>

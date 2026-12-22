@@ -69,6 +69,6 @@ jobs:
           docker run -d --name agon -p 5190:5190 -e AGON_HOUSE=off -e AGON_KEEPER=off agon
           for i in $(seq 1 30); do curl -fs localhost:5190/api/health && break; sleep 2; done || true
           curl -fsS localhost:5190/api/health
-          curl -fsS -H 'Accept: text/html' localhost:5190/squads | grep -q '<title>Agon'
+          curl -fsS -H 'Accept: text/html' localhost:5190/squads | grep -q "<title>$(sed -n 's/^export const PRODUCT = "\(.*\)";$/\1/p' packages/sdk/src/brand.ts):"
           docker stop -t 10 agon
           test "$(docker inspect -f '{{.State.ExitCode}}' agon)" = 0

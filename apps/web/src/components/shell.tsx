@@ -4,7 +4,7 @@
  */
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { stroopsToXlm } from "@agon/sdk";
+import { PRODUCT, stroopsToXlm } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { ART, BackBtn } from "./ui";
 import { useJoin } from "./join";
@@ -51,9 +51,9 @@ export function TabBar() {
 
 export function Wordmark({ size = 26 }: { size?: number }) {
   return (
-    <Link to="/" className="wordmark" style={{ fontSize: size }} aria-label="Agon home page">
+    <Link to="/" className="wordmark" style={{ fontSize: size }} aria-label={`${PRODUCT} home page`}>
       <img src="/art/mark.webp" alt="" width={size + 2} height={size + 2} />
-      agon
+      {PRODUCT.toLowerCase()}
     </Link>
   );
 }

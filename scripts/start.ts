@@ -9,6 +9,7 @@ import { existsSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PRODUCT } from "../packages/sdk/src/brand.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const at = (p: string) => join(root, p);
@@ -46,7 +47,7 @@ async function free(port: number) {
 
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 12)) {
-  console.error(`Agon needs Node 22.12 or newer. This is ${process.versions.node}.`);
+  console.error(`${PRODUCT} needs Node 22.12 or newer. This is ${process.versions.node}.`);
   process.exit(1);
 }
 build("@agon/sdk", "packages/sdk/dist/index.js", ["packages/sdk/src", "packages/sdk/tsconfig.json"]);
@@ -63,5 +64,5 @@ while (!(await free(port))) {
 }
 process.env.AGON_SERVER_PORT = String(port);
 process.env.AGON_WEB_DIST = at("apps/web/dist");
-console.log(`\n  Agon is at  http://localhost:${port}\n  First start: the house bots get their testnet XLM from friendbot, about 20 seconds.\n  Ctrl-C stops everything.\n`);
+console.log(`\n  ${PRODUCT} is at  http://localhost:${port}\n  First start: the house bots get their testnet XLM from friendbot, about 20 seconds.\n  Ctrl-C stops everything.\n`);
 await import("../apps/server/src/main.ts");

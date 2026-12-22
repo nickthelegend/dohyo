@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -86,7 +86,7 @@ function makeKit() {
     webauthnVerifierAddress: TESTNET.oz.webauthnVerifier,
     ed25519VerifierAddress: TESTNET.oz.ed25519Verifier,
     relayerUrl: `${SERVER}/relay`,
-    rpName: "Agon",
+    rpName: PRODUCT,
     storage: new LocalStorageAdapter(),
     timeoutInSeconds: 60,
   });
@@ -205,7 +205,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const create = useCallback(
     (display: string) =>
       guard("Creating your passkey account", async () => {
-        const r = await kit.createWallet("Agon", display || "Agon fighter", {
+        const r = await kit.createWallet(PRODUCT, display || `${PRODUCT} fighter`, {
           autoSubmit: true,
         });
         if (r.submitResult && !r.submitResult.success) throw r.submitResult.error;
@@ -234,7 +234,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     () =>
       guard("Waiting for your passkey", async () => {
         const r = await kit.connectWallet({ prompt: true });
-        if (!r) throw new Error("No Agon account was found for that passkey.");
+        if (!r) throw new Error(`No ${PRODUCT} account was found for that passkey.`);
         adopt(r.contractId, r.credentialId);
         return r.contractId;
       }),
@@ -306,7 +306,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const validUntil = latest.sequence + Math.round((hours * 3600) / LEDGER_SECONDS);
         const tx = await kit.rules.add(
           createCallContractContext(DEPLOYMENT.rooms!),
-          "Agon Rooms session",
+          "Rooms session",
           [createEd25519Signer(TESTNET.oz.ed25519Verifier, kp.rawPublicKey())],
           new Map(),
           validUntil,

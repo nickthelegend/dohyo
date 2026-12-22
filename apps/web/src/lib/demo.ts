@@ -4,6 +4,7 @@
  * smart account on testnet; `scripts/probe-account.ts` makes the "Probe" accounts. Their games are
  * real transactions, but they are not other people, so every place a name shows marks them.
  */
+import { PRODUCT } from "@agon/sdk";
 import scriptAccounts from "../../../../deployments/script-accounts.json";
 const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...[
@@ -66,9 +67,9 @@ export function scriptedKind(address?: string | null): Scripted | null {
   return HOUSE.has(address) ? "house" : (DEMO[address] ?? VAULTS.get(address) ?? null);
 }
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
-  house: { tag: "Bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },
+  house: { tag: "Bot", what: `${PRODUCT}'s own bot, playing with its own testnet XLM. Registered as a bot on the Season contract.` },
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
-  probe: { tag: "Script", what: "An account made by one of Agon's test scripts." },
+  probe: { tag: "Script", what: `An account made by one of ${PRODUCT}'s test scripts.` },
 };
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
