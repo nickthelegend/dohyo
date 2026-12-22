@@ -102,6 +102,7 @@ export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Cl
   const started = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const share = known.aNow !== null && known.bNow !== null ? 50 + Math.max(-1, Math.min(1, (known.aNow - known.bNow) * 4)) * 44 : 50;
   const playing = !!you && (you === c.creator || you === c.joiner);
+  const lost = playing && !!winner && winner !== you;
   const kind = kindOfAll([c.creator, c.joiner]);
 
   return (
@@ -133,9 +134,9 @@ export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Cl
           </>
         ) : winner ? (
           <m.div key="won" initial={{ opacity: 0, scale: still ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
-            <div className="st-clock word won">{playing ? (winner === you ? "You win" : "You lose") : `${nameOf(names, winner)} wins`}</div>
+            <div className={`st-clock word ${lost ? "" : "won"}`}>{playing ? (winner === you ? "You win" : "You lose") : `${nameOf(names, winner)} wins`}</div>
             <div className="st-pot num">
-              {pot} {ph === "won" ? "paid" : "on its way"}
+              {pot} {ph !== "won" ? "on its way" : lost ? `to ${nameOf(names, winner)}` : "paid"}
               {kind && <span className="chip-tag">{kind}</span>}
             </div>
           </m.div>
