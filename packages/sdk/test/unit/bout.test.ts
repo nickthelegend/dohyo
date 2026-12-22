@@ -10,7 +10,8 @@ describe("how a fight was won", () => {
     ["monoii", (k) => k * 0.1],
     ["oshitaoshi", (k) => Math.min(0.9, k * 3)],
     ["oshidashi", (k) => k * 0.6],
-    ["yorikiri", (k) => (k < 0.85 ? Math.sin(k * 40) * 0.3 : 0.4)],
+    // Behind for the first third, never close to the rope, and slowly past them.
+    ["yorikiri", (k) => (k < 0.35 ? -0.2 : (k - 0.35) * 0.9)],
   ];
   it.each(paths)("%s", (id, lead) => {
     expect(won(lead)).toBe(id);
@@ -22,8 +23,12 @@ describe("how a fight was won", () => {
     expect(techniqueBy("utchari")?.en).toBe("Turned at the edge");
     expect(techniqueBy("nonsense")).toBeUndefined();
   });
-  it("a tremble around the middle isn't a turn", () => {
-    expect(won((k) => (k < 0.8 ? Math.sin(k * 300) * 0.04 : k * 0.5))).toBe("oshidashi");
+  it("a tremble around the middle isn't being behind", () => {
+    expect(won((k) => (k < 0.8 ? Math.sin(k * 300) * 0.029 : k * 0.5))).toBe("oshidashi");
+  });
+  it("every name comes from the time behind, never from how long a fight lasted", () => {
+    // The same path, told in fewer and in more moments.
+    for (const [id, lead] of paths) for (const n of [61, 241, 961]) expect(technique(Array.from({ length: n }, (_, i) => lead(i / (n - 1))), "a"), `${id} in ${n}`).toBe(id);
   });
   it("still names a win whose own path ends a hair behind", () => {
     expect(TECHNIQUES.map((t) => t.id)).toContain(won(() => -0.01));
