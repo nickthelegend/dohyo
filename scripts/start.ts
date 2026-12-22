@@ -7,10 +7,10 @@
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
-import { createServer } from "node:net";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PRODUCT } from "../packages/sdk/src/brand.ts";
+import { portFree } from "./port.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const at = (p: string) => join(root, p);
@@ -30,22 +30,6 @@ function build(name: string, out: string, from: string[]) {
   delete env.VITE_AGON_SERVER;
   execFileSync("pnpm", ["--filter", name, "run", "build"], { cwd: root, stdio: ["ignore", "ignore", "inherit"], env, shell: process.platform === "win32" });
 }
-/**
- * Free on every address "localhost" can mean. Another dev server may hold only ::1, only 127.0.0.1 or only
- * 0.0.0.0. Each of them is noticed only by asking for that same address, and a browser could open that one instead of ours.
- */
-async function free(port: number) {
-  for (const host of ["127.0.0.1", "::1", "0.0.0.0", undefined]) {
-    const busy = await new Promise<boolean>((done) => {
-      const s = createServer();
-      s.once("error", (e: NodeJS.ErrnoException) => done(e.code === "EADDRINUSE" || e.code === "EACCES"));
-      s.listen(port, host, () => s.close(() => done(false)));
-    });
-    if (busy) return false;
-  }
-  return true;
-}
-
 const [major, minor] = process.versions.node.split(".").map(Number);
 if (major < 22 || (major === 22 && minor < 13)) {
   console.error(`${PRODUCT} needs Node 22.13 or newer. This is ${process.versions.node}.`);
@@ -56,7 +40,7 @@ build("@agon/web", "apps/web/dist/index.html", ["apps/web/src", "apps/web/public
 
 const asked = Number(process.env.AGON_PORT ?? 5190);
 let port = asked;
-while (!(await free(port))) {
+while (!(await portFree(port))) {
   if (process.env.AGON_PORT || port > asked + 20) {
     console.error(`Port ${port} is taken. Set AGON_PORT to a free one.`);
     process.exit(1);
