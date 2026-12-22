@@ -16,6 +16,7 @@ import * as chat from "./chat.ts";
 import { account, apart, maySee, nameOf, person, presenceOf, roleIn, type Commit, type Context } from "./context.ts";
 import { Db, importOld } from "./db.ts";
 import * as bot from "./bot.ts";
+import * as coach from "./coach.ts";
 import { Refused, refuse } from "./errors.ts";
 import { Facts, Feed } from "./facts.ts";
 import { Limits, type LimitKind } from "./limits.ts";
@@ -61,6 +62,9 @@ export class Social {
   private readonly visitor: (req: IncomingMessage) => string;
   private readonly actions: Handlers;
   private readonly votes = new bot.VoteWatch();
+  /** Asked in the action that is being kept right now. It goes to Claude only once that is done. */
+  private question: coach.Question | null = null;
+  private stopped = false;
   /** What the watchers of each fight and the friends of each person were told last. */
   private readonly told = { presence: new Map<string, string>(), crowd: new Map<string, number>(), leaving: new Map<string, number>() };
 
@@ -95,6 +99,7 @@ export class Social {
     this.x.feed?.start();
     if (this.x.feed) void this.fund();
     this.votes.look(this.x);
+    careful("the coach", () => this.change(() => coach.leftOpen(this.x)));
     this.timers.push(
       setInterval(() => careful("presence", () => this.look()), 2_000),
       setInterval(() => careful("tidying up", () => this.x.sign.tidy()), 60_000),
@@ -111,6 +116,7 @@ export class Social {
     }
   }
   stop() {
+    this.stopped = true;
     this.timers.forEach(clearTimeout);
     this.x.feed?.stop();
     this.x.bus.stop();
@@ -266,6 +272,7 @@ export class Social {
     const mentions = JSON.parse(m.mentions) as string[];
     for (const who of mentions) notes.notify(x, who, "mention", { who: viewer, channel: m.channel, message: m.id, text: line });
     const to = m.reply_to ? chat.row(x, m.reply_to) : undefined;
+    this.question = coach.heard(x, m, viewer);
     if (to?.by === "player" && !mentions.includes(to.author) && chat.mayRead(x, m.channel, to.author)) notes.notify(x, to.author, "reply", { who: viewer, channel: m.channel, message: m.id, text: line });
   }
 
@@ -278,6 +285,7 @@ export class Social {
     x.limits.take(h.limit, viewer.address);
     const commit = await h.do(x, viewer.address, s);
     let out: unknown;
+    this.question = null;
     try {
       out = x.db.tx(() => {
         // While testnet was asked, somebody may have signed out.
@@ -292,8 +300,19 @@ export class Social {
       throw e;
     }
     x.bus.flush();
+    if (this.question) void this.ask(this.question);
     if (s.type === "session.end") x.bus.cut("You signed out.");
     return out;
+  }
+
+  private async ask(q: coach.Question) {
+    try {
+      const a = await coach.answer(this.x, q);
+      if (!this.stopped) this.change(() => coach.reply(this.x, q.id, a));
+    } catch (e) {
+      console.error("[social] the coach failed:", e);
+      if (!this.stopped) careful("the coach", () => this.change(() => coach.reply(this.x, q.id, { ok: false, error: "The coach broke on the server. Ask again." })));
+    }
   }
 
   async me(viewer: string): Promise<Me> {

@@ -1,7 +1,7 @@
 /** Channels and messages: who may read, who may write, and what a message looks like to the one reading it. */
 import {
   BUILTIN_CHANNELS, SOCIAL_LIMITS, dmChannel, squadChannel,
-  type Channel, type ChannelKind, type CoachCall, type MessagePage, type Reaction, type Signed, type SocialActions, type SocialMessage,
+  type Channel, type ChannelKind, type MessagePage, type Reaction, type Signed, type SocialActions, type SocialMessage,
 } from "@agon/sdk";
 import { account, apart, art, count, isAccount, isBuiltin, mutes, nameOf, only, person, roleIn, text, yes, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
@@ -90,10 +90,11 @@ export async function meetChannel(x: Context, id: unknown) {
 /* ------------------------------------------------ writing a message out */
 
 const PREVIEW = 90;
-export function preview(m: Pick<MessageRow, "text" | "sticker" | "card" | "deleted">): string {
+export function preview(m: Pick<MessageRow, "text" | "sticker" | "card" | "deleted" | "coach">): string {
   if (m.deleted) return "Deleted";
   if (m.text) return Array.from(m.text.replace(/\s+/g, " ")).slice(0, PREVIEW).join("");
   if (m.sticker) return "Sticker";
+  if (m.coach) return "No answer";
   return m.card ? { clash: "A fight", royale: "A royale", bet: "A bet", vote: "A vote", squad: "A squad" }[(JSON.parse(m.card) as { kind: "clash" }).kind] : "";
 }
 
@@ -118,7 +119,7 @@ export function writeMessage(x: Context, m: MessageRow, viewer: string | null): 
   if (card) out.card = card;
   if (m.nonce && viewer === m.author) out.nonce = m.nonce;
   if (m.hash) out.hash = m.hash;
-  if (m.coach) out.coach = JSON.parse(m.coach) as { ok: boolean; steps: CoachCall[] };
+  if (m.coach) out.coach = JSON.parse(m.coach) as SocialMessage["coach"];
   if (m.reply_to) {
     const r = row(x, m.reply_to);
     if (r) out.reply = { id: r.id, author: r.author, name: r.by === "player" ? nameOf(x, r.author) : NAMES[r.by], preview: preview(r), ...(r.deleted ? { gone: true } : {}) };

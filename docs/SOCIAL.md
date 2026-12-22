@@ -34,6 +34,8 @@ A **vote's** card is written from the call the vault would authorise, not from w
 
 The **bot** is a member that says only what the contracts say, once, with the transaction: a war called and how it ended in `#wars`, a vault's other fights, seats and the vault's opening in `#general`, and keyholders' own fights in `#calls`. The house bots' fights are left out.
 
+**`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts. Without `ANTHROPIC_API_KEY` it answers "Setup required". Each question costs whoever runs the server money, so it takes 10 a day from a player, 30 from a squad and 200 in all (UTC days), counted when asked.
+
 On its very first start the server reads all of testnet's squads and fights, which takes about 15 seconds. Until then it says so instead of answering with zeros.
 
 A **keyholder** has a seat on the Squads contract. A **friend** has a seat only on this server: they can read and write in the squad's channels, and have no key to the vault. The captain is the squad's founder on chain, and can invite and remove friends, but not keyholders.
