@@ -38,7 +38,7 @@ describe("the two of a bout", () => {
     noteHouse("GTALOS", "Talos");
     noteHouse("GKASHI", "Kashi");
     expect(pairOf(A, "GTALOS").b!.drawing).toBe("iwao");
-    expect(pairOf(A, "GKASHI", { b: "f1" }).b!.drawing).toBe("iwao");
+    expect(pairOf(A, "GKASHI", { b: "f1" }).b!.drawing).toBe("kashi");
     expect(pairOf(A).b).toBeNull();
   });
   it("gives no address of a picture that isn't there", () => {
