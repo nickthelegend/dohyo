@@ -71,7 +71,10 @@ function clash(x: Context, before: ClashFact | null, now: ClashFact, hash?: stri
 
   for (const a of people) {
     const s = x.facts.squadOfVault(a);
-    const how = now.status === "Refunded" || !now.winner ? "A draw. The stakes went back." : now.winner === a ? "Won." : "Lost.";
+    const [me, rival] = [name(x, a), name(x, a === now.creator ? now.joiner : now.creator)];
+    const draw = now.status === "Refunded" || !now.winner;
+    // One whole sentence: the app shows it as it is, and ten fights in a row should read differently.
+    const how = draw ? (s ? `${me} and ${rival} drew.` : `A draw with ${rival}.`) : now.winner === a ? `${s ? me : "You"} beat ${rival}.` : `${rival} beat ${s ? me : "you"}.`;
     for (const to of s ? s.members.map((m) => m.address) : [a]) notify(x, to, "fight_ended", { clash: now.id, squad: s?.id, text: how }, `ended:${now.id}:${a}`);
   }
 }
