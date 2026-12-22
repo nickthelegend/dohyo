@@ -5,7 +5,7 @@
  * Everything is read from the Clash contract and Reflector.
  */
 import { ART, CAST, TAUNTS } from "../art";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
@@ -25,7 +25,11 @@ import { Coach } from "../components/Coach";
 import { NewCall } from "./Calls";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
-import { BellStrike, Stage } from "../components/Stage";
+import { Stage } from "../components/Stage";
+import type { RingHandle } from "../bout/Ring";
+import { NO_FACTS } from "../bout/facts";
+import { pairOf } from "../fighters";
+import { usePicture } from "../lib/names";
 import { RingFace, Taunts } from "../components/Push";
 import { Crest } from "../chat/crest";
 import { CallPick } from "../components/Desk";
@@ -124,6 +128,11 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
   const sides = war.data?.kind === "clash" ? war.data.war : undefined;
   const blocked = useQuote(c.a.market.symbol).down;
+  // The same two as everywhere on this page, in the belts of this bout.
+  const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
+  const pair = useMemo(() => pairOf(c.creator, c.joiner, { a: pa, b: pb }), [c.creator, c.joiner, pa, pb]);
+  const ring = useRef<RingHandle>(null);
+  const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
 
   return (
@@ -138,7 +147,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       ) : (
         <>
           <div className="fight-pic">
-            <Stage c={c} now={now} race={shown} you={w.address} sure={oracle} war={sides} />
+            <Stage c={c} now={now} race={shown} feed={race.line && !blocked} you={w.address} sure={oracle} war={sides} pair={pair} facts={NO_FACTS} ring={ring} />
             <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
               {begun && !(running && view) && (shown.a.length > 0 || (race.line && !blocked)) ? (
                 <>
@@ -147,10 +156,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
                       <Which c={c} value={view} onChange={setView} fight />
                     </div>
                   )}
-                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
+                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), face: pair.a.face, squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), face: pair.b?.face, squad: sides?.b }} />
                   <div className="track-foot">
                     <Decides lines />
-                    <Watching c={c} live={ph === "live"} names={names} war={sides} />
+                    <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} onCheer={cheered} />
                   </div>
                 </>
               ) : (
@@ -158,7 +167,6 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
               )}
             </section>
             <Taunts list={s.taunts} />
-            <BellStrike ph={ph} />
           </div>
           {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : null}
         </>
@@ -327,9 +335,15 @@ function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNo
   );
 }
 
-/** How many browsers have this fight open, and a cheer for each corner. */
-function Watching({ c, live, names, war }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"] }) {
+/** How many browsers have this fight open, and a cheer for each corner. Everybody's cheers are seen and heard in the ring; none of them moves anybody. */
+function Watching({ c, live, names, war, faces, onCheer }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"]; faces: (string | undefined)[]; onCheer: (side: "a" | "b") => void }) {
   const [crowd, setCrowd] = useState<Crowd | null>(null);
+  const had = useRef<Crowd | null>(null);
+  useEffect(() => {
+    const was = had.current;
+    had.current = crowd;
+    if (was && crowd) ([0, 1] as const).forEach((k) => crowd.cheers[k] > was.cheers[k] && onCheer(k ? "b" : "a"));
+  }, [crowd, onCheer]);
   const beat = usePoll(() => api.watch(c.id).then((x) => (setCrowd(x), x)), [c.id], 6_000);
   if (beat.error || !crowd) return null;
   const cheer = (k: 0 | 1) => api.watch(c.id, k).then(setCrowd, () => undefined);
@@ -339,7 +353,7 @@ function Watching({ c, live, names, war }: { c: Clash; live: boolean; names: Rec
         c.joiner &&
         ([c.creator, c.joiner] as string[]).map((who, k) => (
           <button key={who} className={k ? "b" : "a"} onClick={() => cheer(k as 0 | 1)} aria-label={`Cheer for ${nameOf(names, who)}, ${crowd.cheers[k]} so far`}>
-            {war ? <Crest s={k ? war.b : war.a} size={26} /> : <RingFace who={who} corner={k ? "b" : "a"} size={26} />}
+            {war ? <Crest s={k ? war.b : war.a} size={26} /> : <RingFace who={who} src={faces[k]} corner={k ? "b" : "a"} size={26} />}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.b key={crowd.cheers[k]} className="num" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.18 }}>
                 {crowd.cheers[k]}
