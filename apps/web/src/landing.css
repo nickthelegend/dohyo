@@ -44,7 +44,7 @@
 }
 .lx code {
   font-family: var(--lx-mono);
-  font-size: 0.9em;
+  font-size: max(13px, 0.9em);
   color: var(--brand-soft);
   background: var(--s1);
   padding: 1px 6px;
@@ -175,7 +175,7 @@
   background:
     linear-gradient(90deg, rgba(0, 5, 7, 0.96) 0%, rgba(0, 5, 7, 0.86) 40%, rgba(0, 5, 7, 0.25) 66%, rgba(0, 5, 7, 0.3) 100%),
     linear-gradient(0deg, var(--bg) 0%, rgba(0, 5, 7, 0) 38%),
-    linear-gradient(180deg, rgba(0, 5, 7, 0.7) 0%, rgba(0, 5, 7, 0) 22%);
+    linear-gradient(180deg, rgba(0, 5, 7, 0.94) 0, rgba(0, 5, 7, 0.78) 76px, rgba(0, 5, 7, 0) 190px);
 }
 .lx-hero-in {
   display: grid;
@@ -291,6 +291,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+}
+.lx-corner-who i {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--dim);
 }
 .lx-vs {
   font-family: var(--display);
@@ -1044,7 +1049,7 @@
   line-height: 1.2;
 }
 .lx-corner:not(.lead) .lx-corner-pct {
-  opacity: 0.6;
+  opacity: 0.82;
 }
 .lx-modes-in {
   grid-template-columns: minmax(0, 0.72fr) minmax(0, 1.28fr);

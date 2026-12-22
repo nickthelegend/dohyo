@@ -11,6 +11,7 @@ import { usePoll, useNow, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "../components/common";
 import { VersusRow, ago } from "../components/clash-bits";
+import { SCRIPTED, scriptedKind } from "../lib/demo";
 import { pct, signCls, useRace } from "../lib/live";
 import { Wordmark } from "../components/shell";
 import { ART, CoinToken } from "../components/ui";
@@ -77,6 +78,17 @@ function Hero() {
   );
 }
 
+/** A corner's player, with what they are when they aren't a person. */
+function Who({ names, who }: { names: Parameters<typeof nameOf>[0]; who: string }) {
+  const kind = scriptedKind(who);
+  return (
+    <span className="lx-corner-who">
+      {nameOf(names, who)}
+      {kind && <i>{SCRIPTED[kind].tag}</i>}
+    </span>
+  );
+}
+
 /** The fight worth watching on the Clash contract: a live one, else the last one that was decided. */
 function HeroTicket() {
   const now = useNow();
@@ -107,7 +119,7 @@ function HeroTicket() {
                 <CoinToken sym={c.a.market.symbol} size={26} /> {c.a.market.symbol} <b className={c.a.up ? "up" : "down"}>{c.a.up ? "▲" : "▼"}</b>
               </span>
               <span className={`lx-corner-pct num ${signCls(race.aNow)}`}>{pct(race.aNow)}</span>
-              <span className="lx-corner-who">{nameOf(names, c.creator)}</span>
+              <Who names={names} who={c.creator} />
             </div>
             <span className="lx-vs" aria-hidden="true">
               vs
@@ -121,7 +133,7 @@ function HeroTicket() {
                 </span>
               )}
               <span className={`lx-corner-pct num ${signCls(race.bNow)}`}>{pct(race.bNow)}</span>
-              <span className="lx-corner-who">{c.joiner ? nameOf(names, c.joiner) : "anyone can join"}</span>
+              {c.joiner ? <Who names={names} who={c.joiner} /> : <span className="lx-corner-who">anyone can join</span>}
             </div>
           </div>
           <div className="lx-ticket-foot">

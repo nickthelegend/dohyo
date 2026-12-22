@@ -1567,3 +1567,48 @@ details.panel[open] > summary {
 .sh-line .link {
   white-space: nowrap;
 }
+
+/* First appearance of a card, row or tile. `backwards` only, so nothing is held after it ends. */
+[data-rise] {
+  animation: data-rise 240ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+[data-rise="1"] {
+  animation-delay: 40ms;
+}
+[data-rise="2"] {
+  animation-delay: 80ms;
+}
+[data-rise="3"] {
+  animation-delay: 120ms;
+}
+[data-rise="4"] {
+  animation-delay: 160ms;
+}
+[data-rise="5"] {
+  animation-delay: 200ms;
+}
+[data-rise="6"] {
+  animation-delay: 240ms;
+}
+[data-rise="7"] {
+  animation-delay: 280ms;
+}
+@keyframes data-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rise] {
+    animation-name: data-fade;
+  }
+  @keyframes data-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+.btn.text {
+  min-height: 44px;
+}
