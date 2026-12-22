@@ -13,7 +13,8 @@
 .lx-btn { display: inline-flex; align-items: center; justify-content: center; height: 60px; padding: 0 36px; font-weight: 700; font-size: 20px; letter-spacing: -0.4px; background: var(--brand); color: var(--on-brand); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); transition: background 0.15s, transform 0.16s var(--ease); }
 .lx-btn:hover { background: var(--brand-soft); }
 .lx-btn:active { transform: scale(0.97); }
-.lx-btn:focus-visible { outline: 0; background: var(--ink); }
+/* The cut corners would clip an outer ring, so the ring sits inside. */
+.lx-btn:focus-visible { outline: 3px solid var(--on-brand); outline-offset: -8px; background: var(--ink); }
 .lx-btn-sm { height: 46px; padding: 0 22px; font-size: 16px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
 
 .lx-top { position: absolute; left: 0; right: 0; top: 0; z-index: 10; }
@@ -62,6 +63,8 @@
 .lx-one-h > .chip-tag { margin: 0 auto 16px -8px; }
 .lx-one-sides { display: flex; align-items: center; gap: 12px; font-size: 18px; padding-bottom: 10px; }
 .lx-one-sides > i { color: var(--muted); }
+/* The race starts 14 px in; pull it back so the opening bell sits on the text's edge. */
+.lx-one-c { margin-left: -14px; }
 .lx-one-f { display: flex; align-items: center; gap: 40px; margin-top: 18px; font-size: 17px; color: var(--muted); }
 .lx-one-f b { color: var(--ink); font-size: 24px; letter-spacing: -0.6px; margin-right: 6px; }
 .lx-one-f .lx-link { margin-left: auto; min-height: 44px; display: flex; align-items: center; }
