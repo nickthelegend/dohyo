@@ -1,0 +1,86 @@
+# The social server
+
+Squads as servers, chat, people and direct messages. It is a part of `apps/server`, answers under `/social` (or `/api/social`), and keeps its data in `social.db` next to `agon.json`. The types and the client the app uses are in [`packages/sdk/src/social.ts`](../packages/sdk/src/social.ts), the server in [`apps/server/src/social/`](../apps/server/src/social).
+
+What is on chain stays there: fights, bets, vaults, and who holds a vault's key. This server holds the rest, and it can't move anything.
+
+## Who is speaking
+
+1. **One passkey approval.** The browser makes a chat key and asks `GET /social/auth` for a challenge. The answer follows [SEP-45](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0045.md): two Soroban authorization entries for one call to the Stellar Development Foundation's web-auth contract on testnet, `CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX`. The server has signed one, the player's account signs the other with its passkey. The call names the site, a one-time number, the chat key, what that key may do ("chat") and when it ends.
+2. **The account's own contract decides.** `POST /social/auth` simulates the call on testnet. Nothing is sent and nothing is paid. The server also checks the site in the passkey's own record, because the verifier contract doesn't.
+3. **Then a token and a chat key.** The token lasts an hour and travels in the `Authorization` header. The chat key lasts seven days and renews the token without a prompt.
+
+Every action is signed by the chat key over the network, the site, the account, the action, its time and a random number. The server refuses it if anything was changed, if its time is more than two minutes off, or if it has been here before. So nobody can speak as somebody else, and a copied message does nothing.
+
+- **The chat key can only talk.** No contract knows it. Whoever steals one can write as you for up to seven days, and can't move XLM. "Sign out everywhere" ends every key of the account at once and closes their streams.
+- **In the browser** the key is made by WebCrypto as one that can be used but not read out, and is kept in IndexedDB. A browser without Ed25519 keeps a seed instead.
+- **The web-auth contract can be upgraded by its owner.** Its code hash is pinned in `WEB_AUTH`. If it changes, sign-in stops with a plain sentence until somebody has read the new code. Reading goes on, and fights don't depend on it.
+- **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`.
+
+## What the server can see
+
+**Everything written here is stored as text in one database, and whoever runs the server can read it. That includes direct messages and squad channels.** They are not end-to-end encrypted. The app says so where a DM starts (`DM_NOTE`).
+
+A deleted message loses its words and its signed copy. That there was a message stays.
+
+Messages from before sign-in existed were taken over once from `agon.json`. Nobody signed those, so they have `signed: false` and the app marks them.
+
+## Facts
+
+A card in a message is only a reference, like `{kind: "clash", id: "86"}`. The server reads the rest from testnet and refuses what isn't there. It follows the contracts' events and sends the card again when something changes. A squad's level, balance and record, who holds a key, and "in a fight" come from the chain too. `checkedAt` says when testnet last answered.
+
+A **keyholder** has a seat on the Squads contract. A **friend** has a seat only on this server: they can read and write in the squad's channels, and have no key to the vault. The captain is the squad's founder on chain, and can invite and remove friends, but not keyholders.
+
+## Actions: `POST /social/act`
+
+The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
+
+| Action | Who | Notes |
+|---|---|---|
+| `message.send` | whoever may read the channel, signed in | text up to 1,000 characters, a sticker, a card, a reply, up to 10 mentions |
+| `message.delete` | its author, or the captain | |
+| `message.react` | readers | one emoji, up to 20 different ones on a message |
+| `profile.edit`, `settings.edit` | yourself | a name belongs to whoever signs for it first |
+| `person.follow`, `follow.answer` | | a private profile is asked |
+| `person.block`, `person.mute`, `channel.mute` | | a block also ends follows both ways |
+| `dm.answer` | who got the request | somebody you don't follow can write three messages until you answer |
+| `report` | | `pnpm --filter @agon/server run reports` lists them |
+| `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
+| `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
+| `squad.join`, `squad.leave` | friends | |
+| `session.end` | yourself | this chat key, or all of them |
+
+If a connection breaks, send the same signed action again. The second one gets `REPLAYED` with what the first one did.
+
+## Reads
+
+| Path | What |
+|---|---|
+| `GET /me` | yourself, your squads, DMs, requests, and `seq`, where the stream goes on |
+| `GET /channels/:id/messages?before=&around=&limit=` | one page, oldest first |
+| `GET /squads/:id`, `/members`, `/invites` | channels only for members, invites only for the captain |
+| `GET /discover` | squads, best results first |
+| `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
+| `GET /requests`, `GET /notices?before=` | |
+| `POST /invited {code}` | the squad behind an invite |
+| `POST /card {ref}` | a card's facts, before sending it |
+| `POST /look`, `/typing`, `/read`, `/notices/read` | small things nobody could quote you on, so they need a token but no signature |
+
+Channel ids: `squad:3:general`, `dm:<address>~<address>`, `room:1`, `clash:86`, `royale:4`. Rooms, clashes and royales are open to read. Writing always needs a sign-in.
+
+## The stream: `GET /social/events`
+
+One connection of server-sent events, read with `fetch` so that the token stays out of the address. The types are in `SocialEvent`.
+
+- An event with an `id` is kept for a day. Send the last one as `Last-Event-ID` and you get what you missed. If that is too much, `reset` says to load again.
+- Each event is checked and written for each reader when it is sent. Somebody who was removed a second ago gets nothing more, also from the past.
+- Presence, typing, and how many people watch a fight have no `id`: the next one replaces them. Presence goes only to squadmates, to your followers, and to people you talk with.
+
+## Refusals
+
+`{error, code, retryAfter?, result?}`. `error` is a sentence for the player. The codes are in `SocialErrorCode`; `SLOW_DOWN` (429) says in `retryAfter` how many seconds to wait. The limits are in [`limits.ts`](../apps/server/src/social/limits.ts).
+
+## Tests
+
+- `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`), so these tests claim nothing about the live network.
+- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, founds a squad, and asks for a fight that doesn't exist.
