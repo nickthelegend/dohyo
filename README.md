@@ -144,10 +144,10 @@ Nothing is hosted yet. Both halves are ready:
 ## Layout
 
 ```
-contracts/clash      1v1 escrow, settled by Reflector              16 tests
+contracts/clash      1v1 escrow, settled by Reflector              18 tests
 contracts/rooms      Up/Down rounds, room wallet, leaderboard      13 tests
-contracts/royale     drand-dealt knockout                          11 tests
-contracts/season     weekly points, prize pot, payouts             19 tests
+contracts/royale     drand-dealt knockout                          13 tests
+contracts/season     weekly points, prize pot, payouts             21 tests
 contracts/squads     squad registry, invites, vault deployer       12 tests
 packages/sdk         @agon/sdk: typed reads and builders, oracle, drand, relay helpers, events
 apps/server          serves the app; fee relay, keeper, house bots, squad votes and pairing, chat, cards, coach
