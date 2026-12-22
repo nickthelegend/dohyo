@@ -77,9 +77,6 @@ export const api = {
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
   waitingSquads: () => j<SquadWaiting[]>("/squads/waiting"),
-  /** Asking as a member also tells the server that the squad is still here. */
-  match: (id: string, by?: string) => j<SquadMatch>(`/squads/${id}/match${by ? `?by=${by}` : ""}`),
-  setMatch: (id: string, by: string, want: Omit<SquadWaiting, "id" | "name"> | null) => j<SquadMatch>(`/squads/${id}/match`, { method: "POST", body: JSON.stringify({ by, ...(want ?? { leave: true }) }) }),
   watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),
   health: () => j<Health>("/health"),
   /** Test XLM from the relay, for a new account that Friendbot couldn't fill. */
@@ -88,5 +85,4 @@ export const api = {
   keeper: () => j<{ keeper: string | null; log: { at: string; action: string; hash?: string; note?: string }[] }>("/keeper"),
   cardUrl: (id: bigint | number) => `${SERVER}/card/clash/${id}.svg`,
   get: <T,>(path: string) => j<T>(path),
-  post: <T,>(path: string, body: unknown) => j<T>(path, { method: "POST", body: JSON.stringify(body) }),
 };

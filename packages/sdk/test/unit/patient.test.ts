@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { patient } from "../../src/chain.js";
+import { BUSY, patient } from "../../src/chain.js";
 
 describe("patient", () => {
   it("tries again when the RPC says its queue is full", async () => {
@@ -10,6 +10,13 @@ describe("patient", () => {
       return "ok";
     });
     expect([v, calls]).toEqual(["ok", 3]);
+  });
+
+  it("says in plain words when it stays full", async () => {
+    let calls = 0;
+    const full = () => (calls++, Promise.reject({ code: -32004, message: "preflight queue full; retry later" }));
+    await expect(patient(full, 2)).rejects.toMatchObject({ message: BUSY, name_: "Busy" });
+    expect(calls).toBe(2);
   });
 
   it("does not repeat a real refusal", async () => {

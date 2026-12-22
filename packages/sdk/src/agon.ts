@@ -346,7 +346,7 @@ export async function xlmBalance(address: string): Promise<bigint> {
     .addOperation(new Contract(TESTNET.xlm).call("balance", new Address(address).toScVal()))
     .setTimeout(30)
     .build();
-  const sim = await server.simulateTransaction(tx);
+  const sim = await patient(() => server.simulateTransaction(tx));
   if (rpc.Api.isSimulationError(sim)) throw new AgonError(`balance read failed: ${sim.error}`);
   return BigInt(scValToNative(sim.result!.retval) as bigint);
 }

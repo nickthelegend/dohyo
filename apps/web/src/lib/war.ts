@@ -3,7 +3,7 @@
  * calling a squad out and accepting are votes: whoever asks signs first, one more keyholder signs, and the relay sends it.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { market, nextBoundary, squadChannel, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
+import { nextBoundary, squadChannel, xlmToStroops, type Clash } from "@agon/sdk";
 import { agon } from "./arena";
 import { sideOf } from "./fight";
 import { store } from "./social";
@@ -27,16 +27,16 @@ async function tell(squad: Squad, vote: Proposal) {
 }
 
 /** "My squad calls yours out": opens a clash only the rival's vault can join. */
-export async function callOut(mine: Squad, rival: Squad, me: string, t: { symbol: string; up: boolean; stake: string; lead: number }) {
+export async function callOut(mine: Squad, rival: Squad, _me: string, t: { symbol: string; up: boolean; stake: string; lead: number }) {
   const side = sideOf(t.symbol, t.up);
   const tx = await agon.clash.open({ creator: mine.vault, a: side, b: { market: side.market, up: !t.up }, stake: xlmToStroops(t.stake), startTs: nextBoundary(t.lead), rounds: 1, invited: rival.vault });
-  const vote = await propose(mine, tx, `Call out ${rival.name}: ${market(t.symbol).symbol} ${t.up ? "up" : "down"}, ${t.stake} XLM`, me);
+  const vote = await propose(mine, tx);
   return { vote, told: await tell(mine, vote) };
 }
 /** The invited squad's answer. */
-export async function acceptWar(mine: Squad, c: Clash, me: string) {
+export async function acceptWar(mine: Squad, c: Clash, _me: string) {
   const tx = await agon.clash.join(c.id, mine.vault, c.b);
-  const vote = await propose(mine, tx, `Accept war #${c.id} for ${stroopsToXlm(c.stake)} XLM`, me);
+  const vote = await propose(mine, tx);
   return { vote, told: await tell(mine, vote) };
 }
 /** Whether a vote would really join this clash. Read from the call it authorises, not from its title. */

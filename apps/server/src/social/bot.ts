@@ -55,7 +55,7 @@ function clash(x: Context, before: ClashFact | null, now: ClashFact, hash?: stri
     if (war) for (const s of [war.a, war.b]) say(x, squadChannel(s.id, "wars"), `clash:${now.id}:open`, `${war.a.name} challenges ${war.b.name}.`, card, hash);
     if (now.invited) {
       const rival = x.facts.squadOfVault(now.invited);
-      for (const to of rival ? rival.members.map((m) => m.address) : [now.invited]) notify(x, to, "challenge", { who: now.creator, clash: now.id, squad: rival?.id, text: `${xlm(now.stake)} XLM` }, `challenge:${now.id}`);
+      for (const to of rival ? rival.members.map((m) => m.address) : [now.invited]) notify(x, to, "challenge", { who: now.creator, clash: now.id, squad: rival?.id, text: `${xlm(now.stake)} XLM each` }, `challenge:${now.id}`);
     }
   }
   if (!ended) return;
@@ -93,7 +93,7 @@ export class VoteWatch {
       const v = x.votes().find((p) => p.id === id)!;
       moved.push({ kind: "vote", squad: v.squad, id });
       const s = x.facts.squads.get(v.squad);
-      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (!v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote(x, v) }, `vote:${id}`);
+      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (!v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote((a) => nameOf(x, a), v.auth) }, `vote:${id}`);
     }
     return moved;
   }

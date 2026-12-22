@@ -50,6 +50,9 @@ function unwrap<T>(v: unknown, errors: Record<number, string>): T {
   return v as T;
 }
 
+/** What a player reads when testnet still sheds load after a few tries. */
+export const BUSY = "Stellar testnet is busy right now. Try again in a moment.";
+
 /** The public testnet RPC sheds load with "preflight queue full; retry later". So: retry, a little later. */
 export async function patient<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
   for (let i = 1; ; i++) {
@@ -57,7 +60,9 @@ export async function patient<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
       return await fn();
     } catch (e) {
       const text = `${(e as Error)?.message ?? ""} ${JSON.stringify(e) ?? ""}`;
-      if (i >= tries || !(/queue full|-32004|\b429\b|Too Many Requests/i.test(text) || text.includes(`Account not found: ${TESTNET.readAccount}`))) throw e;
+      const busy = /queue full|-32004|\b429\b|Too Many Requests/i.test(text);
+      if (!busy && !text.includes(`Account not found: ${TESTNET.readAccount}`)) throw e;
+      if (i >= tries) throw busy ? new AgonError(BUSY, undefined, "Busy") : e;
       await new Promise((r) => setTimeout(r, 400 * 2 ** i));
     }
   }

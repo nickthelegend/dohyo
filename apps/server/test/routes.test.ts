@@ -50,6 +50,17 @@ test("nobody can give out a name or write in a room without signing: the old rou
   expect([chat, names]).toEqual([before.chat, before.names]);
 });
 
+test("nobody can put a squad on the list from here, or move a vote without a sign-in", async () => {
+  const squad = { name: "Fake", account: ADA, name2: "Ada", key: "AAAA" };
+  for (const at of ["", "/api"]) {
+    for (const path of ["/squads", "/squads/x/join", "/squads/x/deploy"]) expect(await ask(at + path, squad), `POST ${at}${path}`).toEqual([404, { error: "not found" }]);
+    for (const [path, body] of [["/squads/1/proposals", { func: "AAAA", auth: "AAAA", createdBy: ADA, summary: "Lunch" }], ["/squads/1/proposals/x", { auth: "AAAA", signer: ADA }], ["/squads/1/match", { by: ADA, symbol: "ETH", up: true, stake: 2 }]] as const)
+      expect((await ask(at + path, body))[0], `POST ${at}${path}`).toBe(401);
+  }
+  const { squads, proposals } = JSON.parse(readFileSync(file, "utf8")) as typeof before;
+  expect([squads, proposals]).toEqual([[], []]);
+});
+
 test("the file from before keeps its old chat when votes are saved, and a new one has no place for it", () => {
   const old = new Store(file);
   old.data.proposals.push({ id: "p1" } as never);

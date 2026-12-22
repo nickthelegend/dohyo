@@ -389,14 +389,13 @@ export class Feed {
     const vault = this.facts.squads.get(v.squad)?.vault;
     const tx = vault ? await patient(() => this.chain.getTransaction(v.hash)) : null;
     if (tx?.status === rpc.Api.GetTransactionStatus.NOT_FOUND && Date.now() - since < PATIENCE) return void this.waiting.set(key, { squad: v.squad, hash: v.hash, since });
+    const m = tx?.status === rpc.Api.GetTransactionStatus.SUCCESS ? movesOf(tx.events.contractEventsXdr.flat(), vault!) : null;
+    // The new balance first: it has to be there when the bot tells of it. If that read fails, all of this comes again.
+    if (m?.moves.length) await this.record(v.squad);
     if (this.looked.size > 5_000) this.looked.clear(); // the bot says each thing once anyway
     this.looked.add(key);
     this.waiting.delete(key);
-    if (tx?.status !== rpc.Api.GetTransactionStatus.SUCCESS) return;
-    const m = movesOf(tx.events.contractEventsXdr.flat(), vault!);
-    if (!m.moves.length) return;
-    this.facts.vaultMoved(v.squad, v.hash, m);
-    await this.record(v.squad);
+    if (m?.moves.length) this.facts.vaultMoved(v.squad, v.hash, m);
   }
   private async sentVotes() {
     // Older ones testnet has forgotten, and what came before this server first looked is history.

@@ -72,8 +72,8 @@ export class Matches {
   private readonly agon = new Agon();
   constructor(
     private readonly isHouse: (who: string) => boolean,
-    /** Puts a vote in a squad's inbox. */
-    private readonly ask: (squad: string, vote: Vote) => Promise<Proposal>,
+    /** Puts a vote in a squad's inbox, with this server's own words for it. */
+    private readonly ask: (squad: VaultSquad, by: string, call: Vote, words: string) => Promise<Proposal>,
     /** Ends a vote that can't be sent any more. */
     private readonly drop: (id: string, why: string) => void,
   ) {
@@ -129,7 +129,7 @@ export class Matches {
     this.pairs = [pair, ...this.pairs.slice(0, 200)];
     try {
       const tx = await this.agon.clash.open({ creator: a.squad.vault, a: a.side, b: b.side, stake: BigInt(a.stake) * XLM, startTs: pair.startTs, rounds: 1, invited: b.squad.vault });
-      pair.vote = await this.vote(a, tx, `Open a clash with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM, bell at ${bell(pair.startTs)}`);
+      pair.vote = await this.vote(a, tx, `Open a clash with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM each, bell at ${bell(pair.startTs)}`);
     } catch (e) {
       pair.error = (e as Error).message;
     }
@@ -149,7 +149,7 @@ export class Matches {
         const id = await returnOf<bigint>(vote.hash!);
         const tx = await this.agon.clash.join(id, p.b.squad.vault, p.b.side);
         p.clash = String(id);
-        p.vote = await this.vote(p.b, tx, `Join clash #${id} with ${p.a.squad.name}: your ${call(p.b.side)} against ${call(p.a.side)}, ${p.stake} XLM, bell at ${bell(p.startTs)}`);
+        p.vote = await this.vote(p.b, tx, `Join clash #${id} with ${p.a.squad.name}: your ${call(p.b.side)} against ${call(p.a.side)}, ${p.stake} XLM each, bell at ${bell(p.startTs)}`);
       } catch (e) {
         p.error = (e as Error).message;
       }
@@ -157,7 +157,7 @@ export class Matches {
   }
 
   private async vote(who: Party, tx: Tx<unknown>, summary: string): Promise<string> {
-    return (await this.ask(who.squad.id, { summary, ...vaultCall(tx, who.squad.vault), createdBy: who.by })).id;
+    return (await this.ask(who.squad, who.by, vaultCall(tx, who.squad.vault), summary)).id;
   }
 
   /** Squads that left, and pairs that didn't sign before their fight closed, four minutes ahead of the bell. A stake already in an unjoined clash goes back at the bell. */

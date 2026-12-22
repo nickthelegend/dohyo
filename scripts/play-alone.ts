@@ -14,7 +14,7 @@ import {
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
-import { makeSquad, signVote, type Vote } from "./squad.ts";
+import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
 const XLM = 10_000_000n;
@@ -93,8 +93,9 @@ log(`${nameOf(entered.value.entries[1].player)} entered royale #${rid}`, undefin
 // --- a squad: two house seats, then a vault move signed by you and co-signed by the house ---
 const { id: sid, vault } = await makeSquad(me, "Solo Owls", 5n, server, log);
 const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1 });
-const pr = await server<Vote>(`/squads/${sid}/proposals`, { summary: "Squad opens a clash: ETH up, 2 XLM", ...vaultCall(vtx, vault), createdBy: who });
-log("The squad's vault opened a clash: your signature plus one house co-signature", await signVote(me, sid, pr, server));
+const client = await enter(me, SERVER);
+const pr = await client.game<Vote>("POST", `/squads/${sid}/proposals`, vaultCall(vtx, vault));
+log("The squad's vault opened a clash: your signature plus one house co-signature", await signVote(me, sid, pr, client));
 
 // --- the season pot ---
 const season = await agon.season.season();

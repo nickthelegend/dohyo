@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
 import { JOIN_LEAD, type Clash } from "@agon/sdk";
-import { HOUSE_MAX_STAKE, House, pickSide, wants } from "../src/house.ts";
+import { HOUSE_MAX_STAKE, House, MOST_HELD, pickSide, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
 const bots = new Set(["TALOS", "MILON"]);
@@ -63,8 +63,20 @@ describe("fights that may be meant for a friend", () => {
     expect(house.waits("royale", 2n, elsewhere)).toBe(true);
   });
   it("waits on a local one its player kept for a friend", () => {
-    house.hold("clash", "3");
+    house.hold("clash", "3", "1.1.1.1");
     expect(house.waits("clash", 3n, local)).toBe(true);
     expect(house.waits("royale", 3n, local)).toBe(false);
+  });
+  it("lets one visitor hold it back only so often and so long", () => {
+    const h = new House({ RELAYER: key(), KEEPER: key(), TALOS: key(), MILON: key(), ATALANTA: key() });
+    h.meet(local);
+    const t = Date.now();
+    const holds = Array.from({ length: 1_000 }, (_, i) => h.hold("clash", String(i + 1), "6.6.6.6", t - 3_600_000 + i));
+    expect(holds.filter(Boolean)).toHaveLength(MOST_HELD);
+    expect(h.waits("clash", 500n, local)).toBe(false);
+    expect(h.hold("clash", "500", "1.1.1.1", t - 1)).toBe(true); // somebody else still can
+    // Asking again doesn't make it last longer.
+    expect(h.hold("clash", "1", "6.6.6.6", t - 1)).toBe(true);
+    expect([h.waits("clash", 1n, local), h.waits("clash", 500n, local)]).toEqual([false, true]);
   });
 });

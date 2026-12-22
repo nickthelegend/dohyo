@@ -1,8 +1,8 @@
 /** A squad for a script: a throwaway plain key, two house bots in the other seats, and signing its votes. */
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Address, Contract, Keypair, nativeToScVal } from "@stellar/stellar-sdk";
+import { Address, Contract, Keypair, authorizeEntry, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, TESTNET, inviteMessage, sendWithKeypair } from "../packages/sdk/dist/index.js";
+import { Agon, SocialClient, TESTNET, inviteMessage, memorySessions, sendWithKeypair } from "../packages/sdk/dist/index.js";
 import { submit } from "./lib.ts";
 
 const XLM = 10_000_000n;
@@ -17,6 +17,13 @@ export interface Vote {
   status: string;
   hash?: string;
   error?: string;
+}
+
+/** Signs a plain key in, as the app does with a passkey. The server wants to know whose vote it is. */
+export async function enter(me: Keypair, server: string): Promise<SocialClient> {
+  const client = new SocialClient({ server: `${server}/api`, sessions: memorySessions(), origin: "http://localhost:5190" });
+  await client.signIn(me.publicKey(), async (entry, until) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64"), me, until, TESTNET.passphrase)).toXDR("base64"));
+  return client;
 }
 
 /** Starts a squad, seats two house bots, which makes the contract deploy the vault, and puts XLM in it. */
@@ -39,14 +46,14 @@ export async function makeSquad(me: Keypair, name: string, xlm: bigint, server: 
 }
 
 /** Signs a squad's vote with this key. A house bot in the squad adds the second signature and the relay sends it. */
-export async function signVote(me: Keypair, squad: string, pr: Vote, server: Server): Promise<string> {
+export async function signVote(me: Keypair, squad: string, pr: Vote, client: SocialClient): Promise<string> {
   const auth = await signAuthEntryWithSigners(pr.auth, [new Ed25519Signer(me as never, TESTNET.oz.ed25519Verifier)], {
     networkPassphrase: TESTNET.passphrase,
     authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash],
     contextRuleIds: pr.contextRuleIds,
     expiration: pr.expiration,
   });
-  const done = await server<Vote>(`/squads/${squad}/proposals/${pr.id}`, { auth, signer: me.publicKey() });
+  const done = await client.game<Vote>("POST", `/squads/${squad}/proposals/${pr.id}`, { auth });
   if (done.status !== "submitted") throw new Error(`${pr.summary}: ${done.error ?? done.status}`);
   return done.hash!;
 }

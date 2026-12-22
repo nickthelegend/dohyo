@@ -103,6 +103,20 @@ If a connection breaks, send the same signed action again. The second one gets `
 
 Channel ids: `squad:3:general`, `dm:<address>~<address>`, `room:1`, `clash:86`, `royale:4`. Rooms, clashes and royales are open to read. Writing always needs a sign-in.
 
+## A squad's votes
+
+These routes of the game server ask for the same token. In the client they are `social.game(method, path, body)`.
+
+| Route | What it does |
+|---|---|
+| `GET /squads/:id/proposals` | the votes, for everybody |
+| `POST /squads/:id/proposals {func, auth}` | a member proposes a fight, or XLM out of the vault. The server writes what it does |
+| `POST /squads/:id/proposals/:vote {auth}` | a member adds a signature with their own key. The second one sends it |
+| `GET /squads/:id/match` | the search for a rival. Asked by a member, it also says that the squad is still here |
+| `POST /squads/:id/match {symbol, up, stake}` or `{leave: true}` | a member looks for a rival, or stops |
+
+A vote's signatures are good for an hour, then it ends. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
+
 ## The stream: `GET /social/events`
 
 One connection of server-sent events, read with `fetch` so that the token stays out of the address. The types are in `SocialEvent`.
@@ -118,4 +132,4 @@ One connection of server-sent events, read with `fetch` so that the token stays 
 ## Tests
 
 - `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`, `moves.json`), so these tests claim nothing about the live network.
-- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, fills its seats and votes 1.25 XLM out of the vault, which the bot has to tell. That squad stays on testnet.
+- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, fills its seats and attacks its vote: a stranger proposes, rubbish instead of a signature, a member's own key for another call, somebody else's good signature. Then the vote pays 1.25 XLM out of the vault, which the bot has to tell. It takes two people for a payment, and one and a bot for a fight. That squad stays on testnet.

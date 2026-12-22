@@ -6,11 +6,12 @@
  * session key already signed, and the network re-checks them.
  *
  * It sponsors only: calls into Agon's own contracts, XLM SAC transfers,
- * smart accounts calling themselves (session-key rules), and deployments of
+ * smart accounts changing their own keys and rules (session keys), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
 import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { clock, entryOf, startOf, tooClose } from "./bells.ts";
 
 export interface RelayResult {
   success: boolean;
@@ -23,15 +24,23 @@ export function allowedTargets(): Set<string> {
   return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
 }
 
+interface Bells {
+  now(): Promise<number>;
+  start(kind: "clash" | "royale", id: bigint): Promise<number | null>;
+}
+
+const OWN_RULES = new Set(["add_context_rule", "remove_context_rule", "update_context_rule_name", "update_context_rule_valid_until", "add_signer", "batch_add_signer", "remove_signer", "add_policy", "remove_policy"]);
+
 /** Why a host function is refused, or null if the relay sponsors it. */
 export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], targets = allowedTargets()): string | null {
   const t = func.type;
   if (func.type === "hostFunctionTypeInvokeContract") {
     const target = Address.fromScAddress(func.invokeContract.contractAddress).toString();
     if (targets.has(target)) return null;
-    // A smart account calling itself (kit admin ops such as adding a session-key rule).
+    // A smart account changing its own keys and rules, such as adding a session key. Not its `execute`: any call to any
+    // contract fits in there, and this relay wouldn't see it.
     const self = auth.some((a) => credentialAddress(a) === target);
-    if (self && StrKey.isValidContract(target)) return null;
+    if (self && StrKey.isValidContract(target)) return OWN_RULES.has(String(func.invokeContract.functionName)) ? null : "relay sponsors only an account's own keys and rules here";
     const who = auth.map((a) => `${a.credentials.type}:${credentialAddress(a) ?? "-"}`).join(", ");
     return `relay does not sponsor calls to ${target}${who ? ` (auth: ${who})` : ""}`;
   }
@@ -84,6 +93,9 @@ export class Relay {
   constructor(
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
+    /** The time in seconds, and when a fight's or a royale's opening bell is, both from testnet. */
+    private readonly bells: Bells = { now: clock, start: startOf },
+    private readonly isBot: (who: string) => boolean = () => false,
   ) {}
 
   /** Serialises submissions so the relay account's sequence numbers never collide. */
@@ -112,7 +124,18 @@ export class Relay {
       const who = credentialAddress(a);
       if (who) this.onPlayer?.(who);
     }
-    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor);
+    let entry: { bell: number; forBot?: boolean } | null = null;
+    try {
+      const into = entryOf(func, this.isBot);
+      const start = into && !("bell" in into) ? await this.bells.start(into.kind, into.id) : null;
+      entry = into && "bell" in into ? into : start === null ? null : { bell: start };
+      const late = entry && tooClose(entry, await this.bells.now());
+      if (late) return { success: false, error: late, code: "BELL_TOO_CLOSE" };
+    } catch (e) {
+      if (e instanceof AgonError && e.name_ === "BadCall") return { success: false, error: e.message, code: "INVALID_PARAMS" };
+      return { success: false, error: "Stellar testnet isn't answering, so the bell couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
+    }
+    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
   }
 
   /** A few test XLM for a new account, once, when Friendbot can't give it any. They come out of the visitor's allowance too. */
@@ -135,19 +158,22 @@ export class Relay {
     }
   }
 
-  /** Pays for one contract call out of a visitor's allowance. */
-  sponsor(op: xdr.Operation, visitor: string): Promise<RelayResult> {
+  /** Pays for one contract call out of a visitor's allowance. An `entry` into a fight isn't paid for once its bell is too close. */
+  sponsor(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null = null): Promise<RelayResult> {
     return this.serial(async () => {
-      const first = await this.submit(op, visitor);
+      const first = await this.submit(op, visitor, entry);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
       // A call that failed over its rent has had its second try already, inside `pay`.
-      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor) : first).result;
+      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor, entry) : first).result;
     });
   }
 
-  private async submit(op: xdr.Operation, visitor: string): Promise<{ result: RelayResult; resent?: boolean }> {
+  private async submit(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null): Promise<{ result: RelayResult; resent?: boolean }> {
     const make = async () => {
+      // Again when its turn comes, and before every new try: it may have waited behind other calls.
+      const late = entry && tooClose(entry, await this.bells.now());
+      if (late) throw new AgonError(late, undefined, "BellTooClose");
       const tx = new TransactionBuilder(await this.server.getAccount(this.kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
         .addOperation(op)
         .setTimeout(60)
@@ -172,4 +198,4 @@ export class Relay {
 
 /** Starts like TOO_DEAR, so the app answers it the same way. */
 const SPENT = `${TOO_DEAR}: you have used today's free fees on this server. Nothing was sent.`;
-const CODES: Record<string, string> = { SimulationFailed: "SIMULATION_FAILED", FeeTooHigh: "FEE_LIMIT_EXCEEDED", VisitorLimit: "VISITOR_LIMIT" };
+const CODES: Record<string, string> = { SimulationFailed: "SIMULATION_FAILED", FeeTooHigh: "FEE_LIMIT_EXCEEDED", VisitorLimit: "VISITOR_LIMIT", BellTooClose: "BELL_TOO_CLOSE" };

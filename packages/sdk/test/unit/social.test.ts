@@ -109,13 +109,14 @@ it("counts levels from chain facts", () => {
 
 it("lets the right person take a challenge, in time", () => {
   const side = { player: null, name: "", symbol: "BTC", up: true };
-  const c: ClashCard = { kind: "clash", id: "1", status: "Open", stake: "1", startTs: 100, endTs: 400, rounds: 1, a: { ...side, player: account }, b: side, invited: null, winner: null, stale: false };
-  expect(canAccept(c, other, 1_000)).toBe(true);
-  expect(canAccept(c, account, 1_000)).toBe(false);
-  expect(canAccept(c, null, 1_000)).toBe(false);
-  expect(canAccept(c, other, 100_000)).toBe(false);
-  expect(canAccept({ ...c, invited: account }, other, 1_000)).toBe(false);
-  expect(canAccept({ ...c, status: "Matched" }, other, 1_000)).toBe(false);
+  const c: ClashCard = { kind: "clash", id: "1", status: "Open", stake: "1", startTs: 1_000, endTs: 1_300, rounds: 1, a: { ...side, player: account }, b: side, invited: null, winner: null, stale: false };
+  expect(canAccept(c, other, 700_000)).toBe(true);
+  expect(canAccept(c, account, 700_000)).toBe(false);
+  expect(canAccept(c, null, 700_000)).toBe(false);
+  // Every corner closes four minutes before its bell.
+  expect([241, 240, 239, 0, -1].map((left) => canAccept(c, other, (1_000 - left) * 1_000))).toEqual([true, true, false, false, false]);
+  expect(canAccept({ ...c, invited: account }, other, 700_000)).toBe(false);
+  expect(canAccept({ ...c, status: "Matched" }, other, 700_000)).toBe(false);
   expect(dmChannel(other, account)).toBe(dmChannel(account, other));
 });
 

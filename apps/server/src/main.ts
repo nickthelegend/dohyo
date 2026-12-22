@@ -5,23 +5,25 @@
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { StrKey, xdr } from "@stellar/stellar-sdk";
-import { PRODUCT, credentialAddress, server as testnet } from "@agon/sdk";
+import { StrKey } from "@stellar/stellar-sdk";
+import { PRODUCT, server as testnet } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
-import { Store, type Proposal, type Squad, type SquadMember, type Vote } from "./store.ts";
+import { Store } from "./store.ts";
 import { clashCard } from "./cards.ts";
-import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
+import { chainAccepts, findSquad } from "./squads.ts";
+import { Inbox } from "./inbox.ts";
 import { House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
+import { Refused } from "./social/errors.ts";
 import { openSocial } from "./social/index.ts";
+import { describeVote } from "./social/votes.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -40,41 +42,10 @@ const crowd = new Crowd();
 const keys = loadKeys(process.env.AGON_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
 const relayKp = keys.RELAYER;
 const keeperKp = keys.KEEPER;
-const relay = new Relay(relayKp);
 const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
+const relay = new Relay(relayKp, undefined, undefined, (a) => house?.has(a) ?? false);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
-
-/** Puts a vote in a squad's inbox. Its members have about an hour to sign. */
-async function addVote(squad: string, v: Vote): Promise<Proposal> {
-  const pr: Proposal = {
-    id: randomUUID().slice(0, 8),
-    squad,
-    summary: clean(v.summary, 160),
-    func: String(v.func),
-    auth: String(v.auth),
-    otherAuth: Array.isArray(v.otherAuth) ? v.otherAuth.map(String) : [],
-    contextRuleIds: v.contextRuleIds,
-    expiration: (await testnet.getLatestLedger()).sequence + 720,
-    signers: [],
-    status: "collecting",
-    createdBy: String(v.createdBy),
-    createdAt: Date.now(),
-  };
-  store.data.proposals.push(pr);
-  store.save();
-  return pr;
-}
-const matches = new Matches(
-  (a) => house?.has(a) ?? false,
-  addVote,
-  (id, why) => {
-    const pr = store.data.proposals.find((x) => x.id === id);
-    if (pr?.status !== "collecting") return;
-    Object.assign(pr, { status: "failed", error: why });
-    store.save();
-  },
-);
 
 /** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
 const social = openSocial({
@@ -85,6 +56,24 @@ const social = openSocial({
   votes: () => store.data.proposals,
   visitor: (req) => visitor(req),
 });
+
+/** The squads' votes. */
+const inbox = new Inbox({
+  store,
+  squad: findSquad,
+  accepts: chainAccepts,
+  ledger: async () => (await testnet.getLatestLedger()).sequence,
+  describe: (auth) => describeVote((a) => social.nameOf(a), auth),
+  relay: (call, who) => relay.handle(call, who),
+  isHouse: (a) => house?.has(a) ?? false,
+  bot: (members) => house?.signerIn(members),
+  over: (vote) => void matches.sent(vote),
+});
+const matches = new Matches(
+  (a) => house?.has(a) ?? false,
+  (squad, by, call, words) => inbox.add(squad, by, call, words),
+  (id, why) => inbox.drop(id, why),
+);
 
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */
 const FLOAT = 5_000;
@@ -129,16 +118,11 @@ social.start();
 setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
 setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
 
-function memberOf(m: Partial<SquadMember> | undefined): SquadMember | null {
-  if (!m || !isAccount(String(m.address)) || !/^[0-9a-f]{130}$/.test(String(m.publicKey)) || !/^[\w-]{16,512}$/.test(String(m.credentialId))) return null;
-  return { address: String(m.address), name: clean(String(m.name ?? ""), 24), credentialId: String(m.credentialId), publicKey: String(m.publicKey) };
-}
-
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
     "Content-Type": "application/json",
     "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type, X-Client-Name, X-Client-Version",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Name, X-Client-Version",
   });
   res.end(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
 }
@@ -164,6 +148,7 @@ const server = createServer(async (req, res) => {
   try {
     if (await social.handle(req, res, p, url)) return;
     if (req.method === "OPTIONS") return send(res, 204, null);
+    const post = req.method === "POST";
 
     if (p === "/health") {
       return send(res, 200, {
@@ -199,9 +184,9 @@ const server = createServer(async (req, res) => {
 
     // --- house bots ---
     if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
-    const hold = /^\/house\/hold\/(clash|royale)\/(\d+)$/.exec(p);
+    const hold = /^\/house\/hold\/(clash|royale)\/(\d{1,12})$/.exec(p);
     if (hold && req.method === "POST") {
-      house?.hold(hold[1] as "clash" | "royale", hold[2]);
+      if (house && !house.hold(hold[1] as "clash" | "royale", hold[2], visitor(req))) return send(res, 429, { error: "You're keeping a lot of fights for friends already. Try again later." });
       return send(res, 200, { ok: true });
     }
     if (p === "/house/meet" && req.method === "POST") {
@@ -225,99 +210,36 @@ const server = createServer(async (req, res) => {
       return send(res, 200, b.cheer === 0 || b.cheer === 1 ? crowd.cheer(watch[1], b.viewer!, b.cheer) : crowd.see(watch[1], b.viewer!));
     }
 
-    // --- squads v1: the registry before the Squads contract, kept for links made then ---
-    if (p === "/squads" && req.method === "GET") return send(res, 200, store.data.squads);
-    if (p === "/squads" && req.method === "POST") {
-      // A forming squad: the creator's passkey signer goes in first.
-      const b = await body<{ name: string; member: SquadMember }>(req);
-      const m = memberOf(b.member);
-      if (!m) return send(res, 400, { error: "a member is an account address, a display name, a passkey credential id and its 65-byte public key (hex)" });
-      const s: Squad = { id: randomUUID().slice(0, 8), name: clean(b.name, 32) || "Unnamed squad", vault: "", members: [m], threshold: 2, deployTx: "", createdAt: Date.now() };
-      store.data.squads.push(s);
-      store.save();
-      return send(res, 200, s);
-    }
-    const sqj = /^\/squads\/([\w-]+)\/(join|deploy)$/.exec(p);
-    if (sqj && req.method === "POST") {
-      const squad = store.data.squads.find((s) => s.id === sqj[1]);
-      if (!squad) return send(res, 404, { error: "no such squad" });
-      if (squad.vault) return send(res, 400, { error: "this squad's vault is already deployed" });
-      if (sqj[2] === "join") {
-        const m = memberOf((await body<{ member: SquadMember }>(req)).member);
-        if (!m) return send(res, 400, { error: "bad member" });
-        if (squad.members.some((x) => x.address === m.address || x.credentialId === m.credentialId)) return send(res, 400, { error: "already a member" });
-        if (squad.members.length >= 3) return send(res, 400, { error: "squad is full" });
-        squad.members.push(m);
-        store.save();
-        return send(res, 200, squad);
-      }
-      if (squad.members.length !== 3) return send(res, 400, { error: "a squad needs exactly 3 members before its vault is deployed" });
-      const d = await deployVault(relay, visitor(req), squad.id, squad.members, squad.threshold);
-      squad.vault = d.vault;
-      squad.deployTx = d.hash;
-      store.save();
-      console.log(`squad ${squad.id} vault ${d.vault} ${d.hash}`);
-      return send(res, 200, squad);
-    }
+    // --- squads v1: the registry before the Squads contract. Nothing is added to it any more. ---
+    if (p === "/squads" && !post) return send(res, 200, store.data.squads);
+
     // --- squad against squad ---
-    if (p === "/squads/waiting") return send(res, 200, matches.list());
-    const sm = /^\/squads\/([\w-]+)\/match$/.exec(p);
+    if (p === "/squads/waiting" && !post) return send(res, 200, matches.list());
+    const sm = /^\/squads\/(\d{1,9})\/match$/.exec(p);
     if (sm) {
-      if (req.method === "GET") return send(res, 200, matches.state(sm[1], url.searchParams.get("by") ?? undefined));
-      const b = await body<{ by: string; leave?: boolean; symbol?: string; up?: boolean; stake?: number }>(req);
-      const squad = await findSquad(sm[1], store.data.squads);
-      if (!squad?.vault) return send(res, 404, { error: "no such squad, or it has no vault yet" });
-      if (!squad.members.includes(String(b.by))) return send(res, 403, { error: "only this squad's members can do that" });
+      // Asking as a member says that the squad is still here, so that takes a sign-in too.
+      if (!post) return send(res, 200, matches.state(sm[1], social.caller(req) ?? undefined));
+      const who = social.mustBe(req);
+      const squad = await inbox.squadOf(sm[1], who);
+      const b = await body<{ leave?: boolean; symbol?: string; up?: boolean; stake?: number }>(req);
       if (b.leave) matches.leave(squad.id);
-      else await matches.wait(squad, String(b.by), String(b.symbol), !!b.up, Number(b.stake));
-      return send(res, 200, matches.state(squad.id, String(b.by)));
+      else await matches.wait(squad, who, String(b.symbol), !!b.up, Number(b.stake));
+      return send(res, 200, matches.state(squad.id, who));
     }
-    const sq = /^\/squads\/([\w-]+)(?:\/proposals(?:\/([\w-]+))?)?$/.exec(p);
+
+    // --- a squad's votes: only its members, signed in, and only checked signatures (inbox.ts) ---
+    const sq = /^\/squads\/([\w-]+)\/proposals(?:\/([\w-]+))?$/.exec(p);
     if (sq) {
-      if (!p.includes("/proposals")) {
-        const v1 = store.data.squads.find((s) => s.id === sq[1]);
-        return v1 ? send(res, 200, v1) : send(res, 404, { error: "no such squad" });
-      }
-      // --- the 2-of-3 signing inbox, for squads in either registry ---
-      const squad = await findSquad(sq[1], store.data.squads);
-      if (!squad) return send(res, 404, { error: "no such squad" });
-      if (!sq[2] && req.method === "GET") return send(res, 200, store.data.proposals.filter((x) => x.squad === squad.id).slice(-30).reverse());
-      if (!sq[2] && req.method === "POST") {
-        const b = await body<Vote>(req);
-        if (!squad.vault) return send(res, 400, { error: "this squad has no vault yet" });
-        if (!squad.members.includes(String(b.createdBy))) return send(res, 403, { error: "only this squad's members can propose" });
-        if (credentialAddress(xdr.SorobanAuthorizationEntry.fromXDR(String(b.auth), "base64")) !== squad.vault) return send(res, 400, { error: "that call isn't for this squad's vault" });
-        return send(res, 200, await addVote(squad.id, b));
-      }
-      const pr = store.data.proposals.find((x) => x.id === sq[2] && x.squad === squad.id);
-      if (!pr) return send(res, 404, { error: "no such proposal" });
-      if (req.method === "GET") return send(res, 200, pr);
-      if (req.method === "POST") {
-        // A member adds a signature to the auth entry; at the threshold it is relayed.
-        if (pr.status !== "collecting") return send(res, 400, { error: "this proposal has already been sent" });
-        const b = await body<{ auth: string; signer: string }>(req);
-        if (!squad.members.includes(b.signer)) return send(res, 403, { error: "only this squad's members can sign" });
-        let count = checkSigned(pr.auth, String(b.auth));
-        pr.auth = String(b.auth);
-        if (!pr.signers.includes(b.signer)) pr.signers.push(b.signer);
-        // A house bot with a seat follows a human member's lead, never the other way round.
-        const bot = count < squad.threshold ? house?.signerIn(squad.members) : undefined;
-        if (bot && !house!.has(b.signer)) {
-          const signed = await houseSign(pr, bot.kp);
-          count = checkSigned(pr.auth, signed);
-          pr.auth = signed;
-          pr.signers.push(bot.address);
-        }
-        if (count >= squad.threshold) {
-          const r = await relay.handle({ func: pr.func, auth: [pr.auth, ...pr.otherAuth] }, visitor(req));
-          pr.status = r.success ? "submitted" : "failed";
-          pr.hash = r.data?.hash;
-          pr.error = r.error;
-          void matches.sent(pr);
-        }
-        store.save();
-        return send(res, 200, pr);
-      }
+      const [, squad, vote] = sq;
+      if (!post) return send(res, 200, vote ? inbox.get(squad, vote) : inbox.list(squad));
+      const who = social.mustBe(req);
+      if (!vote) return send(res, 200, await inbox.propose(squad, who, await body(req)));
+      return send(res, 200, await inbox.sign(squad, vote, who, String((await body<{ auth?: string }>(req)).auth), visitor(req)));
+    }
+    const v1 = /^\/squads\/([\w-]+)$/.exec(p);
+    if (v1 && !post) {
+      const old = store.data.squads.find((s) => s.id === v1[1]);
+      return old ? send(res, 200, old) : send(res, 404, { error: "no such squad" });
     }
 
     // --- coach (optional, Claude Haiku with visible tool calls): only for players who signed in, see social/coach.ts ---
@@ -333,7 +255,8 @@ const server = createServer(async (req, res) => {
 
     return send(res, 404, { error: "not found" });
   } catch (e) {
-    return send(res, 500, { error: (e as Error).message });
+    if (e instanceof Refused) return send(res, e.status, { error: e.message, code: e.code, ...e.more });
+    return send(res, (e as { name_?: string }).name_ === "Busy" ? 503 : 500, { error: (e as Error).message });
   }
 });
 
