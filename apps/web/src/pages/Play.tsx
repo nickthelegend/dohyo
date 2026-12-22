@@ -463,6 +463,7 @@ function RoomCard({ room, i = 0 }: { room: Room; i?: number }) {
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
   const hist = usePoll(() => agon.oracle.history(room.market, 20), [room.market.symbol], 60_000);
   const tick = useTick(room.market.symbol);
+  const { house } = useHouse();
   const line = (hist.data ?? []).map((p) => priceToNumber(p.price)).reverse();
   const [p0, p1] = hist.data ?? [];
   const change = p0 && p1 ? ((Number(p0.price) - Number(p1.price)) / Number(p1.price)) * 100 : undefined;
@@ -477,7 +478,7 @@ function RoomCard({ room, i = 0 }: { room: Room; i?: number }) {
         <span className="grow">
           <span className="t-label lines-1" style={{ display: "block" }}>{room.name}</span>
           <span className="t-small">
-            {period / 60} min rounds · locks in {clock(lock - now)}
+            {period / 60} min · locks in {clock(lock - now)}
           </span>
         </span>
         <span style={{ textAlign: "right" }}>
@@ -499,9 +500,15 @@ function RoomCard({ room, i = 0 }: { room: Room; i?: number }) {
         <i className="d" style={{ width: `${100 - upPct}%`, opacity: tot ? 1 : 0.25 }} />
       </div>
       <div className="row between t-small" style={{ marginTop: 6 }}>
-        <span className="up">{tot > 0 ? `${upPct}% Up` : "no bets yet"}</span>
-        <span className="num">pool {tot.toFixed(2)} XLM</span>
-        <span className="down">{tot > 0 ? `${100 - upPct}% Down` : ""}</span>
+        {tot > 0 ? (
+          <>
+            <span className="up">{upPct}% Up</span>
+            <span className="num">pool {tot.toFixed(2)} XLM</span>
+            <span className="down">{100 - upPct}% Down</span>
+          </>
+        ) : (
+          <span>{house?.ready ? "Talos, the house bot, bets against you" : "No bets in this round yet"}</span>
+        )}
       </div>
     </m.article>
   );

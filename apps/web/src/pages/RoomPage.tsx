@@ -11,7 +11,7 @@ import { api, type ChatMessage } from "../lib/server";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { useTick } from "../lib/live";
-import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, Xlm, useNames, nameOf } from "../components/common";
+import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, Xlm, useHouse, useNames, nameOf } from "../components/common";
 import { ART, AreaChart, Avatar, BackBtn, BalancePill, CoinToken, DirPick, Pending, RankBadge, Seg, SkeletonRows, coinName } from "../components/ui";
 import { Coach } from "../components/Coach";
 import { Link } from "react-router-dom";
@@ -105,6 +105,7 @@ function RoomView({ room }: { room: Room }) {
 }
 
 function Pools({ r }: { r?: Round }) {
+  const { house } = useHouse();
   if (!r) return <div className="skel" style={{ height: 78 }} />;
   const up = Number(r.up_pool);
   const dn = Number(r.down_pool);
@@ -127,7 +128,7 @@ function Pools({ r }: { r?: Round }) {
           <div className="t-small">{up && dn ? `pays ${(tot / dn).toFixed(2)}x` : "—"}</div>
         </div>
       </div>
-      <div className="t-small">{r.bettors.length ? `${r.bettors.length} player${r.bettors.length > 1 ? "s" : ""} in this round` : "No bets yet in this round."}</div>
+      <div className="t-small">{r.bettors.length ? `${r.bettors.length} player${r.bettors.length > 1 ? "s" : ""} in this round` : house?.ready ? "No bets yet. Go first and Talos, the house bot, takes the other side." : "No bets yet in this round."}</div>
     </div>
   );
 }

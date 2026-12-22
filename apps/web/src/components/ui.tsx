@@ -336,10 +336,10 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
       </defs>
       <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
       <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600">
+      <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
         start
       </text>
-      <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
       <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000507" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
       <g transform={`translate(${Math.min(W - 74, x(hi_) + 8)}, ${Math.max(2, Math.min(h - 24, y(values[hi_]) - 11))})`}>
