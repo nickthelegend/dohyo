@@ -41,6 +41,20 @@ export function startTour(nav: NavigateFunction) {
 const find = (on: string) => [...document.querySelectorAll<HTMLElement>(`[data-tour="${on}"]`)].find((e) => e.getClientRects().length > 0);
 const PAD = 8;
 
+/** What scrolls the page up and down under this element. */
+function scrollerOf(el: HTMLElement): Element {
+  for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  return document.scrollingElement ?? document.documentElement;
+}
+/** The part of it one can see: a tile that leans out of the page is cut off at its edge. */
+function seen(el: HTMLElement): DOMRect {
+  const r = el.getBoundingClientRect();
+  const page = el.closest(".main")?.getBoundingClientRect();
+  if (!page) return r;
+  const x = Math.max(r.left, page.left + PAD);
+  return new DOMRect(x, r.top, Math.min(r.right, page.right - PAD) - x, r.height);
+}
+
 export function Tour() {
   const at = useStep();
   const nav = useNavigate();
@@ -100,10 +114,11 @@ export function Tour() {
       if (el && el !== shown) {
         shown = el;
         const r = el.getBoundingClientRect();
-        if (r.top < 72 || r.bottom > innerHeight - 72) el.scrollIntoView({ block: "center" });
+        // Up and down only: scrollIntoView would also push the slanted tiles of Play sideways.
+        if (r.top < 72 || r.bottom > innerHeight - 72) scrollerOf(el).scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
       }
       if (el) {
-        const r = el.getBoundingClientRect();
+        const r = seen(el);
         const key = [r.x, r.y, r.width, r.height].map(Math.round).join();
         if (key !== last) {
           last = key;
@@ -143,9 +158,13 @@ export function Tour() {
   const under = box ? box.bottom + PAD + 14 : 0;
   const room = box && under + tall < innerHeight - 12;
   const over = box ? box.top - PAD - 14 - tall : 0;
-  const place = box
-    ? { left: Math.min(Math.max(16, box.left + box.width / 2 - W / 2), innerWidth - W - 16), top: room ? under : over > 12 ? over : Math.max(12, innerHeight - tall - 16) }
-    : { left: (innerWidth - W) / 2, top: innerHeight / 2 - 80 };
+  // Below it, or above it, or beside something as tall as the page.
+  const right = box ? box.right + PAD + 14 : 0;
+  const place = !box
+    ? { left: (innerWidth - W) / 2, top: innerHeight / 2 - 80 }
+    : room || over > 12
+      ? { left: Math.min(Math.max(16, box.left + box.width / 2 - W / 2), innerWidth - W - 16), top: room ? under : over }
+      : { left: right + W < innerWidth - 16 ? right : Math.max(16, box.left - PAD - 14 - W), top: Math.max(12, Math.min(innerHeight - tall - 16, box.top + box.height / 2 - tall / 2)) };
   return (
     <div className="tour" role="dialog" aria-modal="true" aria-label="A look around">
       {box ? <div className="tour-hole" style={{ left: box.left - PAD, top: box.top - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} /> : <div className="tour-dark" />}
