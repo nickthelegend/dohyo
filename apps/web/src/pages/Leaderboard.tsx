@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { useNow, usePoll } from "../lib/hooks";
+import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
 import { ART, Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
@@ -225,6 +225,9 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
     );
   const rest = rows.slice(3);
   const shown = every ? rest : rest.slice(0, 6);
+  // Anyone can pick any name, so two players who share one also show their address.
+  const all = rows.map((r) => nameOf(names, r.player));
+  const twin = (a: string) => a !== me && all.filter((n) => n === nameOf(names, a)).length > 1;
   return (
     <>
       <div className="podium">
@@ -236,6 +239,7 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
                 <Link to={`/u/${p.player}`} className="pod-who">
                   <Avatar address={p.player} size={i === 0 ? 148 : 116} ring={i === 0 ? "gold" : p.player === me ? "you" : undefined} />
                   <b className="lines-1">{p.player === me ? "You" : nameOf(names, p.player)}</b>
+                  {twin(p.player) && <span className="twin num">{short(p.player)}</span>}
                   <KindTag a={p.player} />
                 </Link>
               ) : (
@@ -259,7 +263,7 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
       </div>
       <div className="ranks">
         {shown.map((p, i) => (
-          <Row key={p.player} p={p} i={i + 3} you={p.player === me} />
+          <Row key={p.player} p={p} i={i + 3} you={p.player === me} twin={twin(p.player)} />
         ))}
         {at >= 3 && !shown.includes(rows[at]) && <Row p={rows[at]} i={at} you />}
       </div>
@@ -274,13 +278,14 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
   );
 }
 
-function Row({ p, i, you }: { p: Line; i: number; you: boolean }) {
+function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boolean }) {
   const names = useNames();
   return (
     <MLink {...reveal(i - 3)} to={`/u/${p.player}`} className={`rank-row ${you ? "you" : ""}`}>
       <i className="num">{i + 1}</i>
       <Avatar address={p.player} size={44} />
       <b className="lines-1">{you ? "You" : nameOf(names, p.player)}</b>
+      {twin && <span className="twin num">{short(p.player)}</span>}
       <KindTag a={p.player} />
       <span className="rank-sub">{p.sub}</span>
       <span className="num rank-pts">{p.points}</span>
