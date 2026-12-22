@@ -23,7 +23,7 @@
 .chat-row .grow > .typing-now { color: var(--brand-soft); }
 .chat-when { align-self: flex-start; padding-top: 9px; display: grid; justify-items: end; gap: 6px; font-size: 14px; white-space: nowrap; }
 .new-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--ink); }
-.chats-quiet { margin: 0; padding: 4px 0 14px; font-size: 16px; color: var(--muted); }
+.chats-quiet { margin: 0; padding: 4px 8px 14px; font-size: 16px; color: var(--muted); }
 .chats-none { display: grid; justify-items: center; gap: 14px; padding: 12px 0 20px; }
 .chats .face .pres, .chat-row .face .pres { border-color: var(--s3); }
 .chats .srv-side .writer { padding: 6px 12px; }
