@@ -1,0 +1,254 @@
+/**
+ * The ring on a page: the canvas with the two in it, the words that jump out over them, and the sound. It is told who
+ * stands there, where the fight is and how far ahead somebody is; it never works out who won.
+ */
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import type { Wrestler } from "../fighters";
+import { feel, feelOn, setFeel } from "../lib/feel";
+import { useMedia } from "../lib/hooks";
+import { createBout, type Bout, type Phase, type Side } from "./engine";
+import { firstLook, lastLook, picture, type Look } from "./cut";
+import { Hall } from "./sound";
+import "./bout.css";
+
+export type Tone = "teal" | "bone" | "gold" | "red" | "ink";
+export interface RingHandle {
+  /** From -1 (b is far ahead) to 1, and how close the final bell is, from 0 to 1. */
+  score(lead: number, near: number): void;
+  cheer(side: Side, combo?: number): void;
+  shout(text: string, tone?: Tone): void;
+  /** How it ended, in the place of the names. */
+  call(text: string, tone?: Tone): void;
+}
+export interface RingProps {
+  ref?: Ref<RingHandle>;
+  a: Wrestler;
+  b: Wrestler | null;
+  /** "even" is a draw, or a fight that was called off. */
+  phase: Phase;
+  /** False while the first scores are on their way: the ring shows once it knows where they stand. */
+  ready?: boolean;
+  /** How many seconds of this phase had passed when it began here. */
+  at?: number;
+  winner?: Side | null;
+  /** 1 for half a minute of practice, 0.2 for a real fight. */
+  pace?: number;
+  coins?: boolean;
+  /** What to call out when the lead changes hands: "You lead!" */
+  leads: Record<Side, string>;
+  label: string;
+  /** Names, clock and the like. The words keep clear of it. */
+  children?: ReactNode;
+}
+
+const RING = "/art/ring-night.webp";
+type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean };
+
+export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
+  const still = useMedia("(prefers-reduced-motion: reduce)");
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const over = useRef<HTMLDivElement>(null);
+  const [made, setBout] = useState<Bout | null>(null);
+  const bout = ready ? made : null;
+  const [failed, setFailed] = useState(false);
+  const [words, setWords] = useState<Shout | null>(null);
+  const hall = useRef<Hall>(null);
+  hall.current ??= new Hall();
+  const looks = useRef<{ a: Look; b: Look | null } | null>(null);
+  const now = useRef({ leads, phase, near: 0 });
+  now.current.leads = leads;
+  now.current.phase = phase;
+
+  /* ---- the pictures, then the ring ---- */
+  useEffect(() => {
+    let gone = false;
+    let own: Bout | null = null;
+    // A fight that is over needs its last poses at once; one that goes on can wait for them.
+    const look = async (w: Wrestler): Promise<Look> => ({ ...(await firstLook(w)), ...(now.current.phase === "over" ? await lastLook(w).catch(() => ({})) : {}) });
+    void Promise.all([picture(RING), look(a), b && look(b)]).then(
+      ([ring, la, lb]) => {
+        if (gone || !canvas.current) return;
+        looks.current = { a: la, b: lb };
+        own = createBout(canvas.current, { ring, a: la, b: lb, pace, coins, still, on: (k, p) => hall.current!.beat(k, p) });
+        setBout(own);
+      },
+      () => !gone && setFailed(true),
+    );
+    return () => {
+      gone = true;
+      own?.stop();
+      setBout(null);
+    };
+    // One ring for as long as the page is open. Who stands in it changes below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still, pace, coins]);
+  const [ida, idb] = [a.ready, b?.ready];
+  // The end can wait for its pictures: they load once the two are at it.
+  const late = phase !== "rest" && phase !== "enter";
+  useEffect(() => {
+    if (!bout) return;
+    let gone = false;
+    const put = async (more: boolean) => {
+      const one = async (w: Wrestler): Promise<Look> => ({ ...(await firstLook(w)), ...(more ? await lastLook(w) : {}) });
+      const [la, lb] = await Promise.all([one(a), b && one(b)]);
+      if (gone) return;
+      looks.current = { a: la, b: lb };
+      bout.cast(la, lb);
+    };
+    // A picture of how it ends that doesn't arrive leaves the crouch, which is there.
+    void put(late).catch(() => put(false).catch(() => undefined));
+    return () => {
+      gone = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bout, ida, idb, late]);
+
+  /* ---- where the fight is ---- */
+  const begun = useRef<Bout | null>(null);
+  useEffect(() => {
+    if (!bout) return;
+    // The first look at a page shows how things stand. So does whatever happened while nobody looked.
+    const cut = (begun.current !== bout && phase !== "enter" && phase !== "ready") || document.visibilityState === "hidden";
+    begun.current = bout;
+    if (phase === "over") {
+      if (winner) bout.end(winner, cut);
+    } else bout.to(phase, { at, cut });
+    // `at` belongs to the phase it came with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bout, phase, winner]);
+
+  // The camera keeps heads below the names, whatever stands there.
+  useEffect(() => {
+    const el = over.current;
+    if (!bout || !el) return;
+    const tell = () => bout.under(el.offsetHeight);
+    const watch = new ResizeObserver(tell);
+    watch.observe(el);
+    tell();
+    return () => watch.disconnect();
+  }, [bout]);
+
+  /* ---- the words ---- */
+  const shout = useCallback(
+    (text: string, tone: Tone = "ink", call = false) => {
+      const el = box.current;
+      if (!el) return;
+      const [w, h] = [el.clientWidth, el.clientHeight];
+      const size = Math.min(w > 700 ? 92 : 64, h * 0.26, (w * 1.44) / Math.max(4, text.length));
+      const seen = bout?.see();
+      const hud = over.current?.firstElementChild;
+      const under = hud ? hud.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+      if (call && hud) {
+        // Somebody flies through the picture and somebody stands in it, so these words take the names' place.
+        const from = parseFloat(getComputedStyle(hud).paddingTop);
+        return setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, call, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82) }));
+      }
+      const top = seen?.top ?? h * 0.4;
+      const room = top - under;
+      // Over their heads if there is room for it, else on the clay under their feet. Never on a face.
+      const y = room > size * 1.15 ? under + room / 2 : Math.min(h - size * 0.62, (seen?.floor ?? h * 0.75) + size * 0.62);
+      setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, top: y, size }));
+    },
+    [bout],
+  );
+  const told = useRef({ side: 0, lead: -1e9, edge: -1e9 });
+  const hum = useCallback(
+    (near: number) => {
+      const p = now.current.phase;
+      const loud = p === "live" || p === "hold" ? (pace > 0.6 ? 0.32 + near * 0.4 : near * 0.45) : (p === "enter" || p === "ready") && pace > 0.6 ? 0.18 : p === "over" && pace > 0.6 ? 0.06 : 0;
+      hall.current!.hum(loud);
+    },
+    [pace],
+  );
+  const score = useCallback(
+    (lead: number, near: number) => {
+      bout?.score(lead, near);
+      if (Math.abs(near - now.current.near) > 0.05 || (near === 0) !== (now.current.near === 0)) (now.current.near = near), hum(near);
+      if (now.current.phase !== "live") return;
+      const t = performance.now() / 1000;
+      const side = lead > 0.12 ? 1 : lead < -0.12 ? -1 : 0;
+      const was = told.current;
+      if (side && was.side && side !== was.side && t - was.lead > (pace > 0.6 ? 2.5 : 30)) (was.lead = t), shout(side > 0 ? now.current.leads.a : now.current.leads.b, side > 0 ? "teal" : "bone");
+      else if (Math.abs(lead) > 0.78 && t - was.edge > (pace > 0.6 ? 9 : 60) && t - was.lead > 2) (was.edge = t), shout("On the edge!", "red");
+      if (side) was.side = side;
+    },
+    [bout, pace, hum, shout],
+  );
+  useEffect(() => {
+    hum(now.current.near);
+    if (phase === "live") told.current = { side: 0, lead: -1e9, edge: performance.now() / 1000 - (pace > 0.6 ? 6 : 50) };
+  }, [phase, hum, pace]);
+  useEffect(() => {
+    const h = hall.current!;
+    document.addEventListener("visibilitychange", h.check);
+    return () => {
+      document.removeEventListener("visibilitychange", h.check);
+      h.leave();
+    };
+  }, []);
+
+  // Only while developing: what the browser tests read. The built app has no such window.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !bout) return;
+    (window as { __bout?: Bout }).__bout = bout;
+  }, [bout]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      score,
+      shout: (text, tone) => shout(text, tone),
+      call: (text, tone) => shout(text, tone, true),
+      cheer(side, combo = 1) {
+        bout?.cheer(side, combo);
+        hall.current!.cheer(combo);
+      },
+    }),
+    [bout, score, shout],
+  );
+
+  const [loud, setLoud] = useState(() => feelOn("sound"));
+  return (
+    <div ref={box} className={`ring ${bout ? "on" : ""}`} data-ring={bout ? phase : "loading"} data-call={words?.call || undefined}>
+      <canvas ref={canvas} role="img" aria-label={label} />
+      {failed && <p className="ring-failed">The ring's pictures didn't load. The prices below still count.</p>}
+      <div ref={over} className="ring-hud">
+        {children}
+      </div>
+      <div className="ring-words" role="status">
+        {words && (
+          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
+            {words.text}
+          </b>
+        )}
+      </div>
+      <button
+        className="ring-sound"
+        aria-label="Sound"
+        aria-pressed={loud}
+        onClick={() => {
+          setFeel("sound", !loud);
+          setLoud(!loud);
+          if (loud) hall.current!.check();
+          else feel("pop"), hum(now.current.near);
+        }}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+          <path d={loud ? "M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"} />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** Who is ahead, as a bar from side to side. */
+export function Tug({ lead, label }: { lead: number; label: string }) {
+  const share = Math.round(50 + lead * 50);
+  return (
+    <div className="tug" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={share}>
+      <i style={{ transform: `scaleX(${(50 + lead * 50) / 100})` }} />
+    </div>
+  );
+}

@@ -11,6 +11,10 @@ import type { GameProps, LiveProps } from "../games/kit";
 import { CandleCall, DrawLine, HotStreak, PathPick, Rocket, SafeZone, TapGrid } from "../games/live";
 import { record, useScores } from "../games/points";
 import { CoinRace, Mines, MoreOrLess, Rewind } from "../games/still";
+import { PracticeBout } from "../bout/PracticeBout";
+import { useMyFighter } from "../bout/cast";
+import { useMine } from "../bout/mine";
+import { wrestler } from "../fighters";
 
 const LIVE: Record<string, ComponentType<LiveProps>> = { "tap-grid": TapGrid, "draw-the-line": DrawLine, rocket: Rocket, "hot-streak": HotStreak, "safe-zone": SafeZone, "path-pick": PathPick, "candle-call": CandleCall };
 const STILL: Record<string, ComponentType<GameProps>> = { "coin-race": CoinRace, rewind: Rewind, mines: Mines, "more-or-less": MoreOrLess };
@@ -18,18 +22,25 @@ const STILL: Record<string, ComponentType<GameProps>> = { "coin-race": CoinRace,
 export default function Practice() {
   const { game } = useParams();
   if (!game) return <Hall />;
+  if (game === "bout") return <PracticeBout />;
   const g = GAMES.find((x) => x.slug === game);
   return g ? <Table key={g.slug} g={g} /> : <Navigate to="/practice" replace />;
 }
 
 function Hall() {
   const scores = useScores();
+  const me = useMyFighter(useMine().fighter);
   return (
     <div className="screen practice">
       <Bar back="/play" title="Practice" />
       <nav className="hall" aria-label="Practice games">
+        <MLink to="/practice/bout" className="hall-tile hall-bout" {...reveal(0)}>
+          <img src={wrestler(me, "").push} alt="" />
+          <img className="b" src={wrestler("iwao", "-white").push} alt="" />
+          <b>Bout</b>
+        </MLink>
         {GAMES.map((g, i) => (
-          <MLink key={g.slug} to={`/practice/${g.slug}`} className="hall-tile" {...reveal(i)}>
+          <MLink key={g.slug} to={`/practice/${g.slug}`} className="hall-tile" {...reveal(i + 1)}>
             <Glyph of={g.slug} />
             <b>{g.name}</b>
             {scores[g.slug] && <span className="num gold">{scores[g.slug].best}</span>}

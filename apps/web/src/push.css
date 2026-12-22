@@ -1,14 +1,22 @@
 /*
- * The fight page. On one screen: a slim bar, the ring as a strip with both corners and the clock over it, the two real
- * lines as the main picture, and one row to act. Stickers rise over the lines from the side that threw them.
+ * The fight page. On one screen: a slim bar, the ring with both corners and the clock over it, the two real
+ * lines under it, and one row to act. Stickers rise over the lines from the side that threw them.
  */
-.clash-main { position: relative; flex: 1; min-width: 0; container-type: inline-size; display: flex; flex-direction: column; height: calc(100dvh - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: 680px; }
+.clash-main { position: relative; flex: 1; min-width: 0; container-type: inline-size; display: flex; flex-direction: column; height: calc(100dvh - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: 730px; }
 .fight-pic { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.stage { position: relative; isolation: isolate; overflow: hidden; flex-shrink: 0; height: 196px; padding: 6px var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; }
+/* The hall runs up behind the bar, so the ring gets those pixels too. */
+.fight-pic { margin-top: -68px; }
+.stage { position: relative; isolation: isolate; flex: 1 1 0; min-height: 250px; display: flex; }
+.stage > .ring { flex: 1; }
+.fight-hud { position: relative; padding: 66px var(--gutter) 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 0 8px; }
+.fight-hud::before { content: ""; position: absolute; inset: 0 0 -30px; z-index: -1; background: linear-gradient(rgba(0, 5, 7, 0.9), rgba(0, 5, 7, 0.6) 66%, transparent); pointer-events: none; }
+.fight-hud > .tug { grid-column: 1 / -1; margin-top: 6px; }
 .st-mid { display: grid; justify-items: center; min-width: 0; text-align: center; }
 .st-clock { font-family: var(--display); font-size: 36px; line-height: 38px; font-weight: 600; letter-spacing: -1.3px; }
 .st-clock.word { font-size: 26px; line-height: 38px; letter-spacing: -0.8px; white-space: nowrap; }
 .st-clock.won { color: var(--gold-ink); }
+.st-clock.hot { color: var(--down); }
+.st-way { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--gold-ink); white-space: nowrap; }
 .st-pot { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--gold-ink); white-space: nowrap; }
 .st-pot.plain, .st-pot i { color: var(--ink); }
 .st-pot i { font-style: normal; display: inline-flex; align-items: center; gap: 7px; }
@@ -22,15 +30,9 @@
 .st-fighter.b .st-who, .st-fighter.b .st-call { justify-content: flex-end; }
 .st-fighter.b .st-id { justify-items: end; }
 .st-call { display: flex; align-items: center; gap: 6px; font-size: 16px; }
-.st-seat { width: 52px; height: 52px; border-radius: 50%; border: 2px dashed var(--opp); flex-shrink: 0; }
-.st-bell { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: hidden; background: rgba(0, 5, 7, 0.7); }
-.st-bell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.st-bell b { position: relative; font-size: 92px; font-weight: 800; letter-spacing: -3px; }
-.st-ring { position: absolute; width: 220px; height: 220px; border-radius: 50%; border: 3px solid var(--gold); animation: ring 1.1s var(--ease) both; }
-@keyframes ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(3.4); } }
 
 .screen.clash:not(:has(.off)) { padding-bottom: calc(68px + max(env(safe-area-inset-bottom), 0px)); }
-.track { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter); }
+.track { position: relative; flex: 0 0 300px; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter); }
 .track > .race, .track > .pc { flex: 1; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
 .track > .pc .pc-foot { padding: 0 var(--gutter); }
 .track-coin { display: flex; align-items: center; gap: 12px; min-height: 58px; }
@@ -60,33 +62,6 @@
 .ring-face { display: block; border-radius: 50%; background: var(--s3); object-fit: cover; }
 .ring-face.b { scale: -1 1; }
 
-.push { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
-.push-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 74%; filter: brightness(0.4) saturate(0.8); }
-/* After the picture and under the ring: dark enough for the names and the clock to be read. */
-.push::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.9), rgba(0, 5, 7, 0.8) 34%, rgba(0, 5, 7, 0.16) 64%, transparent 84%, var(--bg)); }
-.push-box { position: absolute; z-index: 1; left: 50%; bottom: 4px; width: 266px; transform: translateX(-50%); aspect-ratio: 1000 / 330; container-type: inline-size; }
-.push-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.push-ring.front { pointer-events: none; }
-.push-men { position: absolute; inset: 0; }
-.push-man { position: absolute; left: 50%; bottom: 14.5cqw; width: 27cqw; margin-left: -13.5cqw; transform-origin: 50% 94%; will-change: transform; }
-.push-man img { position: relative; width: 100%; height: auto; display: block; }
-.push-man::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1.4%; height: 11%; border-radius: 50%; background: rgba(4, 16, 20, 0.45); }
-.push-man.b:not(.bot) img { scale: -1 1; }
-.push-man.bot { width: 33cqw; margin-left: -16.5cqw; }
-.push-man.seat { width: 17cqw; height: 5cqw; margin-left: 11cqw; bottom: 14cqw; border: 3px dashed var(--opp); border-radius: 50%; }
-.push-man.seat::before { content: none; }
-/* Braced against each other, never quite still. */
-.push.is-live .push-man img { animation: brace 0.62s ease-in-out infinite alternate; transform-origin: 50% 94%; }
-.push.is-live .push-man.b img { animation-delay: -0.31s; }
-@keyframes brace { from { transform: scale(1, 1); } to { transform: scale(1.012, 0.985); } }
-.push-dust { position: absolute; bottom: 14.5cqw; width: 0; height: 0; }
-.push-dust i { position: absolute; bottom: 0; left: 0; width: 3.4cqw; height: 3.4cqw; border-radius: 50%; background: #d9b57a; border: 2.5px solid #04181d; animation: dust 0.6s var(--ease) both; }
-.push-dust i:nth-child(2) { width: 2.4cqw; height: 2.4cqw; animation-delay: 0.05s; --to: 7cqw; --up: -2.4cqw; }
-.push-dust i:nth-child(3) { width: 1.6cqw; height: 1.6cqw; animation-delay: 0.09s; --to: 9cqw; --up: -0.6cqw; }
-@keyframes dust { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: translate(var(--to, 4.6cqw), var(--up, -1cqw)) scale(1.25); } }
-/* The one who was pushed out stands in the dark. */
-.push.out-a .push-man.a img, .push.out-b .push-man.b img { filter: brightness(0.55); }
-
 .taunts { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
 .taunts figure { position: absolute; bottom: 30px; margin: 0; width: 132px; display: grid; justify-items: center; }
 .taunts img { width: 132px; height: 132px; object-fit: contain; }
@@ -98,15 +73,13 @@
 .throw img { width: 48px; height: 48px; object-fit: contain; }
 
 @media (max-width: 699px) {
-  .st-fighter .av-ring, .st-fighter a, .st-seat { display: none; }
-  .st-call .coin, .track-coin .px i { display: none; }
+  .st-fighter .av-ring, .st-fighter a,   .st-call .coin, .track-coin .px i { display: none; }
   .st-clock.word { font-size: 21px; letter-spacing: -0.7px; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
   .st-pot { flex-wrap: wrap; justify-content: center; max-width: 160px; gap: 0 7px; }
   .st-pot .chip-tag, .st-who .chip-tag { display: none; }
   .st-tag { display: block; margin-top: 4px; line-height: 0; }
   .st-who { font-size: 16px; line-height: 20px; }
   .st-call { font-size: 14px; }
-  .st-bell b { font-size: 60px; }
   .taunts figure { width: 96px; bottom: 60px; }
   .taunts img { width: 96px; height: 96px; }
   .throw { justify-content: space-between; gap: 0; padding: 2px var(--gutter) 4px; }
@@ -118,11 +91,11 @@
   .clash-main { height: 100dvh; min-height: 740px; }
   .screen.clash:not(:has(.off)) { padding-bottom: 0; }
   .track-coin.over { left: 28px; }
-  .stage { height: 248px; padding: 10px 28px 0; }
+  .fight-hud { padding: 70px 28px 0; }
+  .track { flex-basis: 40%; }
   .st-clock { font-size: 52px; line-height: 56px; letter-spacing: -2px; }
   .st-clock.word { font-size: 38px; line-height: 44px; }
   .st-pot { font-size: 16px; }
-  .push-box { width: 320px; }
   .meanwhile { margin: 0 28px 8px; }
   .track { padding: 0 28px; }
   .track > .race { margin: 0; }

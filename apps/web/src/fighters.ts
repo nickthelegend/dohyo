@@ -46,7 +46,7 @@ export interface Wrestler {
   face: string;
 }
 export const GROUNDS = ["", "-sea", "-stone"] as const;
-const wrestler = (drawing: string, belt: Belt): Wrestler => ({
+export const wrestler = (drawing: string, belt: Belt): Wrestler => ({
   drawing,
   belt,
   ...(Object.fromEntries(DRAWN[drawing].map((p) => [p, `/art/fighters/${drawing}-${p}${belt}.webp`])) as { ready: string }),

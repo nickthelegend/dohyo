@@ -4,7 +4,7 @@
  * server hasn't said isn't shown.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { social } from "./social-client";
@@ -75,6 +75,9 @@ class Store {
   /** Whoever shows news hears of each new notification, and of each letter from somebody. */
   private readonly news = new Set<(e: Extract<SocialEvent, { type: "notice" | "message" }>) => void>();
   readonly onNews = (f: (e: Extract<SocialEvent, { type: "notice" | "message" }>) => void) => (this.news.add(f), () => void this.news.delete(f));
+  /** The ring hears how big it is and how the fight in it was won. */
+  private readonly bouts = new Set<(b: Bout) => void>();
+  readonly onBout = (f: (b: Bout) => void) => (this.bouts.add(f), () => void this.bouts.delete(f));
   /** Whether a part of the page shows this channel. */
   showing(id: string) {
     return this.shown.has(id);
@@ -433,6 +436,9 @@ class Store {
         setTimeout(() => ((this.taunts = this.taunts.filter((x) => x !== t)), this.changed()), 2_600);
         return this.changed();
       }
+      case "bout":
+        for (const f of this.bouts) f(e.bout);
+        return;
       default:
         return;
     }
