@@ -48,7 +48,7 @@ try {
     await page.goto(`${WEB}/practice/bout`);
     await page.waitForSelector(".ring.on");
     // Only the ring, as big as it is on the page, with nothing over it.
-    await page.addStyleTag({ content: ".ring-hud, .ring-sound, .practice-bout > .bar, .practice-bout .combo { display: none !important }" });
+    await page.addStyleTag({ content: ".ring-hud, .ring-sound, .practice-bout > .bar, .practice-bout .combo { visibility: hidden !important }" });
     for (const [a, b] of PAIRS) {
       const cells: { what: string; jpg: string }[] = [];
       for (const [what, does, ms] of MOMENTS) {

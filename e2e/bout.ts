@@ -59,12 +59,16 @@ try {
     const page = await ctx.newPage();
     page.on("pageerror", (e) => no(name, `page error: ${e.message}`));
     const pictures: string[] = [];
-    // The dev server has every picture asked for again ("304, you have it"); only what really came down the line counts.
+    // Chrome's own books: what really came down the line. A picture from its cache, or a "304, you have it", costs nothing.
     let bytes = 0;
-    page.on("response", (r) => {
-      if (r.status() !== 200 || !/\/art\/(fighters|ring)/.test(r.url())) return;
-      pictures.push(new URL(r.url()).pathname);
-      bytes += Number(r.headers()["content-length"] ?? 0);
+    const books = await ctx.newCDPSession(page);
+    await books.send("Network.enable");
+    const asked = new Map<string, string>();
+    books.on("Network.requestWillBeSent", (e) => /\/art\/(fighters|ring)/.test(e.request.url) && asked.set(e.requestId, new URL(e.request.url).pathname));
+    books.on("Network.loadingFinished", (e) => {
+      if (!asked.has(e.requestId) || e.encodedDataLength < 1_000) return;
+      pictures.push(asked.get(e.requestId)!);
+      bytes += e.encodedDataLength;
     });
     const shot = (what: string) => page.screenshot({ path: `${out}/${name}-${what}.jpg`, type: "jpeg", quality: 88 });
     await page.addInitScript(`localStorage.setItem("dohyo:bout", JSON.stringify({ fighter: ${JSON.stringify(arg("fighter") ?? "hana")} }))`);

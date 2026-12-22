@@ -127,8 +127,8 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
       const way = tale.winner && technique(tale.path, tale.winner);
       setEnd({ way, fresh: noteBout(tale.winner === "a", way), done: false });
       setStage("over");
-      if (tale.winner === "a") ring.current?.shout(techniqueBy(way!)!.en, "gold");
-      else ring.current?.shout(tale.winner ? "Out!" : "A draw", tale.winner ? "red" : "ink");
+      if (tale.winner === "a") ring.current?.call(techniqueBy(way!)!.en, "gold");
+      else ring.current?.call(tale.winner ? "Out!" : "A draw", tale.winner ? "red" : "ink");
       feel(tale.winner === "a" ? "win" : "lose");
     };
     raf = requestAnimationFrame(tick);

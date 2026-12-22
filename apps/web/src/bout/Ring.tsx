@@ -17,6 +17,8 @@ export interface RingHandle {
   score(lead: number, near: number): void;
   cheer(side: Side, combo?: number): void;
   shout(text: string, tone?: Tone): void;
+  /** How it ended, in the place of the names. */
+  call(text: string, tone?: Tone): void;
 }
 export interface RingProps {
   ref?: Ref<RingHandle>;
@@ -40,7 +42,7 @@ export interface RingProps {
 }
 
 const RING = "/art/ring-night.webp";
-type Shout = { n: number; text: string; tone: Tone; top: number; size: number };
+type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean };
 
 export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
@@ -116,15 +118,32 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bout, phase, winner]);
 
+  // The camera keeps heads below the names, whatever stands there.
+  useEffect(() => {
+    const el = over.current;
+    if (!bout || !el) return;
+    const tell = () => bout.under(el.offsetHeight);
+    const watch = new ResizeObserver(tell);
+    watch.observe(el);
+    tell();
+    return () => watch.disconnect();
+  }, [bout]);
+
   /* ---- the words ---- */
   const shout = useCallback(
-    (text: string, tone: Tone = "ink") => {
+    (text: string, tone: Tone = "ink", call = false) => {
       const el = box.current;
       if (!el) return;
       const [w, h] = [el.clientWidth, el.clientHeight];
       const size = Math.min(w > 700 ? 92 : 64, h * 0.26, (w * 1.44) / Math.max(4, text.length));
       const seen = bout?.see();
-      const under = over.current?.firstElementChild ? over.current.firstElementChild.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+      const hud = over.current?.firstElementChild;
+      const under = hud ? hud.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+      if (call && hud) {
+        // Somebody flies through the picture and somebody stands in it, so these words take the names' place.
+        const from = parseFloat(getComputedStyle(hud).paddingTop);
+        return setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, call, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82) }));
+      }
       const top = seen?.top ?? h * 0.4;
       const room = top - under;
       // Over their heads if there is room for it, else on the clay under their feet. Never on a face.
@@ -179,7 +198,8 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
     ref,
     () => ({
       score,
-      shout,
+      shout: (text, tone) => shout(text, tone),
+      call: (text, tone) => shout(text, tone, true),
       cheer(side, combo = 1) {
         bout?.cheer(side, combo);
         hall.current!.cheer(combo);
@@ -190,7 +210,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
 
   const [loud, setLoud] = useState(() => feelOn("sound"));
   return (
-    <div ref={box} className={`ring ${bout ? "on" : ""}`} data-ring={bout ? phase : "loading"}>
+    <div ref={box} className={`ring ${bout ? "on" : ""}`} data-ring={bout ? phase : "loading"} data-call={words?.call || undefined}>
       <canvas ref={canvas} role="img" aria-label={label} />
       {failed && <p className="ring-failed">The ring's pictures didn't load. The prices below still count.</p>}
       <div ref={over} className="ring-hud">
@@ -198,7 +218,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       </div>
       <div className="ring-words" role="status">
         {words && (
-          <b key={words.n} className={`shout ${words.tone}`} style={{ top: words.top, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
+          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
             {words.text}
           </b>
         )}

@@ -108,9 +108,9 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
     if (was.ph === "waiting" && ph === "live") feel("bell"), ring.current?.shout("Fight!", "teal");
     if (was.ph === "live" && ph !== "live") feel("bell"), decided || ring.current?.shout("Bell!");
     if (ph === "live" && left <= 10 && left > 0 && left !== was.left) feel("clap");
-    if (decided && !was.decided && was.ph !== "won") ring.current?.shout(lost ? "Out!" : winner === you ? "You win!" : `${ahead === "a" ? nameA : nameB} wins!`, lost ? "red" : "gold");
-    else if (way && !was.way && was.decided) ring.current?.shout(way.en, "gold");
-    if (ph === "draw" && was.ph !== "draw") ring.current?.shout("Dead heat");
+    if (decided && !was.decided && was.ph !== "won") ring.current?.call(lost ? "Out!" : winner === you ? "You win!" : `${ahead === "a" ? nameA : nameB} wins!`, lost ? "red" : "gold");
+    else if (way && !was.way && was.decided) ring.current?.call(way.en, "gold");
+    if (ph === "draw" && was.ph !== "draw") ring.current?.call("Dead heat");
   }, [ring, ph, decided, left, way, lost, winner, you, ahead, nameA, nameB]);
 
   return (

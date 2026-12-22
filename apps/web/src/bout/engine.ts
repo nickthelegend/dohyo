@@ -19,8 +19,9 @@ const TALL = 306;
 const APART = 206;
 /** Air between the two noses: waiting, stepping apart to throw salt, and at the line before they charge. */
 const [NOSE, STEP_BACK, LINE] = [16, 56, 104];
-/** Where the loser comes down: on the floor in front of the ring, so they stay in the picture. */
-const OUT = { x: 452, z: 214 };
+/** Where the loser comes down: on the floor in front of the ring, so they stay in the picture. A low, wide picture has no floor in front, so there it's just over the rope, and they fly lower. */
+const OUT = { x: 452, z: 214, up: 900 };
+const OUT_LOW = { x: 452, z: 118, up: 600 };
 /** Whoever lands there is nearer to us, and drawn that much bigger. */
 const NEARER = 0.22;
 /** A tall screen sees this much night above the picture. */
@@ -115,6 +116,8 @@ export interface Bout {
   end(winner: Side, cut?: boolean): void;
   score(lead: number, near?: number): void;
   cheer(side: Side, combo?: number): void;
+  /** How much of the picture's top the names take, in CSS pixels: heads stay below it. */
+  under(px: number): void;
   see(): Seen;
   stop(): void;
 }
@@ -128,6 +131,8 @@ export interface Seen {
   /** The highest topknot, and the ground under the feet. */
   top: number;
   floor: number;
+  /** The lowest foot. */
+  low: number;
   /** Where the hands of the two are: 0 when they just meet. In world units. */
   gap: number;
   /** How far the pair still is from where the score puts it, in world units. */
@@ -153,6 +158,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   let [heave, edge, slid] = [0.4, 0, 0];
   let nextStamp = rand(8, 20);
   let snap = true;
+  let names = 0;
+  let out = OUT;
   const pair = { x: RING.x, v: 0 };
   const cam = { x: RING.x, y: 560, w: 900, h: 560, cx: RING.x, cy: 560 };
   const spirit = { a: 0, b: 0 };
@@ -195,6 +202,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     vw = canvas.clientWidth;
     vh = canvas.clientHeight;
+    if (phase !== "over") out = vw > vh * 1.7 ? OUT_LOW : OUT;
     canvas.width = Math.max(1, Math.round(vw * dpr));
     canvas.height = Math.max(1, Math.round(vh * dpr));
     if (vw && vh) (look(0), draw());
@@ -216,7 +224,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     });
   const coins = (x: number, n: number) => add(n, () => ({ k: "coin", x: x + rand(-150, 150), y: rand(-40, 120), vx: rand(-60, 60), vy: rand(0, 160), r: rand(12, 18), life: -rand(0, 0.7), long: 3, a: rand(0, TAU), va: rand(5, 13), floor: RING.y + rand(-30, 70) }));
   const wave = (x: number, y: number) => {
-    if (!still) waves.push({ x, y, t: 0 }), stars.push({ x, y, t: 0, r: 150 });
+    if (!still) waves.push({ x, y, t: 0 }), stars.push({ x, y, t: 0, r: 118 });
   };
   const thud = (m: Man, power: number) => {
     m.vs -= 5.5 * power;
@@ -295,8 +303,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       won.pose = "win";
       won.jumped = since;
       if (still && lookOf(won).win?.air) won.hop = 40;
-      lost.x = RING.x + d * OUT.x;
-      lost.z = OUT.z;
+      lost.x = RING.x + d * out.x;
+      lost.z = out.z;
       lost.landed = 1;
       lost.pose = "sit";
       return;
@@ -304,8 +312,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     lost.pose = lookOf(lost).lost ? "lost" : "ready";
     lost.x = pair.x + d * 150;
     lost.lean = lost.vl = 0;
-    lost.up = 900;
-    lost.vx = (RING.x + d * OUT.x - lost.x) / AIR;
+    lost.up = out.up;
+    lost.vx = (RING.x + d * out.x - lost.x) / AIR;
     won.pose = "push";
     won.vl = 0;
     won.lean = 0.22;
@@ -322,7 +330,6 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   }
   /** Seconds in the air for whoever is thrown out. */
   const AIR = 1.15;
-  const FALL = (2 * 900) / AIR;
 
   function step(dt: number) {
     since += dt;
@@ -503,8 +510,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
         const k = clamp(since / AIR, 0, 1);
         m.x += m.vx * dt;
         m.hop += m.up * dt;
-        m.up -= FALL * dt;
-        m.z = OUT.z * k * k;
+        m.up -= ((2 * out.up) / AIR) * dt;
+        m.z = out.z * k * k;
         m.spin = d * TAU * (k * k * (3 - 2 * k));
         if (k === 1) {
           m.landed = since;
@@ -552,10 +559,17 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       else if (since < 5.8) (w = 700), (x = RING.x - d * 60);
       else (w = 980), (x = RING.x + d * 172);
     }
+    // Whoever stands there fits between the names and the picture's lower edge, feet and all.
+    const fits = (at: Pose) => Math.max(...there().map((m) => (phase === "over" && !m.won ? 0 : (lookOf(m)[at] ?? lookOf(m).ready).h)));
+    const alone = phase === "over" && since >= 2.3 && since < 5.8;
+    const tall = fits(phase === "over" && since >= 1.75 ? "win" : phase === "live" || phase === "hold" || phase === "over" ? "push" : "ready") * PX + 16;
+    const low = phase === "over" && !alone ? out.z + 34 : 46;
+    const share = clamp(1 - names / vh, 0.5, 1);
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
-    w = clamp(w * clamp(wide / 1.05, 0.78, 1.2), 420, Math.min(W, (H + OVER) * wide));
+    w = clamp(Math.max(w * clamp(wide / 1.05, 0.78, 1.2), ((tall + low) / share) * wide), 420, Math.min(W, (H + OVER) * wide));
     const h = (snap ? w : cam.w) / wide;
-    const y = RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.12 : 0.03);
+    const [up, down] = [FLOOR - tall + h * (share - 0.5), FLOOR + low - h / 2];
+    const y = up > down ? clamp(RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.12 : 0.03), down, up) : (up + down) / 2;
     if (snap) (cam.w = w), (cam.x = x), (cam.y = y), (snap = false);
     const rate = phase === "over" && since < 0.3 ? 9 : 3.2;
     cam.w = damp(cam.w, w, rate, dt);
@@ -587,7 +601,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     const c = cutOf(m);
     // In the air above the edge of the platform there is no ground to throw a shadow on.
     if (m.z && !m.landed) return;
-    const k = clamp(1 - m.hop / 520, 0.35, 1) * (1 + (m.z / OUT.z) * NEARER);
+    const k = clamp(1 - m.hop / 520, 0.35, 1) * (1 + (m.z / out.z) * NEARER);
     const long = m.spin ? c.h / 2 : (c.back + c.front) / 2 + 60;
     g.fillStyle = "rgba(20,10,4,0.42)";
     g.beginPath();
@@ -618,7 +632,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     const walk = Math.sin(m.walk * TAU) * (m.pose === "push" ? clamp(Math.abs(pair.v) / 260, 0, 1) : clamp(Math.abs(m.vx) / 260, 0, 1));
     const breath = still || m.hop ? 0 : Math.sin(time * 2.6 + (m === A ? 0 : 1.7)) * (m.pose === "push" ? 0.004 : 0.011);
     const sq = m.sq + breath;
-    const big = 1 + (m.z / OUT.z) * NEARER;
+    const big = 1 + (m.z / out.z) * NEARER;
     g.save();
     g.translate(m.x, FLOOR + m.z - m.hop - Math.abs(walk) * 9);
     g.scale(big, big);
@@ -865,10 +879,13 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   const onY = (y: number) => ((y - cam.cy) / cam.h + 0.5) * vh;
   const seen = (m: Man) => {
     const c = cutOf(m);
-    const [top, tall] = [FLOOR + m.z - m.hop - c.h * PX * m.sq, c.h * PX * 0.36];
-    // Heads are in the right half of every drawing, in front of the feet.
-    const [from, to] = [m.x - m.dir * 0.1 * c.w * PX, m.x + m.dir * 0.28 * c.w * PX];
-    return { x: onX(m.x), pose: m.pose, head: new DOMRect(onX(Math.min(from, to)), onY(top), (Math.abs(to - from) / cam.w) * vw, (tall / cam.h) * vh) };
+    const scale = PX * (1 + (m.z / out.z) * NEARER);
+    // Heads are in the right half of every drawing, in front of the feet; in the air they go around with the body.
+    const [sin, cos] = [Math.sin(m.spin), Math.cos(m.spin)];
+    const [dx, dy] = [m.dir * 0.09 * c.w * scale, -(m.sq * 0.82 - 0.45) * c.h * scale];
+    const [x, y] = [m.x + dx * cos - dy * sin, FLOOR + m.z - m.hop - 0.45 * c.h * scale + dx * sin + dy * cos];
+    const [w, h] = [0.38 * c.w * scale, 0.36 * c.h * scale];
+    return { x: onX(m.x), pose: m.pose, head: new DOMRect(onX(x - w / 2), onY(y - h / 2), (w / cam.w) * vw, (h / cam.h) * vh) };
   };
 
   return {
@@ -894,6 +911,10 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       m.vs += 1.7;
       add(5, () => ({ k: "drop", x: m.x + rand(-90, 90), y: RING.y - rand(120, 330), vx: rand(-60, 60), vy: -rand(200, 460), r: rand(3, 6), life: 0, long: 0.7 }));
     },
+    under(px) {
+      names = px;
+      if (since < 0.1 && phase === "rest") snap = true;
+    },
     see() {
       const men = there();
       const reachOf = (m: Man) => m.x + m.dir * pushing(m).reach * PX;
@@ -901,6 +922,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
         phase, lead, edge, a: seen(A), b: o.b ? seen(B) : null,
         top: onY(Math.min(...men.map((m) => FLOOR + m.z - m.hop - cutOf(m).h * PX * m.sq))),
         floor: onY(FLOOR + 40),
+        low: onY(FLOOR + Math.max(...men.map((m) => m.z))),
         gap: o.b ? reachOf(B) - reachOf(A) : 0,
         slip: pair.x - want(),
         bits: bits.length, frame: median(frames), work: median(works),

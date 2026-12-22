@@ -19,9 +19,10 @@ const wind = (s: number, step = 1 / 60) => {
 };
 /** The same dice in every run, so two bouts can be compared. */
 const dice = (seed: number) => vi.spyOn(Math, "random").mockImplementation(() => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646);
+let sheet = [1000, 500];
 const paper = () => {
   const ink: unknown = new Proxy(() => undefined, { get: (_, k) => (k === "createLinearGradient" || k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true });
-  return { getContext: () => ink, clientWidth: 1000, clientHeight: 500, width: 0, height: 0 } as unknown as HTMLCanvasElement;
+  return { getContext: () => ink, clientWidth: sheet[0], clientHeight: sheet[1], width: 0, height: 0 } as unknown as HTMLCanvasElement;
 };
 const ring = (o: Partial<Options> = {}) => createBout(paper(), { ring: {} as HTMLImageElement, a: lookOf("hana"), b: lookOf("iwao"), ...o });
 /** Straight into the middle of it, at a score. */
@@ -35,6 +36,7 @@ const at = (lead: number, o?: Partial<Options>) => {
 beforeEach(() => {
   clock = 1_000;
   next = null;
+  sheet = [1000, 500];
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => ((next = f), 1));
   vi.stubGlobal("cancelAnimationFrame", () => (next = null));
   vi.stubGlobal("window", { devicePixelRatio: 1 });
@@ -73,6 +75,39 @@ describe("the bout's engine", () => {
         b.stop();
       }
   });
+  it("shows every head below the names and every foot above the lower edge, on a phone and on a desk", () => {
+    const out: string[] = [];
+    for (const [w, h, names] of [[390, 367, 78], [390, 340, 126], [390, 300, 132], [1205, 510, 100], [1205, 465, 92]])
+      for (const p of NAMES)
+        for (const q of NAMES) {
+          sheet = [w, h];
+          const b = ring({ a: lookOf(p), b: lookOf(q), pace: 0.2 });
+          b.under(names);
+          const check = (what: string, below = names) => {
+            const x = b.see();
+            if (x.top < below - 2) out.push(`${what}: ${p} and ${q} reach ${(below - x.top).toFixed(0)} px into the names at ${w}x${h}`);
+            if (x.low > h - 2) out.push(`${what}: ${p} and ${q} are cut off below by ${(x.low - h).toFixed(0)} px at ${w}x${h}`);
+            for (const m of [x.a!, x.b!]) if (m.head.x < -2 || m.head.x + m.head.width > w + 2) out.push(`${what}: the face of ${m === x.a ? p : q} against ${m === x.a ? q : p} is outside at ${w}x${h}`);
+          };
+          b.to("rest", { cut: true });
+          wind(1.5);
+          check("waiting");
+          for (const lead of [-1, 0, 1]) {
+            b.score(lead);
+            b.to("live", { cut: true });
+            wind(3);
+            check(`fighting at ${lead}`);
+          }
+          b.end("b", true);
+          wind(0.1);
+          // The names are gone by then; the bar with the way back stays at the sides.
+          b.under(0);
+          wind(4);
+          if (!lookOf(q).win!.air) check("afterwards", 0);
+          b.stop();
+        }
+    expect(out).toEqual([]);
+  }, 60_000);
   it("a tap on Cheer moves nobody", () => {
     const run = (cheers: boolean) => {
       dice(3);
