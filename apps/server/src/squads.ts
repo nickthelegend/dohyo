@@ -7,9 +7,10 @@
  * auth entry. It can't move a vault; the network checks the signatures.
  * `deployVault` is the v1 path, for squads started before the contract existed.
  */
-import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr, hash } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, xdr, hash } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, INCLUSION_FEE, RELAY_CAP, TESTNET, patient, pay, sendTwice } from "@agon/sdk";
+import { Agon, TESTNET, returnOf } from "@agon/sdk";
+import type { Relay } from "./relay.ts";
 import type { Proposal, Squad, SquadMember } from "./store.ts";
 
 const reads = new Agon();
@@ -108,24 +109,14 @@ export function thresholdPolicy(threshold: number): xdr.ScVal {
   ]);
 }
 
-export async function deployVault(relayer: Keypair, squadId: string, members: SquadMember[], threshold = 2) {
-  const server = new rpc.Server(TESTNET.rpcUrl);
-  const salt = hash(Buffer.from(`agon-squad:${squadId}`));
+export async function deployVault(relay: Relay, visitor: string, squadId: string, members: SquadMember[], threshold = 2) {
   const op = Operation.createCustomContract({
-    address: new Address(relayer.publicKey()),
+    address: new Address(relay.kp.publicKey()),
     wasmHash: Buffer.from(TESTNET.oz.accountWasmHash, "hex"),
-    salt,
+    salt: hash(Buffer.from(`agon-squad:${squadId}`)),
     constructorArgs: [xdr.ScVal.scvVec(members.map(memberSigner)), thresholdPolicy(threshold)],
   });
-  const { hash: tx, res } = await sendTwice(async () => {
-    const account = await server.getAccount(relayer.publicKey());
-    const plain = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
-    const sim = await patient(() => server.simulateTransaction(plain));
-    if (rpc.Api.isSimulationError(sim)) throw new Error(`vault deploy rejected: ${sim.error.split("\n")[0]}`);
-    const { hash, got } = await pay(server, relayer, plain, sim, RELAY_CAP);
-    return { hash, res: got };
-  });
-  if (res.status !== "SUCCESS") throw new Error(`vault deploy ${res.status}: ${tx}`);
-  const vault = Address.fromScVal(res.returnValue!).toString();
-  return { vault, hash: tx };
+  const r = await relay.sponsor(op, visitor);
+  if (!r.success) throw new Error(`vault deploy: ${r.error}`);
+  return { vault: await returnOf<string>(r.data!.hash), hash: r.data!.hash };
 }

@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { credentialAddress } from "@agon/sdk";
-import { Relay } from "./relay.ts";
+import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember } from "./store.ts";
 import { coach, coachAvailable } from "./coach.ts";
@@ -42,8 +42,11 @@ const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 
-/** What the relay and keeper keep ready: enough for the dearest call either may pay for (RELAY_CAP, KEEPER_CAP). */
-const FLOAT = 2_000;
+/** What the relay and keeper keep ready, so most calls never wait. A dearer one gets its own top-up before it is sent. */
+const FLOAT = 5_000;
+/** Behind a proxy of ours (AGON_PROXY=on) the visitor is the last address it added. Anyone can fake the header otherwise. */
+const visitor = (req: IncomingMessage) =>
+  visitorOf((process.env.AGON_PROXY === "on" && String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim()) || (req.socket.remoteAddress ?? ""));
 
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
 let starting: string | null = "Funding the server's testnet accounts";
@@ -117,6 +120,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, {
         ok: true,
         starting,
+        toppingUp: relay.toppingUp,
         relay: relayKp.publicKey(),
         keeper: keeperKp.publicKey(),
         house: house ? { ready: house.ready, error: house.error } : null,
@@ -127,7 +131,7 @@ const server = createServer(async (req, res) => {
     // --- relay (smart-account-kit RelayerClient protocol) ---
     if (p === "/relay" && req.method === "POST") {
       if (starting) return send(res, 503, { success: false, error: starting, code: "STARTING" });
-      const r = await relay.handle(await body(req));
+      const r = await relay.handle(await body(req), visitor(req));
       console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
     }
@@ -231,7 +235,7 @@ const server = createServer(async (req, res) => {
         return send(res, 200, squad);
       }
       if (squad.members.length !== 3) return send(res, 400, { error: "a squad needs exactly 3 members before its vault is deployed" });
-      const d = await deployVault(relayKp, squad.id, squad.members, squad.threshold);
+      const d = await deployVault(relay, visitor(req), squad.id, squad.members, squad.threshold);
       squad.vault = d.vault;
       squad.deployTx = d.hash;
       store.save();
@@ -291,7 +295,7 @@ const server = createServer(async (req, res) => {
           pr.signers.push(bot.address);
         }
         if (count >= squad.threshold) {
-          const r = await relay.handle({ func: pr.func, auth: [pr.auth, ...pr.otherAuth] });
+          const r = await relay.handle({ func: pr.func, auth: [pr.auth, ...pr.otherAuth] }, visitor(req));
           pr.status = r.success ? "submitted" : "failed";
           pr.hash = r.data?.hash;
           pr.error = r.error;

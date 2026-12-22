@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Address, Keypair, StrKey, xdr, nativeToScVal, hash } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET } from "@agon/sdk";
-import { refusal } from "../src/relay.ts";
+import { DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@agon/sdk";
+import { Allowance, refusal, visitorOf } from "../src/relay.ts";
 
 const invoke = (contract: string, fn = "bet") =>
   xdr.HostFunction.hostFunctionTypeInvokeContract(
@@ -64,5 +64,26 @@ describe("relay allowlist", () => {
   it("refuses wasm uploads", () => {
     const up = xdr.HostFunction.hostFunctionTypeUploadContractWasm(Buffer.from([0, 97, 115, 109]));
     expect(refusal(up, [])).toMatch(/does not sponsor hostFunctionTypeUploadContractWasm/);
+  });
+});
+
+describe("what one visitor may cost the relay", () => {
+  it("stops at one wallet and its four top-ups, and gives it back a day later", () => {
+    const a = new Allowance();
+    expect(a.left("ana")).toBe(WALLET_LIMIT);
+    a.add("ana", WALLET_LIMIT - 5n, 1_000);
+    a.add("ana", 5n, 2_000);
+    expect(a.left("ana", 3_000)).toBe(0n);
+    expect(a.left("bo", 3_000)).toBe(WALLET_LIMIT);
+    expect(a.left("ana", 1_000 + 86_400_000)).toBe(WALLET_LIMIT - 5n);
+    expect(a.left("ana", 2_000 + 86_400_000)).toBe(WALLET_LIMIT);
+  });
+
+  it("counts a visitor by address, however it is written, and an IPv6 one by its whole network", () => {
+    expect(visitorOf("203.0.113.7")).toBe("203.0.113.7");
+    expect(visitorOf("::ffff:203.0.113.7")).toBe("203.0.113.7");
+    expect(visitorOf("2001:db8:0:12::1")).toBe(visitorOf("2001:0db8:0000:0012:ffff:1:2:3"));
+    expect(visitorOf("2001:db8:0:12::1")).not.toBe(visitorOf("2001:db8:0:13::1"));
+    expect(visitorOf("::1")).toBe("0:0:0:0");
   });
 });

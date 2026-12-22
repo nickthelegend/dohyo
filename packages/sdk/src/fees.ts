@@ -1,59 +1,93 @@
 /**
  * Network fees. Most of what a contract call costs is rent for the storage it writes, and testnet reprices rent
  * every few minutes. The price that counts is the one when the transaction lands, not the one it was simulated at,
- * so every call carries spare refundable fee. The network hands back whatever it doesn't use.
+ * so every call carries a little spare fee. The network hands back whatever it doesn't use.
  *
- * A call that needs more than a normal transaction can offer goes inside a fee bump (fee-bump.ts). The network sets no
- * limit there, so Agon sets its own: RELAY_CAP and KEEPER_CAP.
+ * There is no fixed cap for a price rise to trip. A call that needs more than a normal transaction can offer goes
+ * inside a fee bump (fee-bump.ts), and one that needs more than its account holds gets more free test XLM first
+ * (top-up.ts), at most four times. What an account can hold after that is the limit.
  */
 import { rpc, type Keypair, type Transaction } from "@stellar/stellar-sdk";
 import { AgonError } from "./errors.js";
 import { payWith, sendOnce, spendable } from "./fee-bump.js";
+import { EACH, MOST, topUp } from "./top-up.js";
 
 /** A normal transaction's whole fee is a 32-bit number of stroops: about 429.5 XLM. */
 export const FEE_LIMIT = 4_294_967_295n;
 /** The bid for a place in the ledger, on top of the resource fee. */
 export const INCLUSION_FEE = 100_000n;
-/** Spare refundable fee on every call, however small: 5 XLM. */
-export const FEE_MARGIN = 50_000_000n;
 /** The most resource fee a normal transaction has room for. */
 const ROOM = FEE_LIMIT - INCLUSION_FEE;
-/** The most the relay pays for one call of a player's: 600 XLM. The dearest, hosting a 16-seat royale, asked about 160 on Dec 22 2026, at 55 XLM per KB for 30 days. */
-export const RELAY_CAP = 6_000_000_000n;
-/** The most the keeper pays for one call: 1,900 XLM, under the 2,000 it keeps ready. Scoring a royale of 16 new players would have asked about 1,400 that day. */
-export const KEEPER_CAP = 19_000_000_000n;
+/** What one wallet can ever spend: friendbot's first 10,000 XLM and four top-ups. Also the most a call may ask for. */
+export const WALLET_LIMIT = EACH * BigInt(MOST + 1);
 
-const xlm = (stroops: bigint) => (Number(stroops) / 1e7).toFixed(2);
+const xlm = (stroops: bigint) => Math.ceil(Number(stroops) / 1e7).toLocaleString("en-US");
 
-/** The resource fee to sign for: what simulation asked, a quarter more, and the flat margin, up to `cap`. */
-export function withMargin(resourceFee: bigint, cap = ROOM): bigint {
-  if (resourceFee > cap) throw new AgonError(tooDear(resourceFee, cap), undefined, "FeeTooHigh");
-  const padded = resourceFee + resourceFee / 4n + FEE_MARGIN;
-  return padded < cap ? padded : cap;
+/** The resource fee to sign for: what simulation asked and 5% more. Its own estimate is already about 15% high. */
+export const withMargin = (resourceFee: bigint) => resourceFee + resourceFee / 20n;
+
+/** How a too-dear error starts, so the app can offer a past fight instead. */
+export const TOO_DEAR = "Testnet storage is too dear right now";
+export const tooDear = (resourceFee: bigint) => new AgonError(`${TOO_DEAR}: this needs ${xlm(resourceFee)} XLM in network fees. Nothing was sent.`, undefined, "FeeTooHigh");
+
+/**
+ * How to pay for a call that asks for `asked` stroops from an account that can spend `have`: the fee to sign for, and
+ * how many top-ups come first. Only as many as it needs; the spare fee gives way before the call does.
+ */
+export function plan(asked: bigint, have: bigint, maxTopUps = MOST): { fee: bigint; topUps: number } {
+  const want = withMargin(asked) + INCLUSION_FEE;
+  const short = want > have ? want - have : 0n;
+  const topUps = Math.min(maxTopUps, Number((short + EACH - 1n) / EACH));
+  const can = have + BigInt(topUps) * EACH;
+  if (asked + INCLUSION_FEE > can) throw tooDear(asked);
+  return { fee: (want < can ? want : can) - INCLUSION_FEE, topUps };
 }
-
-export const tooDear = (resourceFee: bigint, cap: bigint) =>
-  `Stellar testnet's storage price is too high right now: this needs ${xlm(resourceFee)} XLM in network fees, and Agon pays ${Math.floor(Number(cap) / 1e7)} at most for one call. Nothing was sent. Try again later.`;
 
 /**
  * The SDK refuses to build a call that asks for more than a normal transaction can offer, even one that is only going
- * to be read or sent to the relay. On this server such a call builds with what fits; `networkFee` still has the price.
+ * to be read or sent to the relay. After this such a call builds with what fits; `networkFee` still has the price.
  */
-export function roomy<S extends rpc.Server>(server: S): S {
-  const simulate = server.simulateTransaction.bind(server);
-  server.simulateTransaction = async (...args) => fitted(await simulate(...args));
-  return server;
+export function roomy(server: rpc.Server): void {
+  const simulate = server.simulateTransaction;
+  server.simulateTransaction = async function (this: rpc.Server, ...args) {
+    return fitted(await simulate.apply(this, args));
+  };
 }
 export function fitted<R extends rpc.Api.SimulateTransactionResponse>(sim: R): R {
   if (rpc.Api.isSimulationSuccess(sim) && BigInt(sim.minResourceFee) > ROOM) sim.transactionData.setResourceFee(ROOM);
   return sim;
 }
 
-/** Signs a simulated call with the spare fee, in a fee bump if a normal transaction has no room for it, and sends it once. */
-export async function pay(server: rpc.Server, payer: Keypair, tx: Transaction, sim: rpc.Api.SimulateTransactionSuccessResponse, cap?: bigint) {
-  const fee = withMargin(BigInt(sim.minResourceFee), cap);
-  const have = await spendable(server, payer.publicKey());
-  if (have < fee + INCLUSION_FEE) throw new AgonError(`This needs ${xlm(fee)} XLM set aside for network fees, and the account that pays them has ${xlm(have)}. Nothing was sent.`, undefined, "FeePayerShort");
+export interface Priced {
+  tx: Transaction;
+  sim: rpc.Api.SimulateTransactionSuccessResponse;
+}
+export interface PayOptions {
+  maxTopUps?: number;
+  /** Told when the account needs more test XLM, and again when it has it. */
+  onTopUp?: (busy: boolean) => void;
+}
+
+/**
+ * Pays for a call and sends it once: tops the payer up if it has to, then signs with the spare fee, in a fee bump if a
+ * normal transaction has no room for it. `make` builds and simulates the call; it runs again after a top-up, because by
+ * then the price may have moved and the first one may have run out of time.
+ */
+export async function pay(server: rpc.Server, payer: Keypair, make: () => Promise<Priced>, { maxTopUps, onTopUp }: PayOptions = {}) {
+  const who = payer.publicKey();
+  let { tx, sim } = await make();
+  let { fee, topUps } = plan(BigInt(sim.minResourceFee), await spendable(server, who), maxTopUps);
+  if (topUps) {
+    onTopUp?.(true);
+    try {
+      // Counted per call: the relay and the keeper pay for everyone, so theirs can't be four for ever.
+      await topUp(server, who, BigInt(topUps) * EACH, { used: 0 });
+    } finally {
+      onTopUp?.(false);
+    }
+    ({ tx, sim } = await make());
+    ({ fee } = plan(BigInt(sim.minResourceFee), await spendable(server, who), 0));
+  }
   return sendOnce(server, payWith(payer, tx, sim, Number(fee)));
 }
 

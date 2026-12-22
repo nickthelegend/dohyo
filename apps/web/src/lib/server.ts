@@ -16,6 +16,7 @@ async function j<T>(path: string, init?: RequestInit): Promise<T> {
 
 export interface Health {
   ok: boolean;
+  toppingUp: boolean;
   relay: string | null;
   keeper: string | null;
   coach: boolean;

@@ -7,14 +7,12 @@
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { Asset, BASE_FEE, Horizon, Keypair, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
-import { TESTNET } from "@agon/sdk";
+import { Keypair } from "@stellar/stellar-sdk";
+import { STROOPS, TESTNET, fund, server, spendable, topUp } from "@agon/sdk";
 
 export const ROLES = ["RELAYER", "KEEPER", "TALOS", "MILON", "ATALANTA"] as const;
 export type Role = (typeof ROLES)[number];
 export type Keys = Record<Role, Keypair>;
-
-const horizon = new Horizon.Server(TESTNET.horizonUrl);
 
 export function loadKeys(file: string): Keys {
   const saved: Partial<Record<Role, string>> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
@@ -40,41 +38,13 @@ export function loadKeys(file: string): Keys {
   return keys;
 }
 
-/** Classic XLM balance, or null if the account doesn't exist yet. */
-export async function xlmOf(address: string): Promise<number | null> {
-  try {
-    const a = await horizon.loadAccount(address);
-    return Number(a.balances.find((b) => b.asset_type === "native")?.balance ?? 0);
-  } catch (e) {
-    if ((e as { response?: { status?: number } }).response?.status === 404) return null;
-    throw e;
-  }
-}
-
-async function friendbot(address: string) {
-  const r = await fetch(`${TESTNET.friendbot}?addr=${address}`, { signal: AbortSignal.timeout(60_000) });
-  if (!r.ok) throw new Error(`friendbot answered ${r.status} for ${address}`);
-}
-
 /**
- * Makes sure an account exists and holds at least `min` XLM. Friendbot funds an address only once, so a
- * low account is topped up from a fresh friendbot account that is merged into it.
+ * Makes sure an account exists and can spend at least `min` XLM. A call that needs more tops its account up by itself
+ * (see `pay` in the SDK); this only saves people the wait.
  */
-export async function ensureFunded(kp: Keypair, min = 500): Promise<number> {
-  const have = await xlmOf(kp.publicKey());
-  if (have === null) {
-    await friendbot(kp.publicKey());
-    return (await xlmOf(kp.publicKey())) ?? 0;
-  }
-  if (have >= min) return have;
-  const temp = Keypair.random();
-  await friendbot(temp.publicKey());
-  const tx = new TransactionBuilder(await horizon.loadAccount(temp.publicKey()), { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase })
-    .addOperation(Operation.payment({ destination: kp.publicKey(), asset: Asset.native(), amount: "9000" }))
-    .addOperation(Operation.accountMerge({ destination: kp.publicKey() }))
-    .setTimeout(60)
-    .build();
-  tx.sign(temp);
-  await horizon.submitTransaction(tx);
-  return (await xlmOf(kp.publicKey())) ?? 0;
+export async function ensureFunded(kp: Keypair, min = 500): Promise<void> {
+  const who = kp.publicKey();
+  const have = await spendable(server, who).catch(() => null);
+  if (have === null) await fund(server, TESTNET.friendbot, who);
+  else if (have < BigInt(min) * STROOPS) await topUp(server, who, 1n, { used: 0 });
 }

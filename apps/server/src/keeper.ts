@@ -5,7 +5,7 @@
  */
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, DEPLOYMENT, Handle, KEEPER_CAP, LOST_RACE, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
+  Agon, DEPLOYMENT, Handle, LOST_RACE, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
 } from "@agon/sdk";
 
 export interface KeeperLog {
@@ -209,7 +209,7 @@ export class Keeper {
   }
 
   private send(h: Handle, tx: Tx) {
-    return sendWithKeypair(h, tx, this.kp, KEEPER_CAP);
+    return sendWithKeypair(h, tx, this.kp);
   }
 
   private async try(action: string, fn: () => Promise<{ hash: string }>): Promise<boolean> {

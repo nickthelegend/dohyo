@@ -29,7 +29,9 @@ export function contractId(name: Exclude<ContractName, "reflector">): string {
   return id;
 }
 
-export const server = roomy(new rpc.Server(TESTNET.rpcUrl));
+// On the class, because the passkey kit makes servers of its own.
+roomy(rpc.Server.prototype);
+export const server = new rpc.Server(TESTNET.rpcUrl);
 
 /** Unwraps a contract `Result` (ok value or a named contract error). */
 function unwrap<T>(v: unknown, errors: Record<number, string>): T {
@@ -133,21 +135,25 @@ function bare(built: Transaction): Transaction {
     .build();
 }
 
-/** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). `cap` is the most resource fee it may pay. */
-export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair, cap?: bigint): Promise<Sent<T>> {
+/** Signs and sends with a Stellar keypair that is the tx source (keeper, house bots, scripts). */
+export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
   if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
   let next: Tx | null = tx;
-  const once = async () => {
-    // The second time round it is a new transaction: a new sequence number, simulated at the new price.
-    const t = next ?? ((await contract.AssembledTransaction.build(tx.options)) as Tx);
+  let t = tx;
+  // Every time after the first it is a new transaction: a new sequence number, simulated at the new price.
+  const make = async () => {
+    t = next ?? ((await contract.AssembledTransaction.build(tx.options)) as Tx);
     next = null;
     if (t.isReadCall) throw new AgonError("this call changes nothing, so it wasn't sent"); // throws what simulation said, if it failed
     if (t.needsNonInvokerSigningBy().length) throw new AgonError("this call needs somebody else's signature too");
-    const { hash, got } = await pay(server, kp, bare(t.built!), t.simulation as rpc.Api.SimulateTransactionSuccessResponse, cap);
-    return { t, hash, res: got };
+    return { tx: bare(t.built!), sim: t.simulation as rpc.Api.SimulateTransactionSuccessResponse };
+  };
+  const once = async () => {
+    const { hash, got } = await pay(server, kp, make);
+    return { hash, res: got };
   };
   try {
-    const { t, hash, res } = await sendTwice(once);
+    const { hash, res } = await sendTwice(once);
     if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${res.status} ${hash})`);
     const result = res.returnValue === undefined ? (undefined as T) : unwrap<T>(t.options.parseResultXdr(res.returnValue), h.errors);
     return { hash, result, ledger: res.ledger };

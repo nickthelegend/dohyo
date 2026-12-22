@@ -3,7 +3,8 @@ import { Buffer } from "buffer";
 import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Handle, contractId, patient, server, type Tx } from "./chain.js";
 import { AgonError } from "./errors.js";
-import { INCLUSION_FEE, pay, sendTwice, withMargin } from "./fees.js";
+import { INCLUSION_FEE, pay, plan, sendTwice, tooDear } from "./fees.js";
+import { fund } from "./top-up.js";
 import { TESTNET, RESOLUTION, STROOPS } from "./network.js";
 import type {
   Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, SeasonStanding, SeasonSummary,
@@ -303,14 +304,8 @@ export async function xlmBalance(address: string): Promise<bigint> {
 export async function fundFromFriendbot(to: string): Promise<{ hash: string; amount: bigint }> {
   const temp = Keypair.random();
   const from = temp.publicKey();
-  const bot = await fetch(`${TESTNET.friendbot}?addr=${from}`).catch(() => null);
-  if (!bot?.ok) throw new AgonError(`Stellar's friendbot isn't handing out test XLM right now${bot ? ` (HTTP ${bot.status})` : ""}. Try again in a minute.`);
-  let have = 0n;
-  for (let i = 0; i < 15 && !have; i++) {
-    have = await server.getAccountEntry(from).then((a) => BigInt(a.balance), () => 0n); // the RPC can be a ledger behind
-    if (!have) await new Promise((r) => setTimeout(r, 1000));
-  }
-  if (!have) throw new AgonError("Friendbot's test XLM hasn't arrived yet. Try again in a minute.");
+  await fund(server, TESTNET.friendbot, from);
+  const have = BigInt((await patient(() => server.getAccountEntry(from))).balance);
   let amount = have - 10n * STROOPS;
   const build = async () => {
     const tx = new TransactionBuilder(await server.getAccount(from), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
@@ -319,16 +314,20 @@ export async function fundFromFriendbot(to: string): Promise<{ hash: string; amo
       .build();
     const sim = await patient(() => server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new AgonError(`The test XLM couldn't be sent: ${sim.error.split("\n")[0]}`);
-    return { tx, sim, fee: withMargin(BigInt(sim.minResourceFee)) + INCLUSION_FEE };
+    return { tx, sim };
+  };
+  const make = async () => {
+    for (;;) {
+      const b = await build();
+      const fee = plan(BigInt(b.sim.minResourceFee), have, 0).fee + INCLUSION_FEE;
+      // The whole fee is taken before the transfer runs, and an account has to keep 1 XLM. Whole XLM only, one spare.
+      if (amount + fee + STROOPS <= have) return b;
+      amount = ((have - fee) / STROOPS - 2n) * STROOPS;
+      if (amount <= 0n) throw tooDear(BigInt(b.sim.minResourceFee));
+    }
   };
   const { hash, res } = await sendTwice(async () => {
-    let b = await build();
-    // The whole fee is taken before the transfer runs, and an account has to keep 1 XLM. Whole XLM only, one spare.
-    while (amount + b.fee + STROOPS > have) {
-      amount = ((have - b.fee) / STROOPS - 2n) * STROOPS;
-      b = await build();
-    }
-    const { hash, got } = await pay(server, temp, b.tx, b.sim);
+    const { hash, got } = await pay(server, temp, make, { maxTopUps: 0 });
     return { hash, res: got };
   });
   if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`The test XLM didn't arrive (${res.status} ${hash}). Try again.`);

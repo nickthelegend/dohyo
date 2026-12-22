@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Account, Address, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { FEE_LIMIT, FEE_MARGIN, INCLUSION_FEE, KEEPER_CAP, RELAY_CAP, TESTNET, fitted, networkFee, pay, payWith, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
+import { EACH, FEE_LIMIT, INCLUSION_FEE, TESTNET, WALLET_LIMIT, fitted, networkFee, payWith, plan, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
 
 const ROOM = FEE_LIMIT - INCLUSION_FEE;
 const payer = Keypair.random();
@@ -47,9 +47,8 @@ const TRAPPED = answer(-2);
 const RENT = answer(-5);
 
 describe("fees", () => {
-  it("adds a quarter and a flat 5 XLM, so even a tiny call survives a jump in rent", () => {
-    expect(withMargin(0n)).toBe(FEE_MARGIN);
-    expect(withMargin(100_000_000n)).toBe(125_000_000n + FEE_MARGIN);
+  it("signs for 5% more than the network asked", () => {
+    expect(withMargin(100_000_000n)).toBe(105_000_000n);
   });
 
   it("sends the dearest call that fits as a normal transaction", () => {
@@ -70,17 +69,19 @@ describe("fees", () => {
     expect(signedByPayer(tx) && signedByPayer(tx.innerTransaction)).toBe(true);
   });
 
-  it("stops at its own cap: the spare fee never passes it, and a dearer call is refused", () => {
-    expect(withMargin(4_000_000_000n)).toBe(ROOM);
-    expect(withMargin(RELAY_CAP, RELAY_CAP)).toBe(RELAY_CAP);
-    expect(withMargin(ROOM + 1n, RELAY_CAP)).toBeGreaterThan(ROOM);
-    expect(() => withMargin(RELAY_CAP + 1n, RELAY_CAP)).toThrow(/needs 600\.00 XLM in network fees, and Agon pays 600 at most for one call\. Nothing was sent/);
-    expect(() => withMargin(KEEPER_CAP + 1n, KEEPER_CAP)).toThrow(/Agon pays 1900 at most/);
+  it("tops an account up only when the call and its spare fee don't fit, and only as often as they need", () => {
+    const xlm = (n: number) => BigInt(n) * 10_000_000n;
+    expect(plan(xlm(100), xlm(9_999))).toEqual({ fee: withMargin(xlm(100)), topUps: 0 });
+    expect(plan(xlm(100), xlm(106)).topUps).toBe(0);
+    expect(plan(xlm(100), xlm(105)).topUps).toBe(1);
+    expect(plan(xlm(9_800), xlm(9_999)).topUps).toBe(1);
+    expect(plan(xlm(20_000), xlm(500)).topUps).toBe(3);
   });
 
-  it("refuses a call over the cap before it talks to the network", async () => {
-    const nobody = new rpc.Server("http://127.0.0.1:9", { allowHttp: true }); // nothing listens there, so any request would fail differently
-    await expect(pay(nobody, payer, call(), quote(RELAY_CAP + 1n), RELAY_CAP)).rejects.toMatchObject({ name_: "FeeTooHigh" });
+  it("has no cap but what a wallet can hold after four top-ups, and says the price when even that is too little", () => {
+    expect(plan(WALLET_LIMIT - INCLUSION_FEE, EACH)).toEqual({ fee: WALLET_LIMIT - INCLUSION_FEE, topUps: 4 });
+    expect(() => plan(WALLET_LIMIT - INCLUSION_FEE + 1n, EACH)).toThrow("Testnet storage is too dear right now: this needs 49,995 XLM in network fees. Nothing was sent.");
+    expect(() => plan(EACH, EACH, 0)).toThrow(/too dear/);
   });
 
   it("still builds and prices a call that no normal transaction can carry", () => {

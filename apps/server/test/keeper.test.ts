@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEEPER_CAP, SEASON_ERRORS, SentError, explain, withMargin } from "@agon/sdk";
+import { SEASON_ERRORS, SentError, WALLET_LIMIT, explain, plan } from "@agon/sdk";
 import { isFinal } from "../src/keeper.ts";
 
 const failure = (fn: () => unknown) => {
@@ -13,7 +13,7 @@ const failure = (fn: () => unknown) => {
 
 describe("a season record that failed", () => {
   it("is tried again when it was too dear, or testnet never answered", () => {
-    expect(isFinal(failure(() => withMargin(KEEPER_CAP + 1n, KEEPER_CAP)))).toBe(false);
+    expect(isFinal(failure(() => plan(WALLET_LIMIT + 1n, 0n)))).toBe(false);
     expect(isFinal(explain(new SentError("ab", "timeout"), SEASON_ERRORS))).toBe(false);
   });
   it("is left alone once the contract itself has said no", () => {

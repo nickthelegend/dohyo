@@ -6,7 +6,7 @@
  * context rule that only covers calls to the Rooms contract and expires.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Address, Keypair, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { Keypair, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
 import {
   SmartAccountKit,
   LocalStorageAdapter,
@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, RELAY_CAP, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomy, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -45,6 +45,8 @@ interface WalletState {
   busy: string | null;
   /** What the network asks for the call being signed, in XLM, from its simulation. The relay pays it. */
   fee: string | null;
+  /** The relay is getting itself more test XLM before it can pay for this call. */
+  more: boolean;
   error: string | null;
   activity: Activity[];
   session: Session | null;
@@ -77,7 +79,7 @@ const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
 function makeKit() {
-  const kit = new SmartAccountKit({
+  return new SmartAccountKit({
     rpcUrl: TESTNET.rpcUrl,
     networkPassphrase: TESTNET.passphrase,
     accountWasmHash: TESTNET.oz.accountWasmHash,
@@ -88,8 +90,6 @@ function makeKit() {
     storage: new LocalStorageAdapter(),
     timeoutInSeconds: 60,
   });
-  roomy(kit.rpc);
-  return kit;
 }
 
 const actKey = (a: string) => `agon:activity:${a}`;
@@ -129,6 +129,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [restoring, setRestoring] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [fee, setFee] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [session, setSession] = useState<Session | null>(null);
@@ -176,6 +177,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const guard = useCallback(async <T,>(label: string, fn: () => Promise<T>): Promise<T> => {
     setBusy(label);
     setError(null);
+    const asking = setInterval(() => void api.health().then((h) => setMore(h.toppingUp), () => undefined), 2500);
     try {
       return await fn();
     } catch (e) {
@@ -183,6 +185,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setError(m);
       throw new Error(m);
     } finally {
+      clearInterval(asking);
+      setMore(false);
       setBusy(null);
       setFee(null);
     }
@@ -247,12 +251,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setSession(null);
   }, [kit]);
 
-  /** Shows what a call will cost before anything is signed, and stops here if no transaction could pay it. */
-  const price = useCallback((tx: Tx<unknown>) => {
-    const asked = networkFee(tx);
-    withMargin(asked, RELAY_CAP);
-    setFee(stroopsToXlm(asked));
-  }, []);
+  /** Shows what a call will cost before anything is signed. Only the relay may refuse it, on the price of the signed call. */
+  const price = useCallback((tx: Tx<unknown>) => setFee(stroopsToXlm(networkFee(tx))), []);
 
   const send = useCallback(
     (tx: Tx<unknown>, label: string) =>
@@ -377,6 +377,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     restoring,
     busy,
     fee,
+    more,
     error,
     activity,
     session,

@@ -10,7 +10,7 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, RELAY_CAP, SentError, TESTNET, credentialAddress, patient, pay } from "@agon/sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, credentialAddress, patient, pay } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -45,7 +45,38 @@ export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
   return `relay does not sponsor ${t}`;
 }
 
+const DAY = 24 * 3_600_000;
+
+/** Who a request counts as: its IPv4 address, or the /64 network of an IPv6 one, since one person has all of that. */
+export function visitorOf(ip: string): string {
+  const v4 = /\d+\.\d+\.\d+\.\d+$/.exec(ip);
+  if (v4) return v4[0];
+  const [head, tail] = ip.split("::").map((x) => x.split(":").filter(Boolean));
+  const all = tail ? [...head, ...Array<string>(Math.max(0, 8 - head.length - tail.length)).fill("0"), ...tail] : head;
+  return all.slice(0, 4).map((x) => parseInt(x, 16).toString(16)).join(":");
+}
+
+/** What each visitor has cost the relay in the last day. One visitor may spend what one wallet could: 49,995 XLM. */
+export class Allowance {
+  private spent = new Map<string, { at: number; fee: bigint }[]>();
+  constructor(readonly limit = WALLET_LIMIT) {}
+
+  left(who: string, now = Date.now()): bigint {
+    const recent = (this.spent.get(who) ?? []).filter((x) => now - x.at < DAY);
+    if (recent.length) this.spent.set(who, recent);
+    else this.spent.delete(who);
+    return recent.reduce((n, x) => n - x.fee, this.limit);
+  }
+  add(who: string, fee: bigint, now = Date.now()) {
+    this.spent.set(who, [...(this.spent.get(who) ?? []), { at: now, fee }]);
+    for (const x of this.spent.keys()) this.left(x, now); // forgets everyone who hasn't been back for a day
+  }
+}
+
 export class Relay {
+  /** True while the relay is getting itself more test XLM, so the app can say so. */
+  toppingUp = false;
+  readonly allowance = new Allowance();
   private queue: Promise<unknown> = Promise.resolve();
   /** Told about every account whose call passes through here. */
   onPlayer?: (address: string) => void;
@@ -61,7 +92,8 @@ export class Relay {
     return run;
   }
 
-  async handle(body: { func?: string; auth?: string[]; xdr?: string }): Promise<RelayResult> {
+  /** `visitor` is whose allowance pays: an IP address. */
+  async handle(body: { func?: string; auth?: string[]; xdr?: string }, visitor: string): Promise<RelayResult> {
     if (body.xdr) return { success: false, error: "this relay takes { func, auth } only", code: "INVALID_PARAMS" };
     if (!body.func || !Array.isArray(body.auth)) return { success: false, error: "missing func or auth", code: "INVALID_PARAMS" };
     let func: xdr.HostFunction;
@@ -79,32 +111,45 @@ export class Relay {
       const who = credentialAddress(a);
       if (who) this.onPlayer?.(who);
     }
+    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor);
+  }
+
+  /** Pays for one contract call out of a visitor's allowance. */
+  sponsor(op: xdr.Operation, visitor: string): Promise<RelayResult> {
     return this.serial(async () => {
-      const first = await this.submit(func, auth);
+      const first = await this.submit(op, visitor);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt. The
       // same single retry covers rent that went up between simulation and the ledger.
-      return first.data?.status === "FAILED" ? this.submit(func, auth) : first;
+      return first.data?.status === "FAILED" ? this.submit(op, visitor) : first;
     });
   }
 
-  private async submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<RelayResult> {
-    const account = await this.server.getAccount(this.kp.publicKey());
-    const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
-      .addOperation(Operation.invokeHostFunction({ func, auth }))
-      .setTimeout(60)
-      .build();
-    const sim = await patient(() => this.server.simulateTransaction(tx));
-    if (rpc.Api.isSimulationError(sim)) return { success: false, error: sim.error, code: "SIMULATION_FAILED" };
+  private async submit(op: xdr.Operation, visitor: string): Promise<RelayResult> {
+    const make = async () => {
+      const tx = new TransactionBuilder(await this.server.getAccount(this.kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
+        .addOperation(op)
+        .setTimeout(60)
+        .build();
+      const sim = await patient(() => this.server.simulateTransaction(tx));
+      if (rpc.Api.isSimulationError(sim)) throw new AgonError(sim.error, undefined, "SimulationFailed");
+      if (BigInt(sim.minResourceFee) > this.allowance.left(visitor)) throw new AgonError(SPENT, undefined, "VisitorLimit");
+      return { tx, sim };
+    };
     try {
-      const { hash, got } = await pay(this.server, this.kp, tx, sim, RELAY_CAP);
+      const { hash, got } = await pay(this.server, this.kp, make, { onTopUp: (busy) => (this.toppingUp = busy) });
+      this.allowance.add(visitor, got.resultXdr.feeCharged);
       if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { success: false, error: `transaction ${got.status}: ${hash}`, code: "ONCHAIN_FAILED", data: { hash, status: got.status } };
       return { success: true, data: { hash, status: "SUCCESS", ledger: got.ledger } };
     } catch (e) {
       // It may still land, so it must not be sent a second time as a new transaction.
       if (e instanceof SentError) return { success: false, error: e.message, code: "UNCONFIRMED", data: { hash: e.hash, status: "UNKNOWN" } };
-      if (e instanceof AgonError) return { success: false, error: e.message, code: e.name_ === "FeeTooHigh" ? "FEE_LIMIT_EXCEEDED" : "FEE_PAYER_SHORT" };
+      if (e instanceof AgonError) return { success: false, error: e.message, code: CODES[e.name_ ?? ""] ?? "FUNDING_FAILED" };
       return { success: false, error: `send failed: ${(e as Error).message.slice(0, 600)}`, code: "ONCHAIN_FAILED" };
     }
   }
 }
+
+/** Starts like TOO_DEAR, so the app answers it the same way. */
+const SPENT = `${TOO_DEAR}: you have used today's free fees on this server. Nothing was sent.`;
+const CODES: Record<string, string> = { SimulationFailed: "SIMULATION_FAILED", FeeTooHigh: "FEE_LIMIT_EXCEEDED", VisitorLimit: "VISITOR_LIMIT" };
