@@ -6,7 +6,7 @@ import { RESOLUTION, nextBoundary } from "@agon/sdk";
 import { useNow } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";
 import { LEAD, sideOf, useOpenClash } from "../lib/fight";
-import { notToday } from "../lib/offer";
+import { plainName } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { useHouse } from "./common";
 import { useJoin } from "./join";
@@ -43,7 +43,10 @@ export function QuickFight() {
             {w.busy ? (
               "One moment"
             ) : still ? (
-              notToday(offer, sym)
+              <span className="two">
+                {plainName(sym)}
+                <i className="pays">{offer.why}</i>
+              </span>
             ) : (
               <span className="two">
                 {talos ? `Fight ${CAST.rival}` : "Challenge anyone"}
