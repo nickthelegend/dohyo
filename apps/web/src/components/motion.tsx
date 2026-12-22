@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Link, type LinkProps } from "react-router-dom";
-import { AnimatePresence, cubicBezier, PresenceContext, type HTMLMotionProps, LazyMotion, m, MotionConfig, useReducedMotion } from "motion/react";
+import { AnimatePresence, cubicBezier, PresenceContext, type HTMLMotionProps, LazyMotion, m, MotionConfig, MotionGlobalConfig, useReducedMotion } from "motion/react";
 
 /**
  * Agon's motion, in one place, on top of the Clashy port's CSS. Motion only:
- * nothing here sets a colour, a size, a font or art. `MotionConfig reducedMotion="user"` drops every transform when
- * the OS asks for less movement; opacity still carries "this arrived".
+ * nothing here sets a colour, a size, a font or art. When the OS asks for less movement nothing animates at all:
+ * every change lands at once, fades included.
  *
  * The animation features (layout, layoutId, gestures) load as their own chunk
  * after first paint, so the entry bundle carries only the small `m` renderer.
@@ -16,6 +16,13 @@ export const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 /** cubic-bezier(0.23, 1, 0.32, 1), sampled for the count-up tween. */
 const easeOut = cubicBezier(...EASE_OUT);
 export const SPRING = { type: "spring", stiffness: 400, damping: 34 } as const;
+
+const less = window.matchMedia("(prefers-reduced-motion: reduce)");
+const obey = () => {
+  MotionGlobalConfig.skipAnimations = less.matches;
+};
+obey();
+less.addEventListener("change", obey);
 
 export function MotionRoot({ children }: { children: ReactNode }) {
   return (
