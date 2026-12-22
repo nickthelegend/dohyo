@@ -1,8 +1,9 @@
 /** A squad for a script: a throwaway plain key, two house bots in the other seats, and signing its votes. */
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
+import { Address, Contract, Keypair, nativeToScVal } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import { Agon, TESTNET, inviteMessage, sendWithKeypair } from "../packages/sdk/dist/index.js";
+import { submit } from "./lib.ts";
 
 const XLM = 10_000_000n;
 export type Log = (label: string, hash?: string) => void;
@@ -32,17 +33,7 @@ export async function makeSquad(me: Keypair, name: string, xlm: bigint, server: 
   hashes.forEach((h, i) => log(i === 1 ? `The third seat filled and the contract deployed the vault of squad #${id}` : `A house bot took a seat in squad #${id}`, h));
   const vault = (await agon.squads.get(id)).vault!;
 
-  const net = new rpc.Server(TESTNET.rpcUrl);
-  const pay = await net.prepareTransaction(
-    new TransactionBuilder(await net.getAccount(who), { fee: "100000", networkPassphrase: TESTNET.passphrase })
-      .addOperation(new Contract(TESTNET.xlm).call("transfer", new Address(who).toScVal(), new Address(vault).toScVal(), nativeToScVal(xlm * XLM, { type: "i128" })))
-      .setTimeout(60)
-      .build(),
-  );
-  pay.sign(me);
-  const paid = await net.sendTransaction(pay);
-  const landed = await net.pollTransaction(paid.hash, { attempts: 30 });
-  if (landed.status !== "SUCCESS") throw new Error(`funding the vault: ${landed.status} ${paid.hash}`);
+  const paid = await submit(me, new Contract(TESTNET.xlm).call("transfer", new Address(who).toScVal(), new Address(vault).toScVal(), nativeToScVal(xlm * XLM, { type: "i128" })), "funding the vault");
   log(`Put ${xlm} XLM in the vault of squad #${id}`, paid.hash);
   return { id: String(id), vault };
 }

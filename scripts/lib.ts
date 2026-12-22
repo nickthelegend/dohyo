@@ -2,8 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Keypair, TransactionBuilder, rpc, xdr, BASE_FEE, Operation } from "@stellar/stellar-sdk";
-import { TESTNET } from "../packages/sdk/src/network.ts";
+import { Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+import { INCLUSION_FEE, TESTNET, pay } from "../packages/sdk/src/index.ts";
 
 export const server = new rpc.Server(TESTNET.rpcUrl);
 
@@ -24,19 +24,19 @@ export interface Submitted {
 }
 
 export async function submit(kp: Keypair, op: xdr.Operation, label: string): Promise<Submitted> {
-  const account = await server.getAccount(kp.publicKey());
-  let tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: TESTNET.passphrase })
-    .addOperation(op)
-    .setTimeout(120)
-    .build();
-  tx = await server.prepareTransaction(tx);
-  tx.sign(kp);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === "ERROR") throw new Error(`${label}: send failed ${JSON.stringify(sent.errorResult)}`);
-  const res = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
-  if (res.status !== "SUCCESS") throw new Error(`${label}: ${res.status} ${sent.hash}`);
-  console.log(`  ${label}: ${sent.hash} (ledger ${res.ledger})`);
-  return { hash: sent.hash, ledger: res.ledger, returnValue: (res as rpc.Api.GetSuccessfulTransactionResponse).returnValue };
+  const make = async () => {
+    const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
+      .addOperation(op)
+      .setTimeout(120)
+      .build();
+    const sim = await server.simulateTransaction(tx);
+    if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(`${label}: ${(sim as rpc.Api.SimulateTransactionErrorResponse).error}`);
+    return { tx, sim };
+  };
+  const { hash, got } = await pay(server, kp, make);
+  if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${label}: ${got.status} ${hash}`);
+  console.log(`  ${label}: ${hash} (ledger ${got.ledger})`);
+  return { hash, ledger: got.ledger, returnValue: got.returnValue };
 }
 
 export const DEPLOYMENTS = fileURLToPath(new URL("../deployments/testnet.json", import.meta.url));

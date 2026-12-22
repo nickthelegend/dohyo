@@ -10,7 +10,7 @@
 import { Address, Keypair, Operation, TransactionBuilder, hash, rpc, xdr, scValToNative } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import { Agon, TESTNET, credentialAddress, ruleIdsFor, hostCall, relay, contractId, xlmToStroops } from "../packages/sdk/src/index.ts";
-import { identity, server } from "./lib.ts";
+import { identity, server, submit } from "./lib.ts";
 
 const RELAY = process.env.AGON_RELAY ?? "http://localhost:8787/relay";
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
@@ -20,15 +20,7 @@ const owner = Keypair.random();
 const ed = (kp: Keypair) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(TESTNET.oz.ed25519Verifier).toScVal(), xdr.ScVal.scvBytes(kp.rawPublicKey())]);
 
 async function sendOwn(op: xdr.Operation, label: string) {
-  const acct = await server.getAccount(deployer.publicKey());
-  let tx = new TransactionBuilder(acct, { fee: "1000000", networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
-  tx = await server.prepareTransaction(tx);
-  tx.sign(deployer);
-  const s = await server.sendTransaction(tx);
-  const r = await server.pollTransaction(s.hash, { attempts: 40, sleepStrategy: () => 1500 });
-  if (r.status !== "SUCCESS") throw new Error(`${label}: ${r.status} ${s.hash}`);
-  console.log(`${label}: ${s.hash}`);
-  return r as rpc.Api.GetSuccessfulTransactionResponse;
+  return submit(deployer, op, label);
 }
 
 /** Signs the account's entries with `signer` under `ruleIds`, simulates with diagnostics, then relays. */

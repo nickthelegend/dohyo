@@ -19,6 +19,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { TESTNET } from "../packages/sdk/src/network.ts";
+import { withMargin } from "../packages/sdk/src/index.ts";
 import { readDeployments, server } from "./lib.ts";
 
 const DAY = 17_280; // ledgers of 5 s
@@ -87,7 +88,7 @@ async function simulate(t: Target, keys: xdr.LedgerKey[], extendTo: number, sour
   return {
     cost: Number(sim.minResourceFee) / 1e7,
     async tx() {
-      const resource = BigInt(Math.ceil(Number(sim.minResourceFee) * HEADROOM));
+      const resource = BigInt(Math.ceil(Math.max(Number(sim.minResourceFee) * HEADROOM, Number(withMargin(BigInt(sim.minResourceFee))))));
       // the builder adds the resource fee in the footprint data to this inclusion fee
       return build("1000", sim.transactionData.setResourceFee(resource.toString()).build(), await server.getAccount(source));
     },
