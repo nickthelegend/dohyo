@@ -40,7 +40,7 @@ export default function Chats() {
     <div className="srv chats">
       <div className="srv-side">
         {!desk && <Bar title="Chats" />}
-        <List on={who} />
+        <List on={who} desk={desk} />
       </div>
       {desk && (
         <section className="srv-main">
@@ -68,7 +68,7 @@ export default function Chats() {
 
 /* ------------------------------ the list ------------------------------ */
 
-function List({ on }: { on?: string }) {
+function List({ on, desk }: { on?: string; desk: boolean }) {
   const s = useStore();
   const now = useNow();
   const me = s.me;
@@ -88,8 +88,9 @@ function List({ on }: { on?: string }) {
       </header>
       {s.standing !== "ready" ? (
         <>
-          {s.standing === "none" && <Empty art={ART.wave}>Talk to the fighters you meet</Empty>}
-          <Unlock />
+          {/* A desk has the picture, and an open conversation the way in, beside this list. */}
+          {!desk && s.standing === "none" && <Empty art={ART.wave}>Talk to the fighters you meet</Empty>}
+          {!(desk && on) && <Unlock />}
         </>
       ) : !me ? (
         <SkeletonRows n={4} h={64} />

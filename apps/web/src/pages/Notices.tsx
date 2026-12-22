@@ -19,7 +19,18 @@ export default function Notices() {
   return (
     <div className="screen notices">
       <Bar back="/chats" title="Notifications" />
-      <div className="col">{s.standing === "ready" ? <All /> : s.error || (s.standing !== "loading" && s.settled) ? <Unlock /> : <SkeletonRows n={5} h={64} />}</div>
+      <div className="col">
+        {s.standing === "ready" ? (
+          <All />
+        ) : s.error || (s.standing !== "loading" && s.settled) ? (
+          <>
+            {!s.error && <Empty art={ART.bell}>Fights, answers and follows land here</Empty>}
+            <Unlock />
+          </>
+        ) : (
+          <SkeletonRows n={5} h={64} />
+        )}
+      </div>
     </div>
   );
 }

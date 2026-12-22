@@ -62,7 +62,7 @@ function Notice() {
 
 function NotFound() {
   return (
-    <div className="screen lost">
+    <div className="screen nowhere">
       <img {...pic("tunnel")} />
       <Bar />
       <div>

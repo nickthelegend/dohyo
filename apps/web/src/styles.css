@@ -472,7 +472,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .inline-form .input { flex: 1; min-width: 0; }
 
 /* ---------- chat ---------- */
-.chat-list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.coach-list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
 .bubble { max-width: 86%; align-self: flex-start; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--s2); font-size: 16px; overflow-wrap: anywhere; }
 .bubble.mine { align-self: flex-end; background: var(--brand); color: var(--on-brand); border-radius: 18px 18px 6px 18px; }
 .bubble.tool { font-size: 14px; }

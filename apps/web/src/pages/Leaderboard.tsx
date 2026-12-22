@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { short, useNow, usePoll } from "../lib/hooks";
+import { short, useMedia, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
 import { social } from "../lib/social-client";
 import { Crest } from "../chat/crest";
@@ -299,6 +299,7 @@ function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boo
 /** The three squads whose vaults won most this week. Counted by the server from the contracts' own results. */
 function SquadPodium() {
   const now = useNow();
+  const phone = useMedia("(max-width: 699px)");
   const top = usePoll(() => social.podium(), [], 60_000);
   const d = top.data;
   if (top.error && !d) return <ErrorBox error={top.error} onRetry={top.reload} />;
@@ -323,7 +324,7 @@ function SquadPodium() {
             <div key={i} className={`pod p${i + 1}`}>
               {s ? (
                 <Link to={`/squads/${s.id}`} className="pod-who">
-                  <Crest s={s} size={i === 0 ? 132 : 104} />
+                  <Crest s={s} size={i === 0 ? (phone ? 96 : 132) : phone ? 76 : 104} />
                   <b className="lines-1">{s.name}</b>
                 </Link>
               ) : (

@@ -497,8 +497,6 @@
   .step .gold { font-size: 18px; }
   .p1 .step .gold { font-size: 22px; }
   .p1 .step { height: 190px; } .p2 .step { height: 150px; } .p3 .step { height: 124px; }
-  .pod-who .crest { width: 76px; height: 76px; }
-  .p1 .pod-who .crest { width: 96px; height: 96px; }
   .bz { margin: 0 18px; }
   .bz > a { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
   .bz > a > i { width: 24px; }
@@ -558,21 +556,21 @@
   .profile .dock > .btn.lg { flex: 1 1 100%; }
 }
 .signed-out { overflow: hidden; isolation: isolate; padding: 0; }
-.signed-out picture img, .lost > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.signed-out picture img, .nowhere > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .signed-out picture img { object-position: 50% 100%; }
 .signed-out > div { position: absolute; left: 0; right: 0; top: 16%; display: grid; justify-items: center; gap: 22px; text-align: center; padding: 0 var(--gutter); }
-.signed-out h2, .lost h1:not(.bar-title) { font-size: 76px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
-.lost { overflow: hidden; isolation: isolate; padding: 0; }
-.lost::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.8), transparent 60%); }
-.lost > div { position: absolute; left: var(--gutter); bottom: 16%; display: grid; gap: 24px; justify-items: start; }
-@media (min-width: 900px) { .lost > div { left: 56px; } }
+.signed-out h2, .nowhere h1:not(.bar-title) { font-size: 76px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
+.nowhere { overflow: hidden; isolation: isolate; padding: 0; }
+.nowhere::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.8), transparent 60%); }
+.nowhere > div { position: absolute; left: var(--gutter); bottom: 16%; display: grid; gap: 24px; justify-items: start; }
+@media (min-width: 900px) { .nowhere > div { left: 56px; } }
 @media (max-width: 699px) {
   .signed-out > div { top: 88px; }
   .signed-out picture img { inset: 84px 0 0; height: calc(100% - 156px); object-position: 40% 100%; }
-  .lost > img { height: 68%; object-position: 84% 100%; mask-image: linear-gradient(#000 84%, transparent); }
-  .lost::after { display: none; }
-  .lost > div { bottom: 124px; }
-  .signed-out h2, .lost h1:not(.bar-title) { font-size: 44px; letter-spacing: -1.6px; }
+  .nowhere > img { height: 68%; object-position: 84% 100%; mask-image: linear-gradient(#000 84%, transparent); }
+  .nowhere::after { display: none; }
+  .nowhere > div { bottom: 124px; }
+  .signed-out h2, .nowhere h1:not(.bar-title) { font-size: 44px; letter-spacing: -1.6px; }
   .signed-out .btn { position: fixed; left: var(--gutter); right: var(--gutter); bottom: 92px; }
 }
 

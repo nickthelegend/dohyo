@@ -17,7 +17,7 @@ const SENT: Record<NoticeKind, Partial<Notice>> = {
   mention: { who, channel: squadChannel(31, "wars"), message: 8, text: "@Kai look" },
   like: { who, post: 4, text: "XLM up" },
   challenge: { who, clash: "109", text: "2 XLM each" },
-  fight_ended: { clash: "109", text: "You won 4 XLM" },
+  fight_ended: { clash: "109", text: "You beat Iwao." },
   vote: { who, squad: "31", text: "Send 2 XLM" },
 };
 const notice = (kind: NoticeKind, more: Partial<Notice> = {}) => ({ id: 1, kind, at: 0, read: false, text: "", ...SENT[kind], ...more }) as Notice;
@@ -46,7 +46,10 @@ describe("where a notification leads", () => {
   it("an answer under a call goes to the call, not to a channel", () => expect(noticeOf(notice("reply", { post: 9, channel: undefined, message: undefined })).to).toBe("/calls/9"));
   it("a squad's own fight says so", () => {
     expect(noticeOf(notice("challenge", { squad: "31" })).says).toBe("calls out your squad");
-    expect(noticeOf(notice("fight_ended", { squad: "31" })).says).toBe("Your squad's fight is over");
+  });
+  it("a fight that ended says how", () => {
+    expect(noticeOf(notice("fight_ended")).says).toBe("You beat Iwao.");
+    expect(noticeOf(notice("fight_ended", { squad: "31", text: "Night Shift beat River Rats." })).says).toBe("Night Shift beat River Rats.");
   });
 });
 

@@ -62,7 +62,7 @@ export function noticeOf(n: Notice): { says: string; quote?: string; to: string 
     case "challenge":
       return { says: n.squad ? "calls out your squad" : "calls you out", quote: n.text, to: `/clash/${n.clash}` };
     case "fight_ended":
-      return { says: n.squad ? "Your squad's fight is over" : "Your fight is over", quote: n.text, to: `/clash/${n.clash}` };
+      return { says: n.text, to: `/clash/${n.clash}` };
     case "vote":
       return { says: "needs your key", quote: n.text, to: `/squads/${n.squad}/vault` };
   }

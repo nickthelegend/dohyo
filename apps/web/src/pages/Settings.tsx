@@ -11,7 +11,7 @@ import { ErrorBox, nameOf, useNames } from "../components/common";
 import { Sheet } from "../components/sheet";
 import { startTour } from "../components/Tour";
 import { Bar } from "../components/shell";
-import { Avatar, Seg, Switch } from "../components/ui";
+import { Avatar, Seg, SkeletonRows, Switch } from "../components/ui";
 
 const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="set-block">
@@ -45,7 +45,7 @@ export default function Settings() {
         ) : (
           w.address && (
             <Block title="Privacy and notifications">
-              <Unlock />
+              {s.error || (s.settled && s.standing !== "loading" && s.standing !== "ready") ? <Unlock /> : <SkeletonRows n={3} h={56} />}
             </Block>
           )
         )}

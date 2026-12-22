@@ -57,7 +57,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
         <Unlock />
       ) : (
         <>
-          <div className="chat-list" aria-live="polite">
+          <div className="coach-list" aria-live="polite">
             {asked && <div className="bubble mine">{asked}</div>}
             {reply?.steps?.map((s, i) => (
               <div key={i} className="bubble tool">
