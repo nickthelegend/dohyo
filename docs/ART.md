@@ -93,6 +93,7 @@ medium, palette and silhouette.
 | `radar.webp` | 640² transparent | Clash setup: "They choose" (an open corner) |
 | `empty.webp` | 640² transparent | Home: no contract events in the last day |
 | `av-1.webp` … `av-8.webp` | 256² | Player avatars, picked from the address hash (art only, not real people) |
+| `av-*-gold`, `-marble`, `-sea`, `-stone` | 256² | The six player avatars in three colours on three grounds, made from the drawn ones by `scripts/portrait-colours.py`, so 54 looks |
 | `rank-bronze/silver/gold/platinum/obsidian/diamond.webp` | 512² transparent | Rank badges by on-chain wins |
 | `tab-home/rooms/play/squads/you.webp` | 160² transparent | Phone tab bar and desktop sidebar icons |
 | `glaux-lost.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |

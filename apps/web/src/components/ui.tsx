@@ -68,12 +68,22 @@ export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.web
 /** The house bots keep faces of their own, so no player is mistaken for one. */
 const HOUSE_FACES: Record<string, string> = { Talos: "/art/talos-face.webp", Milon: AVATARS[6], Atalanta: AVATARS[1] };
 const FACES = AVATARS.filter((a) => !Object.values(HOUSE_FACES).includes(a));
-const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+/** Each face in three colours on three grounds, like player 2 in a fighting game (scripts/portrait-colours.py): 54 looks. */
+const LOOKS = ["", "-gold", "-marble"].flatMap((c) => ["", "-sea", "-stone"].map((g) => `${c}${g}.webp`));
+/** FNV-1a, mixed once more so the low digits spread evenly. */
+const hash = (s: string) => {
+  let h = [...s].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return (h ^ (h >>> 16)) >>> 0;
+};
 /** A player's illustrated avatar, picked from their address so it never changes (Clashy's default pfps). */
 export function avatarOf(address?: string | null) {
   const bot = houseName(address);
   if (bot && HOUSE_FACES[bot]) return HOUSE_FACES[bot];
-  return address ? FACES[hash(address) % FACES.length] : AVATARS[0];
+  if (!address) return AVATARS[0];
+  const h = hash(address);
+  return FACES[h % FACES.length].replace(".webp", LOOKS[Math.floor(h / FACES.length) % LOOKS.length]);
 }
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
   const img = <img className={`av ${className ?? ""}`} src={avatarOf(address)} width={size} height={size} alt="" loading="lazy" />;
