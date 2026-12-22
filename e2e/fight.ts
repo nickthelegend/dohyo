@@ -29,7 +29,13 @@ const LOOK = `(() => {
   const s = window.__bout?.see();
   if (!ring) return null;
   const box = (e) => { const r = e?.getBoundingClientRect(); return r && { h: Math.round(r.height), out: r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 }; };
-  return { ring: ring.dataset.ring, s: s && { phase: s.phase, lead: s.lead, gap: s.gap, slip: s.slip, frame: s.frame, work: s.work, a: s.a?.pose, b: s.b?.pose }, shout: ring.querySelector(".shout")?.textContent, clock: document.querySelector(".st-clock")?.textContent, race: box(document.querySelector(".race, [data-chart]")), stage: box(ring), over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, way: document.querySelector("[data-technique]")?.dataset.technique };
+  // The names and what stands between them, by the ink itself: a box can be narrower than the words that run out of it.
+  const words = () => {
+    const ink = (q) => { const e = ring.querySelector(q); if (!e || !e.textContent) return null; const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return getComputedStyle(e).overflow === "hidden" ? b : a; };
+    const [a, m, b] = [ink(".st-fighter.a .st-who b"), ink(".st-clock"), ink(".st-fighter.b .st-who b")];
+    return Math.round(Math.max(a && m ? a.right - m.left : -99, b && m ? m.right - b.left : -99));
+  };
+  return { ring: ring.dataset.ring, s: s && { phase: s.phase, lead: s.lead, gap: s.gap, slip: s.slip, frame: s.frame, work: s.work, a: s.a?.pose, b: s.b?.pose }, shout: ring.querySelector(".shout")?.textContent, clock: document.querySelector(".st-clock")?.textContent, race: box(document.querySelector(".race, [data-chart]")), stage: box(ring), lap: words(), over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, way: document.querySelector("[data-technique]")?.dataset.technique };
 })()`;
 interface Look {
   ring: string;
@@ -38,6 +44,8 @@ interface Look {
   clock?: string;
   race?: { h: number; out: boolean };
   stage: { h: number; out: boolean };
+  /** How many pixels the names run into the words between them. */
+  lap: number;
   over: number;
   tall: number;
   way?: string;
@@ -45,6 +53,7 @@ interface Look {
 const look = (p: Page) => p.evaluate(LOOK) as Promise<Look | null>;
 function fits(who: string, x: Look) {
   if (x.over > 0 || x.tall > 0) no(who, `${x.over} px too wide, ${x.tall} px too tall`);
+  if (x.lap > 0) no(who, `a name runs ${x.lap} px into the words in the middle`);
   if (!x.race || x.race.out) no(who, "the lines aren't all on the screen");
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
 }
