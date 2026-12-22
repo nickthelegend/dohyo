@@ -108,7 +108,7 @@ export class House {
   private tooDear = false;
 
   constructor(keys: Keys) {
-    this.bots = [new Bot("Talos", keys.TALOS), new Bot("Milon", keys.MILON), new Bot("Atalanta", keys.ATALANTA)];
+    this.bots = BOTS.map(([name, role]) => new Bot(name, keys[role]));
     this.addresses = new Set(this.bots.map((b) => b.address));
   }
 
