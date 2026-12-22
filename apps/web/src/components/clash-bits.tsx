@@ -37,7 +37,7 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
   const second = won && c.winner === c.creator ? c.joiner : won ? c.creator : c.joiner;
   const kind = kindOf(c);
   return (
-    <MLink {...press} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className={`fight-row is-${ph}`} aria-label={`Clash ${c.id}`}>
+    <MLink {...press} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className={`fight-row is-${ph}`} aria-label={`Fight ${c.id}`}>
       <span className="fr-faces" aria-hidden="true">
         <Avatar address={first} size={48} />
         {second ? <Avatar address={second} size={36} /> : <span className="fr-seat" />}

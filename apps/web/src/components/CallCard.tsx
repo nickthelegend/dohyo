@@ -79,7 +79,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
   const take = act(async (who) => {
     await mayPlay(BigInt(c.stake));
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
-    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} with a stake of ${each}`);
+    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined fight #${c.id} with a stake of ${each}`);
     nav(`/clash/${c.id}`);
   });
   const state =
@@ -141,7 +141,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
         }
       />
       {(open || ph === "waiting" || drawn) && (
-        <Link className="call-pic" to={`/clash/${c.id}`} aria-label={`Clash ${c.id}`}>
+        <Link className="call-pic" to={`/clash/${c.id}`} aria-label={`Fight ${c.id}`}>
           {near &&
             (drawn ? (
               <Race race={race} start={c.startTs} live={ph === "live"} a={{ who: c.a.player, name: c.a.name, squad: c.war?.a }} b={{ who: c.b.player, name: c.b.name, squad: c.war?.b }} h={210} />

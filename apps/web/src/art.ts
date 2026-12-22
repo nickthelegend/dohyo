@@ -152,7 +152,7 @@ export const STICKERS: { key: string; name: string; list: [name: string, slot: S
     name: "The ring",
     list: [
       [CAST.rival, "bot", "bot house rival bring it", "talos"],
-      ["Clash", "clash", "fists fight bump deal"],
+      ["Deal", "clash", "fists fight bump grip", "clash"],
       ["Final bell", "bell", "bell over ring"],
       ["Trophy", "trophy", "win cup gg"],
       ["Crown", "royale", "royale king crown best"],

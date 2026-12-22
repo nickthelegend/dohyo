@@ -10,7 +10,7 @@ const STEPS: { at: string; on: string; says: string }[] = [
   { at: "/home", on: "dir", says: "Say where it goes next." },
   { at: "/home", on: "go", says: "Put up free test XLM and fight." },
   { at: "/home", on: "strip", says: "Watch the fight that is on now." },
-  { at: "/play", on: "clash", says: "Clash: you against one rival." },
+  { at: "/play", on: "clash", says: "Fight: you against one rival." },
   { at: "/play", on: "rooms", says: "Rooms: everyone bets on the same coin." },
   { at: "/play", on: "royale", says: "Royale: the last one standing takes the pot." },
   { at: "/play", on: "squads", says: "Squads: three keys, one vault." },

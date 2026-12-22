@@ -88,14 +88,14 @@ function Hero() {
       </h1>
       <div className="lx-go">
         <Link className="lx-btn lx-btn-lg" to="/practice/bout">
-          Play a bout
+          Fight now
         </Link>
       </div>
       {list.error && !list.data ? (
         <p className="lx-hero-err">Testnet isn't answering right now.</p>
       ) : (
         c && (
-          <Link className="lx-bout" to={`/clash/${c.id}`} aria-label={`Watch clash ${c.id}`}>
+          <Link className="lx-bout" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
             <span className="lx-state">
               {left > 0 ? (
                 <>
@@ -169,7 +169,7 @@ function OneFight() {
   const c = usePoll(() => agon.clash.get(REAL.id), [], 0);
   return (
     <section className="lx-one" id="fight" aria-labelledby="one-h">
-      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Clash #4 couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
+      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Fight #4 couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
     </section>
   );
 }
@@ -242,7 +242,7 @@ function Live() {
   const list = useClashes(0, 20_000);
   const ev = usePoll(() => recentEvents(8), [], 60_000);
   const stats: [string, number | string | undefined, string][] = [
-    ["clashes", counts.data?.clashes, "/play/clash"],
+    ["fights", counts.data?.clashes, "/play/clash"],
     ["rooms", counts.data?.rooms, "/play/rooms"],
     ["royales", counts.data?.royales, "/play/royale"],
     ["this week's pot", counts.data?.pot, "/leaderboard"],
@@ -260,7 +260,7 @@ function Live() {
         </div>
         <div className="lx-live-grid">
           <div>
-            {list.error && !list.data && <p className="lx-empty">Couldn't read the Clash contract.</p>}
+            {list.error && !list.data && <p className="lx-empty">Couldn't read the fights.</p>}
             {list.data ? <FightList list={list.data} now={now} title="Newest fights" max={4} more="/play/clash#all" /> : !list.error && <div className="skel" style={{ height: 300 }} />}
           </div>
           <div>
@@ -294,7 +294,7 @@ function Live() {
 /* ---------- modes: four words, one scene ---------- */
 
 const MODES = [
-  { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Clash", line: "One rival, one pot." },
+  { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Fight", line: "One rival, one pot." },
   { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "The right side splits the pool." },
   { to: "/play/royale", art: ART.ring, at: "50% 50%", name: "Royale", line: "Worst coin out, every bell." },
   { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three keys. Two open it." },
@@ -329,17 +329,17 @@ function Modes() {
 /* ---------- proof ---------- */
 
 const PROOF_TX: [string, string, string][] = [
-  ["Clash #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
+  ["Fight #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
   ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
-  [`${CAST.rival} takes a player's clash`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
-  ["Squad vault opens a clash", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
+  [`${CAST.rival} takes a player's fight`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
+  ["Squad vault opens a fight", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
   ["Season pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
 ];
 
 function Proof() {
   const contracts: [string, string | undefined, boolean][] = [
-    ["Clash", DEPLOYMENT.clash, true],
+    ["Fight", DEPLOYMENT.clash, true],
     ["Rooms", DEPLOYMENT.rooms, true],
     ["Royale", DEPLOYMENT.royale, true],
     ["Season", DEPLOYMENT.season, true],
@@ -442,7 +442,7 @@ function Footer() {
       <div className="lx-wrap lx-foot-in">
         <Wordmark size={26} />
         <nav aria-label="Footer">
-          <Link to="/play/clash">Clash</Link>
+          <Link to="/play/clash">Fight</Link>
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
           <Link to="/play/squads">Squads</Link>

@@ -240,8 +240,8 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         {hidden && !p?.blocked && <Empty art={p?.you === "requested" ? ART.wait : ART.search}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
         {!hidden && about?.tournament && <TournamentCard t={about.tournament} className="me-card" />}
         {!hidden && settled.length > 1 && (
-          <section className="pnl" aria-label="Won and lost in clashes">
-            <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Clash results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
+          <section className="pnl" aria-label="Won and lost in fights">
+            <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Fight results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
           </section>
         )}
         {!hidden && <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />}
@@ -281,7 +281,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         <img className="sheet-spot" {...pic("rankUp")} />
         <Ladder tier={tier} />
         <dl className="kv big">
-          <dt>Clashes</dt>
+          <dt>Fights</dt>
           <dd>{clash.data ? `${clash.data.wins} won, ${clash.data.losses} lost${clash.data.draws ? `, ${clash.data.draws} drawn` : ""}` : clash.error ? "Unavailable" : "…"}</dd>
           <dt>Royales</dt>
           <dd>{royale.data ? `${royale.data.wins} won of ${royale.data.played}` : royale.error ? "Unavailable" : "…"}</dd>
@@ -364,7 +364,7 @@ function SessionKey() {
             <span className="up" aria-hidden="true">✓</span> {t}
           </li>
         ))}
-        {["Can't withdraw or send XLM", "Can't touch clashes, royales or vaults"].map((t) => (
+        {["Can't withdraw or send XLM", "Can't touch fights, royales or vaults"].map((t) => (
           <li key={t}>
             <span className="down" aria-hidden="true">✕</span> {t}
           </li>

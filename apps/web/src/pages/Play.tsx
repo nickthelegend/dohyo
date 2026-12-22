@@ -57,7 +57,7 @@ function Arena() {
   const waiting = all.filter((c) => phaseOf(c, now) === "open").length;
   const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts)).length;
   const modes = [
-    { to: "/play/clash", art: ART.clashScene, at: "50% 50%", t: "Clash", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
+    { to: "/play/clash", art: ART.clashScene, at: "50% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
     { to: "/play/rooms", art: ART.arena, at: "12% 60%", t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
     { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: squads.data ? `${squads.data.length} on chain` : "Three keys" },
@@ -188,7 +188,7 @@ function ClashLobby() {
 
   return (
     <div className="screen setup">
-      <Bar back="/play" title={again && old.data ? `Rematch of #${again}` : "Clash"} />
+      <Bar back="/play" title={again && old.data ? `Rematch of #${again}` : "Fight"} />
       {old.error && (
         <div className="wrap">
           <ErrorBox error={old.error} />

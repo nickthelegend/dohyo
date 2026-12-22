@@ -185,7 +185,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
         </dl>
         <h3>The vault</h3>
         <ul className="perm">
-          {["Holds XLM the three share", "Opens and joins clashes", "Earns season points"].map((t) => (
+          {["Holds XLM the three share", "Opens and joins fights", "Earns season points"].map((t) => (
             <li key={t}>
               <span className="up" aria-hidden="true">✓</span> {t}
             </li>
@@ -386,8 +386,8 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
         ))}
       {mode === "join" && (
         <>
-          <h3>Clash number</h3>
-          <input className="input" placeholder="Clash #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Clash number" />
+          <h3>Fight number</h3>
+          <input className="input" placeholder="Fight #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Fight number" />
         </>
       )}
       <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Squad coin" bet={{ start, end: start + RESOLUTION }} />

@@ -35,10 +35,10 @@ function describe(kind: string, action: string, d: Record<string, unknown>): { t
   const xlm = (k: string) => (typeof d[k] === "bigint" ? `${stroopsToXlm(d[k] as bigint)} XLM` : "");
   if (kind === "clash") {
     const path = id ? `/clash/${id}` : undefined;
-    if (action === "open") return { text: `Clash #${id} opened, ${xlm("stake")} a corner`, path };
-    if (action === "join") return { text: `Clash #${id} matched`, path };
-    if (action === "settle") return { text: d.winner ? `Clash #${id} knockout` : d.stale ? `Clash #${id} void, refunded` : `Clash #${id} draw, refunded`, path };
-    if (action === "cancel") return { text: `Clash #${id} cancelled`, path };
+    if (action === "open") return { text: `Fight #${id} opened, ${xlm("stake")} a corner`, path };
+    if (action === "join") return { text: `Fight #${id} matched`, path };
+    if (action === "settle") return { text: d.winner ? `Fight #${id} knockout` : d.stale ? `Fight #${id} void, refunded` : `Fight #${id} draw, refunded`, path };
+    if (action === "cancel") return { text: `Fight #${id} cancelled`, path };
   }
   if (kind === "room") {
     const path = room ? `/rooms/${room}` : undefined;
@@ -60,7 +60,7 @@ function describe(kind: string, action: string, d: Record<string, unknown>): { t
     const path = "/leaderboard";
     if (action === "sponsor") return { text: `Season pot: ${xlm("amount")} added, now ${xlm("pot")}`, path };
     if (action === "score") return { text: `Season: +${d.added} points, ${d.points} in all`, path };
-    if (action === "record") return { text: `${d.royale ? "Royale" : "Clash"} #${id} recorded for the season${d.counted ? "" : ", no points"}`, path };
+    if (action === "record") return { text: `${d.royale ? "Royale" : "Fight"} #${id} recorded for the season${d.counted ? "" : ", no points"}`, path };
     if (action === "close") return { text: `Season closed: ${xlm("paid")} paid, ${xlm("rolled")} rolled over`, path };
     if (action === "house") return { text: `${d.name} registered as a house bot`, path };
   }
