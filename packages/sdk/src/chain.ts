@@ -47,6 +47,19 @@ function unwrap<T>(v: unknown, errors: Record<number, string>): T {
   return v as T;
 }
 
+/** The public testnet RPC sheds load with "preflight queue full; retry later". So: retry, a little later. */
+export async function patient<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      const text = `${(e as Error)?.message ?? ""} ${JSON.stringify(e) ?? ""}`;
+      if (i >= tries || !/queue full|-32004|\b429\b|Too Many Requests/i.test(text)) throw e;
+      await new Promise((r) => setTimeout(r, 400 * 2 ** i));
+    }
+  }
+}
+
 export class Handle {
   readonly client: contract.Client;
   constructor(
@@ -76,7 +89,7 @@ export class Handle {
   async read<T>(m: string, args?: object): Promise<T> {
     let tx: Tx;
     try {
-      tx = await this.method(m)(args, { simulate: true });
+      tx = await patient(() => this.method(m)(args, { simulate: true }));
     } catch (e) {
       throw explain(e, this.errors);
     }
@@ -89,7 +102,7 @@ export class Handle {
   async build(m: string, args?: object): Promise<Tx> {
     let tx: Tx;
     try {
-      tx = await this.method(m)(args);
+      tx = await patient(() => this.method(m)(args));
     } catch (e) {
       throw explain(e, this.errors);
     }
@@ -119,6 +132,9 @@ export function addFeeMargin(tx: Tx) {
   t.simulationTransactionData = new SorobanDataBuilder(data).setResourceFee(fee + fee / 4n).build();
 }
 
+/** A transaction that passed simulation and failed on the ledger: almost always somebody else's call landed first. */
+export const LOST_RACE = "Someone else's transaction landed first";
+
 /** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). */
 export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
   if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
@@ -128,6 +144,9 @@ export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promis
     const sent = await tx.signAndSend({ signTransaction: signer.signTransaction });
     const resp = sent.getTransactionResponse as rpc.Api.GetSuccessfulTransactionResponse | undefined;
     const hash = resp?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
+    // The SDK hands back a failed transaction with its simulated result, so check the ledger's own answer.
+    const status = (sent.getTransactionResponse as rpc.Api.GetTransactionResponse | undefined)?.status;
+    if (status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${status ?? "not sent"} ${hash})`);
     const result = resp?.returnValue === undefined ? (undefined as T) : unwrap<T>(sent.result, h.errors);
     return { hash, result, ledger: resp?.ledger };
   } catch (e) {

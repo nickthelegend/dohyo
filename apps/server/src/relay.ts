@@ -12,7 +12,7 @@
 import {
   Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey, SorobanDataBuilder,
 } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET, credentialAddress } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, patient } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -76,7 +76,12 @@ export class Relay {
     }
     const why = refusal(func, auth);
     if (why) return { success: false, error: why, code: "UNAUTHORIZED" };
-    return this.serial(() => this.submit(func, auth));
+    return this.serial(async () => {
+      const first = await this.submit(func, auth);
+      // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
+      // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
+      return first.data?.status === "FAILED" ? this.submit(func, auth) : first;
+    });
   }
 
   private async submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<RelayResult> {
@@ -85,7 +90,7 @@ export class Relay {
       .addOperation(Operation.invokeHostFunction({ func, auth }))
       .setTimeout(60)
       .build();
-    const sim = await this.server.simulateTransaction(tx);
+    const sim = await patient(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) return { success: false, error: sim.error, code: "SIMULATION_FAILED" };
     const data = sim.transactionData.build();
     const fee = BigInt(data.resourceFee.toString());
