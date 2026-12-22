@@ -226,6 +226,17 @@ export function inviteMessage(id: bigint | number, who: string, registry = contr
   );
 }
 
+/** One publish as Reflector stores it: a bit per asset that has a price, then only those prices, in the same order. */
+export interface Published {
+  mask: Uint8Array;
+  prices: bigint[];
+}
+export function unmask({ mask, prices }: Published): [asset: number, price: bigint][] {
+  const out: [number, bigint][] = [];
+  for (let i = 0; i < mask.length * 8 && out.length < prices.length; i++) if (mask[i >> 3] & (1 << (i & 7))) out.push([i, BigInt(prices[out.length])]);
+  return out;
+}
+
 /** Reflector reads (simulations). */
 export class Oracle {
   private handles = new Map<number, Handle>();
@@ -256,6 +267,36 @@ export class Oracle {
     const r = await this.h(m.feed).read<PricePoint[] | undefined>("prices", { asset: this.asset(m), records: Math.min(20, records) });
     return (r ?? []).map((p) => ({ price: BigInt(p.price), timestamp: BigInt(p.timestamp) }));
   }
+  /**
+   * Every asset of a feed at each of these times, oldest first. Reflector keeps one entry per publish with all its
+   * prices in it, so a day of the whole feed is two reads instead of one call per price. Times it has nothing for
+   * are left out.
+   */
+  async board(feed: number, times: number[]): Promise<Map<string, PricePoint[]>> {
+    const contract = new Address(feed === 0 ? TESTNET.feeds.crypto : TESTNET.feeds.fx).toScAddress();
+    this.names[feed] ??= this.h(feed).read<{ values: string[] }[]>("assets").then((l) => l.map((a) => a.values[0]));
+    const names = await this.names[feed].catch((e: unknown) => {
+      delete this.names[feed];
+      throw e;
+    });
+    const keys = [...new Set(times)].map((t) => xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract, key: nativeToScVal(BigInt(t) * 1000n, { type: "u64" }), durability: xdr.ContractDataDurability.temporary })));
+    const sheets: xdr.LedgerKey[][] = [];
+    for (let i = 0; i < keys.length; i += 200) sheets.push(keys.slice(i, i + 200));
+    const got = (await Promise.all(sheets.map((k) => patient(() => server.getLedgerEntries(...k))))).flatMap((r) => r.entries);
+    const out = new Map<string, PricePoint[]>();
+    for (const e of got) {
+      if (e.val.type !== "contractData") continue;
+      const timestamp = (scValToNative(e.val.contractData.key) as bigint) / 1000n;
+      for (const [i, price] of unmask(scValToNative(e.val.contractData.val) as Published)) {
+        const list = out.get(names[i]) ?? [];
+        list.push({ price, timestamp });
+        out.set(names[i], list);
+      }
+    }
+    for (const l of out.values()) l.sort((x, y) => Number(x.timestamp - y.timestamp));
+    return out;
+  }
+  private names: Record<number, Promise<string[]>> = {};
   async lastTimestamp(feed = 0): Promise<number> {
     return Number(await this.h(feed).read<bigint>("last_timestamp"));
   }
