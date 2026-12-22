@@ -14,7 +14,6 @@ import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
 import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember, type Vote } from "./store.ts";
-import { coach, coachAvailable } from "./coach.ts";
 import { clashCard } from "./cards.ts";
 import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
 import { House } from "./house.ts";
@@ -177,7 +176,8 @@ const server = createServer(async (req, res) => {
         relay: relayKp.publicKey(),
         keeper: keeperKp.publicKey(),
         house: house ? { ready: house.ready, error: house.error } : null,
-        coach: coachAvailable(),
+        coach: !social.coachOff(),
+        coachOff: social.coachOff(),
       });
     }
 
@@ -366,11 +366,8 @@ const server = createServer(async (req, res) => {
       }
     }
 
-    // --- coach (optional, Claude Haiku with visible tool calls) ---
-    if (p === "/coach" && req.method === "POST") {
-      const b = await body<{ question: string; context?: Record<string, unknown> }>(req);
-      return send(res, 200, await coach(clean(b.question, 600), b.context ?? {}));
-    }
+    // --- coach (optional, Claude Haiku with visible tool calls): only for players who signed in, see social/coach.ts ---
+    if (p === "/coach" && req.method === "POST") return void (await social.handle(req, res, "/social/coach", url));
 
     // --- share cards (SVG built from on-chain data) ---
     const card = /^\/card\/clash\/(\d+)\.svg$/.exec(p);
@@ -387,7 +384,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${coachAvailable() ? "on" : "off"}`);
+  console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${social.coachOff() ? "off" : "on"}`);
 });
 
 function stop() {

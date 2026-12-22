@@ -8,6 +8,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
 import type { ActionName, CardRef, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
+import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
 import type { Proposal } from "../store.ts";
 import { Bus, type Conn, type Ref, type Scope } from "./bus.ts";
@@ -422,6 +423,8 @@ export class Social {
           return b.addresses.map((a) => person(x, account(a), viewer));
         case "/invited":
           return squads.invited(x, b.code, viewer);
+        case "/coach":
+          return coach.askDirect(x, viewer ?? refuse("SIGN_IN", "Sign in to ask the coach."), b);
         case "/card": {
           x.limits.take("chain", viewer ?? ip);
           const ref = b.ref as { kind?: string; squad?: string } | undefined;
@@ -476,6 +479,11 @@ export class Social {
     return refuse("NOT_FOUND", "There is nothing here.");
   }
 
+  /** Why the coach is off, or null when it is on. */
+  coachOff(): string | null {
+    return coachOff();
+  }
+
   /** Whether an account has ever signed in here. From then on nothing unsigned counts as theirs, also on the old routes. */
   speaksFor(address: string): boolean {
     return !!this.x.db.get("SELECT 1 FROM keys WHERE account = ?", address);
@@ -510,6 +518,10 @@ class Closed {
   }
   speaksFor(): boolean {
     return true;
+  }
+  /** What it spends couldn't be counted. */
+  coachOff(): string {
+    return "Setup required: the server can't open the data where the coach's spending is counted.";
   }
   start() {}
   stop() {}

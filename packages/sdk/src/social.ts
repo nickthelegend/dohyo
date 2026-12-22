@@ -256,6 +256,14 @@ export interface CoachCall {
   output: string;
 }
 
+export interface CoachAnswer {
+  ok: boolean;
+  model?: string;
+  answer?: string;
+  steps?: CoachCall[];
+  error?: string;
+}
+
 export interface SocialMessage {
   /** Grows. A higher number is a newer message, in every channel. */
   id: number;
@@ -965,6 +973,11 @@ export class SocialClient {
   }
   post(text: string, call?: In<"post.send">["call"], parent?: number) {
     return this.act("post.send", { text: cleanText(text, SOCIAL_LIMITS.post), call, parent });
+  }
+
+  /** Asks the coach about a fight or a room. It costs the server money, so it is for signed-in players, with daily limits. */
+  coach(question: string, context: Record<string, unknown> = {}) {
+    return this.request<CoachAnswer>("POST", "/coach", { question, context });
   }
 
   /* ---- small, unsigned: they change nothing anybody could quote you on ---- */

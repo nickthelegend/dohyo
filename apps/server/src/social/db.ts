@@ -84,7 +84,7 @@ CREATE TABLE facts (kind TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, f
 
 -- the stream's last day, for catching up
 CREATE TABLE events (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, scope TEXT NOT NULL, event TEXT NOT NULL);
--- the coach's daily limits
+-- the coach's day (UTC): questions by address, by squad and by all, and the nano-dollars spent
 CREATE TABLE coach_use (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who)) WITHOUT ROWID;
 `;
 
