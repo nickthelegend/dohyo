@@ -26,10 +26,10 @@ GROUNDS = {
 }
 # Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
 CAST = {
-    "hana": ({"ready": 407, "push": 348, "win": 298, "sit": 425}, (790, 235, 262)),
-    "goro": ({"ready": 266, "push": 278, "win": 292, "sit": 332}, (625, 400, 215)),
-    "mimi": ({"ready": 347, "push": 340}, (835, 400, 235)),
-    "sen": ({"ready": 1, "push": 1}, (640, 185, 205)),
+    "hana": ({"ready": 407, "push": 348, "win": 298, "lost": 320, "sit": 425}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 278, "win": 292, "lost": 265, "sit": 332}, (625, 400, 215)),
+    "mimi": ({"ready": 347, "push": 340, "lost": 345}, (835, 400, 235)),
+    "sen": ({"ready": 1, "push": 1, "lost": 1.05}, (640, 185, 205)),
     "leo": ({"ready": 1, "push": 1}, (600, 215, 235)),
     "taku": ({"ready": 230, "push": 225}, (645, 165, 175)),
     "kaji": ({"ready": 462, "push": 346, "win": 338, "lost": 330, "sit": 380}, (850, 240, 255)),
@@ -49,8 +49,8 @@ def rgb_of(h, s, v):
     return v[..., None] * (1 - s[..., None] * (1 - np.clip(np.abs(k - 3) - 1, 0, 1)))
 
 
-def belt(rgb, look, wood=0):
-    """`rgb` in 0..1. The cloth is every cyan in the drawing; the rope is its gold, below the hair only."""
+def belt(rgb, look, wood=0, hair=1 / 3):
+    """`rgb` in 0..1. The cloth is every cyan in the drawing; the rope is its gold, below the hair (that share of the height) only."""
     v, low = rgb.max(-1), rgb.min(-1)
     d = v - low
     s = np.where(v > 0, d / np.maximum(v, 1e-6), 0)
@@ -68,7 +68,7 @@ def belt(rgb, look, wood=0):
     if wood:
         return out
     rope = ramp(h, 40, 54, 4) * ramp(s, 0.55, 1, 0.12) * ramp(v, 0.3, 1, 0.1)
-    rope[: rope.shape[0] // 3] = 0
+    rope[: int(rope.shape[0] * hair)] = 0
     return out + rope[..., None] * (rgb_of(np.full_like(h, 185), np.clip(s, 0, 0.9), v) - out)
 
 
@@ -90,7 +90,7 @@ for name, (heads, (cx, cy, r)) in CAST.items():
         box = drawn.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
         k = SCALE * heads["ready"] / heads[pose]
         for look in BELTS:
-            rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0)) if look else px[..., :3]
+            rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0), 0.3 if pose == "lost" else 1 / 3) if look else px[..., :3]
             full = Image.fromarray((np.clip(np.dstack([rgb, px[..., 3]]), 0, 1) * 255).round().astype("uint8"), "RGBA")
             cut = full.crop(box)
             save(cut.resize((round(cut.width * k), round(cut.height * k)), Image.LANCZOS), f"{name}-{pose}{look}")
