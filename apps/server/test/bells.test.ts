@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Address, Keypair, StrKey, hash, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, JOIN_LEAD, TESTNET } from "@agon/sdk";
-import { entryOf, tooClose } from "../src/bells.ts";
+import { ANSWER, entryOf, tooClose } from "../src/bells.ts";
 import { Relay, refusal } from "../src/relay.ts";
 
 const BELL = 1_798_000_200;
@@ -11,9 +11,12 @@ const addr = (a: string) => new Address(a).toScVal();
 const num = (n: number | bigint, type: "u32" | "u64" | "i128") => nativeToScVal(n, { type });
 const call = (contract: string, fn: string, args: xdr.ScVal[]) => xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contract).toScAddress(), functionName: fn, args }));
 const none = xdr.ScVal.scvVoid();
+const friend = StrKey.encodeContract(hash(Buffer.from("a friend")));
+const talos = Keypair.random().publicKey();
+const open = (invited: xdr.ScVal) => call(DEPLOYMENT.clash, "open", [addr(me), none, none, num(20_000_000n, "i128"), num(BELL, "u64"), num(1, "u32"), invited]);
 
 const ENTRIES = {
-  "opening a fight": call(DEPLOYMENT.clash, "open", [addr(me), none, none, num(20_000_000n, "i128"), num(BELL, "u64"), num(1, "u32"), none]),
+  "opening a fight for a friend": open(addr(friend)),
   "joining a fight": call(DEPLOYMENT.clash, "join", [num(83, "u64"), addr(me), none]),
   "betting on a round": call(DEPLOYMENT.rooms, "bet", [addr(me), num(1, "u32"), num(BELL, "u64"), xdr.ScVal.scvBool(true), num(10_000_000n, "i128")]),
   "hosting a royale": call(DEPLOYMENT.royale, "create", [addr(me), num(10_000_000n, "i128"), num(BELL, "u64"), num(4, "u32"), none, none]),
@@ -22,7 +25,7 @@ const ENTRIES = {
 /** Nothing can be sent from here: whatever gets past the rule ends at a server that isn't there. */
 const nowhere = () => new rpc.Server("http://127.0.0.1:9", { allowHttp: true });
 const ask = (func: xdr.HostFunction, now: () => number, start: (kind: string, id: bigint) => Promise<number | null> = async () => BELL) =>
-  new Relay(Keypair.random(), nowhere(), { now: async () => now(), start }).handle({ func: func.toXDR("base64"), auth: [] }, "ip");
+  new Relay(Keypair.random(), nowhere(), { now: async () => now(), start }, (a) => a === talos).handle({ func: func.toXDR("base64"), auth: [] }, "ip");
 
 describe("the relay keeps everybody out four minutes before a bell", () => {
   for (const [what, func] of Object.entries(ENTRIES))
@@ -30,6 +33,14 @@ describe("the relay keeps everybody out four minutes before a bell", () => {
       for (const left of [241, JOIN_LEAD]) expect((await ask(func, () => BELL - left)).code, `${left} s`).not.toBe("BELL_TOO_CLOSE");
       for (const left of [239, 60, 0, -300]) expect(await ask(func, () => BELL - left), `${left} s`).toMatchObject({ success: false, code: "BELL_TOO_CLOSE", error: expect.stringContaining("four minutes before") });
     });
+
+  it("opens no fight against a bot that the bot couldn't answer: 261 and 260 seconds are in time, 259 are not", async () => {
+    for (const func of [open(addr(talos)), open(none)]) {
+      for (const left of [JOIN_LEAD + ANSWER + 1, JOIN_LEAD + ANSWER]) expect((await ask(func, () => BELL - left)).code, `${left} s`).not.toBe("BELL_TOO_CLOSE");
+      for (const left of [259, 241, 240]) expect(await ask(func, () => BELL - left), `${left} s`).toMatchObject({ code: "BELL_TOO_CLOSE", error: expect.stringContaining("a bot couldn't answer") });
+      expect(await ask(func, () => BELL - 239)).toMatchObject({ code: "BELL_TOO_CLOSE", error: expect.stringContaining("four minutes before") });
+    }
+  });
 
   it("reads a fight's bell from the chain, by its number", async () => {
     const asked: unknown[] = [];
@@ -74,5 +85,5 @@ describe("the relay keeps everybody out four minutes before a bell", () => {
     expect(refusal(inside, [signed])).toBe("relay sponsors only an account's own keys and rules here");
   });
 
-  it("is over for good after the bell", () => expect([tooClose(BELL, BELL - 240), tooClose(BELL, BELL - 239), tooClose(BELL, BELL + 1)]).toEqual([false, true, true]));
+  it("is over for good after the bell", () => expect([240, 239, -1].map((left) => !!tooClose({ bell: BELL }, BELL - left))).toEqual([false, true, true]));
 });
