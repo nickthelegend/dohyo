@@ -182,6 +182,8 @@ export interface VoteCard {
   /** Keyholders who signed. */
   signers: string[];
   needed: number;
+  /** Why the squad's house bot won't sign after one person, in words. */
+  needsTwo?: string;
   status: "collecting" | "submitted" | "failed";
   hash?: string;
   error?: string;

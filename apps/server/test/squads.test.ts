@@ -53,6 +53,7 @@ const passkey = (v: Signable, p: ScriptPasskey, over?: Partial<Signable>) => put
 const rubbish = (v: Signable, p: ScriptPasskey) => put(v, { signer: p.at("http://localhost:5190").signer, signAuthDigest: () => Buffer.alloc(64, 1) });
 
 let of: VaultSquad;
+let held: bigint;
 let sent: { func: string; auth: string[] }[];
 let store: Store;
 let inbox: Inbox;
@@ -62,6 +63,7 @@ const open = (over: Partial<InboxSetup> = {}) =>
     squad: async (id) => (id === "1" ? of : null),
     accepts: async (vault, signer) => vault === VAULT && of.keys.has(signer),
     ledger: async () => 1_000,
+    balance: async () => held,
     describe: () => "what the call does",
     relay: async (c) => (sent.push(c), { success: true, data: { hash: "tx", status: "SUCCESS" } }),
     isHouse: (a) => a === BOT[0] || a === BOT2[0],
@@ -71,6 +73,7 @@ const open = (over: Partial<InboxSetup> = {}) =>
   });
 beforeEach(() => {
   of = squad(...PEOPLE);
+  held = 1_000_000_000n; // 100 XLM, so 10 a day
   sent = [];
   store = new Store(join(mkdtempSync(join(tmpdir(), "agon-votes-")), "agon.json"));
   inbox = open();
@@ -220,7 +223,92 @@ describe("a house bot in the squad", () => {
     of = squad(PEOPLE[0], BOT, BOT2);
     const v = await inbox.propose("1", ADA, PAYMENT);
     await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
-    expect([botFollows("fight", [], []), botFollows("payment", [ADA], []), botFollows("payment", [ADA, BO, CY], [ADA])]).toEqual([false, false, false]);
+    expect([botFollows("fight", [], [], false), botFollows("payment", [ADA], [], false), botFollows("payment", [ADA, BO, CY], [ADA], false), botFollows("fight", [ADA, BO], [ADA], true)]).toEqual([false, false, false, false]);
+  });
+
+  describe("goes along with one person only for a tenth of the vault a day", () => {
+    let nonce = 10n;
+    /** A fight for this many stroops, as Ada puts it to the vote. */
+    const fight = (stake: bigint) => {
+      const pays = args(TESTNET.xlm, "transfer", [at(VAULT), at(DEPLOYMENT.clash), nativeToScVal(stake, { type: "i128" })]);
+      return inbox.propose("1", ADA, vote(by(VAULT, inv(args(DEPLOYMENT.clash, "open", [at(VAULT), xdr.ScVal.scvVoid(), xdr.ScVal.scvVoid(), nativeToScVal(stake, { type: "i128" })]), [inv(pays)]), nonce++)));
+    };
+    const ada = async (v: Proposal) => inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip");
+    const alone = { status: "submitted", signers: [ADA, BOT[0]] };
+    const XLM = 10_000_000n;
+    const BIG = "Bigger than 10% of the vault: needs two people.";
+    const DAY = "More than 10% of the vault in one day: needs two people.";
+    beforeEach(() => void (of = squad(PEOPLE[0], PEOPLE[1], BOT)));
+
+    it("to the stroop, and says so when the vote is made", async () => {
+      const over = await fight(10n * XLM + 1n);
+      expect(over.needsTwo).toBe(BIG);
+      await expect(ada(over)).resolves.toMatchObject({ status: "collecting", signers: [ADA], needsTwo: BIG });
+      expect([sent, over.followed]).toEqual([[], undefined]);
+      const just = await fight(10n * XLM);
+      expect(just.needsTwo).toBeUndefined();
+      await expect(ada(just)).resolves.toMatchObject({ ...alone, followed: { stake: "100000000" } });
+      // Two people do what they like, and it takes nothing from the bot's share.
+      await expect(inbox.sign("1", over.id, BO, await passkey(over, keys.bo), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BO] });
+      expect(over.followed).toBeUndefined();
+    });
+
+    it("adds up a day, by when the bot signed, also after a restart", async () => {
+      const first = await fight(6n * XLM);
+      await ada(first);
+      store = new Store(store.file);
+      inbox = open();
+      const second = await fight(4n * XLM + 1n);
+      expect(second.needsTwo).toBe(DAY);
+      await expect(ada(second)).resolves.toMatchObject({ status: "collecting", needsTwo: DAY });
+      await expect(ada(await fight(4n * XLM))).resolves.toMatchObject(alone);
+      expect((await fight(1n)).needsTwo).toBe(DAY);
+      // A day later the first one no longer counts, only the 4 XLM.
+      inbox.get("1", first.id).followed!.at -= 24 * 3_600_000;
+      expect([(await fight(6n * XLM)).needsTwo, (await fight(6n * XLM + 1n)).needsTwo]).toEqual([undefined, DAY]);
+    });
+
+    it("when two votes that go over together are signed in the same moment", async () => {
+      const two = [await fight(6n * XLM), await fight(6n * XLM)];
+      expect(two.map((v) => v.needsTwo)).toEqual([undefined, undefined]);
+      const done = await Promise.all(two.map(ada));
+      expect(done.map((v) => v.status).sort()).toEqual(["collecting", "submitted"]);
+      expect(done.find((v) => v.status === "collecting")).toMatchObject({ signers: [ADA], needsTwo: DAY });
+      expect(sent).toHaveLength(1);
+    });
+
+    it("of what the vault holds when it signs, and a vote it couldn't send still counts", async () => {
+      const v = await fight(10n * XLM);
+      held = 90n * XLM;
+      await expect(ada(v)).resolves.toMatchObject({ status: "collecting", needsTwo: BIG });
+      inbox = open({ relay: async () => ({ success: false, error: "no answer" }) });
+      await expect(ada(await fight(9n * XLM))).resolves.toMatchObject({ status: "failed" });
+      inbox = open();
+      await expect(ada(await fight(1n * XLM))).resolves.toMatchObject({ status: "collecting", needsTwo: DAY });
+    });
+
+    it("but always for 2 XLM, so a small squad can play", async () => {
+      held = 3n * XLM;
+      expect([(await fight(2n * XLM + 1n)).needsTwo, (await fight(2n * XLM)).needsTwo]).toEqual([BIG, undefined]);
+      await expect(ada(await fight(2n * XLM))).resolves.toMatchObject(alone);
+      await expect(ada(await fight(1n))).resolves.toMatchObject({ status: "collecting", needsTwo: DAY });
+    });
+
+    it("not for somebody alone, or a squad without a bot, and never by guessing what a vault holds", async () => {
+      of = squad(PEOPLE[0], BOT, BOT2);
+      await expect(ada(await fight(100n * XLM))).resolves.toMatchObject(alone);
+      of = squad(...PEOPLE);
+      expect((await fight(100n * XLM)).needsTwo).toBeUndefined();
+      of = squad(PEOPLE[0], PEOPLE[1], BOT);
+      const v = await fight(1n * XLM);
+      inbox = open({ balance: () => Promise.reject(new Error("fetch failed")) });
+      await expect(ada(v)).rejects.toEqual(code("CHAIN_DOWN"));
+      expect(inbox.get("1", v.id)).toMatchObject({ status: "collecting", signers: [] });
+    });
+
+    it("and tells the pairing how long a squad needs to sign", async () => {
+      expect([await inbox.quick(of, 10n * XLM), await inbox.quick(of, 10n * XLM + 1n), await inbox.quick(squad(...PEOPLE), 1n), await inbox.quick(squad(PEOPLE[0], BOT, BOT2), 100n * XLM)]).toEqual([true, false, false, true]);
+    });
   });
 });
 

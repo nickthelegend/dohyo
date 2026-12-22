@@ -1,6 +1,7 @@
 /** Off-chain state (the squads' votes, and squads from before the contract, which are only read): one JSON file. Chat and names are in social/. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Followed } from "@agon/sdk";
 
 export interface SquadMember {
   address: string;
@@ -36,6 +37,10 @@ export interface Proposal {
   expiration: number;
   /** Whose signatures are in it. Each was checked before it was put in. */
   signers: string[];
+  /** Why the squad's house bot leaves this one to two people, in words. */
+  needsTwo?: string;
+  /** A house bot signed after one person. */
+  followed?: Followed;
   /** Missing on votes from before signatures were checked. */
   checked?: true;
   status: "collecting" | "submitted" | "failed";

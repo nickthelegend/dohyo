@@ -115,7 +115,7 @@ These routes of the game server ask for the same token. In the client they are `
 | `GET /squads/:id/match` | the search for a rival. Asked by a member, it also says that the squad is still here |
 | `POST /squads/:id/match {symbol, up, stake}` or `{leave: true}` | a member looks for a rival, or stops |
 
-A vote's signatures are good for an hour, then it ends. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
+A vote's signatures are good for an hour, then it ends. In a squad with two people and a house bot, the bot goes along with one of them for a tenth of the vault a day, or 2 XLM if that is more. A vote above that carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
 
 ## The stream: `GET /social/events`
 

@@ -13,7 +13,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, inviteMessage, vaultCall, type SquadOnChain, type Tx } from "@agon/sdk";
+import { TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@agon/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { api } from "./server";
@@ -47,6 +47,10 @@ export interface Proposal {
   contextRuleIds: number[];
   expiration: number;
   signers: string[];
+  /** Why the squad's house bot won't sign after one person, in words. */
+  needsTwo?: string;
+  /** A house bot signed after one person. `botLeft` adds these up. */
+  followed?: Followed;
   status: "collecting" | "submitted" | "failed";
   hash?: string;
   error?: string;

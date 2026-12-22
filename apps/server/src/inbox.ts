@@ -6,7 +6,8 @@ import { randomUUID } from "node:crypto";
 import { xdr, type Keypair } from "@stellar/stellar-sdk";
 import type { RelayResult } from "./relay.ts";
 import { refuse } from "./social/errors.ts";
-import { THRESHOLD, WRONG, addedSignature, botFollows, rulesOf, signWithKey, unsigned, voteKind, withSignature, type VaultSquad } from "./squads.ts";
+import { botSpent } from "@agon/sdk";
+import { THRESHOLD, WRONG, addedSignature, botFollows, rulesOf, signWithKey, stakeOf, tooBig, unsigned, voteKind, withSignature, type VaultSquad } from "./squads.ts";
 import type { Proposal, Store, Vote } from "./store.ts";
 
 /** How long a vote's signatures are good for, in ledgers of 5 seconds: an hour. Afterwards the network refuses them. */
@@ -19,6 +20,8 @@ export interface InboxSetup {
   squad(id: string): Promise<VaultSquad | null>;
   accepts(vault: string, signer: string, digest: Uint8Array, signature: Uint8Array): Promise<boolean>;
   ledger(): Promise<number>;
+  /** What a vault holds, in stroops. */
+  balance(vault: string): Promise<bigint>;
   /** What the call does, in words. */
   describe(auth: string): string;
   relay(call: { func: string; auth: string[] }, visitor: string): Promise<RelayResult>;
@@ -66,6 +69,24 @@ export class Inbox {
     }
   }
 
+  private people(squad: VaultSquad): string[] {
+    return squad.members.filter((a) => !this.o.isHouse(a));
+  }
+  /**
+   * Why a bot in this squad leaves a stake to two people. It reads the vault from testnet, and what the bots followed
+   * today only when it is called: between that and noting the next one nothing else may run.
+   */
+  private async limit(squad: VaultSquad): Promise<(stake: bigint) => string | undefined> {
+    // Without a bot there is nothing to limit, and somebody alone in a squad risks only their own.
+    if (!this.o.bot(squad.members) || this.people(squad).length < THRESHOLD) return () => undefined;
+    const held = await this.o.balance(squad.vault);
+    return (stake) => tooBig(stake, held, botSpent(this.all().filter((v) => v.squad === squad.id)));
+  }
+  /** Whether a bot would sign for this stake after one person. */
+  async quick(squad: VaultSquad, stake: bigint): Promise<boolean> {
+    return !!this.o.bot(squad.members) && !(await this.limit(squad))(stake);
+  }
+
   /** A member puts a call by the vault to the vote. Only the calls this app makes: a fight, or XLM for somebody. */
   async propose(id: string, who: string, vote: Partial<Vote>): Promise<Proposal> {
     const squad = await this.squadOf(id, who);
@@ -79,7 +100,9 @@ export class Inbox {
     } catch {
       return refuse("BAD_INPUT", "That isn't a call by this squad's vault.");
     }
-    if (vote.otherAuth?.length || !voteKind(String(vote.func), entry, squad.vault)) refuse("BAD_INPUT", "A squad can vote here on fights and on sending XLM from its vault. This is something else.");
+    const kind = voteKind(String(vote.func), entry, squad.vault);
+    if (vote.otherAuth?.length || !kind) refuse("BAD_INPUT", "A squad can vote here on fights and on sending XLM from its vault. This is something else.");
+    const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
     const auth = unsigned(entry);
     const pr: Proposal = {
       id: randomUUID().slice(0, 8),
@@ -91,6 +114,7 @@ export class Inbox {
       contextRuleIds: rulesOf(entry),
       expiration: (await this.ask(() => this.o.ledger())) + OPEN_FOR,
       signers: [],
+      needsTwo: big?.(stakeOf(entry)!),
       checked: true,
       status: "collecting",
       createdBy: who,
@@ -124,14 +148,20 @@ export class Inbox {
       const owner = squad.keys.get(signer) ?? refuse("NOT_ALLOWED", "That key has no seat in this squad.");
       if (owner !== who) refuse("NOT_ALLOWED", "That is another member's key. Sign with your own.");
       if (!(await this.ask(() => this.o.accepts(squad.vault, signer, digest, signature)))) refuse("BAD_SIGNATURE", WRONG);
+      const entry = xdr.SorobanAuthorizationEntry.fromXDR(v.auth, "base64");
+      const kind = voteKind(v.func, entry, squad.vault);
+      const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
       open(); // the bell may have ended it meanwhile
       v.auth = await withSignature(v, signer, signature);
       v.signers.push(who);
 
       const bot = v.signers.length < THRESHOLD ? this.o.bot(squad.members) : undefined;
-      const people = squad.members.filter((a) => !this.o.isHouse(a));
-      const kind = voteKind(v.func, xdr.SorobanAuthorizationEntry.fromXDR(v.auth, "base64"), squad.vault);
-      if (bot && kind && botFollows(kind, people, v.signers)) {
+      const stake = kind === "fight" ? stakeOf(entry)! : 0n;
+      v.needsTwo = big?.(stake);
+      if (bot && kind && botFollows(kind, this.people(squad), v.signers, !!v.needsTwo)) {
+        // Counted and saved before it signs: what a bot has signed can be sent by anybody who sees it.
+        if (kind === "fight") v.followed = { at: Date.now(), stake: String(stake) };
+        this.o.store.save();
         v.auth = await signWithKey(v, bot.kp);
         v.signers.push(bot.address);
       }
