@@ -10,7 +10,7 @@ import { social, store, useStore, useThread, useUnlock, type Shown } from "../li
 import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "../components/common";
 import { useJoin } from "../components/join";
-import { Avatar } from "../components/ui";
+import { Avatar, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { Composer, type Plus } from "./Composer";
 import { Message } from "./Message";
@@ -137,6 +137,11 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
         <div className="chat-in">
           {t.before ? <div className="chat-older" role="status" aria-label="Loading older messages" /> : !t.loading && !t.error && (opening ?? (!list.length && <Quiet />))}
           {t.error && !t.messages.length && <ErrorBox error={t.error} onRetry={() => void store.open(channel)} />}
+          {t.loading && !list.length && (
+            <div className="chat-wait">
+              <SkeletonRows n={4} h={56} />
+            </div>
+          )}
           {list.map((r) =>
             r.kind === "day" ? (
               <div key={r.key} className="day">

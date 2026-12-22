@@ -122,6 +122,9 @@
 .chat-quiet { margin: auto; display: grid; justify-items: center; gap: 6px; padding: 24px 0; }
 .chat-quiet img { width: 150px; height: 150px; object-fit: contain; }
 .chat-quiet h3 { font-size: 26px; font-weight: 700; letter-spacing: -0.8px; }
+/* Only when it takes longer than a moment. */
+.chat-wait { padding: 14px 0; animation: chat-wait 0.2s 0.35s both; }
+@keyframes chat-wait { from { opacity: 0; } }
 .room-chat .chat-in { padding: 0 14px 6px; }
 .room-chat .picker { left: 10px; right: 10px; width: auto; }
 .sheet .chat { height: min(72dvh, 640px); margin: 0 -20px calc(-1 * max(24px, env(safe-area-inset-bottom))); }
