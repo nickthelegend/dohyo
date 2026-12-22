@@ -1070,7 +1070,9 @@ export class SocialClient {
           // The server speaks at least every 20 s. A connection that says nothing for 45 s is dead, whatever it claims.
           let timer = setTimeout(off, 45_000);
           try {
-            const res = await this.fetcher(`${this.base}/events`, {
+            // Public channels are named here too, so that what was missed in them comes as well.
+            const open = this.looking.open.filter((id) => /^(room|clash|royale):/.test(id)).join(",");
+            const res = await this.fetcher(`${this.base}/events${query({ open: open || undefined, clash: this.looking.clash })}`, {
               headers: { Accept: "text/event-stream", ...this.bearer(), ...(last ? { "Last-Event-ID": last } : {}) },
               signal: quiet.signal,
               cache: "no-store",
