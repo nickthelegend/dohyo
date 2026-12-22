@@ -12,7 +12,7 @@ struct T {
 
 fn setup() -> T {
     let k = Kit::new();
-    let id = k.env.register(ClashContract, (k.xlm.clone(), k.feeds()));
+    let id = k.env.register(ClashContract, (k.xlm.clone(), k.feeds(), 1u64));
     let c = ClashContractClient::new(&k.env, &id);
     T { k, c, id }
 }
@@ -108,11 +108,48 @@ fn joining_at_or_after_the_start_boundary_is_refused() {
     t.k.at(START + 1_000);
     assert_eq!(t.c.try_join(&id, &b, &side(&t, "BTC", false)), Err(Ok(Error::LateJoin)));
     assert_eq!(t.k.balance(&b), 10 * XLM);
-    // One second before the boundary is still on time.
-    let id2 = t.c.open(&a, &side(&t, "BTC", true), &None, &XLM, &(START + 1_200), &1, &None);
-    t.k.at(START + 1_199);
-    t.c.join(&id2, &b, &side(&t, "ETH", true));
-    assert_eq!(t.c.get(&id2).status, Status::Matched);
+}
+
+#[test]
+fn nobody_opens_or_joins_later_than_four_minutes_before_the_bell() {
+    let t = setup();
+    let (a, b) = (t.k.player(10), t.k.player(10));
+    let s = side(&t, "BTC", true);
+    let ids: [u64; 3] = core::array::from_fn(|_| t.c.open(&a, &s, &None, &XLM, &START, &1, &None));
+    for (left, id) in [(241, ids[0]), (240, ids[1])] {
+        t.k.at(START - left);
+        t.c.open(&a, &s, &None, &XLM, &START, &1, &None);
+        t.c.join(&id, &b, &side(&t, "ETH", true));
+        assert_eq!(t.c.get(&id).status, Status::Matched);
+    }
+    for left in [239, 60, 1] {
+        t.k.at(START - left);
+        assert_eq!(t.c.try_open(&a, &s, &None, &XLM, &START, &1, &None), Err(Ok(Error::BellTooClose)));
+        assert_eq!(t.c.try_join(&ids[2], &b, &side(&t, "ETH", true)), Err(Ok(Error::BellTooClose)));
+    }
+    assert_eq!((t.k.balance(&a), t.k.balance(&b)), (5 * XLM, 8 * XLM));
+    // Nobody came, and the creator still gets the stake back before the bell.
+    t.c.cancel(&ids[2]);
+    assert_eq!(t.k.env.auths()[0].0, a);
+    assert_eq!(t.k.balance(&a), 6 * XLM);
+}
+
+#[test]
+fn a_new_contract_carries_on_above_the_numbers_of_the_one_before() {
+    let k = Kit::new();
+    let id = k.env.register(ClashContract, (k.xlm.clone(), k.feeds(), 1_000u64));
+    let c = ClashContractClient::new(&k.env, &id);
+    let t = T { k, c, id };
+    assert_eq!((t.c.first_id(), t.c.count(), t.c.list(&0, &25).len()), (1_000, 0, 0));
+    let a = t.k.player(10);
+    for n in 1_000..1_003u64 {
+        assert_eq!(t.c.open(&a, &side(&t, "BTC", true), &None, &XLM, &START, &1, &None), n);
+    }
+    assert_eq!(t.c.count(), 3);
+    let ids: std::vec::Vec<u64> = t.c.list(&0, &25).iter().map(|c| c.id).collect();
+    assert_eq!(ids, [1_002, 1_001, 1_000]);
+    assert_eq!(t.c.list(&1_000, &25).len(), 0);
+    assert_eq!(t.c.try_get(&999), Err(Ok(Error::NotFound)));
 }
 
 #[test]
@@ -216,7 +253,7 @@ fn open_validates_stake_start_rounds_and_market() {
     let s = side(&t, "BTC", true);
     assert_eq!(t.c.try_open(&a, &s, &None, &(MIN_STAKE - 1), &START, &1, &None), Err(Ok(Error::StakeTooSmall)));
     assert_eq!(t.c.try_open(&a, &s, &None, &XLM, &(START + 1), &1, &None), Err(Ok(Error::BadStart)));
-    t.k.at(START - MIN_LEAD + 1);
+    t.k.at(START);
     assert_eq!(t.c.try_open(&a, &s, &None, &XLM, &START, &1, &None), Err(Ok(Error::BadStart)));
     t.k.at(T0);
     assert_eq!(t.c.try_open(&a, &s, &None, &XLM, &(T0 + 86_400), &1, &None), Err(Ok(Error::BadStart)));

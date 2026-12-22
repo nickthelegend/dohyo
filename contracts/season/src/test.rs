@@ -28,10 +28,10 @@ struct T {
 
 fn setup() -> T {
     let k = Kit::new();
-    let clash = k.env.register(ClashContract, (k.xlm.clone(), k.feeds()));
+    let clash = k.env.register(ClashContract, (k.xlm.clone(), k.feeds(), 1u64));
     let beacon = k.env.register(lathra::WASM, ());
-    let royale = k.env.register(RoyaleContract, (k.xlm.clone(), k.feeds(), beacon));
-    let id = k.env.register(SeasonContract, (k.xlm.clone(), clash.clone(), royale.clone(), WEEK));
+    let royale = k.env.register(RoyaleContract, (k.xlm.clone(), k.feeds(), beacon, 1u64));
+    let id = k.env.register(SeasonContract, (k.xlm.clone(), clash.clone(), royale.clone(), WEEK, None::<Before>));
     T {
         clash: ClashContractClient::new(&k.env, &clash),
         royale: RoyaleContractClient::new(&k.env, &royale),
@@ -79,6 +79,8 @@ impl T {
         String::from_str(&self.k.env, s)
     }
 }
+
+mod moved;
 
 #[test]
 fn a_win_scores_25_and_the_loser_3_read_from_the_clash_contract() {
@@ -200,7 +202,7 @@ fn settling_late_cannot_move_a_fight_into_the_next_season() {
     let t = setup();
     let (a, b) = (t.k.player(10), t.k.player(10));
     let start = (t.now + 1) * WEEK - 600; // ends one round before the season does
-    t.k.at(start - 60);
+    t.k.at(start - 300);
     let id = t.open(&a, &b, XLM, start);
     t.bell(start, true);
     t.k.at((t.now + 1) * WEEK + 1_800);
@@ -297,8 +299,8 @@ fn a_winner_who_cannot_receive_does_not_block_the_others() {
     let sac = k.env.register_stellar_asset_contract_v2(Address::generate(&k.env));
     sac.issuer().set_flag(soroban_sdk::testutils::IssuerFlags::RevocableFlag);
     let (token, admin) = (TokenClient::new(&k.env, &sac.address()), StellarAssetClient::new(&k.env, &sac.address()));
-    let clash = ClashContractClient::new(&k.env, &k.env.register(ClashContract, (k.xlm.clone(), k.feeds())));
-    let id = k.env.register(SeasonContract, (sac.address(), clash.address.clone(), clash.address.clone(), WEEK));
+    let clash = ClashContractClient::new(&k.env, &k.env.register(ClashContract, (k.xlm.clone(), k.feeds(), 1u64)));
+    let id = k.env.register(SeasonContract, (sac.address(), clash.address.clone(), clash.address.clone(), WEEK, None::<Before>));
     let s = SeasonContractClient::new(&k.env, &id);
     let t = T { clash, royale: RoyaleContractClient::new(&k.env, &id), s, id, now: T0 / WEEK, k };
     let (a, b, rich) = (t.k.player(20), t.k.player(20), t.k.player(1));
@@ -362,21 +364,26 @@ fn pool(t: &T, symbols: &[&str]) -> soroban_sdk::Vec<agon_royale::Market> {
     v
 }
 
-/// Runs a real royale on real drand and Reflector data; the first entrant's coin always leads.
-fn royale(t: &T, stake: i128, fighters: &[Address], draw: usize) -> u64 {
+/// A real drand round: the start boundary it deals for, and its signature.
+fn drand(env: &Env, draw: usize) -> (u64, BytesN<96>) {
     let raw = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/drand-quicknet.json")).unwrap();
     let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
     let d = &v["rounds"][draw];
-    let start = d["start_ts"].as_u64().unwrap();
     let hex = d["signature_uncompressed"].as_str().unwrap();
     let sig: StdVec<u8> = (0..192).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
+    (d["start_ts"].as_u64().unwrap(), BytesN::from_array(env, &sig.try_into().unwrap()))
+}
+
+/// Runs a real royale on real drand and Reflector data; the first entrant's coin always leads.
+fn royale(t: &T, stake: i128, fighters: &[Address], draw: usize) -> u64 {
+    let (start, sig) = drand(&t.k.env, draw);
     let pool = pool(t, &CRYPTO);
     let id = t.royale.create(&fighters[0], &stake, &start, &(fighters.len() as u32), &pool, &Some(0));
     for (i, f) in fighters.iter().enumerate().skip(1) {
         t.royale.join(&id, f, &Some(i as u32));
     }
     t.k.at(start + 6);
-    t.royale.start(&id, &Some(BytesN::from_array(&t.k.env, &sig.try_into().unwrap())));
+    t.royale.start(&id, &Some(sig));
     let base = [45_000.0, 3_000.0, 0.12, 140.0];
     for k in 0..fighters.len() as u64 {
         let p: StdVec<Option<i128>> =

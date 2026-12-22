@@ -2,7 +2,8 @@
 //!
 //! Nobody reports a score here. `record_clash(id)` and `record_royale(id)` read the finished fight from the
 //! Clash and Royale contracts pinned at deploy time and turn it into points, once per fight. Anyone may call
-//! them; the result is the same whoever does. Points only ever go up, so the sorted top 50 kept on chain is
+//! them; the result is the same whoever does. If the game moved to new Clash and Royale contracts, the ones
+//! before are pinned too, so a fight still running on them at the move scores like any other (`Before`). Points only ever go up, so the sorted top 50 kept on chain is
 //! exact.
 //!
 //! House bots declare themselves with `declare_house`. A declared address never earns points and can never be
@@ -58,7 +59,7 @@ pub enum Error {
     /// The fight has not been settled yet.
     NotFinal = 2,
     AlreadyRecorded = 3,
-    /// The season this belongs to has been closed.
+    /// The season this belongs to has been closed, or was scored by the Season contract before this one.
     SeasonClosed = 4,
     /// close() before the season's end plus GRACE.
     TooEarly = 5,
@@ -165,12 +166,27 @@ pub struct Summary {
     pub rolled: i128,
 }
 
+/// The Clash and Royale contracts the game used before this one's. The new ones number their fights from above the
+/// old ones, so a number is always one fight, and says which contract has it.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Before {
+    pub clash: Address,
+    pub royale: Address,
+    /// Lower numbers than these are read from the contracts before.
+    pub first_clash: u64,
+    pub first_royale: u64,
+    /// The first season this contract scores. Earlier ones belong to the Season contract before it.
+    pub first_season: u64,
+}
+
 #[contracttype]
 #[derive(Clone)]
 enum Key {
     Token,
     Clash,
     Royale,
+    Before,
     Length,
     ClashDone(u64),
     RoyaleDone(u64),
@@ -256,6 +272,15 @@ fn season_at(env: &Env, ts: u64) -> u64 {
     ts / inst::<u64>(env, &Key::Length)
 }
 
+fn before(env: &Env) -> Option<Before> {
+    env.storage().instance().get(&Key::Before)
+}
+
+/// Whether a season is this contract's to score: not one from before it, and not closed yet.
+fn is_open(env: &Env, season: u64) -> bool {
+    before(env).map_or(true, |b| season >= b.first_season) && !has(env, &Key::Closing(season))
+}
+
 fn blank(player: &Address) -> Standing {
     Standing { player: player.clone(), points: 0, wins: 0, losses: 0, draws: 0, crowns: 0, fights: 0 }
 }
@@ -302,8 +327,16 @@ fn under_pair_cap(env: &Env, season: u64, a: &Address, b: &Address) -> bool {
 #[contractimpl]
 impl SeasonContract {
     /// `clash` and `royale` are the only contracts results are read from; `length` is the season in seconds
-    /// (one week on the main instance, the same weeks the Rooms contract uses).
-    pub fn __constructor(env: Env, token: Address, clash: Address, royale: Address, length: u64) -> Result<(), Error> {
+    /// (one week on the main instance, the same weeks the Rooms contract uses). `before`: the contracts the game
+    /// moved from, if any.
+    pub fn __constructor(
+        env: Env,
+        token: Address,
+        clash: Address,
+        royale: Address,
+        length: u64,
+        before: Option<Before>,
+    ) -> Result<(), Error> {
         if length < BOUNDARY || length % BOUNDARY != 0 {
             return Err(Error::BadLength);
         }
@@ -312,6 +345,9 @@ impl SeasonContract {
         s.set(&Key::Clash, &clash);
         s.set(&Key::Royale, &royale);
         s.set(&Key::Length, &length);
+        if let Some(b) = before {
+            s.set(&Key::Before, &b);
+        }
         s.extend_ttl(KEEP, KEEP);
         Ok(())
     }
@@ -339,7 +375,11 @@ impl SeasonContract {
         if has(&env, &done) {
             return Err(Error::AlreadyRecorded);
         }
-        let c = match ClashClient::new(&env, &inst(&env, &Key::Clash)).try_get(&id) {
+        let from = match before(&env) {
+            Some(b) if id < b.first_clash => b.clash,
+            _ => inst(&env, &Key::Clash),
+        };
+        let c = match ClashClient::new(&env, &from).try_get(&id) {
             Ok(Ok(c)) => c,
             _ => return Err(Error::NoSuchFight),
         };
@@ -349,7 +389,7 @@ impl SeasonContract {
         };
         // The season comes from the fight's own final boundary, so settling late can't move it.
         let season = season_at(&env, c.start_ts + BOUNDARY * c.rounds as u64);
-        if has(&env, &Key::Closing(season)) {
+        if !is_open(&env, season) {
             return Err(Error::SeasonClosed);
         }
         put(&env, &done, &true);
@@ -391,7 +431,11 @@ impl SeasonContract {
         if has(&env, &done) {
             return Err(Error::AlreadyRecorded);
         }
-        let r = match RoyaleClient::new(&env, &inst(&env, &Key::Royale)).try_get(&id) {
+        let from = match before(&env) {
+            Some(b) if id < b.first_royale => b.royale,
+            _ => inst(&env, &Key::Royale),
+        };
+        let r = match RoyaleClient::new(&env, &from).try_get(&id) {
             Ok(Ok(r)) => r,
             _ => return Err(Error::NoSuchFight),
         };
@@ -400,7 +444,7 @@ impl SeasonContract {
             _ => return Err(Error::NotFinal),
         };
         let season = season_at(&env, r.start_ts + BOUNDARY * r.round as u64);
-        if has(&env, &Key::Closing(season)) {
+        if !is_open(&env, season) {
             return Err(Error::SeasonClosed);
         }
         put(&env, &done, &true);
@@ -473,7 +517,7 @@ impl SeasonContract {
     /// Pays a finished season's top three and closes it for good. Anyone may call it.
     pub fn close(env: Env, season: u64) -> Result<Closing, Error> {
         let ck = Key::Closing(season);
-        if has(&env, &ck) {
+        if !is_open(&env, season) {
             return Err(Error::SeasonClosed);
         }
         let len: u64 = inst(&env, &Key::Length);
@@ -570,6 +614,11 @@ impl SeasonContract {
     /// The Clash and Royale contracts results are read from.
     pub fn sources(env: Env) -> (Address, Address) {
         (inst(&env, &Key::Clash), inst(&env, &Key::Royale))
+    }
+
+    /// The contracts before those two, and up to which number and season they count.
+    pub fn before(env: Env) -> Option<Before> {
+        before(&env)
     }
 }
 

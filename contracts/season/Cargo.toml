@@ -17,5 +17,6 @@ soroban-sdk = { workspace = true }
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
 agon-clash = { path = "../clash" }
+agon-rooms = { path = "../rooms" }
 agon-royale = { path = "../royale" }
 serde_json = "1"

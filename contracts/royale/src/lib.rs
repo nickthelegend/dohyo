@@ -19,7 +19,6 @@ include!("../../shared/oracle.rs");
 
 pub const MIN_STAKE: i128 = 1_000_000;
 pub const MAX_PLAYERS: u32 = 16;
-pub const MIN_LEAD: u64 = 30;
 pub const MAX_LEAD: u64 = 6 * 3_600;
 /// drand quicknet (Lathra's beacon pins the same chain).
 pub const DRAND_GENESIS: u64 = 1_692_803_367;
@@ -55,6 +54,8 @@ pub enum Error {
     DrawPending = 14,
     OraclePending = 15,
     NotCreator = 16,
+    /// Hosting or joining later than JOIN_LEAD before the start boundary is refused.
+    BellTooClose = 17,
 }
 
 #[contracttype]
@@ -149,6 +150,7 @@ enum Key {
     Token,
     Feeds,
     Beacon,
+    FirstId,
     NextId,
     Royale(u64),
     Stats(Address),
@@ -273,11 +275,13 @@ fn refund_all(env: &Env, r: &Royale) {
 
 #[contractimpl]
 impl RoyaleContract {
-    pub fn __constructor(env: Env, token: Address, feeds: Vec<Address>, beacon: Address) {
+    /// `first_id`: the number of the first royale, so that a new contract can carry on above an older one's numbers.
+    pub fn __constructor(env: Env, token: Address, feeds: Vec<Address>, beacon: Address, first_id: u64) {
         env.storage().instance().set(&Key::Token, &token);
         env.storage().instance().set(&Key::Feeds, &feeds);
         env.storage().instance().set(&Key::Beacon, &beacon);
-        env.storage().instance().set(&Key::NextId, &1u64);
+        env.storage().instance().set(&Key::FirstId, &first_id.max(1));
+        env.storage().instance().set(&Key::NextId, &first_id.max(1));
         env.storage().instance().extend_ttl(KEEP, KEEP);
     }
 
@@ -297,8 +301,11 @@ impl RoyaleContract {
             return Err(Error::StakeTooSmall);
         }
         let now = env.ledger().timestamp();
-        if start_ts % RESOLUTION != 0 || start_ts < now + MIN_LEAD || start_ts > now + MAX_LEAD {
+        if start_ts % RESOLUTION != 0 || start_ts <= now || start_ts > now + MAX_LEAD {
             return Err(Error::BadStart);
+        }
+        if !in_time(&env, start_ts) {
+            return Err(Error::BellTooClose);
         }
         if max_players < 2 || max_players > MAX_PLAYERS || pool.len() < max_players || pool.len() > MAX_PLAYERS {
             return Err(Error::BadSize);
@@ -358,7 +365,7 @@ impl RoyaleContract {
         Ok(id)
     }
 
-    /// Joins before the start boundary with the same stake. `pick`: a free
+    /// Joins with the same stake, until `JOIN_LEAD` before the start boundary. `pick`: a free
     /// pool index, or None to be dealt an asset by drand at the start.
     pub fn join(env: Env, id: u64, player: Address, pick: Option<u32>) -> Result<(), Error> {
         player.require_auth();
@@ -368,6 +375,9 @@ impl RoyaleContract {
         }
         if env.ledger().timestamp() >= r.start_ts {
             return Err(Error::LateJoin);
+        }
+        if !in_time(&env, r.start_ts) {
+            return Err(Error::BellTooClose);
         }
         if r.entries.len() >= r.max_players {
             return Err(Error::Full);
@@ -580,16 +590,21 @@ impl RoyaleContract {
 
     /// Up to `limit` (max 20) royales, newest first, below `before` (0 = newest).
     pub fn list(env: Env, before: u64, limit: u32) -> Vec<Royale> {
-        let next: u64 = env.storage().instance().get(&Key::NextId).unwrap_or(1);
+        let first = Self::first_id(env.clone());
+        let next: u64 = env.storage().instance().get(&Key::NextId).unwrap();
         let mut id = if before == 0 || before > next { next } else { before };
         let mut out = Vec::new(&env);
-        while id > 1 && out.len() < limit.min(20) {
+        while id > first && out.len() < limit.min(20) {
             id -= 1;
             if let Some(r) = env.storage().persistent().get::<_, Royale>(&Key::Royale(id)) {
                 out.push_back(r);
             }
         }
         out
+    }
+
+    pub fn first_id(env: Env) -> u64 {
+        env.storage().instance().get(&Key::FirstId).unwrap()
     }
 
     pub fn stats(env: Env, who: Address) -> Stats {

@@ -41,6 +41,17 @@ pub const SCORE_SCALE: i128 = 1_000_000_000;
 /// was due, the fight is void and every stake is refunded.
 pub const STALE_GRACE: u64 = 3_600;
 
+/// Nobody opens, joins, bets or picks later than this before the boundary a fight or round starts on.
+/// Reflector's price at a boundary is the volume-weighted average of the 300 s before it, so the opening price
+/// shows itself while they run: the side it leans to one minute before the boundary wins about six rounds in ten,
+/// four minutes before it one in two (TESTING.md).
+pub const JOIN_LEAD: u64 = 240;
+
+/// True until `JOIN_LEAD` seconds before the boundary `ts`, that second included.
+pub fn in_time(env: &soroban_sdk::Env, ts: u64) -> bool {
+    env.ledger().timestamp() + JOIN_LEAD <= ts
+}
+
 pub fn feed_of(feeds: &soroban_sdk::Vec<soroban_sdk::Address>, m: &Market) -> Option<soroban_sdk::Address> {
     feeds.get(m.feed)
 }
