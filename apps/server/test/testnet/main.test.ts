@@ -17,6 +17,8 @@ import { ScriptPasskey, makeAccount } from "./script-account.ts";
 
 const SITE = "http://localhost:5190";
 const BOTH = 180_000;
+/** Something in the key's place, no amount to spend, and an address where nothing listens. */
+const COACH = { ANTHROPIC_API_KEY: "not-a-key", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" };
 const passkey = new ScriptPasskey();
 let ada = "";
 let main: ChildProcess;
@@ -45,7 +47,7 @@ beforeAll(async () => {
   writeFileSync(join(dir, "agon.json"), JSON.stringify({ chat: [{ id: 1, room: 1, author: "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6", name: "Ada", text: "from before", at: 1_000 }], squads: [], proposals: [], names: {}, nextChat: 2 }));
   const port = await free();
   base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: join(dir, "agon.json"), AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "" };
+  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: join(dir, "agon.json"), AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "", ...COACH };
   main = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("../..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
   for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (log += d));
   const [made] = await Promise.all([makeAccount(passkey), until("sign-in to be ready", () => /sign-in ready/.test(log), 120_000)]);
@@ -74,6 +76,12 @@ it("signs in with the passkey over HTTP, talks in a room, and is heard live", as
   await until("the message", () => heard.some((e) => e.type === "message" && e.message.id === m.id));
   expect((await out.messages("room:1")).messages.map((x) => [x.text, x.signed])).toEqual([["from before", false], ["Signed with a passkey", true]]);
   stop();
+
+  // A key alone leaves the coach off, and the old route wants a sign-in like the new one.
+  const off = "Setup required: COACH_DAILY_USD, what the coach may spend a day, is not set on the server.";
+  expect(await (await fetch(`${base}/health`)).json()).toMatchObject({ coach: false, coachOff: off });
+  expect((await fetch(`${base}/coach`, { method: "POST", body: JSON.stringify({ question: "hello?" }) })).status).toBe(401);
+  await expect(me.coach("hello?")).rejects.toMatchObject({ code: "SETUP_REQUIRED", message: off });
 
   // From here on the old unsigned routes don't speak for this player, and still do for one who never signed in.
   const old = (path: string, b: unknown) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, body: (await r.json()) as { error?: string } }));
