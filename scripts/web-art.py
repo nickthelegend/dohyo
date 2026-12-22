@@ -1,17 +1,23 @@
 """The app's pictures from the drawings: scenes edge to edge, figures and things cut to the drawing on a clear square.
 The fighters in the ring have their own script, fighter-belts.py.
 
-    python3 scripts/web-art.py <folder with <name>.png> [name ...]      (needs Pillow; with names, only those objects)
+    python3 scripts/web-art.py <folder with <name>.png> [name ...]      (needs Pillow, fonttools and brotli; with names, only those objects)
 
 Writes apps/web/public/art/<name>.webp for the drawings it finds, and says which are missing.
 """
+import io
+import re
 import sys
 from pathlib import Path
 
-from PIL import Image
+from fontTools.ttLib import TTFont
+from PIL import Image, ImageDraw, ImageFont
 
 RAW = Path(sys.argv[1])
-OUT = Path(__file__).resolve().parent.parent / "apps/web/public/art"
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "apps/web/public/art"
+PRODUCT = re.search(r'PRODUCT = "(\w+)"', (ROOT / "packages/sdk/src/brand.ts").read_text()).group(1)
+LINE = ["Call the price.", "Beat your rival."]
 # Scenes: the longest side they are ever shown at on a wide desk, twice for sharp screens where it stays light.
 SCENES = {"ring-night": 1536, "ring-tall": 1024, "push-wide": 1536, "push-tall": 1024, "nose-to-nose": 1536, "bell-strike": 1536, "pot-night": 1536, "squad-house": 1536, "royale-ring": 1536, "tunnel": 1536, "winner": 1536, "training": 1536, "banner-shelf": 1536}
 # Kaji's moods, twice the size they are shown at: 230 px at most, but these three also stand 480 px wide on a desk,
@@ -106,6 +112,39 @@ for pose in KAJI:
         figure(pose, 960, f"kaji-{pose}-960")
 
 
-# The card a shared link shows.
-Image.open(RAW / "share-card.png").convert("RGB").resize((1200, 800), Image.LANCZOS).save(OUT / "share-card.jpg", quality=86, optimize=True)
+# The card a shared link shows: 1200 x 630, as link previews want it. The pair stands right, the name and the first
+# line of the landing page left, in the app's own typefaces.
+def face(family, weight, size, style="normal"):
+    """A typeface of the app at one weight. Pillow reads TrueType only, so the web font is unpacked first (fonttools, brotli)."""
+    font = TTFont(ROOT / f"apps/web/node_modules/@fontsource-variable/{family}/files/{family}-latin-wght-{style}.woff2")
+    font.flavor = None
+    raw = io.BytesIO()
+    font.save(raw)
+    raw.seek(0)
+    f = ImageFont.truetype(raw, size)
+    axes = [a["default"] for a in f.get_variation_axes()]
+    f.set_variation_by_axes([weight, *axes[1:]])
+    return f
+
+
+def spaced(draw, at, text, font, spacing):
+    x, y = at
+    for c in text:
+        draw.text((x, y), c, font=font, fill="#eefbfd")
+        x += font.getlength(c) + spacing
+
+
+card = Image.new("RGB", (1200, 630), "#000507")
+pair = Image.open(RAW / "share-card.png").convert("RGB").resize((1010, 673), Image.LANCZOS)
+fade = Image.linear_gradient("L").rotate(90).resize((160, 673))
+mask = Image.new("L", pair.size, 255)
+mask.paste(fade, (0, 0))
+card.paste(pair, (190, -22), mask)
+draw = ImageDraw.Draw(card)
+ring = Image.open(OUT / "ring-mark.webp").convert("RGBA").resize((72, 72), Image.LANCZOS)
+card.paste(ring, (56, 56), ring)
+spaced(draw, (142, 52), PRODUCT.lower(), face("inter", 800, 58, "italic"), -2.6)
+for i, line in enumerate(LINE):
+    spaced(draw, (56, 212 + i * 66), line, face("readex-pro", 600, 54), -1.6)
+card.save(OUT / "share-card.jpg", quality=88, optimize=True)
 print("missing:", ", ".join(missing) or "nothing")
