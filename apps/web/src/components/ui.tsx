@@ -168,16 +168,22 @@ export function Chips<K extends string | number>({ items, value, onChange, light
   );
 }
 /** Clashy's stake picker: a dark track, the chosen option a white pill. */
-export function Seg<K extends string | number>({ items, value, onChange, label, sm }: { items: { key: K; label: ReactNode; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string; sm?: boolean }) {
+/** `unit` is written once, after the numbers, and still read out with each of them. */
+export function Seg<K extends string | number>({ items, value, onChange, label, sm, unit }: { items: { key: K; label: ReactNode; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string; sm?: boolean; unit?: string }) {
   const pill = useId();
   return (
     <div className={`seg has-pill ${sm ? "sm" : ""}`} role="group" aria-label={label}>
       {items.map((it) => (
-        <button key={String(it.key)} aria-pressed={it.key === value} disabled={it.disabled} onClick={() => onChange(it.key)}>
+        <button key={String(it.key)} aria-pressed={it.key === value} aria-label={unit ? `${it.key} ${unit}` : undefined} disabled={it.disabled} onClick={() => onChange(it.key)}>
           {it.key === value && <Pill id={`seg-${pill}`} />}
           {it.label}
         </button>
       ))}
+      {unit && (
+        <i className="seg-unit" aria-hidden="true">
+          {unit}
+        </i>
+      )}
     </div>
   );
 }

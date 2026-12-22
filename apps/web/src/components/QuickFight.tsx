@@ -39,7 +39,7 @@ export function QuickFight() {
         </Link>
       </div>
       <DirPick up={up} onChange={setUp} sm />
-      <Seg label="Stake" value={stake} onChange={setStake} items={[1, 2, 5].map((n) => ({ key: n, label: `${n} XLM` }))} />
+      <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
         {w.busy ? <span className="spinner" /> : null}
         {w.busy ? "One moment" : talos ? "Fight Talos now" : "Find a rival"}

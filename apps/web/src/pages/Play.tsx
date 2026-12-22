@@ -231,7 +231,7 @@ function ClashLobby() {
         <CoinPicker value={sym} onChange={setSym} label="Your coin" few={7} />
       </div>
       <section className="dock" aria-label="Your fight">
-        <Seg label="Stake" value={stake} onChange={setStake} items={stakes.map((s) => ({ key: s, label: `${s} XLM` }))} />
+        <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={stakes.map((s) => ({ key: s, label: s }))} />
         <button className="terms" onClick={() => setMore(true)}>
           <b>
             <span className="lines-1">vs {foe}</span> {rival === "house" && <span className="chip-tag">Bot</span>}
@@ -527,7 +527,7 @@ function RoyaleHost() {
           </p>
           <p className="ringside-k">Last one standing</p>
           <Seg label="Seats" value={max} onChange={setMax} items={[3, 4, 6, 8, 12, 16].map((n) => ({ key: n, label: n }))} />
-          <Seg label="Entry" value={stake} onChange={setStake} items={[1, 2, 5].map((n) => ({ key: n, label: `${n} XLM` }))} />
+          <Seg label="Entry" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <div className="pair">
             <button className="btn lg" disabled={!!w.busy || pool.length < 2} onClick={submit}>
               {w.busy ? <span className="spinner" /> : null} Host · {stake} XLM

@@ -181,7 +181,7 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
   return (
     <>
       <img className="sheet-art" src={ART.pot} alt="" width={1536} height={1024} />
-      <Seg label="Amount" value={xlm} onChange={setXlm} items={[1, 5, 25].map((n) => ({ key: n, label: `${n} XLM` }))} />
+      <Seg label="Amount" value={xlm} onChange={setXlm} unit="XLM" items={[1, 5, 25].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg block" disabled={!!w.busy} onClick={add}>
         {w.busy ? <span className="spinner" /> : null} Add {xlm} XLM
       </button>

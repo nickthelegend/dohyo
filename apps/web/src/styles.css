@@ -332,6 +332,7 @@ i, em { font-style: normal; }
 .seg button { flex: 1; min-height: 48px; border-radius: 12px; font-weight: 600; font-size: 16px; padding: 0 12px; white-space: nowrap; font-variant-numeric: tabular-nums; transition: color 0.15s; }
 .seg button[aria-pressed="true"] { color: #000; }
 .seg button:disabled { opacity: 0.35; }
+.seg-unit { align-self: center; padding: 0 16px 0 8px; color: var(--muted); font-weight: 600; font-size: 16px; font-style: normal; }
 .seg.sm button { min-height: 44px; }
 @media (max-width: 699px) { .sheet .seg button { padding: 0 2px; font-size: 15px; letter-spacing: -0.2px; } }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }

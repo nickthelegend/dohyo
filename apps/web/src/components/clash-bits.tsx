@@ -58,7 +58,7 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
           ) : ph === "settling" ? (
             "final bell"
           ) : ph === "won" || ph === "draw" || ph === "void" ? (
-            c.settled_at ? ago(Number(c.settled_at), now) : "settled"
+            c.settled_at ? ago(Number(c.settled_at), now).replace(" ago", "") : "settled"
           ) : (
             ph
           )}
@@ -100,13 +100,12 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
   );
 }
 
-/** A list of fights: `max` of them, the rest behind "All". A list made only of bots says so once, at the top. */
+/** A list of fights: `max` of them, the rest behind "All". A list with no person in it says so once, at the top. */
 export function FightList({ list, now, title, max = 6, more, wide, open = false }: { list: Clash[]; now: number; title: string; max?: number; more?: string; wide?: boolean; open?: boolean }) {
   const [all, setAll] = useState(open);
   if (!list.length) return null;
   const shown = all ? list : list.slice(0, max);
-  const kinds = new Set(shown.map(kindOf));
-  const one = kinds.size === 1 ? [...kinds][0] : null;
+  const one = kindOfAll(shown.flatMap((c) => [c.creator, c.joiner]));
   return (
     <section className="fights">
       <div className="fights-h">
