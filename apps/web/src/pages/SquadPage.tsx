@@ -7,9 +7,9 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api } from "../lib/server";
-import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
-import { usePoll, useNow, utc } from "../lib/hooks";
+import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
+import { allSquads, cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
+import { clock, usePoll, useNow, utc } from "../lib/hooks";
 import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
 import { ART, Avatar, DirPick, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
@@ -46,6 +46,8 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
   const rec = usePoll(() => (s.vault ? agon.squads.record(BigInt(s.id)) : Promise.resolve(null)), [s.id, s.vault, w.activity.length], 15_000);
   const fights = usePoll(async () => (s.vault ? (await allClashes()).filter((c) => c.creator === s.vault || c.joiner === s.vault) : []), [s.vault, w.activity.length], 30_000);
   const votes = usePoll(() => (s.vault ? api.get<Proposal[]>(`/squads/${s.id}/proposals`) : Promise.resolve([])), [s.id, s.vault], 5_000);
+  const match = usePoll(() => (s.vault ? api.match(s.id, member?.address) : Promise.resolve<SquadMatch>({})), [s.id, s.vault, member?.address, votes.data?.[0]?.status], 5_000);
+  const others = usePoll(async () => (member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, member?.address], 8_000);
   const current = votes.data?.find((v) => v.status === "collecting") ?? votes.data?.[0];
   const st = rec.data?.stats;
   return (
@@ -83,6 +85,8 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
         </div>
       </section>
 
+      {/* On this squad's turn the vote below says it all, and carries the button. */}
+      {match.data && !(match.data.pair?.yourTurn && current?.status === "collecting") && <Match s={s} me={member?.address} state={match.data} now={now} reload={match.reload} />}
       {s.vault && <Vote s={s} list={votes.data ?? []} error={votes.error} reload={votes.reload} onSent={() => (fights.reload(), rec.reload())} />}
 
       <section className="dock" aria-label="What you can do">
@@ -110,7 +114,7 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
       </div>
 
       <Sheet open={sheet === "fight"} onClose={() => setSheet(null)} title="Fight as the squad">
-        <SquadClash s={s} onDone={() => (votes.reload(), setSheet(null))} />
+        <SquadClash s={s} others={others.data ?? []} onDone={() => (match.reload(), votes.reload(), setSheet(null))} />
       </Sheet>
       <Sheet open={sheet === "vault"} onClose={() => setSheet(null)} title="On chain">
         <dl className="kv big">
@@ -241,10 +245,60 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
 }
 const nameOfFounder = (s: Squad) => s.members.find((x) => x.address === s.founder)?.name || "A friend";
 
-function SquadClash({ s, onDone }: { s: Squad; onDone: () => void }) {
+/** The squad's search for a rival, and the fight it leads to. The votes themselves are in the row below. */
+function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: SquadMatch; now: number; reload: () => void }) {
+  const w = useWallet();
+  const { waiting, pair } = state;
+  if (!waiting && !pair) return null;
+  const leave = () => api.setMatch(s.id, me!, null).then(reload, w.report);
+  return (
+    <section className="votes a-top" aria-label="Squad against squad">
+      <div className="vote">
+        {waiting ? (
+          <>
+            <span className="grow">
+              <b>Looking for a rival squad</b>
+              <span className="num">
+                {waiting.symbol} {waiting.up ? "up" : "down"}, {waiting.stake} XLM
+              </span>
+            </span>
+            {me && (
+              <button className="btn ghost" onClick={() => void leave()}>
+                Stop looking
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <span className="grow">
+              <b>
+                Against <Link to={`/squads/${pair!.rival.id}`}>{pair!.rival.name}</Link>
+              </b>
+              {!pair!.error && (
+                <span>
+                  {pair!.done ? "Both squads are in" : pair!.yourTurn ? "Two of you sign to go in" : `Waiting for ${pair!.rival.name} to sign`}, bell in <span className="num">{clock(pair!.startTs - now)}</span>
+                </span>
+              )}
+              {pair!.error && <ErrorBox error={pair!.error} />}
+            </span>
+            {pair!.done && (
+              <Link className="btn" to={`/clash/${pair!.clash}`}>
+                Watch the fight
+              </Link>
+            )}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; onDone: () => void }) {
   const w = useWallet();
   const now = useNow();
-  const [mode, setMode] = useState<"open" | "join">("open");
+  // Anyone takes a house bot too, so a squad on its own never waits. Another squad that is waiting comes first.
+  const [mode, setMode] = useState<"open" | "rival" | "join">(others.length ? "rival" : "open");
+  const squads = usePoll(allSquads, [], 0);
   const [sym, setSym] = useState("ETH");
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState("2");
@@ -255,6 +309,10 @@ function SquadClash({ s, onDone }: { s: Squad; onDone: () => void }) {
   const go = async () => {
     setErr(null);
     try {
+      if (mode === "rival") {
+        await api.setMatch(s.id, w.address!, { symbol: sym, up, stake: Number(stake) });
+        return onDone();
+      }
       const side = { market: { feed: market(sym).feed, symbol: sym }, up };
       let tx;
       let summary;
@@ -274,7 +332,24 @@ function SquadClash({ s, onDone }: { s: Squad; onDone: () => void }) {
   };
   return (
     <>
-      <Seg label="Action" value={mode} onChange={setMode} items={[{ key: "open", label: "Open" }, { key: "join", label: "Join" }]} />
+      <Seg label="Action" value={mode} onChange={setMode} items={[{ key: "open", label: "Anyone" }, { key: "rival", label: "Rival squad" }, { key: "join", label: "Join" }]} />
+      {mode === "rival" &&
+        others.map((x) => (
+          <button
+            key={x.id}
+            className="call-out"
+            onClick={() => {
+              setSym(x.symbol);
+              setUp(!x.up);
+              setStake(String(x.stake));
+            }}
+          >
+            <b className="lines-1">{squads.data?.find((q) => q.id === x.id)?.name ?? `Squad #${x.id}`}</b>
+            <span className="num">
+              {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM
+            </span>
+          </button>
+        ))}
       {mode === "join" && (
         <>
           <h3>Clash number</h3>
@@ -284,6 +359,12 @@ function SquadClash({ s, onDone }: { s: Squad; onDone: () => void }) {
       <h3>Your call</h3>
       <CoinPicker value={sym} onChange={setSym} label="Squad coin" />
       <DirPick up={up} onChange={setUp} sm />
+      {mode === "rival" && (
+        <>
+          <h3>Stake (XLM)</h3>
+          <Seg label="Stake in XLM" value={stake} onChange={setStake} items={SQUAD_STAKES.map((x) => ({ key: String(x), label: String(x) }))} />
+        </>
+      )}
       {mode === "open" && (
         <>
           <h3>Stake (XLM)</h3>
@@ -291,7 +372,7 @@ function SquadClash({ s, onDone }: { s: Squad; onDone: () => void }) {
         </>
       )}
       <button className="btn lg block" onClick={() => void go()}>
-        Propose
+        {mode === "rival" ? "Find a rival squad" : "Propose"}
       </button>
       <p className="hint">Nothing moves until two members sign.</p>
       {err && <ErrorBox error={err} />}

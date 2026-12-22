@@ -10,6 +10,7 @@ import { allSquads, myMember, startSquad, type Squad } from "../lib/squad";
 import { usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
+import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox } from "../components/common";
 import { ART, Avatar, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -26,12 +27,15 @@ export default function Squads() {
     [all.map((s) => s.vault).join(",")],
     30_000,
   );
+  const waiting = usePoll(() => api.waitingSquads(), [], 10_000);
   const rec = (s: Squad) => records.data?.get(s.id);
+  const wants = (s: Squad) => !!waiting.data?.some((x) => x.id === s.id);
   const mine = all.filter((s) => s.members.some((x) => x.address === w.address));
-  // Yours first, then the vaults by wins, then the ones still looking for members.
+  // Yours first, then those looking for a fight, then the vaults by wins, then the ones still looking for members.
   const ranked = [...all].sort(
     (a, b) =>
       Number(mine.includes(b)) - Number(mine.includes(a)) ||
+      Number(wants(b)) - Number(wants(a)) ||
       Number(!!b.vault) - Number(!!a.vault) ||
       (rec(b)?.stats.wins ?? 0) - (rec(a)?.stats.wins ?? 0) ||
       Number((rec(b)?.balance ?? 0n) - (rec(a)?.balance ?? 0n)),
@@ -63,7 +67,7 @@ export default function Squads() {
         <>
           <div className="pennants">
             {(every ? ranked : ranked.slice(0, 6)).map((s, i) => (
-              <Pennant key={s.id} s={s} r={rec(s)} i={i} you={mine.includes(s)} />
+              <Pennant key={s.id} s={s} r={rec(s)} i={i} you={mine.includes(s)} wants={waiting.data?.find((x) => x.id === s.id)} />
             ))}
           </div>
           {ranked.length > 6 && (
@@ -79,7 +83,7 @@ export default function Squads() {
   );
 }
 
-function Pennant({ s, r, i, you }: { s: Squad; r?: SquadRecord; i: number; you: boolean }) {
+function Pennant({ s, r, i, you, wants }: { s: Squad; r?: SquadRecord; i: number; you: boolean; wants?: SquadWaiting }) {
   const open = 3 - s.members.length;
   const kind = kindOfAll(s.members.map((x) => x.address));
   return (
@@ -95,7 +99,7 @@ function Pennant({ s, r, i, you }: { s: Squad; r?: SquadRecord; i: number; you: 
       <b className="lines-2">{s.name}</b>
       {s.vault ? <span className="num pn-sum">{r ? stroopsToXlm(r.balance, 1) : "…"} XLM</span> : <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>}
       {!!r?.stats.wins && <span className="num gold">{r.stats.wins} won</span>}
-      {you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
+      {wants ? <span className="chip-tag gold">Wants a {wants.stake} XLM fight</span> : you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
     </MLink>
   );
 }

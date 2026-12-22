@@ -56,6 +56,19 @@ export interface House {
   bots: HouseBot[];
   log: { at: string; bot: string; action: string; hash?: string; seconds?: number }[];
 }
+/** A squad that wants a rival, and the stakes to pick from. */
+export interface SquadWaiting {
+  id: string;
+  symbol: string;
+  up: boolean;
+  stake: number;
+}
+export const SQUAD_STAKES = [1, 2, 5, 10];
+/** How a squad's search for a rival stands. */
+export interface SquadMatch {
+  waiting?: Omit<SquadWaiting, "id">;
+  pair?: { rival: { id: string; name: string }; yourTurn: boolean; startTs: number; clash?: string; done?: boolean; error?: string };
+}
 export interface Crowd {
   watching: number;
   cheers: [number, number];
@@ -68,6 +81,10 @@ export const api = {
   /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before the bell. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
+  waitingSquads: () => j<SquadWaiting[]>("/squads/waiting"),
+  /** Asking as a member also tells the server that the squad is still here. */
+  match: (id: string, by?: string) => j<SquadMatch>(`/squads/${id}/match${by ? `?by=${by}` : ""}`),
+  setMatch: (id: string, by: string, want: Omit<SquadWaiting, "id"> | null) => j<SquadMatch>(`/squads/${id}/match`, { method: "POST", body: JSON.stringify({ by, ...(want ?? { leave: true }) }) }),
   watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),
   health: () => j<Health>("/health"),
   names: () => j<Record<string, string>>("/names"),
