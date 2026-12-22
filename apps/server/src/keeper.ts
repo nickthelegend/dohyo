@@ -5,7 +5,7 @@
  */
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, DEPLOYMENT, LOST_RACE, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
+  Agon, DEPLOYMENT, Handle, KEEPER_CAP, LOST_RACE, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
 } from "@agon/sdk";
 
 export interface KeeperLog {
@@ -91,13 +91,13 @@ export class Keeper {
     for (const c of await this.listClashes()) {
       // Nobody took the corner before the bell: from then on the contract lets anyone send the stake back.
       if (statusOf(c.status) === "Open" && this.now() >= Number(c.start_ts) + REFLECTOR_LAG) {
-        await this.try(`refund clash #${c.id}, nobody joined`, async () => sendWithKeypair(this.agon.clash.h, await this.agon.clash.cancel(c.id), this.kp));
+        await this.try(`refund clash #${c.id}, nobody joined`, async () => this.send(this.agon.clash.h, await this.agon.clash.cancel(c.id)));
         continue;
       }
       if (statusOf(c.status) !== "Matched") continue;
       const end = Number(c.start_ts) + 300 * c.rounds;
       if (this.now() < end + REFLECTOR_LAG) continue;
-      await this.try(`settle clash #${c.id}`, async () => sendWithKeypair(this.agon.clash.h, await this.agon.clash.settle(c.id), this.kp));
+      await this.try(`settle clash #${c.id}`, async () => this.send(this.agon.clash.h, await this.agon.clash.settle(c.id)));
     }
   }
 
@@ -139,7 +139,7 @@ export class Keeper {
         continue;
       }
       const ok = await this.try(`settle room ${r.room} round ${r.lock}`, async () =>
-        sendWithKeypair(this.agon.rooms.h, await this.agon.rooms.settle(r.room, r.lock), this.kp),
+        this.send(this.agon.rooms.h, await this.agon.rooms.settle(r.room, r.lock)),
       );
       if (ok) this.pendingRounds.delete(key);
     }
@@ -152,7 +152,7 @@ export class Keeper {
       if (st === "Open" && this.now() >= Number(r.start_ts) + 8) await this.startRoyale(r);
       if (st === "Live" && this.now() >= Number(r.start_ts) + 300 * (r.round + 1) + REFLECTOR_LAG) {
         await this.try(`advance royale #${r.id} round ${r.round + 1}`, async () =>
-          sendWithKeypair(this.agon.royale.h, await this.agon.royale.advance(r.id), this.kp),
+          this.send(this.agon.royale.h, await this.agon.royale.advance(r.id)),
         );
       }
     }
@@ -178,12 +178,12 @@ export class Keeper {
     const s = await api.summary(last);
     if (s.closed_at !== 0n || BigInt(this.now()) < s.closes_at) return;
     if (s.pot === 0n && (await api.board(last)).length === 0) return;
-    await this.try(`close season ${last} and pay its prizes`, async () => sendWithKeypair(api.h, await api.close(last), this.kp));
+    await this.try(`close season ${last} and pay its prizes`, async () => this.send(api.h, await api.close(last)));
   }
 
   private async record(key: string, done: boolean, action: string, build: () => Promise<Tx>) {
     this.recorded.add(key);
-    if (!done) await this.try(action, async () => sendWithKeypair(this.agon.season.h, await build(), this.kp));
+    if (!done) await this.try(action, async () => this.send(this.agon.season.h, await build()));
   }
 
   private async startRoyale(r: Royale) {
@@ -193,8 +193,12 @@ export class Keeper {
       sig = uncompressG1(d.signature);
     }
     await this.try(`start royale #${r.id} (drand round ${r.draw_round})`, async () =>
-      sendWithKeypair(this.agon.royale.h, await this.agon.royale.start(r.id, sig), this.kp),
+      this.send(this.agon.royale.h, await this.agon.royale.start(r.id, sig)),
     );
+  }
+
+  private send(h: Handle, tx: Tx) {
+    return sendWithKeypair(h, tx, this.kp, KEEPER_CAP);
   }
 
   private async try(action: string, fn: () => Promise<{ hash: string }>): Promise<boolean> {

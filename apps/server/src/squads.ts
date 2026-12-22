@@ -9,7 +9,7 @@
  */
 import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr, hash } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, INCLUSION_FEE, TESTNET, padFee, sendTwice } from "@agon/sdk";
+import { Agon, INCLUSION_FEE, RELAY_CAP, TESTNET, patient, pay, sendTwice } from "@agon/sdk";
 import type { Proposal, Squad, SquadMember } from "./store.ts";
 
 const reads = new Agon();
@@ -117,16 +117,15 @@ export async function deployVault(relayer: Keypair, squadId: string, members: Sq
     salt,
     constructorArgs: [xdr.ScVal.scvVec(members.map(memberSigner)), thresholdPolicy(threshold)],
   });
-  const { sent, res } = await sendTwice(async () => {
+  const { hash: tx, res } = await sendTwice(async () => {
     const account = await server.getAccount(relayer.publicKey());
     const plain = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
-    const tx = padFee(await server.prepareTransaction(plain));
-    tx.sign(relayer);
-    const sent = await server.sendTransaction(tx);
-    if (sent.status === "ERROR") throw new Error(`vault deploy rejected: ${sent.errorResult?.toXDR("base64")}`);
-    return { sent, res: await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1500 }) };
+    const sim = await patient(() => server.simulateTransaction(plain));
+    if (rpc.Api.isSimulationError(sim)) throw new Error(`vault deploy rejected: ${sim.error.split("\n")[0]}`);
+    const { hash, got } = await pay(server, relayer, plain, sim, RELAY_CAP);
+    return { hash, res: got };
   });
-  if (res.status !== "SUCCESS") throw new Error(`vault deploy ${res.status}: ${sent.hash}`);
-  const vault = Address.fromScVal((res as rpc.Api.GetSuccessfulTransactionResponse).returnValue!).toString();
-  return { vault, hash: sent.hash };
+  if (res.status !== "SUCCESS") throw new Error(`vault deploy ${res.status}: ${tx}`);
+  const vault = Address.fromScVal(res.returnValue!).toString();
+  return { vault, hash: tx };
 }

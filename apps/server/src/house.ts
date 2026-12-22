@@ -246,7 +246,7 @@ export class House {
   /** Prices one exhibition per bell by simulation, and says so when they stop or start again. */
   private async affordable(bell: number, open: () => Promise<Tx>): Promise<boolean> {
     if (this.priced === bell) return !this.tooDear;
-    const fee = networkFee((await open()).built);
+    const fee = networkFee(await open());
     this.priced = bell;
     const was = this.tooDear;
     this.tooDear = fee > SHOW_MAX_FEE;

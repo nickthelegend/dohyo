@@ -9,10 +9,8 @@
  * smart accounts calling themselves (session-key rules), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
-import {
-  Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey, SorobanDataBuilder,
-} from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, TESTNET, credentialAddress, patient, withMargin } from "@agon/sdk";
+import { Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, RELAY_CAP, SentError, TESTNET, credentialAddress, patient, pay } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -92,25 +90,21 @@ export class Relay {
 
   private async submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<RelayResult> {
     const account = await this.server.getAccount(this.kp.publicKey());
-    let tx = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
+    const tx = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
       .addOperation(Operation.invokeHostFunction({ func, auth }))
       .setTimeout(60)
       .build();
     const sim = await patient(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) return { success: false, error: sim.error, code: "SIMULATION_FAILED" };
-    const data = sim.transactionData.build();
-    let fee: bigint;
     try {
-      fee = withMargin(BigInt(data.resourceFee));
+      const { hash, got } = await pay(this.server, this.kp, tx, sim, RELAY_CAP);
+      if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { success: false, error: `transaction ${got.status}: ${hash}`, code: "ONCHAIN_FAILED", data: { hash, status: got.status } };
+      return { success: true, data: { hash, status: "SUCCESS", ledger: got.ledger } };
     } catch (e) {
-      return { success: false, error: (e as AgonError).message, code: "FEE_LIMIT_EXCEEDED" };
+      // It may still land, so it must not be sent a second time as a new transaction.
+      if (e instanceof SentError) return { success: false, error: e.message, code: "UNCONFIRMED", data: { hash: e.hash, status: "UNKNOWN" } };
+      if (e instanceof AgonError) return { success: false, error: e.message, code: e.name_ === "FeeTooHigh" ? "FEE_LIMIT_EXCEEDED" : "FEE_PAYER_SHORT" };
+      return { success: false, error: `send failed: ${(e as Error).message.slice(0, 600)}`, code: "ONCHAIN_FAILED" };
     }
-    tx = TransactionBuilder.cloneFrom(tx, { fee: INCLUSION_FEE.toString(), sorobanData: new SorobanDataBuilder(data).setResourceFee(fee).build() }).build();
-    tx.sign(this.kp);
-    const sent = await this.server.sendTransaction(tx);
-    if (sent.status === "ERROR") return { success: false, error: `send failed: ${sent.errorResult?.toXDR("base64")}`, code: "ONCHAIN_FAILED" };
-    const res = await this.server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 });
-    if (res.status !== "SUCCESS") return { success: false, error: `transaction ${res.status}: ${sent.hash}`, code: "ONCHAIN_FAILED", data: { hash: sent.hash, status: res.status } };
-    return { success: true, data: { hash: sent.hash, status: "SUCCESS", ledger: res.ledger } };
   }
 }

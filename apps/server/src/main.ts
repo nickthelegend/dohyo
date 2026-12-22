@@ -42,7 +42,7 @@ const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 
-/** What the relay and keeper keep ready: a few of the dearest transactions the network takes (about 429 XLM each). */
+/** What the relay and keeper keep ready: enough for the dearest call either may pay for (RELAY_CAP, KEEPER_CAP). */
 const FLOAT = 2_000;
 
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */

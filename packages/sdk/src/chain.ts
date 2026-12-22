@@ -4,12 +4,12 @@
  * scripts), a passkey smart account (kit.signAndSubmit) or a session key
  * (signAuthEntryWithSigners + relay).
  */
-import { contract, rpc, scValToNative, Keypair, SorobanDataBuilder } from "@stellar/stellar-sdk";
+import { Account, contract, rpc, scValToNative, Keypair, Operation, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
 import { AgonError, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
-import { sendTwice, withMargin } from "./fees.js";
+import { INCLUSION_FEE, pay, roomy, sendTwice } from "./fees.js";
 
 export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
 export type Tx<T = unknown> = contract.AssembledTransaction<T>;
@@ -29,7 +29,7 @@ export function contractId(name: Exclude<ContractName, "reflector">): string {
   return id;
 }
 
-export const server = new rpc.Server(TESTNET.rpcUrl);
+export const server = roomy(new rpc.Server(TESTNET.rpcUrl));
 
 /** Unwraps a contract `Result` (ok value or a named contract error). */
 function unwrap<T>(v: unknown, errors: Record<number, string>): T {
@@ -71,6 +71,7 @@ export class Handle {
     this.client = new contract.Client(new contract.Spec(SPECS[name]), {
       contractId: id,
       rpcUrl: TESTNET.rpcUrl,
+      server,
       networkPassphrase: TESTNET.passphrase,
       publicKey: source,
     });
@@ -123,29 +124,33 @@ export interface Sent<T> {
 /** A transaction that passed simulation and failed on the ledger: almost always somebody else's call landed first. */
 export const LOST_RACE = "Someone else's transaction landed first";
 
-/** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). */
-export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
+/** The same call with the same sequence number, before simulation put a fee on it. */
+function bare(built: Transaction): Transaction {
+  const op = built.operations[0] as Operation.InvokeHostFunction;
+  return new TransactionBuilder(new Account(built.source, String(BigInt(built.sequence) - 1n)), { fee: INCLUSION_FEE.toString(), networkPassphrase: built.networkPassphrase })
+    .addOperation(Operation.invokeHostFunction({ func: op.func, auth: op.auth }))
+    .setTimeout(60)
+    .build();
+}
+
+/** Signs and sends with a Stellar keypair that is the tx source (keeper, scripts). `cap` is the most resource fee it may pay. */
+export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair, cap?: bigint): Promise<Sent<T>> {
   if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
-  const signer = contract.basicNodeSigner(kp, TESTNET.passphrase);
   let next: Tx | null = tx;
   const once = async () => {
     // The second time round it is a new transaction: a new sequence number, simulated at the new price.
     const t = next ?? ((await contract.AssembledTransaction.build(tx.options)) as Tx);
     next = null;
-    const data = t.simulationData.transactionData; // throws what simulation said, if it failed
-    // The SDK signs for the fee in this field.
-    (t as unknown as { simulationTransactionData: unknown }).simulationTransactionData = new SorobanDataBuilder(data).setResourceFee(withMargin(BigInt(data.resourceFee))).build();
-    const sent = await t.signAndSend({ signTransaction: signer.signTransaction });
-    return { sent, res: sent.getTransactionResponse as rpc.Api.GetTransactionResponse | undefined };
+    if (t.isReadCall) throw new AgonError("this call changes nothing, so it wasn't sent"); // throws what simulation said, if it failed
+    if (t.needsNonInvokerSigningBy().length) throw new AgonError("this call needs somebody else's signature too");
+    const { hash, got } = await pay(server, kp, bare(t.built!), t.simulation as rpc.Api.SimulateTransactionSuccessResponse, cap);
+    return { t, hash, res: got };
   };
   try {
-    const { sent, res } = await sendTwice(once);
-    const resp = res as rpc.Api.GetSuccessfulTransactionResponse | undefined;
-    const hash = resp?.txHash ?? sent.sendTransactionResponse?.hash ?? "";
-    // The SDK hands back a failed transaction with its simulated result, so check the ledger's own answer.
-    if (res?.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${res?.status ?? "not sent"} ${hash})`);
-    const result = resp?.returnValue === undefined ? (undefined as T) : unwrap<T>(sent.result, h.errors);
-    return { hash, result, ledger: resp?.ledger };
+    const { t, hash, res } = await sendTwice(once);
+    if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${res.status} ${hash})`);
+    const result = res.returnValue === undefined ? (undefined as T) : unwrap<T>(t.options.parseResultXdr(res.returnValue), h.errors);
+    return { hash, result, ledger: res.ledger };
   } catch (e) {
     throw explain(e, h.errors);
   }

@@ -64,6 +64,7 @@ export class AgonError extends Error {
 
 /** Turns a simulation or submit failure into a named contract error when possible. */
 export function explain(e: unknown, table: Record<number, string>): AgonError {
+  if (e instanceof AgonError) return e;
   const text = typeof e === "string" ? e : e instanceof Error ? e.message : JSON.stringify(e);
   const m = /Error\(Contract, #(\d+)\)/.exec(text);
   if (m) {

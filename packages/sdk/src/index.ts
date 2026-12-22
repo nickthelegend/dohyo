@@ -1,6 +1,7 @@
 export * from "./network.js";
 export * from "./errors.js";
 export * from "./fees.js";
+export { SentError, payWith, sendOnce, spendable } from "./fee-bump.js";
 export * from "./types.js";
 export * from "./markets.js";
 export * from "./chain.js";

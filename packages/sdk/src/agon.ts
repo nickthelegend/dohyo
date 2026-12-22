@@ -3,7 +3,7 @@ import { Buffer } from "buffer";
 import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Handle, contractId, patient, server, type Tx } from "./chain.js";
 import { AgonError } from "./errors.js";
-import { INCLUSION_FEE, padFee, sendTwice } from "./fees.js";
+import { INCLUSION_FEE, pay, sendTwice, withMargin } from "./fees.js";
 import { TESTNET, RESOLUTION, STROOPS } from "./network.js";
 import type {
   Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, SeasonStanding, SeasonSummary,
@@ -319,19 +319,17 @@ export async function fundFromFriendbot(to: string): Promise<{ hash: string; amo
       .build();
     const sim = await patient(() => server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) throw new AgonError(`The test XLM couldn't be sent: ${sim.error.split("\n")[0]}`);
-    return padFee(rpc.assembleTransaction(tx, sim).build());
+    return { tx, sim, fee: withMargin(BigInt(sim.minResourceFee)) + INCLUSION_FEE };
   };
   const { hash, res } = await sendTwice(async () => {
-    let tx = await build();
+    let b = await build();
     // The whole fee is taken before the transfer runs, and an account has to keep 1 XLM. Whole XLM only, one spare.
-    while (amount + BigInt(tx.fee) + STROOPS > have) {
-      amount = ((have - BigInt(tx.fee)) / STROOPS - 2n) * STROOPS;
-      tx = await build();
+    while (amount + b.fee + STROOPS > have) {
+      amount = ((have - b.fee) / STROOPS - 2n) * STROOPS;
+      b = await build();
     }
-    tx.sign(temp);
-    const sent = await server.sendTransaction(tx);
-    if (sent.status !== "PENDING") throw new AgonError(`The test XLM couldn't be sent (${sent.status}). Try again.`);
-    return { hash: sent.hash, res: await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 }) };
+    const { hash, got } = await pay(server, temp, b.tx, b.sim);
+    return { hash, res: got };
   });
   if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`The test XLM didn't arrive (${res.status} ${hash}). Try again.`);
   return { hash, amount };

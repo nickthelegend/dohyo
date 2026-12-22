@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, RELAY_CAP, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomy, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -77,7 +77,7 @@ const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
 function makeKit() {
-  return new SmartAccountKit({
+  const kit = new SmartAccountKit({
     rpcUrl: TESTNET.rpcUrl,
     networkPassphrase: TESTNET.passphrase,
     accountWasmHash: TESTNET.oz.accountWasmHash,
@@ -88,6 +88,8 @@ function makeKit() {
     storage: new LocalStorageAdapter(),
     timeoutInSeconds: 60,
   });
+  roomy(kit.rpc);
+  return kit;
 }
 
 const actKey = (a: string) => `agon:activity:${a}`;
@@ -247,8 +249,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   /** Shows what a call will cost before anything is signed, and stops here if no transaction could pay it. */
   const price = useCallback((tx: Tx<unknown>) => {
-    const asked = networkFee(tx.built);
-    withMargin(asked);
+    const asked = networkFee(tx);
+    withMargin(asked, RELAY_CAP);
     setFee(stroopsToXlm(asked));
   }, []);
 
