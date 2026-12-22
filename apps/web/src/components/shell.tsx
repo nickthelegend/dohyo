@@ -73,10 +73,10 @@ export function BalancePill() {
       {w.balance === null ? (
         "…"
       ) : (
-        <>
+        <span>
           {stroopsToXlm(w.balance, 2).split(".")[0]}
           <span className="pill-c">.{stroopsToXlm(w.balance, 2).split(".")[1] ?? "00"}</span> XLM
-        </>
+        </span>
       )}
     </Link>
   );
