@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { useNow, usePoll, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { sideOf } from "../lib/fight";
@@ -61,6 +62,7 @@ function Clash({ c }: { c: ClashCard }) {
   const [a, b] = over ? [final(c.a), final(c.b)] : live ? [race.aNow, race.bNow] : [undefined, undefined];
   const share = typeof a === "number" && typeof b === "number" ? 50 + pushOf(a, b) * 42 : 50;
   const take = act(async (who) => {
+    await mayPlay(BigInt(c.stake));
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
     await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} with a stake of ${stroopsToXlm(BigInt(c.stake))} XLM`);
   });

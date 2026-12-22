@@ -1,13 +1,14 @@
 /** Settings: what makes noise, what you hear about, who may see and write, and the account behind it all. */
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { contractUrl, type NoticeKind, type Settings as Mine } from "@agon/sdk";
+import { contractUrl, exactXlm, xlmToStroops, type NoticeKind, type PlayLimits, type Settings as Mine, type SocialActions } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { short } from "../lib/hooks";
 import { canBuzz, feel, feelOn, setFeel } from "../lib/feel";
 import { social, store, useStore } from "../lib/social";
 import { Unlock } from "../chat/Chat";
-import { nameOf, useNames } from "../components/common";
+import { ErrorBox, nameOf, useNames } from "../components/common";
+import { Sheet } from "../components/sheet";
 import { startTour } from "../components/Tour";
 import { Bar } from "../components/shell";
 import { Avatar, Seg, Switch } from "../components/ui";
@@ -38,6 +39,7 @@ export default function Settings() {
           <>
             <Privacy mine={me.settings} />
             <Notify mine={me.settings} />
+            <Limits />
             {me.blocked.length > 0 && <Blocked />}
           </>
         ) : (
@@ -131,6 +133,89 @@ function Notify({ mine }: { mine: Mine }) {
     </Block>
   );
 }
+
+const FIGHTS = [3, 5, 10, 20];
+const XLM = [10, 25, 50, 100];
+const when = (ms: number) => new Date(ms).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+/** The most a day, and a break. The server counts, and its relay won't pay for a fight beyond it. */
+function Limits() {
+  const w = useWallet();
+  const [l, setL] = useState<PlayLimits | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [days, setDays] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => social.limits().then((x) => (setL(x), setError(null)), (e) => setError((e as Error).message)), []);
+  useEffect(() => void load(), [load]);
+  const change = async <K extends "play.limits" | "play.break">(what: K, body: SocialActions[K]["in"]) => {
+    setBusy(true);
+    try {
+      setL((await social.act(what, body)) as PlayLimits);
+      setDays(0);
+    } catch (e) {
+      w.report(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (error) return <ErrorBox error={error} onRetry={() => void load()} />;
+  if (!l) return null;
+  const xlm = l.xlm.most === null ? null : Number(exactXlm(l.xlm.most));
+  const items = (all: number[], now: number | null) => [...new Set([...all, ...(now === null ? [] : [now])])].sort((a, b) => a - b).map((n) => ({ key: n, label: n }));
+  const NONE = -1;
+  return (
+    <Block title="Play limits">
+      <div className="set-pick">
+        <b>Most fights a day</b>
+        <Seg label="Most fights a day" value={l.fights.most ?? NONE} onChange={(n) => void change("play.limits", { fights: n === NONE ? null : n })} items={[{ key: NONE, label: "Any", disabled: busy }, ...items(FIGHTS, l.fights.most).map((x) => ({ ...x, disabled: busy }))]} />
+        {l.fights.next && <Later to={l.fights.next.most === null ? "Any" : String(l.fights.next.most)} at={l.fights.next.at} />}
+      </div>
+      <div className="set-pick">
+        <b>Most test XLM a day</b>
+        <Seg label="Most test XLM a day" value={xlm ?? NONE} onChange={(n) => void change("play.limits", { xlm: n === NONE ? null : String(xlmToStroops(n)) })} items={[{ key: NONE, label: "Any", disabled: busy }, ...items(XLM, xlm).map((x) => ({ ...x, disabled: busy }))]} />
+        {l.xlm.next && <Later to={l.xlm.next.most === null ? "Any" : `${exactXlm(l.xlm.next.most)} XLM`} at={l.xlm.next.at} />}
+      </div>
+      {(l.fights.most !== null || l.xlm.most !== null) && (
+        <p className="set-note num">
+          Today: {l.fights.today === 1 ? "1 fight" : `${l.fights.today} fights`}, {exactXlm(l.xlm.today)} XLM. At the limit, this app won't start more until {new Date(l.dayEnds).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.
+        </p>
+      )}
+      {l.breakUntil === null ? (
+        <div className="set-pick">
+          <b>Take a break</b>
+          <div className="pair">
+            {[1, 7, 30].map((n) => (
+              <button key={n} className="btn ghost" onClick={() => setDays(n)}>
+                {n === 1 ? "1 day" : `${n} days`}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="set-go">
+          <span className="grow">On a break until {when(l.breakUntil)}</span>
+          {l.breakUntil > Date.now() + 86_400_000 && (
+            <button className="btn sm ghost" disabled={busy} onClick={() => void change("play.break", { days: 0 })}>
+              End in 24 h
+            </button>
+          )}
+        </div>
+      )}
+      <Sheet open={days > 0} onClose={() => setDays(0)} title={days === 1 ? "A day off" : `${days} days off`}>
+        <p className="sheet-say">This app won't start a fight for you until {when(Date.now() + days * 86_400_000)}. Ending it early takes 24 hours.</p>
+        <button className="btn lg block" disabled={busy} onClick={() => void change("play.break", { days })}>
+          {busy && <span className="spinner" />} Start the break
+        </button>
+      </Sheet>
+    </Block>
+  );
+}
+/** A looser limit waits a day before it counts. */
+const Later = ({ to, at }: { to: string; at: number }) => (
+  <span className="set-note num">
+    {to} from {when(at)}
+  </span>
+);
 
 function Blocked() {
   const w = useWallet();

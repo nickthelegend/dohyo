@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { DEPLOYMENT, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { BET_LEAD } from "../lib/fight";
 import { Chat } from "../chat/Chat";
 import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
@@ -143,6 +144,7 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
   const [pool, other] = up ? [pools.up, pools.down] : [pools.down, pools.up];
   const est = v > 0n && other > 0n ? v + (other * v) / (pool + v) : null;
   const bet = act(async (who) => {
+    await mayPlay(v);
     const tx = await agon.rooms.bet(who, room.id, lockTs, up, v);
     const label = `Bet ${amount} XLM ${up ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
     if (useSession) await w.sendWithSession(tx, label);

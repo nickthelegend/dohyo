@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { canAccept, closesAt, stroopsToXlm, type BetCard, type ClashCard, type Post } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { clock, useNow } from "../lib/hooks";
 import { agon, phaseOf } from "../lib/arena";
 import { useClashOf } from "../lib/calls";
@@ -76,6 +77,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
   const pot = `${stroopsToXlm(BigInt(c.stake) * 2n, 0)} XLM`;
   const open = ph === "open";
   const take = act(async (who) => {
+    await mayPlay(BigInt(c.stake));
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
     await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} with a stake of ${each}`);
     nav(`/clash/${c.id}`);

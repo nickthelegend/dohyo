@@ -4,6 +4,7 @@ import { JOIN_LEAD, RESOLUTION, market, nextBoundary, resultOf, xlmToStroops, ty
 import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
+import { mayPlay } from "./limits";
 
 /**
  * The next bell a fight can still take. Ten seconds for a passkey tap and the ledger it lands in, twenty for Talos, who
@@ -40,6 +41,7 @@ export function useOpenClash(stay = false) {
   const nav = useNavigate();
   return async (t: Terms, who = w.address) => {
     if (!who) throw new Error("Make your passkey account first.");
+    await mayPlay(xlmToStroops(t.stake));
     const tx = await agon.clash.open({ creator: who, a: t.a, b: t.b, stake: xlmToStroops(t.stake), startTs: nextBoundary(LEAD), rounds: t.rounds, invited: t.invited });
     // Told before it opens, or a house bot would take the friend's corner within seconds.
     const expected = BigInt(resultOf<bigint>(tx));

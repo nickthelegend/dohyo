@@ -4,7 +4,7 @@
  * server hasn't said isn't shown.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SocialError, type Channel, type Dm, type Me, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { social } from "./social-client";
@@ -50,6 +50,12 @@ class Store {
   mates = new Map<string, SquadMate[]>();
   presence = new Map<string, Presence>();
   typing = new Map<string, { who: string; name: string; until: number }[]>();
+  /** Tables of the party game this browser looks at, as last heard. */
+  tables = new Map<string, Party>();
+  /** How far the server's clock is ahead of this one, in ms. */
+  skew = 0;
+  /** Counts connections: whatever the stream doesn't keep has to be read again after each. */
+  hellos = 0;
   /** The fight on screen, and the stickers over it. */
   taunts: Taunt[] = [];
   private fight: string | undefined;
@@ -318,8 +324,24 @@ class Store {
     const t = this.threads.get(channel);
     if (t) this.set(channel, { messages: t.messages.map((m) => (m.id === id ? f(m) : m)) });
   }
+  /** A table as the server says it is. Your own line is only in the answer to you, so it stays until the next round. */
+  readonly seat = (p: Party) => {
+    const was = this.tables.get(p.id)?.rounds.at(-1);
+    const r = p.rounds.at(-1);
+    if (r && was?.n === r.n && was.mine && !r.mine) r.mine = was.mine;
+    this.tables.set(p.id, p);
+    this.changed();
+    return p;
+  };
   private on(e: SocialEvent) {
     switch (e.type) {
+      case "hello":
+        this.skew = e.serverTime - Date.now();
+        this.hellos++;
+        return this.changed();
+      case "party":
+        if (this.tables.has(e.party.id)) this.seat(e.party);
+        return;
       case "reset":
         return void this.load();
       case "signed_out": {

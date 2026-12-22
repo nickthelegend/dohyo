@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
@@ -240,6 +241,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
   const taken = new Set(r.entries.filter((e) => e.picked).map((e) => e.slot));
   const [pick, setPick] = useState<number>(-1);
   const join = act(async (who) => {
+    await mayPlay(r.stake);
     const tx = await agon.royale.join(r.id, who, pick < 0 ? undefined : pick);
     await w.send(tx, `Entered royale #${r.id} for ${stroopsToXlm(r.stake)} XLM`);
     onDone();

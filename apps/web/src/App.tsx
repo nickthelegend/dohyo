@@ -18,6 +18,7 @@ import { SocialProvider } from "./lib/social";
 import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
+import PartyPage from "./pages/PartyPage";
 import Practice from "./pages/Practice";
 import Chats from "./pages/Chats";
 import Notices from "./pages/Notices";
@@ -118,6 +119,7 @@ export default function App() {
               <Route path="/practice" element={<Practice />} />
               <Route path="/practice/:game" element={<Practice />} />
               <Route path="/calls/:id" element={<CallPage />} />
+              <Route path="/party/:id" element={<PartyPage />} />
               <Route path="/chats" element={<Chats />} />
               <Route path="/chats/:address" element={<Chats />} />
               <Route path="/notices" element={<Notices />} />

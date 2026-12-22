@@ -9,6 +9,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
@@ -461,6 +462,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
     reload();
   });
   const take = act(async (who) => {
+    await mayPlay(c.stake);
     await w.send(await agon.clash.join(c.id, who, c.b), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     reload();
   });
@@ -639,6 +641,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   const [sym, setSym] = useState(c.a.market.symbol === "BTC" ? "ETH" : "BTC");
   const [up, setUp] = useState(true);
   const join = act(async (who) => {
+    await mayPlay(c.stake);
     await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     onDone();
   });

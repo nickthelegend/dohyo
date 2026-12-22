@@ -1,12 +1,13 @@
 /** What the + in a chat can add: a challenge anybody here can take, or a fight of yours that is already on chain. */
 import { ART } from "../art";
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { stroopsToXlm, type CardRef } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { allClashes, phaseOf } from "../lib/arena";
 import { sideOf, useOpenClash } from "../lib/fight";
-import { store } from "../lib/social";
+import { social, store } from "../lib/social";
 import { ErrorBox, nameOf, useNames } from "../components/common";
 import { CoinToken, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
@@ -18,11 +19,14 @@ import type { Plus } from "./Composer";
 export function usePlus(channel: string, rival?: string) {
   const [open, setOpen] = useState<"challenge" | "share" | "call" | null>(null);
   const w = useWallet();
+  const nav = useNavigate();
   const plus: Plus[] = [
     { label: "Challenge", art: ART.clash, run: () => setOpen("challenge") },
     { label: "My fights", art: ART.tabPlay, run: () => setOpen("share") },
     { label: "Call", art: ART.scroll, run: () => setOpen("call") },
   ];
+  // Only a squad plays together. The bot's message with the table's card tells everybody else in the channel.
+  if (channel.startsWith("squad:")) plus.push({ label: "Closest", art: ART.podium, run: () => void social.act("party.open", { channel }).then((p) => (store.seat(p), nav(`/party/${p.id}`)), w.report) });
   const send = (card: CardRef) => {
     setOpen(null);
     void store.say(channel, { card }).catch(w.report);

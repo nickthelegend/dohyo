@@ -9,6 +9,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
@@ -473,6 +474,7 @@ function RoyaleHost() {
     if (s === pick) setPick("");
   };
   const submit = act(async (who) => {
+    await mayPlay(xlmToStroops(stake));
     const markets = pool.map((s) => ({ feed: market(s).feed, symbol: s }));
     const idx = pick ? pool.indexOf(pick) : -1;
     const tx = await agon.royale.create({ creator: who, stake: xlmToStroops(stake), startTs: start, maxPlayers: seats, pool: markets, pick: idx >= 0 ? idx : undefined });
