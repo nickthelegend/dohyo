@@ -15,6 +15,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { Account, Address, buildAuthorizationEntryPreimage, hash, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { closesAt } from "./agon.js";
 import { patient, server as testnet } from "./chain.js";
 import { TESTNET } from "./network.js";
 import { credentialAddress } from "./relay.js";
@@ -198,9 +199,9 @@ export type Card = (ClashCard | RoyaleCard | BetCard | VoteCard | SquadCard) & {
   checkedAt: number;
 };
 
-/** Whether this account can take an open challenge with one tap. The contract still has the last word. */
+/** Whether this account can take an open challenge with one tap: until four minutes before its bell, like every corner. */
 export function canAccept(card: ClashCard, me: string | null | undefined, now = Date.now()): boolean {
-  return !!me && card.status === "Open" && now / 1000 < card.startTs && card.a.player !== me && (!card.invited || card.invited === me);
+  return !!me && card.status === "Open" && now / 1000 <= closesAt(card.startTs) && card.a.player !== me && (!card.invited || card.invited === me);
 }
 
 /* ------------------------------------------------ channels and messages */
