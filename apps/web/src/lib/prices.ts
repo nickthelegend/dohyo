@@ -8,7 +8,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { RESOLUTION, market, priceToNumber, type Still } from "@agon/sdk";
 import { agon } from "./arena";
-import { aliveAt, average, candles, join, product, trailing, useTick, watchedMinutes, type Candle } from "./live";
+import { aliveAt, average, candles, join, product, trailing, useTick, useTicks, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
 import { offerOf, type Offer } from "./offer";
 import { api } from "./server";
@@ -100,11 +100,28 @@ export function useDots(symbol: string): { dots: Dot[]; error?: string } {
   return { dots: b.value?.get(symbol) ?? none, error: b.error };
 }
 const change = (dots: Dot[], price?: number) => (dots.length > 1 ? ((price ?? dots[dots.length - 1].p) / dots[0].p - 1) * 100 : null);
-/** What each coin did in a day, by Reflector. One read answers for a whole feed. */
-export function useMoves(symbols: readonly string[]): Record<string, number | null> {
+export interface Now {
+  price: number;
+  /** % over a day. */
+  move: number | null;
+  /** The day so far, oldest first, up to `price`. */
+  day: number[];
+}
+/**
+ * Several coins at once, for buttons and lists: the live price and its day, by the same sources as a chart's headline
+ * (`useQuote`), so one coin never shows two prices. One read of Reflector answers for a whole feed.
+ */
+export function useNowPrices(symbols: readonly string[]): Record<string, Now | undefined> {
   const crypto = useShared(symbols.some((s) => market(s).feed === 0) ? boards[0] : null);
   const fx = useShared(symbols.some((s) => market(s).feed === 1) ? boards[1] : null);
-  return Object.fromEntries(symbols.map((s) => [s, change((market(s).feed ? fx : crypto).value?.get(s) ?? none)]));
+  const live = useTicks(symbols);
+  return Object.fromEntries(
+    symbols.map((s) => {
+      const dots = (market(s).feed ? fx : crypto).value?.get(s) ?? none;
+      const price = live[s] ?? dots[dots.length - 1]?.p;
+      return [s, price === undefined ? undefined : { price, move: change(dots, price), day: [...dots.map((d) => d.p), price] }];
+    }),
+  );
 }
 
 /* ---- both, as a chart wants them ---- */

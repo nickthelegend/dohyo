@@ -10,7 +10,7 @@ import { useWallet } from "../lib/wallet";
 import { allSquads, myMember, startSquad, type Squad } from "../lib/squad";
 import { usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { kindOfAll } from "../lib/demo";
+import { hasPerson, kindOfAll } from "../lib/demo";
 import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox } from "../components/common";
 import { Avatar, SkeletonRows } from "../components/ui";
@@ -32,10 +32,12 @@ export default function Squads() {
   const rec = (s: Squad) => records.data?.get(s.id);
   const wants = (s: Squad) => !!waiting.data?.some((x) => x.id === s.id);
   const mine = all.filter((s) => s.members.some((x) => x.address === w.address));
-  // Yours first, then those looking for a fight, then the vaults by wins, then the ones still looking for members.
+  const people = (s: Squad) => hasPerson(s.members.map((x) => x.address));
+  // Yours first, then people's before our own tests, those looking for a fight, the vaults by wins, and the ones still looking for members.
   const ranked = [...all].sort(
     (a, b) =>
       Number(mine.includes(b)) - Number(mine.includes(a)) ||
+      Number(people(b)) - Number(people(a)) ||
       Number(wants(b)) - Number(wants(a)) ||
       Number(!!b.vault) - Number(!!a.vault) ||
       (rec(b)?.stats.wins ?? 0) - (rec(a)?.stats.wins ?? 0) ||
@@ -74,7 +76,7 @@ export default function Squads() {
           {ranked.length > 6 && (
             <div className="wrap rows-foot">
               <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-                {every ? "Fewer" : `All ${ranked.length}`}
+                {every ? "Fewer" : "All"}
               </button>
             </div>
           )}

@@ -154,6 +154,8 @@
 .hub { overflow: hidden; }
 .slants { display: flex; gap: 10px; height: calc(100vh - 68px - 96px); min-height: 480px; margin: 0 -60px; }
 .slant { flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-9deg); transition: flex-grow 0.42s var(--ease); background: var(--s3); }
+/* Two faces need more room than one ring. */
+.slant:first-child { flex-grow: 1.35; }
 .slant:hover, .slant:focus-visible { flex-grow: 1.7; }
 .slant:focus-visible { outline-offset: -4px; }
 .slant-in { position: absolute; inset: 0 -90px; transform: skewX(9deg); }
@@ -168,6 +170,7 @@
 @container (min-width: 700px) and (max-width: 979px) {
   .slants { --row: calc((max(100vh - 164px, 480px) - 10px) / 2); --lean: calc(var(--row) * 0.0792 + 1px); flex-wrap: wrap; }
   .slant { flex: 1 1 40%; height: var(--row); translate: var(--lean); }
+  .slant:first-child { flex-grow: 1; }
   .slant:nth-child(n + 3) { translate: calc(-1 * var(--lean)); }
   .slant-t { left: 122px; bottom: 24px; }
   .slant:first-child .slant-t { left: 148px; }
@@ -180,7 +183,7 @@
 @container (max-width: 699px) {
   .slants { flex-direction: column; height: calc(100dvh - 68px - 158px); min-height: 520px; margin: 0; padding: 10px 0; }
   .slant { transform: skewY(-4deg); }
-  .slant:first-child { margin-top: 6px; }
+  .slant:first-child { margin-top: 6px; flex-grow: 1; }
   .slant-in { inset: -34px 0; transform: skewY(4deg); }
   .slant-in::after { inset: 0; background: linear-gradient(90deg, rgba(0, 5, 7, 0.86), transparent 64%); }
   .slant-t, .slant:first-child .slant-t { left: var(--gutter); bottom: auto; top: 50%; transform: translateY(-50%); }
