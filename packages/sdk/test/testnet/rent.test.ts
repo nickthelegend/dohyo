@@ -6,6 +6,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, type xdr } from "@stellar/stellar-sdk";
 import { DEPLOYMENT, INCLUSION_FEE, TESTNET, fund, patient, pay, payWith, rentWentUp, sendOnce, server, storagePrice, withMargin } from "../../src/index.js";
+import { noteScriptAccount } from "../../../../scripts/lib.js";
 
 const kp = Keypair.random();
 const me = kp.publicKey();
@@ -21,7 +22,7 @@ async function quote(op: xdr.Operation) {
 }
 
 describe("a price that moves before the call lands", () => {
-  beforeAll(async () => void (await fund(server, TESTNET.friendbot, me)), 60_000);
+  beforeAll(async () => (noteScriptAccount(me, "pnpm test:testnet"), void (await fund(server, TESTNET.friendbot, me))), 60_000);
 
   it("lands on the spare fee eight ledgers after simulation, where 5% alone was turned away", async ({ skip }) => {
     const put = () => new Contract(DEPLOYMENT.rooms).call("deposit", new Address(me).toScVal(), amount(1n)); // into its own room wallet
