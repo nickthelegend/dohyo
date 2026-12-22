@@ -21,7 +21,10 @@ export const AUDIT = `(() => {
     const s = getComputedStyle(e); const px = parseFloat(s.fontSize);
     if (px < 13) tiny.set(label(e), px);
     const layers = []; let art = false, alpha = 1;
-    for (let n = e; n; n = n.parentElement) {
+    // A selected tab's fill is a sibling that slides behind the label.
+    const pill = e.querySelector(":scope > .m-pill");
+    if (pill) layers.push(rgba(getComputedStyle(pill).backgroundColor));
+    for (let n = pill ? null : e; n; n = n.parentElement) {
       const cs = getComputedStyle(n);
       alpha *= Number(cs.opacity);
       if (cs.backgroundImage !== "none") art = true;
