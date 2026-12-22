@@ -73,18 +73,18 @@ const FILES = {
   emptyRing: ["empty-ring.webp", 640, 640],
   emptyWins: ["laurel-empty.webp", 640, 640],
   // Small ones.
-  mark: ["kaji-mark.webp", 256, 256],
+  mark: ["ring-mark.webp", 256, 256],
   tabHome: ["tab-home.webp", 160, 160],
   tabRooms: ["tab-rooms.webp", 160, 160],
   tabPlay: ["tab-play.webp", 160, 160],
   tabSquads: ["tab-squads.webp", 160, 160],
-  tabYou: ["kaji-tab.webp", 160, 160],
+  tabYou: ["tab-face.webp", 160, 160],
+  straw: ["rank-straw.webp", 512, 512],
   bronze: ["rank-bronze.webp", 512, 512],
   silver: ["rank-silver.webp", 512, 512],
   gold: ["rank-gold.webp", 512, 512],
-  platinum: ["rank-platinum.webp", 512, 512],
-  obsidian: ["rank-obsidian.webp", 512, 512],
-  diamond: ["rank-diamond.webp", 512, 512],
+  cyan: ["rank-cyan.webp", 512, 512],
+  black: ["rank-black.webp", 512, 512],
 } as const satisfies Record<string, readonly [file: string, w: number, h: number]>;
 
 export type Slot = keyof typeof FILES;
@@ -101,7 +101,7 @@ export const large = (s: "search" | "refund" | "cheer") => ({ ...pic(s), srcSet:
 /** A squad's crest: id, picture, and the ground it stands on. The ids are saved with the squad. */
 export const CRESTS: [id: string, slot: Slot, ground: string][] = [
   ["shields", "squads", "#0d3a43"],
-  ["feather", "tabSquads", "#091c22"],
+  ["feather", "scroll", "#091c22"],
   ["bell", "bell", "#3a2f10"],
   ["chest", "escrow", "#12222a"],
   ["crown", "royale", "#36322a"],

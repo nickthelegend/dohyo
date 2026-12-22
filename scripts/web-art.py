@@ -8,7 +8,7 @@ Writes apps/web/public/art/<name>.webp for the drawings it finds, and says which
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 RAW = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "apps/web/public/art"
@@ -38,7 +38,9 @@ OBJECTS = {
     "cushion": [("empty-ring", 640)],
     "stand": [("laurel-empty", 640)],
     "hourglass": [("sundial", 640)],
-    **{f"rank-{i + 1}": [(f"rank-{r}", 512)] for i, r in enumerate(["bronze", "silver", "gold", "platinum", "obsidian", "diamond"])},
+    "tab-face-light": [("tab-face", 160)],
+    "mark": [("ring-mark", 256), ("ring-mark-512.png", 512), ("ring-icon-64.png", 64)],
+    **{f"rank-{i + 1}": [(f"rank-{r}", 512)] for i, r in enumerate(["straw", "bronze", "silver", "gold", "cyan", "black"])},
 }
 MOST = 400_000
 
@@ -60,7 +62,10 @@ def thing(name):
         small = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
         square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
         square.alpha_composite(small, ((side - small.width) // 2, (side - small.height) // 2))
-        write(square, file)
+        if file.endswith(".png"):
+            square.save(OUT / file, optimize=True)
+        else:
+            write(square, file)
 
 
 if sys.argv[2:]:
@@ -98,27 +103,6 @@ for pose in KAJI:
         figure(pose, 960, f"kaji-{pose}-960")
 
 
-# Where his head is in kaji-ready.
-HEAD = (560, -20, 1090, 510)
-
-
-def badge(size, ground, rim, width):
-    """Kaji's head in a round badge: his topknot stands over the rim's inside, his shoulders end at it."""
-    n = 1024
-    head = Image.open(RAW / "kaji-ready.png").convert("RGBA").crop(HEAD).resize((n, n), Image.LANCZOS)
-    disc = Image.new("L", (n, n), 0)
-    ImageDraw.Draw(disc).ellipse((8, 8, n - 8, n - 8), fill=255)
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0))
-    im.paste(Image.new("RGBA", (n, n), ground), (0, 0), disc)
-    im.paste(Image.alpha_composite(im, head), (0, 0), disc)
-    ImageDraw.Draw(im).ellipse((8, 8, n - 8, n - 8), outline=rim, width=width)
-    return im.resize((size, size), Image.LANCZOS)
-
-
-# The name's mark, the browser tab's and the home screen's, the You tab, and the card a shared link shows.
-badge(256, "#06181d", "#d4af37", 44).save(OUT / "kaji-mark.webp", quality=90, method=6)
-badge(512, "#06181d", "#d4af37", 44).save(OUT / "kaji-mark-512.png", optimize=True)
-badge(64, "#06181d", "#d4af37", 60).save(OUT / "kaji-icon-64.png", optimize=True)
-badge(160, "#19e6f5", "#0b8fa0", 60).save(OUT / "kaji-tab.webp", quality=90, method=6)
+# The card a shared link shows.
 Image.open(RAW / "push-wide.png").convert("RGB").resize((1200, 800), Image.LANCZOS).save(OUT / "share-push.jpg", quality=86, optimize=True)
 print("missing:", ", ".join(missing) or "nothing")
