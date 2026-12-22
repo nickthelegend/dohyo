@@ -46,7 +46,13 @@ export function Sheet({ open, onClose, title, children, small }: { open: boolean
       }}
       onPointerDown={(e) => e.target === ref.current && onClose()}
     >
-      <AnimatePresence onExitComplete={() => setMounted(false)}>
+      <AnimatePresence
+        onExitComplete={() => {
+          // Closing the dialog, not just removing it, is what puts focus back on the button that opened it.
+          ref.current?.close();
+          setMounted(false);
+        }}
+      >
         {open && (
           <m.div className="sheet" initial={away} animate={{ x: 0, y: 0, scale: 1, opacity: 1 }} exit={{ ...away, transition: { duration: 0.18, ease: EASE_OUT } }} transition={{ duration: 0.28, ease: EASE_OUT }}>
             <header className="sheet-head">

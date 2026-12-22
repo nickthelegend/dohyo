@@ -101,8 +101,8 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
 }
 
 /** A list of fights: `max` of them, the rest behind "All". A list made only of bots says so once, at the top. */
-export function FightList({ list, now, title, max = 6, more, wide }: { list: Clash[]; now: number; title: string; max?: number; more?: string; wide?: boolean }) {
-  const [all, setAll] = useState(false);
+export function FightList({ list, now, title, max = 6, more, wide, open = false }: { list: Clash[]; now: number; title: string; max?: number; more?: string; wide?: boolean; open?: boolean }) {
+  const [all, setAll] = useState(open);
   if (!list.length) return null;
   const shown = all ? list : list.slice(0, max);
   const kinds = new Set(shown.map(kindOf));

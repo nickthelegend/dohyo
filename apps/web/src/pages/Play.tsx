@@ -249,7 +249,7 @@ function ClashLobby() {
       <div className="wrap">
         <FightList list={openOnes} now={now} title="Open corners" max={3} wide />
         <div id="all">
-          {list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : !list.data ? <SkeletonRows n={2} /> : <FightList list={all.filter((c) => !openOnes.includes(c))} now={now} title="Fights" max={3} wide />}
+          {list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : !list.data ? <SkeletonRows n={2} /> : <FightList list={all.filter((c) => !openOnes.includes(c))} now={now} title="Fights" max={3} wide open={hash === "#all"} />}
         </div>
       </div>
 
