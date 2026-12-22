@@ -196,7 +196,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
       </div>
       <div className="lx-wrap">
         <div ref={ref} className="lx-one-c">
-          <Race race={race} elapsed={race.span} live={false} aName={nameOf(names, c.creator)} bName={nameOf(names, c.joiner)} h={W < 700 ? 280 : 440} />
+          <Race race={race} start={Number(c.start_ts)} live={false} a={{ who: c.creator, name: nameOf(names, c.creator) }} b={{ who: c.joiner, name: nameOf(names, c.joiner) }} h={W < 700 ? 300 : 440} />
         </div>
       </div>
       <div className="lx-wrap lx-one-f">

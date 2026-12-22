@@ -33,7 +33,7 @@ const TICK: Record<Range, number> = { "15m": 300, "1h": 900, "1d": 21_600 };
 const NARROW = 560;
 
 /** Round steps that give three to five lines. */
-function levels(lo: number, hi: number, n: number): number[] {
+export function levels(lo: number, hi: number, n: number): number[] {
   const raw = (hi - lo) / n;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const step = mag * ([1, 2, 5, 10].find((k) => k * mag >= raw) ?? 10);
@@ -41,6 +41,14 @@ function levels(lo: number, hi: number, n: number): number[] {
   for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) out.push(v);
   return out;
 }
+
+/** The final bell, on top of the line it rings at. */
+export const BellMark = ({ x }: { x: number }) => (
+  <g transform={`translate(${x - 13} 0)`}>
+    <rect width="26" height="26" rx="13" fill="var(--ink)" />
+    <path d="M13 6.4a4.6 4.6 0 0 0-4.6 4.6c0 3.4-1.5 4.6-1.5 4.6h12.2s-1.5-1.2-1.5-4.6A4.6 4.6 0 0 0 13 6.4zM11.6 18.2a1.6 1.6 0 0 0 2.8 0" fill="none" stroke="#000" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" />
+  </g>
+);
 
 export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; bet?: Bet; /** For a sheet: its own price line, no controls. */ small?: boolean; /** A fixed height; without it the chart takes the room it is given. */ h?: number }) {
   const q = useQuote(symbol);
@@ -138,7 +146,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   const base = beat?.p ?? price;
   const white = decider.line.filter((d) => d.t >= from);
   const { lo, hi } = useMemo(() => {
-    const vals = [...seen.flatMap((c) => [c.h, c.l]), ...marks.map((d) => d.p), ...white.map((d) => d.p), price, base];
+    const vals = [...seen.flatMap((c) => [c.h, c.l]), ...marks.map((d) => d.p), ...white.map((d) => d.p), ...(decider.forming ?? []).map((d) => d.p), price, base];
     let a = Math.min(...vals);
     let b = Math.max(...vals);
     const pad = Math.max((b - a) * 0.1, base * 0.0001);
@@ -171,6 +179,9 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   const yt = beat && Math.abs(yb - yp) < 26 ? yp + (yb > yp || (yb === yp && bet?.up === false) ? 26 : -26) : yb;
   const zone = bet && bet.end > now ? { x: Math.max(0, x(bet.start)), w: 0 } : null;
   if (zone) zone.w = right - zone.x;
+  const setting = !!zone && !!decider.forming?.length;
+  const sx = setting ? Math.max(0, x(bet!.start - 300)) : 0;
+  const formed = setting ? decider.forming!.map((d, i) => `${i ? "L" : "M"}${x(d.t).toFixed(1)} ${y(d.p).toFixed(1)}`).join("") : "";
   const clocks: { x: number; s: string; hot?: boolean }[] = [];
   if (bet && bet.end > now) {
     clocks.push({ x: right - 20, s: hhmm(bet.end), hot: true });
@@ -227,6 +238,13 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
         </text>
       ))}
 
+      {/* The five minutes that make the opening price, and how much of them has passed. */}
+      {setting && (
+        <g className="pc-set">
+          <rect x={sx} width={zone!.x - sx} y={top} height={bot - top} opacity="0.1" />
+          <rect x={sx} width={X0 - sx} y={top} height={bot - top} opacity="0.14" />
+        </g>
+      )}
       {zone && bet!.up !== undefined && (
         <g className="pc-zone">
           <rect x={zone.x} width={zone.w} y={bet!.up ? top : yb + 1} height={Math.max(0, bet!.up ? yb - 1 - top : bot - yb - 1)} fill={bet!.up ? "var(--up)" : "var(--down)"} opacity="0.24" />
@@ -239,10 +257,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
       {zone && (
         <>
           <line x1={right} x2={right} y1={top} y2={bot} stroke="var(--ink)" strokeWidth="2" />
-          <g transform={`translate(${right - 13} 0)`}>
-            <rect width="26" height="26" rx="13" fill="var(--ink)" />
-            <path d="M13 6.4a4.6 4.6 0 0 0-4.6 4.6c0 3.4-1.5 4.6-1.5 4.6h12.2s-1.5-1.2-1.5-4.6A4.6 4.6 0 0 0 13 6.4zM11.6 18.2a1.6 1.6 0 0 0 2.8 0" fill="none" stroke="#000" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" />
-          </g>
+          <BellMark x={right} />
         </>
       )}
 
@@ -265,10 +280,21 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
             );
           })
         )}
-        {decides && <path d={decides} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+        {decides && <path d={decides} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" opacity={setting ? 0.5 : 1} />}
+        {formed && <path d={formed} fill="none" stroke="var(--ink)" strokeWidth="3.4" strokeLinejoin="round" strokeLinecap="round" />}
         {marks.map((d, i) => (marks.length - 1 - i) % nth === 0 && <circle key={d.t} cx={x(d.t)} cy={y(d.p)} r={H < 220 ? 2.8 : 3.4} className="pc-dot" />)}
       </g>
 
+      {setting && (
+        <g className="pc-set">
+          <g transform={`translate(${Math.max(4, Math.min(X0, zone!.x) - 186)} ${top + 6})`}>
+            <rect width="180" height="28" rx="9" className="on" />
+            <text x="90" y="18.5" textAnchor="middle">
+              Setting the opening price
+            </text>
+          </g>
+        </g>
+      )}
       {beat && zone && (
         <g key={beat.locked ? "locked" : "moving"} className={beat.locked ? "pc-beat locked" : "pc-beat"}>
           <line x1={zone.x} x2={right} y1={yb} y2={yb} />

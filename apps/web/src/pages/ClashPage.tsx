@@ -1,6 +1,7 @@
 /**
- * One clash. The arena and its race are one picture from edge to edge; the row under it holds the one thing you can
- * do right now, and Share. Prices, steps, scoring and the coach wait in the Details sheet.
+ * One clash. The two real lines are the picture, with the ring as a strip above them; before the bell it is the coin's
+ * chart with your line on it. The row under it holds the one thing you can do right now, and Share. Prices, steps,
+ * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
 import { type ReactNode, useEffect, useState } from "react";
@@ -8,18 +9,21 @@ import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useMedia, useNow, useWidth, utc, clock, short } from "../lib/hooks";
+import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
-import { useRace } from "../lib/live";
-import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, CoinToken, DirPick } from "../components/ui";
+import { settleLine, useRace } from "../lib/live";
+import { useQuote } from "../lib/prices";
+import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
+import { ART, AreaChart, Avatar, CoinToken, DirPick, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
-import { Stage } from "../components/Stage";
+import { BellStrike, Stage } from "../components/Stage";
+import { Taunts } from "../components/Push";
+import { PriceChart, Quote } from "../components/PriceChart";
 import { useAct } from "../components/join";
 import { AcceptWar, useMyVaults } from "../components/war";
 import { Chat } from "../chat/Chat";
@@ -76,20 +80,18 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const race = useRace(c, now);
   const bells = useBells(c, now);
   const [sheet, setSheet] = useState<"details" | "share" | "join" | "chat" | null>(null);
-  const [ref, width] = useWidth(390);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const done = ph === "won" || ph === "draw" || ph === "void";
   const bSide = c.b_open && !c.joiner ? undefined : c.b;
   const am = move(c.a, bells.a);
   const bm = bSide ? move(bSide, bells.b) : null;
-  const oracle = ph === "settling" && am !== null && bm !== null ? { a: am, b: bm } : null;
-  const drawn = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const off = ph === "expired" || ph === "cancelled" || ph === "void";
-  // The oracle's verdict closes the line the moment it is published, a few seconds before the contract pays.
-  const shown = oracle && !race.final ? { ...race, final: true, a: [...race.a.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.a }], b: [...race.b.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.b }] } : race;
+  // The oracle's verdict closes the lines the moment it is published, a few seconds before the contract pays.
+  const oracle = ph === "settling" && !race.final && am !== null && bm !== null;
+  const shown = oracle ? { ...race, final: true, a: settleLine(race.a, race.span, am), b: settleLine(race.b, race.span, bm), aNow: am, bNow: bm } : race;
+  const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
-  const h = width < 700 ? 200 : 220;
   const beside = useMedia("(min-width: 1240px)");
   const s = useStore();
   const id = String(c.id);
@@ -97,6 +99,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   // Squad against squad: the server knows both crests. The names and the vaults are on chain either way.
   const isWar = [c.creator, c.joiner ?? c.invited].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
   const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
+  const sides = war.data?.kind === "clash" ? war.data.war : undefined;
+  const blocked = useQuote(c.a.market.symbol).down;
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
 
   return (
@@ -110,24 +114,25 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         </CalledOff>
       ) : (
         <>
-          <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} push taunts={s.taunts} war={war.data?.kind === "clash" ? war.data.war : undefined} />
-          {ph === "live" && <Throw clash={id} />}
-          <section className="track" ref={ref} aria-label={drawn ? "The race" : "The price"}>
-            {drawn && (race.line || race.final || oracle) ? (
-              <>
-                <Race race={shown} elapsed={Math.max(0, now - start)} live={ph === "live"} aName={label(c.creator, "Corner A")} bName={label(c.joiner, "Corner B")} h={h} />
-                <div className="track-foot">
-                  {race.line && <span className="src">Coinbase</span>}
-                  <span className="src ring">Reflector decides</span>
-                  <Watching c={c} live={ph === "live"} names={names} />
-                </div>
-              </>
-            ) : drawn ? (
-              <p className="quiet-line">No live line for {c.a.market.symbol}. Reflector's price decides.</p>
-            ) : (
-              <PriceCard side={c.a} start={start} end={end} now={now} stored={false} h={h - 40} />
-            )}
-          </section>
+          <div className="fight-pic">
+            <Stage c={c} now={now} race={shown} you={w.address} sure={oracle} war={sides} />
+            <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
+              {begun && (shown.a.length > 0 || (race.line && !blocked)) ? (
+                <>
+                  <Race race={shown} start={start} live={ph === "live"} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
+                  <div className="track-foot">
+                    <span className="pc-src">Reflector decides</span>
+                    <Watching c={c} live={ph === "live"} names={names} />
+                  </div>
+                </>
+              ) : (
+                <Coin c={c} now={now} you={w.address} />
+              )}
+            </section>
+            <Taunts list={s.taunts} />
+            <BellStrike ph={ph} />
+          </div>
+          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : null}
         </>
       )}
       {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}
@@ -174,6 +179,47 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         <JoinPick c={c} onDone={() => (setSheet(null), reload())} />
       </Sheet>
     </div>
+  );
+}
+
+/** Before the bell, and for a coin without a live line: its own chart, with what has to happen for this corner to win. */
+function Coin({ c, now, you }: { c: Clash; now: number; you?: string | null }) {
+  const start = Number(c.start_ts);
+  const mine = you && you === c.joiner ? c.b : !you || you === c.creator || c.b_open ? c.a : c.joiner ? c.a : c.b;
+  const [k, setK] = useState<Side>(mine);
+  const other = c.b_open && !c.joiner ? undefined : c.b;
+  const against = !!other && other.market.symbol !== c.a.market.symbol;
+  const side = against ? k : mine;
+  return (
+    <>
+      <div className="track-coin">
+        {against ? (
+          <Seg sm label="Which coin" value={side.market.symbol} onChange={(s) => setK(s === c.a.market.symbol ? c.a : c.b)} items={[c.a, c.b].map((s) => ({ key: s.market.symbol, label: s.market.symbol }))} />
+        ) : null}
+        <Quote symbol={side.market.symbol} />
+      </div>
+      <PriceChart key={side.market.symbol} symbol={side.market.symbol} bet={now < clashEnd(c) ? { up: side.up, start, end: clashEnd(c), word: against ? "Score" : undefined } : undefined} />
+    </>
+  );
+}
+
+/** Minutes to go: a fight that is already on, one tap away. The clock in the top bar leads back. */
+function Meanwhile({ c, now }: { c: Clash; now: number }) {
+  const names = useNames();
+  const list = useClashes();
+  const on = (list.data ?? []).find((x) => x.id !== c.id && phaseOf(x, now) === "live" && clashEnd(x) - now > 20);
+  if (!on) return null;
+  return (
+    <Link className="meanwhile" to={`/clash/${on.id}`}>
+      <Avatar address={on.creator} size={36} />
+      <Avatar address={on.joiner} size={36} />
+      <b className="lines-1">
+        {bare(nameOf(names, on.creator))} vs {bare(nameOf(names, on.joiner))}
+      </b>
+      <span className="num">
+        <LiveDot /> {clock(clashEnd(on) - now)}
+      </span>
+    </Link>
   );
 }
 
@@ -242,7 +288,9 @@ function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<s
             </AnimatePresence>
           </button>
         ))}
-      <span className="num">{crowd.watching} watching</span>
+      <span className="num eyes" aria-label={`${crowd.watching} watching`}>
+        <Icon d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" size={20} /> {crowd.watching}
+      </span>
     </span>
   );
 }
@@ -406,7 +454,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? "Fight Talos yourself" : "Open your own clash"}
+        {house?.ready ? "Fight Talos" : "Your own fight"}
       </Link>
     );
   return (

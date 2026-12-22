@@ -1,87 +1,157 @@
 /**
- * A clash drawn as a race: both corners start at zero on the opening bell, and the higher line is ahead.
- * The line between the bells is public market data, for watching. The two ringed ends are Reflector's prices,
- * the only ones the contract reads.
+ * A fight, drawn as what it is: two coins' moves since the opening bell, one line each, their fighters at the ends.
+ * Both start at zero, the higher one is ahead, and the gap between them has the leader's colour. The lines are the
+ * exchange's five-minute average; at the final bell they are brought to Reflector's prices, the only ones the contract
+ * reads.
  */
-import { clock, useWidth } from "../lib/hooks";
+import type { SquadBrief } from "@agon/sdk";
+import { useSize } from "../lib/hooks";
+import { hhmm } from "../lib/prices";
 import { pct, type Pt, type Race as RaceData } from "../lib/live";
+import { Crest } from "../chat/crest";
+import { BellMark, levels } from "./PriceChart";
 import { bare } from "./common";
+import { Avatar } from "./ui";
 
-const A = "var(--brand)";
-const B = "var(--opp)";
+export interface Corner {
+  who?: string | null;
+  name: string;
+  squad?: SquadBrief;
+}
+const COLOR = { a: "var(--brand)", b: "var(--opp)" } as const;
 
-/** A squad's name leaves out the "(squad)" here, so more of the name fits beside the line. */
-const label = (name: string, max: number) => {
-  const n = bare(name);
-  return n.length > max ? `${n.slice(0, max - 1)}…` : n;
-};
+/** The value of a line at any moment between two of its points. */
+function at(pts: Pt[], t: number): number {
+  const i = pts.findIndex((p) => p.t >= t);
+  if (i <= 0) return (i < 0 ? pts[pts.length - 1] : pts[0]).v;
+  const [p, q] = [pts[i - 1], pts[i]];
+  return p.v + (q.v - p.v) * ((t - p.t) / (q.t - p.t || 1));
+}
+/** The gap between the lines, cut where they cross, so every piece belongs to whoever was ahead there. */
+function leads(a: Pt[], b: Pt[]): { by: "a" | "b"; pts: { t: number; a: number; b: number }[] }[] {
+  if (a.length < 2 || b.length < 2) return [];
+  const end = Math.min(a[a.length - 1].t, b[b.length - 1].t);
+  const ts = [...new Set([...a, ...b].map((p) => p.t).filter((t) => t <= end))].sort((x, y) => x - y);
+  const out: ReturnType<typeof leads> = [];
+  let was: { t: number; a: number; b: number } | null = null;
+  for (const t of ts) {
+    const p = { t, a: at(a, t), b: at(b, t) };
+    if (was) {
+      const [d0, d1] = [was.a - was.b, p.a - p.b];
+      const by = (d: number) => (d >= 0 ? "a" : "b") as "a" | "b";
+      const add = (from: typeof p, to: typeof p, who: "a" | "b") => {
+        const last = out[out.length - 1];
+        if (last?.by === who) last.pts.push(to);
+        else out.push({ by: who, pts: [from, to] });
+      };
+      if (d0 * d1 < 0) {
+        const k = d0 / (d0 - d1);
+        const v = was.a + (p.a - was.a) * k;
+        const x = { t: was.t + (t - was.t) * k, a: v, b: v };
+        add(was, x, by(d0));
+        add(x, p, by(d1));
+      } else add(was, p, by(d0 || d1));
+    }
+    was = p;
+  }
+  return out;
+}
 
-export function Race({ race, elapsed, live, aName, bName, h = 300 }: { race: RaceData; elapsed: number; live: boolean; aName: string; bName: string; h?: number }) {
-  const [ref, W] = useWidth();
+export function Race({ race, start, live, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
+  const [box, W, H] = useSize();
   const { a, b, span, final } = race;
-  const narrow = W < 520;
-  const R = narrow ? 92 : 124;
-  const top = 26;
-  const bot = h - 30;
+  const narrow = W < 560;
+  const face = narrow ? 40 : 54;
+  // The labels stand right of the lines' ends, so the last bell leaves room for them.
+  const R = narrow ? 112 : 168;
+  const top = 30;
+  const bot = H - 28;
   const vs = [...a, ...b].map((p) => p.v);
-  const hi = Math.max(0.01, ...vs);
-  const lo = Math.min(-0.01, ...vs);
-  const pad = (hi - lo) * 0.14;
-  const x = (t: number) => 14 + (Math.min(t, span) / span) * Math.max(0, W - R - 14);
-  const y = (v: number) => bot - ((v - lo + pad) / (hi - lo + 2 * pad)) * (bot - top);
+  let hi = Math.max(0.012, ...vs);
+  let lo = Math.min(-0.012, ...vs);
+  const pad = (hi - lo) * 0.16;
+  hi += pad;
+  lo -= pad;
+  const x = (t: number) => (Math.min(t, span) / span) * Math.max(0, W - R);
+  const y = (v: number) => bot - ((v - lo) / (hi - lo)) * (bot - top);
   const line = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
   const la = a[a.length - 1];
   const lb = b[b.length - 1];
-  const ahead = la && lb ? (la.v === lb.v ? null : la.v > lb.v ? "a" : "b") : null;
-  const gap = a.length > 1 && b.length > 1 ? `${line(a)}${[...b].reverse().map((p) => `L${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("")}Z` : "";
-  const steps = span <= 900 ? 5 : 6;
-  // Keep the two end labels apart when the lines finish close together.
+  const ahead = la && lb && la.v !== lb.v ? (la.v > lb.v ? "a" : "b") : null;
+  // Two faces never cover each other when the lines finish close together.
+  const room = face + 8;
   let ya = la ? y(la.v) : 0;
   let yb = lb ? y(lb.v) : 0;
-  if (la && lb && Math.abs(ya - yb) < 38) {
-    const mid = Math.min(bot - 20, Math.max(top + 20, (ya + yb) / 2));
-    const up = la.v >= lb.v;
-    ya = mid + (up ? -19 : 19);
-    yb = mid + (up ? 19 : -19);
+  if (la && lb && Math.abs(ya - yb) < room) {
+    const mid = (ya + yb) / 2;
+    const s = la.v >= lb.v ? -1 : 1;
+    ya = mid + (s * room) / 2;
+    yb = mid - (s * room) / 2;
   }
-  const end = (p: Pt | undefined, ly: number, c: string, name: string, lead: boolean) =>
+  const low = Math.max(ya, yb);
+  const high = Math.min(ya, yb);
+  const shift = low > bot - face / 2 ? bot - face / 2 - low : high < top + face / 2 ? top + face / 2 - high : 0;
+  ya += shift;
+  yb += shift;
+  const close = !!la && x(la.t) + R > x(span);
+  const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
-      <g>
-        {live && !final && <circle className="race-pulse" cx={x(p.t)} cy={y(p.v)} r="6" fill={c} />}
-        <circle cx={x(p.t)} cy={y(p.v)} r={lead ? 6.5 : 5} fill={c} stroke="#000507" strokeWidth="2.5" />
-        {final && <circle className="race-ring" cx={x(p.t)} cy={y(p.v)} r="11" fill="none" stroke="var(--gold)" strokeWidth="2.5" />}
-        <text x={x(p.t) + 18} y={ly - 1} fill={c} fontSize={narrow ? 16 : 20} fontWeight="700" style={{ letterSpacing: "-0.4px" }}>
-          {pct(p.v)}
-        </text>
-        <text x={x(p.t) + 18} y={ly + 15} fill="var(--muted)" fontSize="13">
-          {label(name, narrow ? 9 : 14)}
-        </text>
-      </g>
+      <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: x(p.t), top: ly }}>
+        {c.squad ? <Crest s={c.squad} size={face} /> : <Avatar address={c.who} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
+        <span>
+          <b className="num">{pct(p.v)}</b>
+          <i className="lines-1">{bare(c.name)}</i>
+        </span>
+      </span>
     );
   return (
-    <div ref={ref} className="race" style={{ height: h }}>
-      {W > 0 && (
-        <svg width={W} height={h} role="img" aria-label={la && lb ? `${aName} ${pct(la.v)}, ${bName} ${pct(lb.v)}${final ? ", final" : ""}` : "The race starts at the bell"}>
-          {Array.from({ length: steps + 1 }, (_, i) => {
-            const t = (span / steps) * i;
-            return (
-              <g key={i}>
-                <line x1={x(t)} x2={x(t)} y1={top - 8} y2={bot} stroke="var(--line)" strokeWidth={1} />
-                <text x={x(t)} y={h - 10} fill="var(--dim)" fontSize="13" textAnchor={i === 0 ? "start" : "middle"}>
-                  {i === 0 ? "bell" : i === steps ? (narrow ? "end" : "final bell") : clock(t)}
+    <div ref={box} className="race" style={h ? { height: h } : undefined} data-race={a.length + b.length}>
+      {W > 0 && H > 0 && (
+        <svg width={W} height={H} role="img" aria-label={la && lb ? `${ca.name} ${pct(la.v)}, ${cb.name} ${pct(lb.v)}${final ? ", final" : ""}` : "The race starts at the bell"}>
+          {levels(lo, hi, 5).map((v) => (
+            <g key={v}>
+              <line x1="0" x2={x(span)} y1={y(v)} y2={y(v)} stroke={Math.abs(v) < 1e-9 ? "rgba(238,249,250,0.42)" : "var(--line)"} strokeWidth={Math.abs(v) < 1e-9 ? 1.5 : 1} />
+              {/* The scale stands right of the bell, and makes way when the faces get there. */}
+              {y(v) > top && y(v) < bot - 6 && !(close && Math.min(Math.abs(y(v) - ya), Math.abs(y(v) - yb)) < face / 2 + 10) && (
+                <text className="pc-t" x={x(span) + (close ? face / 2 + 12 : 10)} y={y(v) + 4.5}>
+                  {Math.abs(v) < 1e-9 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`}
                 </text>
+              )}
+            </g>
+          ))}
+          <text className="pc-t hot" x="6" y={H - 7}>
+            {hhmm(start)}
+          </text>
+          <text className="pc-t hot" x={x(span)} y={H - 7} textAnchor="middle">
+            {hhmm(start + span)}
+          </text>
+          <line x1={x(span)} x2={x(span)} y1="14" y2={bot} stroke="var(--ink)" strokeWidth="2" />
+          <BellMark x={x(span)} />
+          {leads(a, b).map((s) => (
+            <path key={`${s.by}${s.pts[0].t}`} d={`${s.pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.a).toFixed(1)}`).join("")}${[...s.pts].reverse().map((p) => `L${x(p.t).toFixed(1)} ${y(p.b).toFixed(1)}`).join("")}Z`} fill={COLOR[s.by]} opacity="0.24" />
+          ))}
+          {(["b", "a"] as const).map((k) => {
+            const pts = k === "a" ? a : b;
+            const p = pts[pts.length - 1];
+            if (!p) return null;
+            const ly = k === "a" ? ya : yb;
+            return (
+              <g key={k}>
+                {pts.length > 1 && <path d={line(pts)} fill="none" stroke={COLOR[k]} strokeWidth={ahead === k ? 4 : 3} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={race.line ? undefined : "2 8"} />}
+                {live && !final && <circle className="race-pulse" cx={x(p.t)} cy={y(p.v)} r="7" fill={COLOR[k]} />}
+                {/* From the line's end to a face that had to step aside. */}
+                {Math.abs(ly - y(p.v)) > 3 && <line x1={x(p.t)} x2={x(p.t)} y1={y(p.v)} y2={ly} stroke={COLOR[k]} strokeWidth="2" />}
+                <circle cx={x(p.t)} cy={y(p.v)} r="5" fill={COLOR[k]} stroke="var(--bg)" strokeWidth="2" />
               </g>
             );
           })}
-          <line x1={x(0)} x2={x(span)} y1={y(0)} y2={y(0)} stroke="rgba(238,249,250,0.34)" strokeDasharray="4 5" />
-          {gap && ahead && <path d={gap} fill={ahead === "a" ? A : B} opacity="0.13" />}
-          {b.length > 1 && <path d={line(b)} fill="none" stroke={B} strokeWidth={ahead === "b" ? 3.4 : 2.4} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={race.line ? undefined : "2 7"} />}
-          {a.length > 1 && <path d={line(a)} fill="none" stroke={A} strokeWidth={ahead === "a" ? 3.4 : 2.4} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={race.line ? undefined : "2 7"} />}
-          {final && a.length > 0 && <circle cx={x(0)} cy={y(0)} r="8" fill="#000507" stroke="var(--gold)" strokeWidth="2.5" />}
-          {live && !final && <line x1={x(elapsed)} x2={x(elapsed)} y1={top - 8} y2={bot} stroke="rgba(25,230,245,0.35)" />}
-          {end(lb, yb, B, bName, ahead === "b")}
-          {end(la, ya, A, aName, ahead === "a")}
         </svg>
+      )}
+      {W > 0 && H > 0 && (
+        <>
+          {end("b", lb, yb, cb)}
+          {end("a", la, ya, ca)}
+        </>
       )}
     </div>
   );

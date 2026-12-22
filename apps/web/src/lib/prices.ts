@@ -150,6 +150,8 @@ export interface Decider {
   line: Dot[];
   /** What the price has to end above or below. It moves until its bell, and Reflector's own price fixes it. */
   beat: { p: number; locked: boolean } | null;
+  /** The five minutes before the opening bell are running: their average so far, ending at now. */
+  forming?: Dot[];
 }
 export function useDecider(symbol: string, range: Range, start?: number): Decider {
   const p = product(symbol);
@@ -173,15 +175,16 @@ export function useDecider(symbol: string, range: Range, start?: number): Decide
       const [a, b] = [off[i - 1], off[i]];
       return a.k + (b.k - a.k) * ((t - a.t) / (b.t - a.t));
     };
+    const setting = !!start && now < start && now > start - 300;
     const line: Dot[] = [];
     const covered = rows[0].t + 300;
     for (const d of dots) if (d.t >= from && d.t < covered) line.push(d);
-    for (let t = Math.ceil(Math.max(from, covered) / 60) * 60; t < now; t += 60) {
+    for (let t = Math.ceil(Math.max(from, covered) / 60) * 60; t < (setting ? start! - 299 : now); t += 60) {
       const v = trailing(rows, t);
       if (v) line.push({ t, p: v * k(t) });
     }
     const v = trailing(rows, now);
-    if (v) line.push({ t: now, p: v * k(now) });
+    if (v && !setting) line.push({ t: now, p: v * k(now) });
     if (!start) return { line, beat: null };
     if (own) return { line, beat: { p: own.p, locked: true } };
     if (now >= start) return { line, beat: { p: (trailing(rows, start) ?? price) * k(start), locked: false } };
@@ -189,7 +192,15 @@ export function useDecider(symbol: string, range: Range, start?: number): Decide
     const since = start - 300;
     const seen = now > since ? average(rows, since, now) : null;
     const share = seen ? (now - since) / 300 : 0;
-    return { line, beat: { p: ((seen ?? 0) * share + price * (1 - share)) * k(now), locked: false } };
+    const beat = { p: ((seen ?? 0) * share + price * (1 - share)) * k(now), locked: false };
+    if (!setting) return { line, beat };
+    const forming: Dot[] = [];
+    for (let t = since + 20; t < now; t += 20) {
+      const m = average(rows, since, t);
+      if (m) forming.push({ t, p: m * k(t) });
+    }
+    if (seen) forming.push({ t: now, p: seen * k(now) });
+    return { line, beat, forming };
   }, [p, q, rows, now, range, start]);
 }
 export const stepOf = (range: Range) => STEP[range];

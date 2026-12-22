@@ -8,6 +8,8 @@ import { PRODUCT, stroopsToXlm } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { ART, BackBtn } from "./ui";
 import { useJoin } from "./join";
+import { clashEnd, phaseOf, useClashes } from "../lib/arena";
+import { clock, useNow } from "../lib/hooks";
 import { Dot, Pill } from "./motion";
 
 const TABS = [
@@ -82,6 +84,27 @@ export function BalancePill() {
   );
 }
 
+/** Your next fight, on every page but its own: the clock, and one tap back. */
+function YourFight() {
+  const w = useWallet();
+  const { pathname } = useLocation();
+  return w.address && !pathname.startsWith("/clash/") ? <Ticking me={w.address} /> : null;
+}
+function Ticking({ me }: { me: string }) {
+  const w = useWallet();
+  const now = useNow();
+  const list = useClashes(w.activity.length);
+  const mine = (list.data ?? []).filter((c) => (c.creator === me || c.joiner === me) && ["open", "waiting", "live"].includes(phaseOf(c, now))).sort((a, b) => Number(a.start_ts - b.start_ts))[0];
+  if (!mine) return null;
+  const live = phaseOf(mine, now) === "live";
+  return (
+    <Link to={`/clash/${mine.id}`} className={`pill your-fight ${live ? "live" : ""}`} aria-label={live ? "Your fight is on" : "Back to your fight"}>
+      <img src="/art/tab-play.webp" alt="" width={24} height={24} />
+      <span className="num">{clock((live ? clashEnd(mine) : Number(mine.start_ts)) - now)}</span>
+    </Link>
+  );
+}
+
 /** The one row over every scene: where you are, the network, your balance. */
 export function Bar({ back, title, children }: { back?: string; title?: ReactNode; children?: ReactNode }) {
   return (
@@ -96,6 +119,7 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
       {title && <h1 className="bar-title lines-1">{title}</h1>}
       <span className="bar-end">
         {children}
+        <YourFight />
         <span className="net">Testnet</span>
         <BalancePill />
       </span>

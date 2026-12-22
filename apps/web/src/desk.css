@@ -14,6 +14,9 @@
 .pc-beat.locked line { stroke-dasharray: none; stroke-width: 2.5; animation: locked 0.7s var(--ease); }
 @keyframes march { to { stroke-dashoffset: -11; } }
 @keyframes locked { from { stroke-width: 12; } }
+.pc-set rect { fill: var(--ink); }
+.pc-set rect.on { fill: var(--s3); }
+.pc-set text { fill: var(--ink); font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
 .pc-dot { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; }
 .pc-cross line { stroke: rgba(238, 249, 250, 0.5); stroke-dasharray: 3 3; }
 .pc-none { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--muted); }

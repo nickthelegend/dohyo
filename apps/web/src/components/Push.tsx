@@ -55,11 +55,10 @@ export interface PushProps {
   taken: boolean;
   phase: "before" | "live" | "bell" | "over";
   winner: "a" | "b" | null;
-  taunts?: Taunt[];
   label: string;
 }
 
-export function Push({ a, b, talos, taken, phase, winner, taunts = [], label }: PushProps) {
+export function Push({ a, b, talos, taken, phase, winner, label }: PushProps) {
   const still = useReducedMotion();
   const p = phase === "before" ? 0 : pushOf(a, b);
   const pos = useSpring(p, { stiffness: 46, damping: 13 });
@@ -143,7 +142,6 @@ export function Push({ a, b, talos, taken, phase, winner, taunts = [], label }: 
           <Bales front />
         </svg>
       </div>
-      <Taunts list={taunts} />
     </div>
   );
 }
