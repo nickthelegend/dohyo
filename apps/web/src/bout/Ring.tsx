@@ -170,7 +170,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
   // Only while developing: what the browser tests read. The built app has no such window.
   useEffect(() => {
     if (!import.meta.env.DEV || !bout) return;
-    (window as { __ring?: () => unknown }).__ring = () => bout.see();
+    (window as { __bout?: Bout }).__bout = bout;
   }, [bout]);
 
   useImperativeHandle(

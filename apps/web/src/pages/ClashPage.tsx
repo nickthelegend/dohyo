@@ -27,7 +27,8 @@ import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
 import { Stage } from "../components/Stage";
 import type { RingHandle } from "../bout/Ring";
-import { NO_FACTS } from "../bout/facts";
+import { useBout } from "../bout/useBout";
+import { TournamentCard, useCard } from "../bout/Card";
 import { pairOf } from "../fighters";
 import { usePicture } from "../lib/names";
 import { RingFace, Taunts } from "../components/Push";
@@ -131,6 +132,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   // The same two as everywhere on this page, in the belts of this bout.
   const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
   const pair = useMemo(() => pairOf(c.creator, c.joiner, { a: pa, b: pb }), [c.creator, c.joiner, pa, pb]);
+  const facts = useBout(String(c.id), !!c.joiner, ph === "won");
+  // Your card, once the Season contract has counted this fight, and only while this is the last star on it.
+  const yours = !!w.address && (c.creator === w.address || c.joiner === w.address);
+  const card = useCard(yours && facts.counted && now - end < 1_800 ? w.address : null, facts.counted);
   const ring = useRef<RingHandle>(null);
   const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
@@ -147,7 +152,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       ) : (
         <>
           <div className="fight-pic">
-            <Stage c={c} now={now} race={shown} feed={race.line && !blocked} you={w.address} sure={oracle} war={sides} pair={pair} facts={NO_FACTS} ring={ring} />
+            <Stage c={c} now={now} race={shown} feed={race.line && !blocked} you={w.address} sure={oracle} war={sides} pair={pair} facts={facts} ring={ring} />
             <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
               {begun && !(running && view) && (shown.a.length > 0 || (race.line && !blocked)) ? (
                 <>
@@ -168,7 +173,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
             </section>
             <Taunts list={s.taunts} />
           </div>
-          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : null}
+          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
       {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}

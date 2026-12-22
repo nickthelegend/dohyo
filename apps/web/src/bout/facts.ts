@@ -8,8 +8,10 @@ export interface BoutFacts {
   pull: number | null;
   /** How it was won. Null until the server has worked it out. */
   technique: TechniqueId | null;
+  /** Whether the Season contract gave points for it. Null until it has said so. */
+  counted: boolean | null;
 }
-export const NO_FACTS: BoutFacts = { pull: null, technique: null };
+export const NO_FACTS: BoutFacts = { pull: null, technique: null, counted: null };
 
 /** From -1 (b far ahead) to 1; level while a score is missing. */
 export const leadIn = (a: number | null, b: number | null, pull: number | null) => (a === null || b === null ? 0 : leadOf(a, b, pull ?? PULL));
