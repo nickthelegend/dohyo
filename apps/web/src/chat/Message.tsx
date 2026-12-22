@@ -143,9 +143,9 @@ function Body({ m, me }: { m: Shown; me?: string }) {
   const big = !m.card && !m.sticker ? jumbo(m.text) : 0;
   return (
     <>
+      {big ? <p className={`jumbo n${big}`}>{m.text}</p> : m.text && <p className="say">{<Text m={m} me={me} />}</p>}
       {sticker && <img className="sticker" src={sticker.src} alt={`${sticker.name} sticker`} width={168} height={168} />}
       {m.sticker && !sticker && <p className="say gone">A sticker this version doesn't have</p>}
-      {big ? <p className={`jumbo n${big}`}>{m.text}</p> : m.text && <p className="say">{<Text m={m} me={me} />}</p>}
       {m.card && <CardView card={m.card} />}
     </>
   );

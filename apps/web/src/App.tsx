@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
 import { NamesProvider } from "./components/common";
 import { Bar, Sidebar, TabBar } from "./components/shell";
+import { Tips } from "./components/tip";
 import { JoinProvider } from "./components/join";
 import { ART, ErrorLine, FeeLine, MoreLine } from "./components/ui";
 import Landing from "./pages/Landing";
@@ -77,6 +78,7 @@ function Shell() {
         <RouteFade id={pathname.split("/")[1]}>{outlet}</RouteFade>
       </main>
       <TabBar />
+      <Tips />
     </div>
   );
 }

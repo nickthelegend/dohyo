@@ -41,111 +41,15 @@
   .dock > .btn.lg, .dock > .seg { flex: 1 1 100%; }
   .dock-end { flex: 1 1 100%; margin: 0; }
   .dock-end .btn { flex: 1; }
-  .clash > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); flex-wrap: nowrap; gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
-  .clash > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 12px; }
-  .clash > .dock .dock-end, .royale > .dock .dock-end { flex: 0 0 auto; }
-  .clash > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 14px; }
+  .clash-main > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); flex-wrap: nowrap; gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
+  .clash-main > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 12px; }
+  .clash-main > .dock .dock-end, .royale > .dock .dock-end { flex: 0 0 auto; }
+  .clash-main > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 14px; }
 }
 
-/* ---------- the stage ---------- */
-/*
- * The art and the numbers never share a place. Home has Glaux and Talos head to foot, with the clock in the empty sky
- * between them. The clash page, and any fight drawn as two fists, crops in closer and keeps every number on the dark
- * floor. On a phone the clock stands on black above the picture and the corners under it.
- */
-.stage { position: relative; overflow: hidden; isolation: isolate; background: var(--bg); }
-.home .bar, .clash .bar { position: absolute; left: 0; right: 0; top: 0; }
-.clash:has(.off) .bar { position: relative; }
-.st-scene { position: absolute; inset: 0; z-index: -1; }
-.st-scene img { width: 100%; height: 100%; object-fit: cover; }
-.st-scene .fists { transition: transform 0.8s var(--ease); }
-.st-state { display: flex; align-items: center; justify-content: center; gap: 10px; height: 28px; font-size: 18px; font-weight: 600; }
-.st-clock { font-size: 112px; font-weight: 700; letter-spacing: -5px; line-height: 1.02; }
-.st-clock.word { font-size: 72px; letter-spacing: -2.6px; line-height: 1.12; text-wrap: balance; overflow-wrap: anywhere; }
-.st-clock.won { color: var(--gold-ink); }
-.st-pot { display: inline-flex; align-items: center; gap: 10px; min-height: 28px; font-size: 20px; font-weight: 600; color: var(--gold-ink); }
-.st-pot.plain { color: var(--ink); }
-.st-mid { z-index: 1; position: absolute; left: 50%; top: 74px; transform: translateX(-50%); text-align: center; width: min(720px, 92%); }
-.st-corners { position: absolute; left: 0; right: 0; bottom: 24px; display: flex; justify-content: space-between; gap: 20px; padding: 0 28px; }
-.st-fighter { display: flex; align-items: center; gap: 24px; min-width: 0; transition: opacity 0.4s var(--ease); }
-.st-fighter.a { flex-direction: row-reverse; }
-.st-fighter.out { opacity: 0.72; }
-.st-score { font-size: 52px; font-weight: 700; letter-spacing: -2px; line-height: 1; color: var(--ink); }
-.st-fighter.a .st-score.on { color: var(--brand); }
-.st-fighter.b .st-score.on { color: var(--opp); }
-.st-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.st-fighter.b .st-name { flex-direction: row-reverse; text-align: right; }
-.st-id { display: grid; min-width: 0; }
-.st-who { display: flex; align-items: center; gap: 8px; font-size: 19px; min-width: 0; }
-.st-fighter.b .st-who { justify-content: flex-end; }
-.st-call { display: flex; align-items: center; gap: 6px; font-size: 16px; }
-.st-fighter.b .st-call { justify-content: flex-end; }
-.st-seat { width: 50px; height: 50px; border-radius: 50%; border: 2px dashed var(--opp); flex-shrink: 0; }
+.home .bar { position: absolute; left: 0; right: 0; top: 0; }
 .side-text { white-space: nowrap; font-weight: 600; }
 .side-text b { font-weight: 600; }
-.st-tug { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: var(--opp); overflow: hidden; }
-.st-tug i { position: absolute; inset: 0; background: var(--brand); transform-origin: 0 50%; transition: transform 0.8s var(--ease); }
-.st-link { position: absolute; inset: 0; z-index: 3; }
-.st-link:focus-visible { outline-offset: -4px; }
-/* Decided: the losing half goes dark, the winner stays lit. */
-.stage.decided .st-scene::after { content: ""; position: absolute; inset: 0; }
-.stage.won-a .st-scene::after { background: linear-gradient(90deg, transparent 46%, rgba(0, 5, 7, 0.78) 60%); }
-.stage.won-b .st-scene::after { background: linear-gradient(270deg, transparent 46%, rgba(0, 5, 7, 0.78) 60%); }
-.st-bell { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: rgba(0, 5, 7, 0.7); }
-.st-bell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.st-bell b { position: relative; font-size: 92px; font-weight: 800; letter-spacing: -3px; }
-.st-ring { position: absolute; width: 220px; height: 220px; border-radius: 50%; border: 3px solid var(--gold); animation: ring 1.1s var(--ease) both; }
-@keyframes ring { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(3.4); } }
-.stage.empty { background: url(/art/arena-faceoff.webp) 50% 100% / cover; display: grid; place-items: center; padding: 28px; }
-
-@media (min-width: 700px) {
-  .home .stage { height: min(640px, calc(100vh - 260px)); min-height: 500px; }
-  .home .st-scene img { object-position: 50% 100%; }
-  .home .duo .st-mid { top: 48px; }
-  .home .duo .st-clock:not(.word) { font-size: 104px; }
-  .home .duo .st-clock.word { font-size: 60px; line-height: 1.3; }
-  .stage::after { content: ""; position: absolute; inset: auto 0 0; height: 150px; z-index: -1; background: linear-gradient(transparent, rgba(0, 5, 7, 0.8) 60%, var(--bg)); }
-  .clash .stage { height: 480px; }
-  .clash .duo .st-scene img { object-position: 50% 44%; }
-  .clash .fists .st-scene img { object-position: 50% 74%; }
-  .clash .st-mid, .fists .st-mid { top: auto; bottom: 88px; }
-  .clash .st-clock { font-size: 92px; letter-spacing: -4px; }
-  .clash .st-clock.word, .fists .st-clock.word { font-size: 68px; }
-  .clash .stage::after, .stage.fists::after { height: 330px; background: linear-gradient(transparent, rgba(0, 5, 7, 0.8) 46%, var(--bg) 88%); }
-}
-/* Beside the sidebar on a small laptop there is no room for a name and a moving score side by side, so the score goes on top. */
-@container (min-width: 700px) and (max-width: 979px) {
-  .st-corners { align-items: flex-end; }
-  .st-fighter:has(.st-score) { flex-direction: column; align-items: flex-start; gap: 4px; max-width: 50%; }
-  .st-fighter.b:has(.st-score) { align-items: flex-end; }
-  .st-score { font-size: 38px; }
-  .st-name { max-width: 100%; }
-  .clash .stage:has(.st-score) .st-mid, .stage.fists:has(.st-score) .st-mid { bottom: 124px; }
-}
-@media (max-width: 699px) {
-  .stage .st-scene { position: relative; inset: auto; margin-top: 156px; aspect-ratio: 1.42; overflow: hidden; }
-  .st-scene img { object-position: 50% 80%; mask-image: linear-gradient(transparent, #000 26%, #000 86%, transparent); }
-  .stage.duo .st-scene { aspect-ratio: 1.52; margin-top: 136px; }
-  .stage.duo .st-mid { top: 56px; }
-  .stage.duo .st-scene img { position: absolute; left: -7%; width: 114%; max-width: none; height: 100%; mask-image: linear-gradient(transparent 6%, #000 20%, #000 92%, transparent); }
-  .st-mid { top: 62px; }
-  .st-state { height: 24px; font-size: 16px; }
-  .st-clock { font-size: 78px; letter-spacing: -3.4px; }
-  .st-clock.word { font-size: 50px; letter-spacing: -1.8px; padding-top: 14px; }
-  .st-pot { font-size: 17px; min-height: 24px; }
-  .st-corners { position: static; padding: 2px var(--gutter) 14px; }
-  .st-fighter, .st-fighter.a { flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 6px; }
-  .st-fighter.b { align-items: flex-end; }
-  .st-score { font-size: 32px; letter-spacing: -1.2px; }
-  .st-name { gap: 8px; max-width: 100%; }
-  .st-name .av { width: 36px; height: 36px; }
-  .st-who { font-size: 16px; }
-  .st-call { font-size: 15px; }
-  .st-call .coin { display: none; }
-  .st-seat { width: 40px; height: 40px; }
-  .st-bell b { font-size: 60px; }
-  .stage.empty { height: 100vw; }
-}
 
 /* ---------- home ---------- */
 .quick { justify-content: space-between; }
@@ -194,10 +98,7 @@
 }
 
 /* ---------- a clash ---------- */
-.track { padding: 0 var(--gutter); border-bottom: 1px solid var(--line); }
-.race { width: 100%; }
-.race svg { display: block; }
-.track-foot { display: flex; align-items: center; gap: 18px; min-height: 48px; font-size: 15px; color: var(--muted); flex-wrap: wrap; }
+.track-foot { display: flex; align-items: center; gap: 18px; min-height: 52px; font-size: 15px; color: var(--muted); }
 .src { display: inline-flex; align-items: center; gap: 8px; }
 .src::before { content: ""; width: 18px; height: 3px; border-radius: 2px; background: var(--brand); }
 .src.ring::before { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--gold); background: none; }
@@ -206,7 +107,6 @@
 .crowd button:active { transform: scale(0.94); }
 .crowd button.a:hover { background: var(--t-brand-line); }
 .crowd button.b:hover { background: var(--t-opp-line); }
-@media (min-width: 900px) { .track { padding: 0 28px; } }
 .records-h { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
 .records-h .src { margin-left: auto; font-size: 15px; color: var(--muted); }
 .bells { display: grid; font-size: 15px; }
@@ -321,8 +221,7 @@
 }
 
 /* ---------- rooms ---------- */
-.sky::before, .ringside::before, .vault-scene::before, .shelf-art::before, .clash .stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 132px; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.86) 34%, transparent); pointer-events: none; }
-.home .stage::before { content: ""; position: absolute; left: 0; top: 0; width: 320px; height: 130px; background: radial-gradient(100% 100% at 0 0, rgba(0, 5, 7, 0.9) 40%, transparent); pointer-events: none; }
+.sky::before, .ringside::before, .vault-scene::before, .shelf-art::before { content: ""; position: absolute; inset: 0 0 auto; height: 132px; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.86) 34%, transparent); pointer-events: none; }
 .sky { position: relative; height: 380px; overflow: hidden; isolation: isolate; }
 .sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -1; }
 .sky::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--bg)); z-index: -1; }
@@ -681,5 +580,3 @@
 /* ---------- the race ---------- */
 .race-pulse { transform-box: fill-box; transform-origin: center; animation: race-pulse 1.6s ease-out infinite; }
 @keyframes race-pulse { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
-.race-ring { transform-box: fill-box; transform-origin: center; animation: race-ring 0.5s var(--ease) both; }
-@keyframes race-ring { from { opacity: 0; transform: scale(2.6); } }

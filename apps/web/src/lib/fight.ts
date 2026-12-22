@@ -1,12 +1,17 @@
 /** Opening a clash, the same way from Home, the lobby and a rematch. */
 import { useNavigate } from "react-router-dom";
-import { market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
+import { JOIN_LEAD, market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
 import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
 
-/** Seconds kept before the bell: a passkey tap, two ledgers, and a rival's own transaction have to fit. */
-export const LEAD = 45;
+/**
+ * The next bell a fight can still take. Ten seconds for a passkey tap and the ledger it lands in, twenty for Talos, who
+ * took at most fifteen in 22 fights (TESTING.md).
+ */
+export const LEAD = JOIN_LEAD + 30;
+/** A bet in a room stops a moment before the house does, so an empty side can still get its answer. */
+export const BET_LEAD = JOIN_LEAD + 20;
 
 export const sideOf = (symbol: string, up: boolean): Side => ({ market: { feed: market(symbol).feed, symbol }, up });
 
@@ -19,7 +24,7 @@ export interface Terms {
   rounds: number;
   /** Only this account may take the other corner. */
   invited?: string;
-  /** Keep the corner for a friend; the house steps in 40 s before the bell if they don't. */
+  /** Keep the corner for a friend; the house steps in 40 s before it closes if they don't. */
   hold?: boolean;
 }
 

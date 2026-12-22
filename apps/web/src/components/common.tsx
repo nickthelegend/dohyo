@@ -7,6 +7,7 @@ import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
 import { useWallet } from "../lib/wallet";
+import { allSquads, type Squad } from "../lib/squad";
 
 export function Loading({ label }: { label: string }) {
   return (
@@ -38,6 +39,10 @@ export function ContractLink({ id }: { id: string }) {
 
 /* ---- display names (off-chain, set by each player on the Agon server) ---- */
 const NamesCtx = createContext<Record<string, string>>({});
+const none = new Map<string, Squad>();
+/** Every squad with a vault, by the vault's address: the account that fights for it. */
+const VaultsCtx = createContext(none);
+export const useVaults = () => useContext(VaultsCtx);
 const HouseCtx = createContext<{ house?: House; error: string | null }>({ error: null });
 
 /** House-bot labels come from the Season contract's register, so they hold even when the server is down. */
@@ -59,9 +64,10 @@ export function NamesProvider({ children }: { children: ReactNode }) {
   const known = useKnownNames();
   const squads = usePoll(async () => {
     const n: Record<string, string> = {};
+    const vaults = new Map<string, Squad>();
     const [old, squads] = await Promise.all([
       api.get<{ name: string; vault?: string }[]>("/squads").catch(() => []),
-      agon.squads.list(0n, 25).catch(() => []),
+      allSquads().catch(() => []),
       learnHouse().catch(() => 0),
     ]);
     // A squad's vault plays as one corner; show it under the squad's name.
@@ -69,19 +75,22 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     for (const s of squads) {
       if (!s.vault) continue;
       n[s.vault] = `${s.name} (squad)`;
+      vaults.set(s.vault, s);
       noteSquad(s.vault, s.founder);
     }
-    return n;
+    return { n, vaults };
   }, [], 30_000);
   const house = usePoll(async () => {
     const h = await api.house();
     for (const b of h.bots) noteHouse(b.address, b.name);
     return h;
   }, [], 10_000);
-  const names = useMemo(() => ({ ...known, ...squads.data }), [known, squads.data]);
+  const names = useMemo(() => ({ ...known, ...squads.data?.n }), [known, squads.data]);
   return (
     <NamesCtx.Provider value={names}>
-      <HouseCtx.Provider value={{ house: house.error ? undefined : house.data, error: house.error }}>{children}</HouseCtx.Provider>
+      <VaultsCtx.Provider value={squads.data?.vaults ?? none}>
+        <HouseCtx.Provider value={{ house: house.error ? undefined : house.data, error: house.error }}>{children}</HouseCtx.Provider>
+      </VaultsCtx.Provider>
     </NamesCtx.Provider>
   );
 }

@@ -1,6 +1,6 @@
 /** Clash pieces shared by Home, the lobby, the landing and a profile: one fight as a row, and a list of them. */
 import { useState } from "react";
-import { statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
+import { closesAt, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
@@ -53,7 +53,9 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
             <>
               <LiveDot /> {clock(clashEnd(c) - now)}
             </>
-          ) : ph === "open" || ph === "waiting" ? (
+          ) : ph === "open" ? (
+            <>closes in {clock(closesAt(c.start_ts) - now)}</>
+          ) : ph === "waiting" ? (
             <>bell in {clock(Number(c.start_ts) - now)}</>
           ) : ph === "settling" ? (
             "final bell"
@@ -88,10 +90,10 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
         ))}
       </span>
       <span className="fr-who">
-        <b className="lines-1">{st === "Finished" ? `${nameOf(names, r.winner)} won` : st === "Live" ? `Round ${r.round + 1}` : st === "Open" ? (now < start ? "Joining" : "Dealing") : st}</b>
+        <b className="lines-1">{st === "Finished" ? `${nameOf(names, r.winner)} won` : st === "Live" ? `Round ${r.round + 1}` : st === "Open" ? (now < closesAt(start) ? "Joining" : "Dealing") : st}</b>
         <span className="fr-sub">
           {st === "Live" && <LiveDot />}
-          <span className="num">{st === "Open" && now < start ? clock(start - now) : `${r.entries.length} fighters`}</span>
+          <span className="num">{st === "Open" && now < start ? clock((now < closesAt(start) ? closesAt(start) : start) - now) : `${r.entries.length} fighters`}</span>
           {kind && <span className="chip-tag">{kind}</span>}
         </span>
       </span>

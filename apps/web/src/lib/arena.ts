@@ -1,5 +1,5 @@
 /** Shared reads for the Clashy-style screens: every list here comes from the Clash and Royale contracts. */
-import { Agon, RESOLUTION, priceToNumber, statusOf, type Clash, type Market, type Royale } from "@agon/sdk";
+import { Agon, RESOLUTION, closesAt, priceToNumber, statusOf, type Clash, type Market, type Royale } from "@agon/sdk";
 import { usePoll } from "./hooks";
 
 export const agon = new Agon();
@@ -10,7 +10,8 @@ export function phaseOf(c: Clash, now: number): Phase {
   const st = statusOf(c.status);
   const start = Number(c.start_ts);
   const end = start + c.rounds * RESOLUTION;
-  if (st === "Open") return now < start ? "open" : "expired";
+  // Nobody can come in any more four minutes before the bell. The stake goes back at the bell, or when its owner asks.
+  if (st === "Open") return now < closesAt(start) ? "open" : "expired";
   if (st === "Matched") return now < start ? "waiting" : now < end ? "live" : "settling";
   if (st === "Settled") return c.winner ? "won" : "draw";
   if (st === "Refunded") return c.stale ? "void" : "draw";

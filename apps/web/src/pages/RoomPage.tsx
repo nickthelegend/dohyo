@@ -4,8 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, formatUsd, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { DEPLOYMENT, formatUsd, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { BET_LEAD } from "../lib/fight";
 import { Chat } from "../chat/Chat";
 import { usePoll, useMedia, useNow, useWidth, utc, clock } from "../lib/hooks";
 import { agon, lastHour } from "../lib/arena";
@@ -40,7 +41,7 @@ function RoomView({ room }: { room: Room }) {
   const beside = useMedia("(min-width: 1240px)");
   const [sheet, setSheet] = useState<"rounds" | "board" | "chat" | "coach" | "rules" | null>(null);
   const period = Number(room.period);
-  const lock = Math.ceil((now + 1) / period) * period;
+  const lock = openRound(period, now, BET_LEAD);
   const [target, setTarget] = useState<number | null>(null);
   const lockTs = target && target >= lock ? target : lock;
   const round = usePoll(() => agon.rooms.round(room.id, lockTs), [room.id, lockTs, w.activity.length], 10_000);

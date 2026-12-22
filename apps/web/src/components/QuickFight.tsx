@@ -1,16 +1,18 @@
-/** The shortest way into a fight, in one row: a coin, a call, a stake, one button. */
+/** The shortest way into a fight: a coin with its chart, a call, a stake, one button. */
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { RESOLUTION, nextBoundary } from "@agon/sdk";
+import { useNow } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";
-import { sideOf, useOpenClash } from "../lib/fight";
+import { LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { useHouse } from "./common";
 import { useJoin } from "./join";
-import { CoinToken, DirPick, OutOfXlm, Seg } from "./ui";
-
-const COINS = ["XLM", "BTC", "ETH", "SOL"];
+import { Desk } from "./Desk";
+import { DirPick, OutOfXlm, Seg } from "./ui";
 
 export function QuickFight() {
   const w = useWallet();
+  const now = useNow();
   const join = useJoin();
   const { house } = useHouse();
   const open = useOpenClash();
@@ -18,33 +20,35 @@ export function QuickFight() {
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState(2);
   const talos = house?.ready ? house.bots.find((b) => b.name === "Talos") : undefined;
+  const start = nextBoundary(LEAD, now);
   const go = async () => {
     const who = await join();
     if (who) await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, invited: talos?.address }, who);
   };
-  if (house?.out) return <OutOfXlm why={house.out} />;
   return (
-    <section className="dock quick" aria-label="Start a fight">
-      <div className="coins" role="group" aria-label="Your coin">
-        {COINS.map((s) => (
-          <button key={s} aria-pressed={s === sym} onClick={() => setSym(s)}>
-            <CoinToken sym={s} size={36} />
-            <span>{s}</span>
+    <Desk symbol={sym} onSymbol={setSym} bet={{ up, start, end: start + RESOLUTION }} bell={{ word: "Bell in", at: start }} label="Start a fight">
+      <DirPick up={up} onChange={setUp} />
+      {house?.out ? (
+        <OutOfXlm why={house.out} />
+      ) : (
+        <div className="desk-go">
+          <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
+          <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
+            {w.busy ? <span className="spinner" /> : null}
+            {w.busy ? (
+              "One moment"
+            ) : (
+              <span className="two">
+                {talos ? "Fight Talos" : "Challenge anyone"}
+                <i className="pays num">Win {stake * 2} XLM</i>
+              </span>
+            )}
           </button>
-        ))}
-        <Link to="/play/clash" aria-label="More coins and options">
-          <span className="dots" aria-hidden="true">
-            •••
-          </span>
-          <span>More</span>
-        </Link>
-      </div>
-      <DirPick up={up} onChange={setUp} sm />
-      <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
-      <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
-        {w.busy ? <span className="spinner" /> : null}
-        {w.busy ? "One moment" : talos ? "Fight Talos now" : "Find a rival"}
-      </button>
-    </section>
+        </div>
+      )}
+      <Link to="/play/clash" className="desk-more">
+        More options
+      </Link>
+    </Desk>
   );
 }
