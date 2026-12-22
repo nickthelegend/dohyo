@@ -19,6 +19,7 @@
     "server": "pnpm --filter @agon/server run start",
     "dev": "pnpm --filter @agon/web run dev",
     "verify": "tsx scripts/verify-horizon.ts",
+    "verify:message": "tsx scripts/verify-message.ts",
     "server:env": "tsx scripts/server-env.ts",
     "demo": "tsx e2e/demo.ts",
     "proof": "tsx scripts/record-proof.ts",

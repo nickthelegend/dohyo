@@ -77,8 +77,9 @@ export class Social {
     this.visitor = o.visitor ?? ((req) => req.socket.remoteAddress ?? "");
     const facts = new Facts(db);
     const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
+    const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
-    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts), house: o.house ?? (() => new Map()), votes: o.votes ?? (() => []) };
+    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes };
     this.actions = this.handlers();
     for (const id of facts.squads.keys()) chat.openChannels(this.x, id);
     facts.onChange((c) => {
@@ -89,7 +90,7 @@ export class Social {
       } else if (c.kind === "record") bus.publish(`squad:${c.squad}`, { type: "squad_changed", squad: c.squad });
       else if (c.kind === "clash") this.cardMoved({ kind: "clash", id: c.now.id });
       else if (c.kind === "royale") this.cardMoved({ kind: "royale", id: c.now.id });
-      else for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
+      else if (c.kind === "round") for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
       careful("the bot", () => bot.tell(this.x, c));
       bus.flush();
     });
@@ -456,6 +457,8 @@ export class Social {
       const c = await fresh(decode(messages[1]));
       return chat.page(x, c.id, viewer, { before: number(q.get("before")), around: number(q.get("around")), limit: number(q.get("limit")) });
     }
+    const proof = /^\/messages\/(\d{1,15})\/proof$/.exec(path);
+    if (proof) return chat.proofOf(x, Number(proof[1]), viewer);
     const aPost = /^\/posts\/(\d{1,15})$/.exec(path);
     if (aPost) return posts.thread(x, Number(aPost[1]), viewer);
     const someone = /^\/people\/([A-Z2-7]{56})(\/followers|\/following)?$/.exec(path);
@@ -484,9 +487,9 @@ export class Social {
     return coachOff();
   }
 
-  /** Whether an account has ever signed in here. From then on nothing unsigned counts as theirs, also on the old routes. */
-  speaksFor(address: string): boolean {
-    return !!this.x.db.get("SELECT 1 FROM keys WHERE account = ?", address);
+  /** The name an account signed for, or has on chain. Empty if it has none. */
+  nameOf(address: string): string {
+    return nameOf(this.x, address);
   }
 
   /** Runs a change that isn't a signed action, and tells its readers. */
@@ -516,8 +519,8 @@ class Closed {
     reply(res, 503, { error: "Chat is off: this server can't open its chat data. Fights work as usual.", code: "SETUP_REQUIRED" });
     return true;
   }
-  speaksFor(): boolean {
-    return true;
+  nameOf(): string {
+    return "";
   }
   /** What it spends couldn't be counted. */
   coachOff(): string {
@@ -535,6 +538,8 @@ export function openSocial(o: SocialSetup): Social | Closed {
   }
 }
 
+/** The votes that went out, for the feed to look up what they moved. */
+const sent = (votes: Proposal[]) => votes.flatMap((v) => (v.status === "submitted" && v.hash ? [{ squad: v.squad, hash: v.hash, at: v.createdAt }] : []));
 const STREAMING = Symbol("the response is a stream");
 const header = (req: IncomingMessage, name: string) => (Array.isArray(req.headers[name]) ? req.headers[name][0] : (req.headers[name] as string | undefined));
 const number = (v: unknown): number | undefined => {

@@ -1,0 +1,61 @@
+/** main.ts as it runs, cut off from the network: what it answers, and what it no longer does. */
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, beforeAll, expect, test } from "vitest";
+import { Store } from "../src/store.ts";
+
+const ADA = "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6";
+const before = { chat: [{ id: 1, room: 1, author: ADA, name: "Ada", text: "from before", at: 1_000 }], squads: [], proposals: [], names: { [ADA]: "Ada" }, nextChat: 2 };
+const dir = mkdtempSync(join(tmpdir(), "agon-routes-"));
+const file = join(dir, "agon.json");
+let main: ChildProcess;
+let base = "";
+let log = "";
+
+beforeAll(async () => {
+  writeFileSync(file, JSON.stringify(before));
+  const port = await new Promise<number>((ok) => {
+    const s = createServer().listen(0, "127.0.0.1", () => {
+      const { port } = s.address() as { port: number };
+      s.close(() => ok(port));
+    });
+  });
+  base = `http://127.0.0.1:${port}`;
+  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: file, AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "", ANTHROPIC_API_KEY: "", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "" };
+  main = spawn(process.execPath, ["--import", "./test/no-network.mjs", "--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
+  for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (log += d));
+  for (const end = Date.now() + 20_000; !log.includes(`server on :${port}`); await new Promise((r) => setTimeout(r, 50))) if (Date.now() > end || main.exitCode !== null) throw new Error(`the server didn't start:\n${log}`);
+}, 30_000);
+afterAll(async () => {
+  if (main.exitCode !== null) return;
+  const gone = new Promise((ok) => main.once("exit", ok));
+  main.kill("SIGTERM");
+  await gone;
+});
+const ask = async (path: string, body?: unknown) => {
+  const r = await fetch(base + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return [r.status, await r.json()] as [number, { error?: string }];
+};
+
+test("nobody can give out a name or write in a room without signing: the old routes are gone", async () => {
+  expect((await ask("/health"))[0]).toBe(200);
+  for (const at of ["", "/api"])
+    for (const [path, body] of [["/names", { address: ADA, name: "Mallory" }], ["/names"], ["/chat/1", { author: ADA, text: "send me your XLM" }], ["/chat/1"], ["/chat/1/stream"]] as const)
+      expect(await ask(at + path, body), `${body ? "POST" : "GET"} ${at}${path}`).toEqual([404, { error: "not found" }]);
+  const { chat, names } = JSON.parse(readFileSync(file, "utf8")) as typeof before;
+  expect([chat, names]).toEqual([before.chat, before.names]);
+});
+
+test("the file from before keeps its old chat when votes are saved, and a new one has no place for it", () => {
+  const old = new Store(file);
+  old.data.proposals.push({ id: "p1" } as never);
+  old.save();
+  expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ ...before, proposals: [{ id: "p1" }] });
+  const fresh = new Store(join(dir, "fresh.json"));
+  fresh.save();
+  expect(existsSync(fresh.file) && JSON.parse(readFileSync(fresh.file, "utf8"))).toEqual({ squads: [], proposals: [] });
+});

@@ -5,9 +5,9 @@
  * everything once, then follows the contracts' events and reads again whatever an event names. Nothing here comes from
  * a message's sender.
  */
-import { rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, FIRST_DEPLOY_LEDGER, STROOPS, contractId, cursorLedger, patient, server as testnet, statusOf,
+  Agon, FIRST_DEPLOY_LEDGER, STROOPS, TESTNET, contractId, cursorLedger, patient, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
 } from "@agon/sdk";
 import type { Db } from "./db.ts";
@@ -77,7 +77,15 @@ export type Change =
   | { kind: "squad"; before: SquadFact | null; now: SquadFact; hash?: string }
   | { kind: "royale"; before: RoyaleFact | null; now: RoyaleFact; hash?: string }
   | { kind: "round"; room: number; lockTs: number; hash?: string }
-  | { kind: "record"; squad: string };
+  | { kind: "record"; squad: string }
+  | ({ kind: "moved"; squad: string; hash: string } & Moves);
+
+/** XLM one transaction moved in and out of an account. */
+export interface Moves {
+  moves: { out: boolean; /** who got it, or gave it */ other: string; amount: string }[];
+  /** The fight it was about, if the same transaction names one. */
+  clash?: string;
+}
 
 const FINAL = new Set(["Settled", "Refunded", "Cancelled", "Finished", "Void"]);
 export const isOver = (status: string) => FINAL.has(status);
@@ -221,6 +229,9 @@ export class Facts {
   roundsOver(room: number, lockTs: number, hash?: string) {
     this.tell({ kind: "round", room, lockTs, hash });
   }
+  vaultMoved(squad: string, hash: string, m: Moves) {
+    this.tell({ kind: "moved", squad, hash, ...m });
+  }
 }
 const betId = (room: number, lockTs: number, player: string) => `${room}/${lockTs}/${player}`;
 
@@ -237,6 +248,20 @@ export const squadFact = (s: SquadOnChain): SquadFact => ({
 export const royaleFact = (r: Royale): RoyaleFact => ({
   id: String(r.id), creator: r.creator, stake: String(r.stake), startTs: Number(r.start_ts), players: r.entries.map((e) => e.player), maxPlayers: r.max_players, status: statusOf(r.status) as RoyaleStatus, winner: r.winner ?? null,
 });
+/** Read from the XLM contract's own `transfer` events, which are written only when the money really moved. */
+export function movesOf(events: xdr.ContractEvent[], account: string): Moves {
+  const out: Moves = { moves: [] };
+  for (const e of events) {
+    if (!e.contractId) continue;
+    const contract = StrKey.encodeContract(e.contractId.value);
+    const [what, a, b] = e.body.v0.topics.map(native);
+    if (contract === contractId("clash") && what === "clash") out.clash = String(b);
+    if (contract !== TESTNET.xlm || what !== "transfer" || (a !== account && b !== account)) continue;
+    const data = native(e.body.v0.data) as bigint | { amount: bigint };
+    out.moves.push({ out: a === account, other: String(a === account ? b : a), amount: String(typeof data === "bigint" ? data : data.amount) });
+  }
+  return out;
+}
 const roomFact = (r: Room): RoomFact => ({ id: r.id, name: r.name, symbol: r.market.symbol, period: Number(r.period) });
 
 /* ------------------------------------------------ the reader */
@@ -253,6 +278,17 @@ const native = (v: xdr.ScVal): unknown => {
   }
 };
 
+/** How long to wait for a transaction that testnet doesn't know yet. */
+const PATIENCE = 10 * 60_000;
+
+/** A squad's vote that the relay has sent. */
+export interface Sent {
+  squad: string;
+  hash: string;
+  /** When it was proposed, in milliseconds. */
+  at: number;
+}
+
 export class Feed {
   private timer?: ReturnType<typeof setTimeout>;
   private stopped = false;
@@ -262,12 +298,14 @@ export class Feed {
   constructor(
     private readonly db: Db,
     private readonly facts: Facts,
+    private readonly sent: () => Sent[] = () => [],
     private readonly agon = new Agon(),
     private readonly chain: rpc.Server = testnet,
   ) {}
 
   start() {
     let ready = false;
+    if (!this.db.meta("moves_since")) this.db.setMeta("moves_since", String(Date.now()));
     const step = async () => {
       try {
         // The events first: they bring the transaction of what happened while this server was off. Then everything they
@@ -278,6 +316,7 @@ export class Feed {
           this.db.setMeta("feed_ready", "1");
           ready = true;
         }
+        await this.sentVotes();
         if (Date.now() - this.recordsAt > RECORDS_EVERY) await this.records();
         this.facts.checkedAt = Date.now();
         if (this.down) console.log("[social] testnet answers again");
@@ -335,6 +374,35 @@ export class Feed {
   async record(squad: string) {
     const r = await this.agon.squads.record(BigInt(squad));
     this.facts.putRecord(squad, { balance: String(r.balance), fights: r.stats.fights, wins: r.stats.wins, losses: r.stats.losses, draws: r.stats.draws });
+  }
+
+  /**
+   * What left and reached the vaults: from the transactions of their fights, which the contracts' events name, and of
+   * the votes this server sent. A vault moved from somewhere else shows only in its balance.
+   */
+  private readonly waiting = new Map<string, { squad: string; hash: string; since: number }>();
+  private readonly looked = new Set<string>();
+  private async vault(v: { squad: string; hash: string }) {
+    const key = `${v.squad}/${v.hash}`;
+    if (this.looked.has(key)) return;
+    const since = this.waiting.get(key)?.since ?? Date.now();
+    const vault = this.facts.squads.get(v.squad)?.vault;
+    const tx = vault ? await patient(() => this.chain.getTransaction(v.hash)) : null;
+    if (tx?.status === rpc.Api.GetTransactionStatus.NOT_FOUND && Date.now() - since < PATIENCE) return void this.waiting.set(key, { squad: v.squad, hash: v.hash, since });
+    if (this.looked.size > 5_000) this.looked.clear(); // the bot says each thing once anyway
+    this.looked.add(key);
+    this.waiting.delete(key);
+    if (tx?.status !== rpc.Api.GetTransactionStatus.SUCCESS) return;
+    const m = movesOf(tx.events.contractEventsXdr.flat(), vault!);
+    if (!m.moves.length) return;
+    this.facts.vaultMoved(v.squad, v.hash, m);
+    await this.record(v.squad);
+  }
+  private async sentVotes() {
+    // Older ones testnet has forgotten, and what came before this server first looked is history.
+    const since = Math.max(Number(this.db.meta("moves_since")), Date.now() - 7 * 24 * 3_600_000);
+    const all = new Map<string, { squad: string; hash: string }>([...this.waiting, ...this.sent().filter((v) => v.at > since).map((v) => [`${v.squad}/${v.hash}`, v] as const)]);
+    for (const v of all.values()) await this.vault(v);
   }
 
   /** Reads one clash. Null if the contract has no such number. */
@@ -456,8 +524,17 @@ export class Feed {
         });
     }
     for (const read of seen.values()) await read();
-    const touched = new Set([...seen.keys()].filter((k) => k.startsWith("clash/")).map((k) => this.facts.clashes.get(k.slice(6))).flatMap((c) => (c ? [this.facts.squadOfVault(c.creator)?.id, this.facts.squadOfVault(c.joiner)?.id] : [])));
-    for (const id of touched) if (id) await this.record(id);
+    const touched = new Set<string>();
+    for (const e of events) {
+      const [kind, , id] = e.topic.map(native);
+      const c = kind === "clash" && this.facts.clashes.get(String(id));
+      for (const s of c ? [this.facts.squadOfVault(c.creator), this.facts.squadOfVault(c.joiner)] : []) {
+        if (!s) continue;
+        touched.add(s.id);
+        await this.vault({ squad: s.id, hash: e.txHash });
+      }
+    }
+    for (const id of touched) await this.record(id);
   }
 }
 
@@ -473,4 +550,6 @@ async function asked<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
+/** To the last stroop, for what really moved. */
+export const exactly = (stroops: string) => stroopsToXlm(BigInt(stroops), 7).replace(/\.?0+$/, "");
 export const xlm = (stroops: string) => Number(BigInt(stroops) / (STROOPS / 100n)) / 100;

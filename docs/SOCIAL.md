@@ -18,6 +18,20 @@ Every action is signed by the chat key over the network, the site, the account, 
 - **The web-auth contract can be upgraded by its owner.** Its code hash is pinned in `WEB_AUTH`. If it changes, sign-in stops with a plain sentence until somebody has read the new code. Reading goes on, and fights don't depend on it.
 - **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`.
 
+### Check it yourself
+
+`GET /social/messages/:id/proof` hands out what a message's author signed, to whoever may read the message. `pnpm verify:message <id>` checks it on your own computer:
+
+1. The message shown is the one that was signed.
+2. The chat key signed these words, for this channel, account and site.
+3. The account's sign-in names that chat key and this site, and still held when the message was signed.
+4. A passkey signed that sign-in, on this site.
+5. The account's contract on testnet lists that passkey.
+
+`AGON_SERVER` names the server, `http://localhost:8787` by default. For a squad's channel or a DM, save the proof as a file and give the file instead of the number. In code it is `verifyProof` in the SDK. Without step 5 a server could make up a passkey, so `checkProof`, the part that works offline, isn't enough.
+
+What a proof can't show: the time is the one the author's app wrote down, and that it was right within two minutes is the server's word. A passkey its owner has taken off the account no longer counts. Deleted messages, the bot's, the coach's, and those from before sign-in existed have no proof.
+
 ## What the server can see
 
 **Everything written here is stored as text in one database, and whoever runs the server can read it. That includes direct messages and squad channels.** They are not end-to-end encrypted. The app says so where a DM starts (`DM_NOTE`).
@@ -34,7 +48,9 @@ A card in a message is only a reference, like `{kind: "clash", id: "86"}`. The s
 
 A **vote's** card is written from the call the vault would authorise, not from what its proposer wrote.
 
-The **bot** is a member that says only what the contracts say, once, with the transaction: a war called and how it ended in `#wars`, a vault's other fights, seats and the vault's opening in `#general`, and keyholders' own fights in `#calls`. The house bots' fights are left out.
+The **bot** is a member that says only what the contracts say, once, with the transaction: a war called and how it ended in `#wars`, a vault's other fights, what it paid and got, seats and the vault's opening in `#general`, and keyholders' own fights in `#calls`. The house bots' fights are left out.
+
+What a vault paid is read from the XLM contract's own `transfer` events in the transaction, not from the vote. The server looks at the transactions of the vault's fights and of the votes it sent itself. XLM moved in some other way shows in the balance, and the bot doesn't tell of it.
 
 **`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts.
 
@@ -73,6 +89,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 |---|---|
 | `GET /me` | yourself, your squads, DMs, requests, and `seq`, where the stream goes on |
 | `GET /channels/:id/messages?before=&around=&limit=` | one page, oldest first |
+| `GET /messages/:id/proof` | what its author signed, for `verifyProof` |
 | `GET /squads/:id`, `/members`, `/invites` | channels only for members, invites only for the captain |
 | `GET /discover`, `GET /podium` | squads, best results first; the three with most wins this week |
 | `GET /posts?before=&of=&following=`, `GET /posts/:id` | the calls feed; one post with its answers |
@@ -100,5 +117,5 @@ One connection of server-sent events, read with `fetch` so that the token stays 
 
 ## Tests
 
-- `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`), so these tests claim nothing about the live network.
-- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, which stays on testnet.
+- `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`, `moves.json`), so these tests claim nothing about the live network.
+- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, fills its seats and votes 1.25 XLM out of the vault, which the bot has to tell. That squad stays on testnet.

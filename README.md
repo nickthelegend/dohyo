@@ -96,7 +96,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 | **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Dohyo has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
-| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Dohyo server's own file, and labelled so where you type. A fresh server starts without them; the squads, fights and scores are read from the chain |
+| Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Chat and names are signed by the player, and [anybody can check it](docs/SOCIAL.md#check-it-yourself). A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 

@@ -211,11 +211,10 @@ test("squadmates see each other come, go and watch a fight; strangers don't", as
 test("a name belongs to whoever signed for it first, and gives way if nobody did", async () => {
   const [ada, nia] = [await w.enter(ADA), await w.enter(NIA)];
   w.db.run("INSERT INTO people (address, name, name_key, joined_at) VALUES (?, 'Kestrel', 'kestrel', 0)", JUNI); // from the old file, unsigned
-  expect(w.social.speaksFor(JUNI)).toBe(false);
   expect((await ada.client.act("profile.edit", { name: "kestrel", bio: "Fights at noon" })).name).toBe("kestrel");
   expect((await ada.client.people([JUNI]))[0].name).toBe("Juni"); // back to the name on chain
   await expect(nia.client.act("profile.edit", { name: "KESTREL" })).rejects.toThrow("taken");
-  expect(w.social.speaksFor(ADA)).toBe(true);
+  expect([ADA, JUNI, NIA].map((a) => w.social.nameOf(a))).toEqual(["kestrel", "Juni", "Nia"]); // for share cards
 });
 
 test("a report reaches whoever runs the server, and must be about something they did", async () => {

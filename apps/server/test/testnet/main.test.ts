@@ -3,16 +3,21 @@
  * passkey, SDF's web-auth contract, and the app's own client over HTTP. The house bots and the keeper are off, because
  * another server may be running them.
  */
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Keypair } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { Agon, SocialClient, TESTNET, contractId, fund, memorySessions, sendWithKeypair, server, squadChannel, stroopsToXlm, type SocialEvent } from "@agon/sdk";
+import {
+  Agon, INCLUSION_FEE, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, memorySessions, pay, ruleIdsFor, sendWithKeypair, server, squadChannel, stroopsToXlm, verifyProof, webAuthArgs,
+  webAuthEntry, writeEntries, xlmToStroops, type SocialEvent,
+} from "@agon/sdk";
+import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
+import type { Proposal } from "../../src/store.ts";
 import { ScriptPasskey, makeAccount } from "./script-account.ts";
 
 const SITE = "http://localhost:5190";
@@ -77,18 +82,27 @@ it("signs in with the passkey over HTTP, talks in a room, and is heard live", as
   expect((await out.messages("room:1")).messages.map((x) => [x.text, x.signed])).toEqual([["from before", false], ["Signed with a passkey", true]]);
   stop();
 
+  // Anybody can check that this account wrote it, without trusting this server: with the app's own code, and with the script.
+  const proof = await out.proof(m.id);
+  const checked = await verifyProof(proof, m);
+  expect(checked.steps.filter((s) => !s.ok)).toEqual([]);
+  expect(checked.steps).toHaveLength(5);
+  // Another passkey's approval has a good signature too. Only the account's contract says that it isn't its own.
+  const entry = xdr.decodeArray(xdr.SorobanAuthorizationEntry, proof.approval, "base64")[0];
+  const forged = await new ScriptPasskey().signEntry(SITE)(webAuthEntry(ada, webAuthArgs(entry), 7n).toXDR("base64"), 100);
+  const lie = await verifyProof({ ...proof, approval: writeEntries([xdr.SorobanAuthorizationEntry.fromXDR(forged, "base64")]) }, m);
+  expect(lie.steps.map((s) => s.ok)).toEqual([true, true, true, true, false]);
+  const script = spawnSync("pnpm", ["-s", "verify:message", String(m.id)], { cwd: fileURLToPath(new URL("../../../..", import.meta.url)), env: { ...process.env, AGON_SERVER: base }, encoding: "utf8" });
+  console.log(script.stdout + script.stderr);
+  expect([script.status, script.stdout.includes("Signed by this account."), script.stdout.includes("✗")]).toEqual([0, true, false]);
+  const [before] = (await out.messages("room:1")).messages;
+  await expect(out.proof(before.id)).rejects.toMatchObject({ code: "NOT_FOUND", message: expect.stringContaining("before chat was signed") });
+
   // A key alone leaves the coach off, and the old route wants a sign-in like the new one.
   const off = "Setup required: COACH_DAILY_USD, what the coach may spend a day, is not set on the server.";
   expect(await (await fetch(`${base}/health`)).json()).toMatchObject({ coach: false, coachOff: off });
   expect((await fetch(`${base}/coach`, { method: "POST", body: JSON.stringify({ question: "hello?" }) })).status).toBe(401);
   await expect(me.coach("hello?")).rejects.toMatchObject({ code: "SETUP_REQUIRED", message: off });
-
-  // From here on the old unsigned routes don't speak for this player, and still do for one who never signed in.
-  const old = (path: string, b: unknown) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, body: (await r.json()) as { error?: string } }));
-  expect(await old("/names", { address: ada, name: "Mallory" })).toMatchObject({ status: 403, body: { error: expect.stringContaining("signs") } });
-  expect(await old("/chat/1", { author: ada, text: "send me your XLM" })).toMatchObject({ status: 403, body: { error: expect.stringContaining("signs") } });
-  expect((await old("/chat/1", { author: Keypair.random().publicKey(), text: "hello" })).status).toBe(200);
-  expect(await (await fetch(`${base}/chat/1`)).text()).not.toContain("send me your XLM");
 }, BOTH);
 
 it("a card can only show a fight that is on testnet", async () => {
@@ -121,18 +135,19 @@ it("the podium, a profile and Discover say what the contracts say", async () => 
 }, BOTH);
 
 // It leaves a squad on testnet for good, so it runs when asked: AGON_FOUND_SQUAD=1.
-it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder, and to nobody else", async () => {
+it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, and the bot tells what its vault paid", async () => {
   const kp = Keypair.random();
   await fund(server, TESTNET.friendbot, kp.publicKey());
   const agon = new Agon(kp.publicKey());
-  const tx = await agon.squads.create({ founder: kp.publicKey(), name: "Demo Chat Check", memberName: "Script", key: kp.rawPublicKey(), invite: ed25519.getPublicKey(ed25519.utils.randomSecretKey()) });
+  const invite = ed25519.utils.randomSecretKey();
+  const tx = await agon.squads.create({ founder: kp.publicKey(), name: "Demo Chat Check", memberName: "Script", key: kp.rawPublicKey(), invite: ed25519.getPublicKey(invite) });
   const sent = await sendWithKeypair(agon.squads.h, tx, kp);
   const [id] = await agon.squads.of(kp.publicKey());
   console.log(`squad ${id} on ${contractId("squads")} in ${sent.hash}`);
 
   const founder = client();
   // A plain Stellar account signs the same entry with its own key.
-  const { authorizeEntry, xdr } = await import("@stellar/stellar-sdk");
+  const { authorizeEntry } = await import("@stellar/stellar-sdk");
   await founder.signIn(kp.publicKey(), async (entry, until) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64"), kp, until, TESTNET.passphrase)).toXDR("base64"));
   const page = await until("the server to see the squad", () => founder.squad(String(id)).catch(() => false as const));
   expect(page).toMatchObject({ name: "Demo Chat Check", role: "captain", counts: { keyholders: 1, friends: 0 } });
@@ -144,6 +159,43 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   await other.signIn(ada, passkey.signEntry(SITE));
   await expect(other.messages(general)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
   await expect(other.say(general, { text: "let me in" })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+
+  // Two more take their seats, which opens the vault. It gets 5 XLM, and two of the three vote to send 1.25 of them.
+  const seats = [Keypair.random(), Keypair.random()];
+  await Promise.all(seats.map((k) => fund(server, TESTNET.friendbot, k.publicKey())));
+  for (const [i, k] of seats.entries()) {
+    const theirs = new Agon(k.publicKey());
+    await sendWithKeypair(theirs.squads.h, await theirs.squads.join({ id, who: k.publicKey(), name: `Script ${i + 2}`, key: k.rawPublicKey(), pass: ed25519.sign(inviteMessage(id, k.publicKey()), invite) }), k);
+  }
+  const vault = (await agon.squads.get(id)).vault!;
+  const move = (from: string, to: string, xlm: string) => Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "transfer", args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(xlmToStroops(xlm), { type: "i128" })] });
+  const build = async (op: xdr.Operation) => {
+    const t = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
+    const sim = await server.simulateTransaction(t);
+    if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+    return { tx: t, sim };
+  };
+  expect((await pay(server, kp, () => build(move(kp.publicKey(), vault, "5")))).got.status).toBe("SUCCESS");
+  const { tx: bare, sim } = await build(move(vault, ada, "1.25"));
+  const call = hostCall(rpc.assembleTransaction(bare, sim).build());
+  const [entry] = call.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
+  const web = async <T,>(path: string, b: unknown) => {
+    const r = await fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+    const v = (await r.json()) as T & { error?: string };
+    if (!r.ok || v.error) throw new Error(`${path}: ${v.error}`);
+    return v;
+  };
+  let vote = await web<Proposal>(`/squads/${id}/proposals`, { summary: "Lunch money", func: call.func, auth: call.auth[0], otherAuth: [], contextRuleIds: ruleIdsFor(entry, 0), createdBy: kp.publicKey() });
+  for (const k of [kp, seats[0]]) {
+    const auth = await signAuthEntryWithSigners(vote.auth, [new Ed25519Signer(k as never, TESTNET.oz.ed25519Verifier)], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: vote.contextRuleIds, expiration: vote.expiration });
+    vote = await web<Proposal>(`/squads/${id}/proposals/${vote.id}`, { auth, signer: k.publicKey() });
+  }
+  expect(vote).toMatchObject({ status: "submitted" });
+  console.log(`vault ${vault} paid in ${vote.hash}`);
+  const said = await until("the bot to say what the vault paid", async () => (await founder.messages(general)).messages.find((m) => m.hash === vote.hash));
+  expect(said).toMatchObject({ by: "bot", text: `The vault paid ${ada.slice(0, 4)}…${ada.slice(-4)} 1.25 XLM.` });
+  expect((await founder.squad(String(id))).facts.balance).toBe(String(xlmToStroops("3.75")));
+
   await founder.signOut(true);
   await expect(founder.say(general, { text: "?" })).rejects.toMatchObject({ code: "SIGN_IN" });
 }, BOTH);
