@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 /** Wall clock in seconds, ticking every second. */
 export function useNow(): number {
@@ -63,4 +63,19 @@ export function clock(sec: number): string {
 
 export function utc(ts: number | bigint): string {
   return new Date(Number(ts) * 1000).toISOString().slice(11, 16) + " UTC";
+}
+
+/** An element's own width, kept up to date. Pass the ref to the element; it may mount later. */
+export function useWidth(initial = 0) {
+  const [el, ref] = useState<HTMLElement | null>(null);
+  const [w, setW] = useState(initial);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = () => setW(el.clientWidth || initial);
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [el, initial]);
+  return [ref, w] as const;
 }

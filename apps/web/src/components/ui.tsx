@@ -3,6 +3,7 @@
  * rebuilt for the DOM. Every screen is built from these. The art they show is Agon's (docs/ART.md).
  */
 import { useId, useState, type ReactNode } from "react";
+import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { stroopsToXlm, market as marketInfo } from "@agon/sdk";
 import { houseName } from "../lib/demo";
@@ -294,7 +295,8 @@ export function SkeletonRows({ n = 3, h = 70 }: { n?: number; h?: number }) {
 export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (v: number) => v.toPrecision(6), ariaLabel }: { values: number[]; labels?: string[]; h?: number; color?: string; startAt?: number; fmt?: (v: number) => string; ariaLabel: string }) {
   const id = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
-  const W = 640;
+  // Drawn at the width it has, so the labels are never squeezed or stretched.
+  const [box, W] = useWidth(640);
   if (values.length < 2) return <div className="skel" style={{ height: h }} />;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
@@ -315,10 +317,10 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
     setHover(Math.max(0, Math.min(values.length - 1, i)));
   };
   return (
+    <div ref={box} className="area-chart" style={{ height: h }}>
     <svg
       viewBox={`0 0 ${W} ${h}`}
       height={h}
-      preserveAspectRatio="none"
       role="img"
       aria-label={ariaLabel}
       onMouseMove={(e) => move(e.clientX, e.currentTarget)}
@@ -334,24 +336,25 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
       </defs>
       <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
       <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
-      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="12" fontWeight="600">
+      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600">
         start
       </text>
       <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
       <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000507" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
       <g transform={`translate(${Math.min(W - 74, x(hi_) + 8)}, ${Math.max(2, Math.min(h - 24, y(values[hi_]) - 11))})`}>
-        <rect width="70" height="22" rx="7" fill={c} />
-        <text x="35" y="15" textAnchor="middle" fill="#03140A" fontSize="12" fontWeight="700">
+        <rect width="70" height="24" rx="8" fill={c} />
+        <text x="35" y="16.5" textAnchor="middle" fill="#03140A" fontSize="13" fontWeight="700">
           {fmt(values[hi_])}
         </text>
       </g>
       {hover !== null && labels?.[hover] && (
-        <text x={Math.min(W - 60, Math.max(4, x(hover) - 28))} y={h - 6} fill="#9DB0B5" fontSize="11">
+        <text x={Math.min(W - 60, Math.max(4, x(hover) - 28))} y={h - 6} fill="#9DB0B5" fontSize="13">
           {labels[hover]}
         </text>
       )}
     </svg>
+    </div>
   );
 }
 

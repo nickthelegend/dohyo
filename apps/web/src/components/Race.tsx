@@ -3,26 +3,11 @@
  * The line between the bells is public market data, for watching. The two ringed ends are Reflector's prices,
  * the only ones the contract reads.
  */
-import { useLayoutEffect, useRef, useState } from "react";
-import { clock } from "../lib/hooks";
+import { clock, useWidth } from "../lib/hooks";
 import { pct, type Pt, type Race as RaceData } from "../lib/live";
 
 const A = "var(--brand)";
 const B = "var(--opp)";
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    setW(el.clientWidth);
-    const o = new ResizeObserver(() => setW(el.clientWidth));
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
-  return [ref, w] as const;
-}
 
 export function Race({ race, elapsed, live, aName, bName, h = 300 }: { race: RaceData; elapsed: number; live: boolean; aName: string; bName: string; h?: number }) {
   const [ref, W] = useWidth();

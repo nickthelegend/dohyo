@@ -1612,3 +1612,12 @@ details.panel[open] > summary {
 .btn.text {
   min-height: 44px;
 }
+.area-chart {
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.area-chart svg {
+  display: block;
+  width: 100%;
+}
