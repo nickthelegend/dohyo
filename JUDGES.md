@@ -23,7 +23,7 @@ It looks up all 427 transactions this repo claims on `horizon-testnet.stellar.or
 ```bash
 pnpm test:testnet
 ```
-Queries Agon's contract events, finds the clash #4 settle call to the Clash contract on Horizon, reads Reflector's XLM prices and settled clash #4, and BLS-verifies the drand round Royale #2 was dealt from.
+Queries Dukrav's contract events, finds the clash #4 settle call to the Clash contract on Horizon, reads Reflector's XLM prices and settled clash #4, and BLS-verifies the drand round Royale #2 was dealt from.
 
 ## 4. What to open on stellar.expert
 - **Clash #4 settle**, a Reflector-priced knockout paid in one tx: [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece)

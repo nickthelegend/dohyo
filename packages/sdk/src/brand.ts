@@ -4,4 +4,4 @@
  * the @agon packages, the AGON_ settings and what a browser has saved keep theirs: nobody sees them, and the
  * contracts' tags are part of what gets signed.
  */
-export const PRODUCT = "Agon";
+export const PRODUCT = "Dukrav";

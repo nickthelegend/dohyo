@@ -1,6 +1,8 @@
-# Agon
+# Dukrav
 
-**Agon is a game where you bet a friend, or a house bot, that your coin will beat theirs in the next five minutes, and a Stellar contract reads the oracle and pays the winner.**
+**Dukrav is a game where you bet a friend, or a house bot, that your coin will beat theirs in the next five minutes, and a Stellar contract reads the oracle and pays the winner.**
+
+Dukrav was called Agon until Dec 22; its contracts still carry the old name.
 
 ![A live clash: your coin against Talos, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
@@ -81,19 +83,19 @@ Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are
 | **This week's season** | **Play** |
 | ![The week's podium with the pot](docs/screens/season.jpg) | ![Play: clash, rooms, royale and squads side by side](docs/screens/play.jpg) |
 
-The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Agon's own, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Agon's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
+The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Dukrav's own, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Dukrav's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
 
 ## What's real, and what's not
 
 | Part | Honest answer |
 |---|---|
 | Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
-| Your account | A real OpenZeppelin smart account behind a passkey. Agon's server pays the network fee, shows the most it can be while you sign, and pays only for Agon's contracts, XLM transfers and setting up accounts |
+| Your account | A real OpenZeppelin smart account behind a passkey. Dukrav's server pays the network fee, shows the most it can be while you sign, and pays only for Dukrav's contracts, XLM transfers and setting up accounts |
 | **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition fight. They stop while testnet storage is so dear that opening one costs more than 1 XLM, as it has since Dec 22; Home then shows the last real result |
-| **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Agon has no outside users yet |
+| **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Dukrav has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
-| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Agon server's own file, and labelled so where you type. A fresh server starts without them; the squads, fights and scores are read from the chain |
+| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Dukrav server's own file, and labelled so where you type. A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY`. Without it the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 
@@ -120,7 +122,7 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 | No house bots | `AGON_HOUSE=off pnpm start` |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
-| Three browsers playing each other | `pnpm demo`, with Agon running |
+| Three browsers playing each other | `pnpm demo`, with Dukrav running |
 | To rebuild or redeploy the contracts | Rust with the `wasm32v1-none` target and the Stellar CLI (30.1), then `pnpm build:contracts` and `pnpm deploy:testnet` |
 
 Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's own and starts nothing.
@@ -151,17 +153,17 @@ docs                 ART.md, screens/
 ## What is reused, and from where (disclosure)
 
 
-Only work from Dec 14 to 29 2026 should be scored. Agon was written in this window, in this repo. What came from elsewhere:
+Only work from Dec 14 to 29 2026 should be scored. Dukrav was written in this window, in this repo. What came from elsewhere:
 
-- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. On Dec 22 the screens were recomposed around Agon's own scenes: the right rail and the card stacks are gone, and rarer controls open in sheets. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (the newest fight as the hero, live Reflector prices, one real settled fight, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
-- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Agon does not redeploy it.
+- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Dukrav's web app is a port of Clashy's screens and component kit, rewired to Dukrav's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Dukrav's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. On Dec 22 the screens were recomposed around Dukrav's own scenes: the right rail and the card stacks are gone, and rarer controls open in sheets. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Dukrav's own landing (the newest fight as the hero, live Reflector prices, one real settled fight, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Dukrav's modes too. **Not reused:** Clashy's contracts, server, data or art. Dukrav's contracts, SDK, server and every number on screen are Dukrav's own, read from Stellar testnet.
+- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Dukrav does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.
-- **Art generated with ChatGPT.** New for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model through the Codex CLI; recoloured to Agon's black, cyan and gold palette on Dec 19. The scenes added on Dec 22 (the arena, the bell, the vault, the royale ring, the season pot, Talos) were made with ChatGPT. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+- **Art generated with ChatGPT.** New for Dukrav and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model through the Codex CLI; recoloured to Dukrav's black, cyan and gold palette on Dec 19. The scenes added on Dec 22 (the arena, the bell, the vault, the royale ring, the season pot, Talos) were made with ChatGPT. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
 
 ## Security
 
-[SECURITY.md](SECURITY.md) has the full picture. In short: settlement reads prices on chain, a missing price or an absent rival refunds the stake, the relay pays fees only for Agon's contracts, XLM transfers and account setup, session keys can only call Rooms, and the attack tests cover copied invites, double seats, early or double payouts and house bots trying to score.
+[SECURITY.md](SECURITY.md) has the full picture. In short: settlement reads prices on chain, a missing price or an absent rival refunds the stake, the relay pays fees only for Dukrav's contracts, XLM transfers and account setup, session keys can only call Rooms, and the attack tests cover copied invites, double seats, early or double payouts and house bots trying to score.
 
 ## Every recorded transaction
 
@@ -171,9 +173,9 @@ Only work from Dec 14 to 29 2026 should be scored. Agon was written in this wind
 <summary>The three-player demo runs, transaction by transaction</summary>
 
 
-`pnpm demo` drives three real browser contexts (Ada, Bo, Cy). Each has its own virtual WebAuthn authenticator and passkey smart account, funded by Friendbot. They play a full Clash, a Rooms round (Ada bets with a session key, Bo with his passkey), a 3-fighter Royale, and a squad that deploys a 2-of-3 vault, funds it and opens a clash from it with two passkey signatures. Agon's keeper (`apps/server/src/keeper.ts`) then makes the permissionless settle/start/advance calls on time.
+`pnpm demo` drives three real browser contexts (Ada, Bo, Cy). Each has its own virtual WebAuthn authenticator and passkey smart account, funded by Friendbot. They play a full Clash, a Rooms round (Ada bets with a session key, Bo with his passkey), a 3-fighter Royale, and a squad that deploys a 2-of-3 vault, funds it and opens a clash from it with two passkey signatures. Dukrav's keeper (`apps/server/src/keeper.ts`) then makes the permissionless settle/start/advance calls on time.
 
-Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63TYEG…ER6U6`, Bo `CAMMWIPI…LE7`, Cy `CBWTIDNA…NSAC`. `pnpm proof` lists every Agon contract event's transaction, and `pnpm verify` checks each hash on Horizon: **43/43 successful**.
+Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63TYEG…ER6U6`, Bo `CAMMWIPI…LE7`, Cy `CBWTIDNA…NSAC`. `pnpm proof` lists every Dukrav contract event's transaction, and `pnpm verify` checks each hash on Horizon: **43/43 successful**.
 
 | # | What | Tx | Note |
 |---|---|---|---|
