@@ -461,7 +461,7 @@ function PriceCard({ side, start, end, now, stored, h = 200 }: { side: Side; sta
               : "Too old for Reflector's history."}
         </p>
       ) : (
-        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records; the dashed line is the start price`} />
+        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records${idx < 0 ? "" : "; the dashed line is the start price"}`} />
       )}
     </div>
   );

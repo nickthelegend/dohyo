@@ -259,8 +259,11 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
   const y = (v: number) => 10 + (1 - (v - L) / (H - L)) * (h - 20);
   const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const last = values[values.length - 1];
-  const c = color ?? (last >= values[Math.min(startAt, values.length - 1)] ? "#30D158" : "#FF453A");
-  const sy = y(values[Math.min(startAt, values.length - 1)]);
+  // A fight still waiting for its bell has no start price yet, so no start line.
+  const begun = startAt < values.length - 1;
+  const from = values[begun ? startAt : 0];
+  const c = color ?? (last >= from ? "#30D158" : "#FF453A");
+  const sy = y(from);
   // "start" stands at the end of the line the price has left, so the two never cross.
   const right = Math.abs(sy - y(last)) > 34;
   const hi_ = hover ?? values.length - 1;
@@ -289,11 +292,13 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
         </linearGradient>
       </defs>
       <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
-      <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
+      {begun && <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />}
       <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <text x={right ? W - 4 : 10} textAnchor={right ? "end" : "start"} y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
-        start
-      </text>
+      {begun && (
+        <text x={right ? W - 4 : 10} textAnchor={right ? "end" : "start"} y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
+          start
+        </text>
+      )}
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
       <circle cx={x(hi_)} cy={y(values[hi_])} r="5" fill="#000507" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
       <g transform={`translate(${Math.min(W - 74, x(hi_) + 8)}, ${Math.max(2, Math.min(h - 24, y(values[hi_]) - 11))})`}>

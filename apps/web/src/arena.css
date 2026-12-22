@@ -481,7 +481,7 @@
 .keys { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 24px; padding: 12px 28px 36px; }
 .keys-art { width: min(460px, 100%); height: auto; justify-self: center; }
 .keys-in { display: grid; justify-items: start; }
-.keys-row { display: flex; gap: 34px; order: 2; margin-top: 34px; }
+.keys-row { display: flex; align-items: flex-start; gap: 34px; order: 2; margin-top: 34px; }
 .key { position: relative; display: grid; justify-items: center; gap: 6px; width: 128px; text-align: center; font-size: 18px; }
 .key .av { width: 112px; height: 112px; outline: 3px solid var(--s4); outline-offset: 5px; }
 .key.you .av { outline-color: var(--brand); }
