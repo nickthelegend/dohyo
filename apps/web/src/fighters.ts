@@ -26,8 +26,8 @@ export const DRAWN: Record<string, readonly Pose[]> = {
   goro: ["ready", "push", "win", "lost", "sit"],
   mimi: ["ready", "push", "lost"],
   sen: ["ready", "push", "lost"],
-  leo: ["ready", "push"],
-  taku: ["ready", "push"],
+  leo: ["ready", "push", "lost"],
+  taku: ["ready", "push", "lost"],
   kaji: ["ready", "push", "win", "lost", "sit"],
   iwao: ["ready", "push", "win"],
 };
