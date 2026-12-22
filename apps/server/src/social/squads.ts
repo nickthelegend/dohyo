@@ -4,7 +4,7 @@
  */
 import { createHash, randomBytes } from "node:crypto";
 import {
-  SOCIAL_LIMITS, squadChannel, squadPoints,
+  REHEARSAL_SQUADS, SOCIAL_LIMITS, squadChannel, squadPoints,
   type Channel, type Invite, type InviteRecord, type Person, type SocialActions, type SquadListing, type SquadMate, type SquadRail, type SquadServer,
 } from "@agon/sdk";
 import { brief } from "./cards.ts";
@@ -61,7 +61,7 @@ export function listing(x: Context, id: string, viewer: string | null): SquadLis
 }
 /** Best first, by the points its fights, wars and vault are worth. */
 export function discover(x: Context, viewer: string | null): SquadListing[] {
-  return [...x.facts.squads.keys()].map((id) => listing(x, id, viewer)).sort((a, b) => squadPoints(b.facts) - squadPoints(a.facts) || Number(a.id) - Number(b.id));
+  return [...x.facts.squads.keys()].filter((id) => !REHEARSAL_SQUADS.has(id)).map((id) => listing(x, id, viewer)).sort((a, b) => squadPoints(b.facts) - squadPoints(a.facts) || Number(a.id) - Number(b.id));
 }
 
 /* ------------------------------------------------ actions */
