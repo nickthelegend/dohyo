@@ -14,14 +14,19 @@ export function JoinProvider({ children }: { children: ReactNode }) {
   const w = useWallet();
   const [ask, setAsk] = useState<Ask | null>(null);
   const [name, setName] = useState("");
-  const join = useCallback(() => (w.address ? Promise.resolve(w.address) : new Promise<string | null>((done) => setAsk(() => done))), [w.address]);
+  const { address, balance, topUp } = w;
+  // An account with nothing in it (friendbot was down when it was made, or it lost everything) is filled first.
+  const join = useCallback(
+    () => (!address ? new Promise<string | null>((done) => setAsk(() => done)) : balance === 0n ? topUp() : Promise.resolve(address)),
+    [address, balance, topUp],
+  );
   const answer = (a: string | null) => {
     ask?.(a);
     setAsk(null);
   };
   // A returning player's account can come back a moment after they tapped.
   useEffect(() => {
-    if (ask && w.address && !w.busy) answer(w.address);
+    if (ask && w.address && !w.busy && !w.error) answer(w.address);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w.address, w.busy]);
   const run = (p: Promise<string>) => p.then(answer, () => undefined);
@@ -33,7 +38,7 @@ export function JoinProvider({ children }: { children: ReactNode }) {
           className="join"
           onSubmit={(e) => {
             e.preventDefault();
-            void run(w.create(name.trim()));
+            void run(w.address ? w.topUp() : w.create(name.trim()));
           }}
         >
           <img className="join-art" src={ART.wave} alt="" width={640} height={640} />
@@ -42,7 +47,7 @@ export function JoinProvider({ children }: { children: ReactNode }) {
             <input className="input" maxLength={24} placeholder="your_name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
           </label>
           <button className="btn lg block" disabled={!!w.busy || w.restoring}>
-            {w.busy || w.restoring ? <span className="spinner" /> : null} {w.busy ? `${w.busy}…` : "Create my passkey account"}
+            {w.busy || w.restoring ? <span className="spinner" /> : null} {w.busy ? `${w.busy}…` : w.address ? "Get my test XLM" : "Create my passkey account"}
           </button>
           <button type="button" className="btn ghost block" disabled={!!w.busy || w.restoring} onClick={() => void run(w.connect())}>
             I already have a passkey

@@ -1,9 +1,10 @@
 /** High-level Agon API: one object per contract, reads plus write builders. */
 import { Buffer } from "buffer";
-import { Account, Address, Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { Handle, contractId, server, type Tx } from "./chain.js";
+import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Handle, contractId, patient, server, type Tx } from "./chain.js";
 import { AgonError } from "./errors.js";
-import { TESTNET, RESOLUTION } from "./network.js";
+import { INCLUSION_FEE, padFee, sendTwice } from "./fees.js";
+import { TESTNET, RESOLUTION, STROOPS } from "./network.js";
 import type {
   Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, SeasonStanding, SeasonSummary,
   Side, SquadOnChain, SquadRecord, Standing,
@@ -293,4 +294,45 @@ export async function xlmBalance(address: string): Promise<bigint> {
   const sim = await server.simulateTransaction(tx);
   if (rpc.Api.isSimulationError(sim)) throw new AgonError(`balance read failed: ${sim.error}`);
   return BigInt(scValToNative(sim.result!.retval) as bigint);
+}
+
+/**
+ * Gives a smart account the XLM of a fresh friendbot account. That account pays for the transfer itself, so it keeps
+ * back what the network asks today: a fixed 5 XLM was too little once testnet storage rent went up.
+ */
+export async function fundFromFriendbot(to: string): Promise<{ hash: string; amount: bigint }> {
+  const temp = Keypair.random();
+  const from = temp.publicKey();
+  const bot = await fetch(`${TESTNET.friendbot}?addr=${from}`).catch(() => null);
+  if (!bot?.ok) throw new AgonError(`Stellar's friendbot isn't handing out test XLM right now${bot ? ` (HTTP ${bot.status})` : ""}. Try again in a minute.`);
+  let have = 0n;
+  for (let i = 0; i < 15 && !have; i++) {
+    have = await server.getAccountEntry(from).then((a) => BigInt(a.balance), () => 0n); // the RPC can be a ledger behind
+    if (!have) await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (!have) throw new AgonError("Friendbot's test XLM hasn't arrived yet. Try again in a minute.");
+  let amount = have - 10n * STROOPS;
+  const build = async () => {
+    const tx = new TransactionBuilder(await server.getAccount(from), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
+      .addOperation(new Contract(TESTNET.xlm).call("transfer", new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(amount, { type: "i128" })))
+      .setTimeout(60)
+      .build();
+    const sim = await patient(() => server.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) throw new AgonError(`The test XLM couldn't be sent: ${sim.error.split("\n")[0]}`);
+    return padFee(rpc.assembleTransaction(tx, sim).build());
+  };
+  const { hash, res } = await sendTwice(async () => {
+    let tx = await build();
+    // The whole fee is taken before the transfer runs, and an account has to keep 1 XLM. Whole XLM only, one spare.
+    while (amount + BigInt(tx.fee) + STROOPS > have) {
+      amount = ((have - BigInt(tx.fee)) / STROOPS - 2n) * STROOPS;
+      tx = await build();
+    }
+    tx.sign(temp);
+    const sent = await server.sendTransaction(tx);
+    if (sent.status !== "PENDING") throw new AgonError(`The test XLM couldn't be sent (${sent.status}). Try again.`);
+    return { hash: sent.hash, res: await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1000 }) };
+  });
+  if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`The test XLM didn't arrive (${res.status} ${hash}). Try again.`);
+  return { hash, amount };
 }

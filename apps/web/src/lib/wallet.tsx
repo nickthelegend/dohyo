@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, credentialAddress, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, withMargin, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -50,6 +50,8 @@ interface WalletState {
   session: Session | null;
   /** Makes the account and returns its address. */
   create(name: string): Promise<string>;
+  /** Fills the account with free test XLM and returns its address. */
+  topUp(): Promise<string>;
   /** Signs in with a passkey made earlier and returns its account. */
   connect(): Promise<string>;
   disconnect(): Promise<void>;
@@ -184,25 +186,42 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const fund = useCallback(
+    async (who: string) => {
+      setBusy("Getting your test XLM");
+      const { hash } = await fundFromFriendbot(who);
+      record({ label: "Funded from testnet friendbot", hash, at: Date.now(), via: "passkey" });
+      setBalance(await xlmBalance(who).catch(() => null));
+    },
+    [record],
+  );
+
   const create = useCallback(
     (display: string) =>
       guard("Creating your passkey account", async () => {
         const r = await kit.createWallet("Agon", display || "Agon fighter", {
           autoSubmit: true,
-          autoFund: true,
-          nativeTokenContract: TESTNET.xlm,
         });
         if (r.submitResult && !r.submitResult.success) throw r.submitResult.error;
-        if (r.fundResult && !r.fundResult.success) throw r.fundResult.error;
         adopt(r.contractId, r.credentialId);
         if (r.submitResult?.success) record({ label: "Account created (OZ smart account)", hash: r.submitResult.hash, at: Date.now(), via: "passkey" });
-        if (r.fundResult?.success) record({ label: "Funded from testnet friendbot", hash: r.fundResult.hash, at: Date.now(), via: "passkey" });
         if (display) await api.setName(r.contractId, display).catch(() => undefined);
         setName(display);
-        refresh();
+        await fund(r.contractId);
         return r.contractId;
       }),
-    [kit, guard, adopt, record, refresh],
+    [kit, guard, adopt, record, fund],
+  );
+
+  const topUp = useCallback(
+    () =>
+      guard("Getting your test XLM", async () => {
+        const who = addrRef.current;
+        if (!who) throw new Error("Connect your account first.");
+        await fund(who);
+        return who;
+      }),
+    [guard, fund],
   );
 
   const connect = useCallback(
@@ -360,6 +379,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     activity,
     session,
     create,
+    topUp,
     connect,
     disconnect,
     send,
