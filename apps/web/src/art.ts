@@ -3,7 +3,11 @@
  * goes in here and in public/art, and nowhere else. The places are named after what they do, not after what is drawn.
  * docs/ART.md has the prompts. The page's head has three of its own in head.ts. Coin marks are real logos and live in public/coins.
  */
+import { hash } from "./fighters";
 import { houseName } from "./lib/demo";
+
+/** The two of a bout. The new drawings come in here first; every other screen follows once all of them exist. */
+export { pairOf, type Wrestler } from "./fighters";
 
 /** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
 export const CAST = { mascot: "Glaux", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
@@ -111,13 +115,6 @@ const HOUSE_FACES: Record<string, string> = { [CAST.rival]: ART.faceBot, [CAST.s
 const FACES = AVATARS.filter((a) => !Object.values(HOUSE_FACES).includes(a));
 /** Each face in three colours on three grounds, like player 2 in a fighting game (scripts/portrait-colours.py): 54 looks. */
 const LOOKS = ["", "-gold", "-marble"].flatMap((c) => ["", "-sea", "-stone"].map((g) => `${c}${g}.webp`));
-/** FNV-1a, mixed once more so the low digits spread evenly. */
-const hash = (s: string) => {
-  let h = [...s].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-};
 /** The pictures a player can choose, by the id their profile keeps: a face, then a look. A new drawing keeps the id. */
 const PICTURES = new Map<string, string>(FACES.flatMap((f, i) => LOOKS.map((l) => [`f${i + 1}${l.replace(".webp", "")}`, f.replace(".webp", l)] as const)));
 export const PICTURE_FACES = FACES.map((_, i) => `f${i + 1}`);
