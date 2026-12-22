@@ -5,8 +5,11 @@ import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
 
-/** The next bell a fight can still take: a passkey tap, two ledgers and a rival's own transaction fit before it closes. */
-export const LEAD = JOIN_LEAD + 45;
+/**
+ * The next bell a fight can still take. Ten seconds for a passkey tap and the ledger it lands in, twenty for Talos, who
+ * took at most fifteen in 22 fights (TESTING.md).
+ */
+export const LEAD = JOIN_LEAD + 30;
 /** A bet in a room stops a moment before the house does, so an empty side can still get its answer. */
 export const BET_LEAD = JOIN_LEAD + 20;
 

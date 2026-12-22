@@ -38,6 +38,8 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests,
 | ETH | 70% | 64% | 57% | 52% | **48%** | 48% |
 | SOL | 70% | 64% | 59% | 53% | **51%** | 48% |
 
+**How long does Talos need to answer?** In the 22 clashes he took from other accounts on Dec 21 and 22, by ledger times: 5 seconds 3 times, 10 seconds 15 times, 15 seconds 4 times. So the app takes a bell at least 30 seconds before it closes: 20 for Talos, 10 to sign and land.
+
 So `JOIN_LEAD` is four minutes, for players and house bots alike. The unit tests check that a house bot never answers later than that, not even a fight meant for it. The contracts deployed today don't enforce it yet.
 
 ## When testnet storage gets dear
