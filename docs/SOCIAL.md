@@ -81,6 +81,7 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
 | `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
 | `squad.join`, `squad.leave` | friends | |
+| `party.open {channel}` | a squad's people | sets up a table of [Closest](#a-game-from-the-channel); one at a time in each channel |
 | `session.end` | yourself | this chat key, or all of them |
 
 If a connection breaks, send the same signed action again. The second one gets `REPLAYED` with what the first one did.
@@ -99,6 +100,8 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /search?q=` | players, squads, coins, and fights that are on |
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
 | `GET /requests`, `GET /notices?before=` | |
+| `GET /party/:id` | a party game's table, for whoever reads its channel |
+| `POST /party/:id {join \| leave \| ready \| start \| price}` | one move at the table; it needs a token but no signature |
 | `POST /invited {code}` | the squad behind an invite |
 | `POST /coach {question, context}` | the coach's answer about a fight or a room, for signed-in players |
 | `POST /card {ref}` | a card's facts, before sending it |
@@ -117,6 +120,17 @@ A player can set the most fights and the most test XLM they stake in a day (UTC)
 - It isn't a lock on the account. See [SECURITY.md](../SECURITY.md).
 
 `playRefusal(limits, stake, timeZone)` in the SDK gives the sentence before the passkey prompt, with the player's own time.
+
+## A game from the channel
+
+"Closest" is for 2 to 8 people of a squad: five rounds, points only, never XLM, and nothing of it touches a contract.
+
+1. Somebody opens a table. The bot's message carries its card, which stays live and ends as the result.
+2. It starts five seconds after everybody at the table is ready, or when the host starts with those who are.
+3. Each round has another coin. Everybody sees the same chart and draws a line where they think the price will be. After 12 seconds the lines lock, and only then does anybody learn where the others' are.
+4. 15 seconds later the last trade on Coinbase at or before that moment decides, read by the server, so it is one price for all. The closest line gets 3 points, the second 2, the third 1. Equally close lines share the better points: 3, 3, 1.
+
+If Coinbase doesn't answer, the round doesn't count and says so. A table lives in memory: when the server starts again, its game is called off. The times are in `PARTY` in the SDK. The `party` event brings the whole table after every change and isn't kept, so read it again after a break.
 
 ## A squad's votes
 

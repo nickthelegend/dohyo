@@ -96,6 +96,8 @@ export function writeCard(x: Context, ref: CardRef): Card | undefined {
       const f = x.facts.record(ref.id);
       return { kind: "squad", ...brief(x, ref.id), balance: f.balance, wins: f.wins, losses: f.losses, checkedAt };
     }
+    case "party":
+      return ((c) => c && { ...c, checkedAt: Date.now() })(x.parties.card(ref.id));
     case "vote": {
       const v = x.votes().find((p) => p.id === ref.id && p.squad === ref.squad);
       return v && { kind: "vote", squad: v.squad, id: v.id, summary: describeVote((a) => nameOf(x, a), v.auth), signers: v.signers, needed: 2, needsTwo: v.needsTwo, status: v.status, hash: v.hash, error: v.error, checkedAt };

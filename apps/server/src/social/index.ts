@@ -19,6 +19,7 @@ import { account, apart, maySee, nameOf, person, presenceOf, roleIn, type Commit
 import { Db, importOld } from "./db.ts";
 import * as bot from "./bot.ts";
 import * as coach from "./coach.ts";
+import { coinbase, type Prices } from "./coinbase.ts";
 import { Refused, refuse } from "./errors.ts";
 import { Facts, Feed } from "./facts.ts";
 import { Limits, type LimitKind } from "./limits.ts";
@@ -26,6 +27,7 @@ import * as notes from "./notices.ts";
 import { podium, taunt } from "./fights.ts";
 import * as people from "./people.ts";
 import { PlayBook, type Answer } from "./play.ts";
+import { Parties } from "./party.ts";
 import * as posts from "./posts.ts";
 import { search } from "./search.ts";
 import { SignIn, allowedHomes, loadSecrets, type Secrets, type Viewer } from "./sign-in.ts";
@@ -46,6 +48,8 @@ export interface SocialSetup {
   chain?: boolean;
   /** Sites that may sign people in, like AGON_ORIGINS. */
   origins?: string;
+  /** Where the party game's prices come from: Coinbase, or a recording of it in tests. */
+  prices?: Prices;
 }
 
 type Handler<K extends ActionName> = { limit: LimitKind; do(x: Context, viewer: string, s: Signed<K>): Commit<SocialActions[K]["out"]> | Promise<Commit<SocialActions[K]["out"]>> };
@@ -81,7 +85,8 @@ export class Social {
     const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
     const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
-    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db) };
+    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db), parties: null! };
+    this.x.parties = new Parties(this.x, o.prices ?? coinbase());
     this.actions = this.handlers();
     for (const id of facts.squads.keys()) chat.openChannels(this.x, id);
     facts.onChange((c) => {
@@ -104,8 +109,10 @@ export class Social {
     if (this.x.feed) void this.fund();
     this.votes.look(this.x);
     careful("the coach", () => this.change(() => coach.leftOpen(this.x)));
+    careful("the party games", () => this.x.parties.leftOpen());
     this.timers.push(
       setInterval(() => careful("presence", () => this.look()), 2_000),
+      setInterval(() => careful("the party games", () => this.x.parties.tick()), 200),
       setInterval(() => careful("tidying up", () => (this.x.sign.tidy(), this.x.play.tidy())), 60_000),
     );
     if (this.x.feed) this.timers.push(setInterval(() => void this.lookUp(this.x.feed!), 10_000));
@@ -267,6 +274,7 @@ export class Social {
       "post.send": { limit: "post", do: (x, v, s) => posts.send(x, v, s) },
       "post.like": { limit: "react", do: (x, v, s) => posts.like(x, v, s) },
       "post.delete": { limit: "react", do: (x, v, s) => posts.remove(x, v, s.body) },
+      "party.open": { limit: "post", do: async (x, v, s) => x.parties.open(v, s.body) },
       "play.limits": { limit: "other", do: (x, v, s) => x.play.set(v, s.body) },
       "play.break": { limit: "other", do: (x, v, s) => x.play.rest(v, s.body) },
       "taunt.throw": { limit: "taunt", do: (x, v, s) => taunt(x, v, s.body) },
@@ -445,6 +453,8 @@ export class Social {
           return writeCard(x, ok) ?? refuse("NOT_FOUND", "That isn't there any more.");
         }
       }
+      const table = /^\/party\/(\d{1,15})$/.exec(path);
+      if (table) return x.parties.move(table[1], signedIn(), b);
       return refuse("NOT_FOUND", "There is nothing here.");
     }
 
@@ -471,6 +481,8 @@ export class Social {
       const c = await fresh(decode(messages[1]));
       return chat.page(x, c.id, viewer, { before: number(q.get("before")), around: number(q.get("around")), limit: number(q.get("limit")) });
     }
+    const table = /^\/party\/(\d{1,15})$/.exec(path);
+    if (table) return x.parties.read(table[1], viewer);
     const proof = /^\/messages\/(\d{1,15})\/proof$/.exec(path);
     if (proof) return chat.proofOf(x, Number(proof[1]), viewer);
     const aPost = /^\/posts\/(\d{1,15})$/.exec(path);

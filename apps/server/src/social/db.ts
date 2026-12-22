@@ -96,6 +96,8 @@ CREATE TABLE IF NOT EXISTS play_limits (
 -- what the relay was asked to start, two days' worth. With a hash: nobody could say yet whether it landed
 CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY, who TEXT NOT NULL, at INTEGER NOT NULL, stake INTEGER NOT NULL, hash TEXT, asked_at INTEGER);
 CREATE INDEX IF NOT EXISTS plays_who ON plays (who, at);
+-- a party game as it was last told, for its card
+CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, party TEXT NOT NULL);
 `;
 
 export class Db {

@@ -1,10 +1,10 @@
 /**
- * Cards inside a message: a challenge, a fight, a vault's vote, a bet, a royale, a squad. The server reads what they
- * say from the chain; a live fight's lead comes from the same live line as the fight's own page.
+ * Cards inside a message: a challenge, a fight, a vault's vote, a bet, a royale, a squad, a party game. All but the
+ * last say what the server read from the chain; a live fight's lead comes from the same live line as the fight's own page.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
+import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
@@ -25,6 +25,7 @@ export function CardView({ card }: { card: Card }) {
   if (card.kind === "vote") return <Vote v={card} />;
   if (card.kind === "bet") return <Bet b={card} />;
   if (card.kind === "royale") return <Royale r={card} />;
+  if (card.kind === "party") return <Party p={card} />;
   return <SquadLine s={card} />;
 }
 
@@ -209,6 +210,29 @@ function Royale({ r }: { r: RoyaleCard }) {
         <span>XLM pot</span>
       </span>
     </Link>
+  );
+}
+
+/** A party game's table: who sits at it, and their points once they have some. Never an amount of XLM. */
+function Party({ p }: { p: PartyCard }) {
+  const table = [...p.players].sort((a, b) => b.points - a.points);
+  return (
+    <div className={`card party ${p.state === "on" ? "live" : ""}`}>
+      <header>
+        <b>Closest</b>
+        {p.state === "on" ? <LiveDot /> : <span>{{ lobby: `${table.length} in`, over: "Final", off: "Called off" }[p.state]}</span>}
+      </header>
+      {p.why && <p>{p.why}</p>}
+      <ul>
+        {table.map((q) => (
+          <li key={q.address}>
+            <Avatar address={q.address} size={40} ring={p.winners.includes(q.address) ? "gold" : undefined} />
+            <b className="lines-1">{q.name || "Fighter"}</b>
+            {p.state !== "lobby" && <span className="num">{q.points}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

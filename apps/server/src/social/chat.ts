@@ -95,7 +95,7 @@ export function preview(m: Pick<MessageRow, "text" | "sticker" | "card" | "delet
   if (m.text) return Array.from(m.text.replace(/\s+/g, " ")).slice(0, PREVIEW).join("");
   if (m.sticker) return "Sticker";
   if (m.coach) return "No answer";
-  return m.card ? { clash: "A fight", royale: "A royale", bet: "A bet", vote: "A vote", squad: "A squad" }[(JSON.parse(m.card) as { kind: "clash" }).kind] : "";
+  return m.card ? { clash: "A fight", royale: "A royale", bet: "A bet", vote: "A vote", squad: "A squad", party: "A game" }[(JSON.parse(m.card) as { kind: "clash" }).kind] : "";
 }
 
 export function reactionsOf(x: Context, id: number, viewer: string | null): Reaction[] {

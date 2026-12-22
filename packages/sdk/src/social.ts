@@ -144,7 +144,9 @@ export type CardRef =
   | { kind: "bet"; room: number; lockTs: number; player: string }
   /** A vote in this squad's own inbox. */
   | { kind: "vote"; squad: string; id: string }
-  | { kind: "squad"; id: string };
+  | { kind: "squad"; id: string }
+  /** A party game. Only opening one makes its card. */
+  | { kind: "party"; id: string };
 
 export interface CardSide {
   player: string | null;
@@ -229,7 +231,19 @@ export interface SquadCard extends SquadBrief {
   losses: number;
 }
 
-export type Card = (ClashCard | RoyaleCard | BetCard | VoteCard | SquadCard) & {
+/** A party game in its channel: who is in, and at the end the result. */
+export interface PartyCard {
+  kind: "party";
+  id: string;
+  channel: string;
+  host: string;
+  state: Party["state"];
+  why?: string;
+  players: { address: string; name: string; points: number }[];
+  /** Whoever has the most points once it is over. Several if they are level, nobody if nobody scored. */
+  winners: string[];
+}
+export type Card = (ClashCard | RoyaleCard | BetCard | VoteCard | SquadCard | PartyCard) & {
   /** When the server last read it from the chain. */
   checkedAt: number;
 };
@@ -238,6 +252,72 @@ export type Card = (ClashCard | RoyaleCard | BetCard | VoteCard | SquadCard) & {
 export function canAccept(card: ClashCard, me: string | null | undefined, now = Date.now()): boolean {
   return !!me && card.status === "Open" && now / 1000 <= closesAt(card.startTs) && card.a.player !== me && (!card.invited || card.invited === me);
 }
+
+/* ------------------------------------------------ a party game */
+
+/** The coins of the party game: they trade all the time on Coinbase, so `${symbol}-USD` has a line to watch. */
+export const PARTY_COINS = ["BTC", "ETH", "SOL", "XRP", "XLM", "LINK", "AVAX", "ADA"] as const;
+export const PARTY = {
+  /** Players at the table. */
+  least: 2, most: 8,
+  rounds: 5,
+  /** Milliseconds: the countdown, to draw a line, for a line that is on its way, until the price decides, to look at the result. */
+  countdown: 5_000, pick: 12_000, grace: 500, run: 15_000, show: 6_000,
+  /** A table nobody touches is cleared away. */
+  idle: 5 * 60_000,
+  /** Closest, second, third. */
+  points: [3, 2, 1],
+} as const;
+
+/**
+ * "Closest": 2 to 8 people of a squad guess where a coin's price will be, five times. Points only, never XLM. Everybody
+ * sees the same chart, draws a line and learns the others' lines when all are locked. The price that decides is the
+ * last trade on Coinbase at or before `endsAt`, read by the server, so it is one price for all.
+ */
+export interface Party {
+  id: string;
+  squad: string;
+  channel: string;
+  host: string;
+  /** "off": it never began, or it broke off. `why` says it in words. */
+  state: "lobby" | "on" | "over" | "off";
+  why?: string;
+  /** Whoever isn't `here` has closed the page. */
+  players: { address: string; name: string; ready: boolean; here: boolean; points: number }[];
+  /** Milliseconds of the server's clock (`hello.serverTime`). Set when everybody is ready or the host starts. */
+  startsAt: number | null;
+  /** When a table nobody touches is cleared away. */
+  closesAt: number;
+  /** The rounds that have begun. */
+  rounds: PartyRound[];
+  of: number;
+}
+export interface PartyRound {
+  n: number;
+  symbol: string;
+  /** "void": no price could decide it, so it gives no points. `why` says it in words. */
+  state: "pick" | "run" | "done" | "void";
+  why?: string;
+  opensAt: number;
+  /** A line counts until half a second after this, for a slow phone. Of several, the last one counts. */
+  locksAt: number;
+  endsAt: number;
+  /** The price when the round opened, and how far everybody's chart reaches up and down from there. */
+  from: string;
+  band: string;
+  /** Who has drawn a line. Where, nobody learns before all are locked. */
+  locked: string[];
+  /**
+   * From "run" on, closest first. `off` is how far the line was from the price. The closest gets 3 points, the second 2,
+   * the third 1. Two lines equally close share the better points, and the place after them stays empty: 3, 3, 1.
+   */
+  lines: { who: string; price: string; off?: string; points?: number }[];
+  /** The price that decided. */
+  price?: string;
+  /** Your own line, in an answer to you. Never on the stream. */
+  mine?: string;
+}
+export type PartyMove = { join: true } | { leave: true } | { ready: boolean } | { start: true } | { price: string };
 
 /* ------------------------------------------------ channels and messages */
 
@@ -542,6 +622,8 @@ export type SocialEvent =
   | { type: "post_changed"; id: number; likes: number; replies: number; call: Post["call"]; deleted?: boolean }
   /** A sticker thrown in a live fight. `side`: the thrower's corner, or null for somebody watching. */
   | { type: "taunt"; clash: string; who: string; name: string; side: 0 | 1 | null; sticker: string; at: number }
+  /** The whole table, after every change. It isn't kept: after a break ask for it with `party(id)`. */
+  | { type: "party"; party: Party }
   /** How many people have this fight open. */
   | { type: "crowd"; clash: string; watching: number };
 
@@ -585,6 +667,8 @@ export interface SocialActions {
   "post.like": { in: { id: number; on: boolean }; out: { likes: number } };
   "post.delete": { in: { id: number }; out: { ok: true } };
 
+  /** Sets up a table in a squad's channel, with you at it. One at a time in each channel. */
+  "party.open": { in: { channel: string }; out: Party };
   /** Your own most a day, or null for none. Stricter counts at once, looser after 24 hours. `xlm` is stroops. */
   "play.limits": { in: { fights?: number | null; xlm?: string | null }; out: PlayLimits };
   /** A break of 1, 7 or 30 days. 0 ends it, 24 hours from now. */
@@ -1213,6 +1297,14 @@ export class SocialClient {
   /** Your own limits and what you have used of them today. Change them with `act("play.limits", …)` and `act("play.break", …)`. */
   limits() {
     return this.request<PlayLimits>("GET", "/limits");
+  }
+  /** A party game's table, for whoever may read its channel. */
+  party(id: string) {
+    return this.request<Party>("GET", `/party/${id}`);
+  }
+  /** Joins, leaves, says you're ready, starts it (the host, with whoever is ready) or draws your line. */
+  partyDo(id: string, move: PartyMove) {
+    return this.request<Party>("POST", `/party/${id}`, move);
   }
   /** Newest first page, or the one before `before`, or the one around a quoted message. */
   messages(channel: string, q: { before?: number; around?: number; limit?: number } = {}) {
