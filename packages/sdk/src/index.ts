@@ -10,7 +10,7 @@ export * from "./chain.js";
 export * from "./reserve.js";
 export * from "./agon.js";
 export * from "./drand.js";
-export { DEPLOYMENT } from "./deployment.js";
+export * from "./sets.js";
 export * from "./relay.js";
 export * from "./birth.js";
 export * from "./events.js";

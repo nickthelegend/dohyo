@@ -3,18 +3,20 @@ export const CLASH_ERRORS: Record<number, string> = {
   1: "NotFound", 2: "StakeTooSmall", 3: "BadStart", 4: "BadRounds", 5: "UnknownMarket", 6: "NotOpen",
   7: "LateJoin", 8: "CannotFightYourself", 9: "SameSide", 10: "NotInvited", 11: "TooEarly",
   12: "AlreadySettled", 13: "OraclePending", 14: "NotMatched", 15: "NotCreator", 16: "WrongSide",
+  17: "BellTooClose",
 };
 
 export const ROOMS_ERRORS: Record<number, string> = {
   1: "RoomNotFound", 2: "BadPeriod", 3: "BadName", 4: "UnknownMarket", 5: "BetTooSmall", 6: "BadLock",
   7: "RoundLocked", 8: "TooFarAhead", 9: "InsufficientBalance", 10: "SideLocked", 11: "RoundFull",
   12: "TooEarly", 13: "AlreadySettled", 14: "OraclePending", 15: "NoBets", 16: "BadAmount",
+  17: "BellTooClose",
 };
 
 export const ROYALE_ERRORS: Record<number, string> = {
   1: "NotFound", 2: "StakeTooSmall", 3: "BadStart", 4: "BadSize", 5: "UnknownMarket", 6: "DuplicateMarket",
   7: "NotOpen", 8: "LateJoin", 9: "Full", 10: "AlreadyIn", 11: "PickTaken", 12: "TooEarly", 13: "NotLive",
-  14: "DrawPending", 15: "OraclePending", 16: "NotCreator",
+  14: "DrawPending", 15: "OraclePending", 16: "NotCreator", 17: "BellTooClose",
 };
 
 export const SEASON_ERRORS: Record<number, string> = {
@@ -30,6 +32,7 @@ export const SQUADS_ERRORS: Record<number, string> = {
 /** Plain-language text for the errors a player can hit. */
 export const FRIENDLY: Record<string, string> = {
   LateJoin: "This fight already started: joins close at the start boundary.",
+  BellTooClose: "Too close to the bell: everything closes four minutes before it. Pick the next one.",
   TooEarly: "Not yet: the oracle round this needs has not closed.",
   OraclePending: "Reflector has not published that boundary price yet. Try again in a minute.",
   AlreadySettled: "Already settled.",

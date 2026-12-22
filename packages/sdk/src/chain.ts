@@ -6,7 +6,7 @@
  */
 import { Account, contract, rpc, scValToNative, Keypair, Operation, StrKey, TransactionBuilder, type Transaction } from "@stellar/stellar-sdk";
 import { SPECS } from "./specs.js";
-import { DEPLOYMENT } from "./deployment.js";
+import { DEPLOYMENT } from "./sets.js";
 import { TESTNET } from "./network.js";
 import { AgonError, NOT_ENOUGH, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
 import { INCLUSION_FEE, pay, roomy } from "./fees.js";
@@ -23,6 +23,7 @@ const ERRORS: Record<ContractName, Record<number, string>> = {
   reflector: { 5: "InvalidTimestamp" },
 };
 
+/** The contract in use today. */
 export function contractId(name: Exclude<ContractName, "reflector">): string {
   const id = DEPLOYMENT[name];
   if (!id) throw new AgonError(`Setup required: no ${name} contract in deployments (run pnpm deploy:testnet)`);

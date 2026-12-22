@@ -28,7 +28,8 @@
     "close:season": "tsx scripts/close-season.ts",
     "test:browser": "tsx e2e/alone.ts",
     "extend:storage": "tsx scripts/extend-storage.ts",
-    "late-pick": "tsx scripts/late-pick.ts"
+    "late-pick": "tsx scripts/late-pick.ts",
+    "write:deployment": "tsx scripts/write-deployment.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
