@@ -11,7 +11,8 @@ import Play from "./pages/Play";
 import ClashPage from "./pages/ClashPage";
 import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
-import SquadPage from "./pages/SquadPage";
+import SquadServer, { SquadsHome } from "./pages/SquadServer";
+import { SocialProvider } from "./lib/social";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
 import { AnimatePresence, m, MotionRoot, RouteFade, SPRING } from "./components/motion";
@@ -67,8 +68,10 @@ function Shell() {
   const { pathname } = useLocation();
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
+  // A channel on a phone fills the screen, keyboard and all.
+  const chat = /^\/squads\/[^/]+\/(?!vault$)[^/]+$/.test(pathname);
   return (
-    <div className="shell">
+    <div className={`shell ${chat ? "chatting" : ""}`}>
       <Sidebar />
       <main className="main">
         <RouteFade id={pathname.split("/")[1]}>{outlet}</RouteFade>
@@ -84,6 +87,7 @@ export default function App() {
     <BrowserRouter>
       <WalletProvider>
         <NamesProvider>
+          <SocialProvider>
           <JoinProvider>
           <ScrollTop />
           <Routes>
@@ -91,11 +95,13 @@ export default function App() {
             <Route element={<Shell />}>
               <Route path="/home" element={<Home />} />
               <Route path="/play" element={<Play />} />
+              <Route path="/play/squads" element={<SquadsHome />} />
               <Route path="/play/:tab" element={<Play />} />
               <Route path="/clash/:id" element={<ClashPage />} />
               <Route path="/rooms/:id" element={<RoomPage />} />
               <Route path="/royale/:id" element={<RoyalePage />} />
-              <Route path="/squads/:id" element={<SquadPage />} />
+              <Route path="/squads/:id" element={<SquadServer />} />
+              <Route path="/squads/:id/:slug" element={<SquadServer />} />
               <Route path="/me" element={<Me />} />
               <Route path="/u/:address" element={<PlayerPage />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
@@ -104,6 +110,7 @@ export default function App() {
           </Routes>
           <Notice />
           </JoinProvider>
+          </SocialProvider>
         </NamesProvider>
       </WalletProvider>
     </BrowserRouter>

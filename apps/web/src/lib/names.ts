@@ -1,0 +1,72 @@
+/**
+ * Who is who. The social server gives names in batches: whatever a screen names is asked for once, and again later.
+ * A name you picked but haven't signed for yet stays in this browser, and only you see it.
+ */
+import { useSyncExternalStore } from "react";
+import { social } from "./social-client";
+
+const AGAIN = 5 * 60_000;
+const known = new Map<string, string>();
+const asked = new Map<string, number>();
+const wanted = new Set<string>();
+const subs = new Set<() => void>();
+let all: Record<string, string> = {};
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+const key = (a: string) => `agon:name:${a}`;
+/** The name picked in this browser that no signature has made public yet. */
+export const unsigned = (a: string) => localStorage.getItem(key(a)) ?? "";
+export function pick(a: string, name: string) {
+  localStorage.setItem(key(a), name);
+  changed();
+}
+
+function changed() {
+  all = Object.fromEntries([...known].filter(([, n]) => n));
+  for (const f of subs) f();
+}
+/** A name the server just said, on a message or a profile. */
+export function noteName(a: string, name: string) {
+  if (name && localStorage.getItem(key(a)) !== null) localStorage.removeItem(key(a));
+  if (!a || known.get(a) === name) return;
+  known.set(a, name);
+  asked.set(a, Date.now());
+  changed();
+}
+
+async function ask() {
+  timer = null;
+  const list = [...wanted].slice(0, 100);
+  for (const a of list) {
+    wanted.delete(a);
+    asked.set(a, Date.now());
+  }
+  if (wanted.size) timer = setTimeout(() => void ask(), 50);
+  const people = await social.people(list).catch(() => []);
+  for (const p of people) if (p.name) known.set(p.address, p.name);
+  if (people.some((p) => p.name)) changed();
+}
+/** Asks for a name, together with the others this screen needs. */
+export function want(a: string) {
+  if (wanted.has(a) || Date.now() - (asked.get(a) ?? 0) < AGAIN) return;
+  wanted.add(a);
+  timer ??= setTimeout(() => void ask(), 30);
+}
+/** One name now, for something that keeps it for good. */
+export async function nameFor(a: string): Promise<string> {
+  const had = known.get(a);
+  if (had) return had;
+  const [p] = await social.people([a]).catch(() => []);
+  if (p?.name) noteName(a, p.name);
+  return p?.name || unsigned(a);
+}
+
+const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
+export const useKnownNames = () => useSyncExternalStore(subscribe, () => all);
+/** Your own name: the signed one, or the one waiting for its signature. */
+export function useMyName(a: string | null): string {
+  const names = useKnownNames();
+  if (!a) return "";
+  if (!names[a]) want(a);
+  return names[a] || unsigned(a);
+}

@@ -8,6 +8,7 @@
  * on chain. smart-account-kit's signAuthEntryWithSigners does the digest and
  * the merge; this file supplies a WebAuthn signer for it.
  */
+import { nameFor } from "./names";
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { xdr } from "@stellar/stellar-sdk";
@@ -153,7 +154,7 @@ export async function myMember(kit: SmartAccountKit, address: string): Promise<S
   const creds = await kit.credentials.getAll();
   const c = creds.find((x) => x.contractId === address) ?? creds.find((x) => x.isPrimary);
   if (!c) throw new Error("This browser doesn't hold the passkey for your account. Sign in on the device you created it on.");
-  const name = (await api.names())[address] ?? "";
+  const name = await nameFor(address);
   return { address, name, credentialId: c.credentialId, publicKey: hex(c.publicKey) };
 }
 

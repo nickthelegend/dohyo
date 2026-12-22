@@ -109,15 +109,18 @@ export function Sidebar() {
   // Royale and Leaderboard have their own rows here, so Play isn't lit as well.
   const royale = /^\/(play\/)?royale/.test(pathname);
   const on = royale || pathname.startsWith("/leaderboard") ? "" : tabOf(pathname);
-  const [collapsed, setCollapsed] = useState(() => {
+  // A squad brings its own columns, so the menu keeps to its pictures there.
+  const tight = /^\/(play\/)?squads/.test(pathname);
+  const [slim, setSlim] = useState(() => {
     try {
       return localStorage.getItem("agon:sidebar") === "collapsed";
     } catch {
       return false;
     }
   });
+  const collapsed = tight || slim;
   const toggle = () =>
-    setCollapsed((c) => {
+    setSlim((c) => {
       try {
         localStorage.setItem("agon:sidebar", c ? "open" : "collapsed");
       } catch {
@@ -129,13 +132,13 @@ export function Sidebar() {
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Sidebar">
       <div className="side-head">
         <Wordmark size={24} />
-        <button className="side-collapse" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
+        {!tight && <button className="side-collapse" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
             <path d="M9 4.5v15" />
             <path d={collapsed ? "M13 10l2 2-2 2" : "M15 10l-2 2 2 2"} strokeLinecap="round" />
           </svg>
-        </button>
+        </button>}
       </div>
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (

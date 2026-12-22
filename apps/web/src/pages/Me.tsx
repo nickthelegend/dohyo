@@ -5,10 +5,11 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { cleanName, contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
+import { store, useStore, useTalk, useUnlock } from "../lib/social";
 import { agon, allClashes, useRoyales } from "../lib/arena";
 import { ErrorBox, KindTag, SignNote, TxLink, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
@@ -312,6 +313,9 @@ function SessionKey() {
 
 function Naming({ address }: { address: string }) {
   const w = useWallet();
+  const { busy } = useUnlock();
+  const talk = useTalk();
+  const s = useStore();
   const [name, setName] = useState(w.name);
   const [saved, setSaved] = useState<string | null>(null);
   return (
@@ -320,17 +324,18 @@ function Naming({ address }: { address: string }) {
         className="inline-form"
         onSubmit={(e) => {
           e.preventDefault();
-          api.setName(address, name.trim()).then(
-            () => setSaved("Saved."),
-            (err: Error) => setSaved(`Not saved: ${err.message}`),
-          );
+          // A name is signed, so nobody else can set yours.
+          setSaved(null);
+          void talk(address, () => store.rename(cleanName(name))).then(() => setSaved("Saved"), (err: Error) => setSaved(err.message));
         }}
       >
         <input className="input" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} aria-label="Fighter name" />
-        <button className="btn lg">Save</button>
+        <button className="btn lg" disabled={busy || !cleanName(name)}>
+          {busy && <span className="spinner" />} Save
+        </button>
       </form>
       <p className="hint" role="status">
-        {saved ?? "Other players see this. It is off chain."}
+        {saved ?? s.nameless ?? "Everybody sees this name"}
       </p>
       <h3>Smart account</h3>
       <dl className="kv big">

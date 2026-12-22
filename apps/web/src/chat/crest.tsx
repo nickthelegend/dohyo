@@ -25,7 +25,7 @@ export const BANNERS: [id: string, file: string, at: string][] = [
   ["ring", "royale-ring", "60% 50%"],
   ["pot", "season-pot", "76% 45%"],
 ];
-const pick = <T extends [string, ...unknown[]]>(list: T[], chosen: string, id: string) => list.find((x) => x[0] === chosen) ?? list[Number(id) % list.length];
+const pick = <T extends [string, ...unknown[]]>(list: T[], chosen: string, id: string) => list.find((x) => x[0] === chosen) ?? list[(Number(id) * 5 + Math.floor(Number(id) / list.length)) % list.length];
 
 export function Crest({ s, size = 48, className = "" }: { s: Pick<SquadBrief, "id" | "crest">; size?: number; className?: string }) {
   const [, file, ground] = pick(CRESTS, s.crest, s.id);

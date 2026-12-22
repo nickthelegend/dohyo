@@ -1,7 +1,8 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { FIGHT_MARKETS, canFight, txUrl, contractUrl } from "@agon/sdk";
 import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
+import { useKnownNames, want } from "../lib/names";
 import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
@@ -55,9 +56,10 @@ async function learnHouse() {
 }
 
 export function NamesProvider({ children }: { children: ReactNode }) {
-  const names = usePoll(async () => {
-    const [n, old, squads] = await Promise.all([
-      api.names().catch((): Record<string, string> => ({})),
+  const known = useKnownNames();
+  const squads = usePoll(async () => {
+    const n: Record<string, string> = {};
+    const [old, squads] = await Promise.all([
       api.get<{ name: string; vault?: string }[]>("/squads").catch(() => []),
       agon.squads.list(0n, 25).catch(() => []),
       learnHouse().catch(() => 0),
@@ -76,8 +78,9 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     for (const b of h.bots) noteHouse(b.address, b.name);
     return h;
   }, [], 10_000);
+  const names = useMemo(() => ({ ...known, ...squads.data }), [known, squads.data]);
   return (
-    <NamesCtx.Provider value={names.data ?? {}}>
+    <NamesCtx.Provider value={names}>
       <HouseCtx.Provider value={{ house: house.error ? undefined : house.data, error: house.error }}>{children}</HouseCtx.Provider>
     </NamesCtx.Provider>
   );
@@ -91,7 +94,9 @@ export function useHouse() {
 }
 export function nameOf(names: Record<string, string>, a?: string | null) {
   if (!a) return "open seat";
-  return houseName(a) ?? names[a] ?? short(a);
+  const said = houseName(a) ?? names[a];
+  if (!said) want(a);
+  return said ?? short(a);
 }
 /** The name where the picture or the page already says it is a squad. */
 export const bare = (name: string) => name.replace(/ \(squad\)$/, "");

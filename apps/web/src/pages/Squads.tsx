@@ -2,8 +2,8 @@
  * Squads: three members, one vault, two signatures to move it. Every squad hangs in the arena as a pennant with its
  * three faces and its vault. Members, invites, vaults and records are read from the Squads contract.
  */
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type SquadRecord } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { allSquads, myMember, startSquad, type Squad } from "../lib/squad";
@@ -108,7 +108,11 @@ function CreateSquad({ second }: { second: boolean }) {
   const w = useWallet();
   const act = useAct();
   const nav = useNavigate();
+  const { hash } = useLocation();
   const [name, setName] = useState("");
+  useEffect(() => {
+    if (hash === "#start") document.getElementById("start")?.focus();
+  }, [hash]);
   const create = act(async (who) => {
     const me = await myMember(w.kit, who);
     nav(`/squads/${await startSquad(name.trim(), me, w.sendNew)}`);
@@ -121,7 +125,7 @@ function CreateSquad({ second }: { second: boolean }) {
         if (name.trim()) create();
       }}
     >
-      <input className="input" maxLength={32} placeholder="Iron Lotus" value={name} onChange={(e) => setName(e.target.value)} aria-label="Squad name" />
+      <input className="input" id="start" maxLength={32} placeholder="Iron Lotus" value={name} onChange={(e) => setName(e.target.value)} aria-label="Squad name" />
       <button className={`btn ${second ? "ghost" : ""} lg`} disabled={!name.trim() || !!w.busy}>
         {w.busy ? <span className="spinner" /> : null} Start squad
       </button>

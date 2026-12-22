@@ -23,7 +23,8 @@ export interface Terms {
   hold?: boolean;
 }
 
-export function useOpenClash() {
+/** `stay` keeps the page where it is, for a challenge made inside a chat. */
+export function useOpenClash(stay = false) {
   const w = useWallet();
   const nav = useNavigate();
   return async (t: Terms, who = w.address) => {
@@ -34,7 +35,7 @@ export function useOpenClash() {
     if (t.hold) await api.hold("clash", expected).catch(() => undefined);
     const id = BigInt(await w.sendNew(tx, (n) => `Opened clash #${n}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`));
     if (t.hold && id !== expected) await api.hold("clash", id).catch(() => undefined);
-    nav(`/clash/${id}`);
+    if (!stay) nav(`/clash/${id}`);
     return id;
   };
 }

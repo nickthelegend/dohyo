@@ -4,11 +4,12 @@
  * server hasn't said isn't shown.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SocialClient, SocialError, type Channel, type Dm, type Me, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
-import { SERVER } from "./server";
+import { SocialError, type Channel, type Dm, type Me, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { noteName, unsigned } from "./names";
+import { social } from "./social-client";
 import { useWallet } from "./wallet";
 
-export const social = new SocialClient({ server: SERVER });
+export { social };
 
 /** A message on screen. One of yours that is still on its way has a negative id. */
 export type Shown = SocialMessage & { sending?: boolean; failed?: string; retry?: () => void };
@@ -24,12 +25,15 @@ export interface Thread {
 /** "none": no account. "locked": an account whose passkey hasn't approved a chat key in this browser. */
 export type Standing = "none" | "locked" | "loading" | "ready";
 
-const says = (e: unknown) => (e instanceof Error ? e.message : String(e));
+/** A game server without the social part answers "not found" to all of it. */
+const says = (e: unknown) => (e instanceof SocialError && e.status === 404 && e.message === "not found" ? "The chat is off on this server." : e instanceof Error ? e.message : String(e));
 const none: Thread = { messages: [], before: false, after: false, loading: true, mark: 0 };
 const TYPING_MS = 6_000;
 
 class Store {
   standing: Standing = "none";
+  /** False while it isn't known yet whether this browser has a chat key. */
+  settled = false;
   error: string | null = null;
   link: "connecting" | "live" | "waiting" = "connecting";
   me: Me | null = null;
@@ -60,11 +64,14 @@ class Store {
     if (account === this.account && this.stop) return;
     this.account = account;
     this.reset();
+    this.settled = false;
     if (account && (await social.restore(account).catch(() => false))) return this.load();
     if (account !== this.account) return;
+    this.settled = true;
     this.standing = account ? "locked" : "none";
     this.connect();
     this.changed();
+    for (const id of this.shown.keys()) void this.open(id);
   }
   private reset() {
     this.stop?.();
@@ -100,16 +107,31 @@ class Store {
       if (turn !== this.turn) return;
       this.me = me;
       this.standing = "ready";
+      this.settled = true;
       this.connect(me.seq);
+      // The name picked with the account goes out with the first signature that can carry it.
+      const { address, name } = me.profile;
+      if (name) noteName(address, name);
+      else if (unsigned(address)) await this.rename(unsigned(address)).catch((e: unknown) => (this.nameless = says(e)));
     } catch (e) {
       if (turn !== this.turn) return;
       if (e instanceof SocialError && (e.code === "KEY_EXPIRED" || e.code === "SIGN_IN")) {
         this.standing = "locked";
+        this.settled = true;
         this.connect();
       } else this.error = says(e);
     }
     this.changed();
     for (const id of this.shown.keys()) void this.open(id);
+  }
+  /** Why the name you picked isn't public, if the server refused it. */
+  nameless: string | null = null;
+  async rename(name: string) {
+    const p = await social.act("profile.edit", { name });
+    noteName(p.address, p.name);
+    this.nameless = null;
+    if (this.me) this.me = { ...this.me, profile: p };
+    this.changed();
   }
   private connect(since?: number) {
     this.stop?.();
@@ -220,6 +242,7 @@ class Store {
     const [s, mates] = await Promise.all([social.squad(id), social.members(id)]);
     this.squads.set(id, s);
     this.mates.set(id, mates);
+    for (const p of mates) if (p.name) noteName(p.address, p.name);
     for (const p of mates) if (p.presence) this.presence.set(p.address, p.presence);
     this.changed();
   }
@@ -242,6 +265,7 @@ class Store {
       }
       case "message": {
         const { message: m } = e;
+        if (m.by === "player") noteName(m.author, m.name);
         const t = this.threads.get(m.channel);
         if (t && !t.after && !t.loading && !t.messages.some((x) => x.id === m.id)) {
           const mine = m.author && m.author === this.me?.profile.address;
@@ -317,12 +341,12 @@ export function useStore(): Store {
 }
 
 interface Unlock {
-  /** One passkey approval that opens the chat in this browser. */
-  unlock(): Promise<void>;
+  /** One passkey approval that opens the chat in this browser. Says why if it was refused, and null if it is open. */
+  unlock(account?: string): Promise<string | null>;
   busy: boolean;
   error: string | null;
 }
-const Ctx = createContext<Unlock>({ unlock: async () => undefined, busy: false, error: null });
+const Ctx = createContext<Unlock>({ unlock: async () => "The app is still starting.", busy: false, error: null });
 
 export function SocialProvider({ children }: { children: ReactNode }) {
   const w = useWallet();
@@ -331,15 +355,21 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!w.restoring) void store.use(w.address);
   }, [w.address, w.restoring]);
-  const unlock = useCallback(async () => {
+  const unlock = useCallback(async (account?: string) => {
+    if (store.standing === "ready") return null;
     setBusy(true);
     setError(null);
     try {
+      // An account made a moment ago may not have reached the store by itself yet.
+      if (account) await store.use(account);
+      if ((store.standing as Standing) === "ready") return null;
       // The account's first rule, the one its passkey was made with.
       await store.signIn((entry, expiration) => w.kit.signAuthEntry(entry, { contextRuleIds: [0], expiration }));
+      return null;
     } catch (e) {
-      const said = says(e);
-      setError(/NotAllowedError|timed out or was not allowed/.test(said) ? "The passkey prompt was cancelled or timed out." : said);
+      const why = /NotAllowedError|timed out or was not allowed/.test(says(e)) ? "The passkey prompt was cancelled or timed out." : says(e);
+      setError(why);
+      return why;
     } finally {
       setBusy(false);
     }
@@ -348,6 +378,18 @@ export function SocialProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 export const useUnlock = () => useContext(Ctx);
+/** Runs something only an open chat can do: opens it first, with the account's passkey, if it isn't open yet. */
+export function useTalk() {
+  const { unlock } = useUnlock();
+  return useCallback(
+    async <T,>(who: string, f: () => Promise<T>): Promise<T> => {
+      const why = await unlock(who);
+      if (why) throw new Error(why);
+      return f();
+    },
+    [unlock],
+  );
+}
 
 /** One channel, loaded and kept live while the caller is on screen. */
 export function useThread(id: string): Thread {
@@ -375,5 +417,7 @@ export function useSquadServer(id: string) {
   return { squad: s.squads.get(id), mates: s.mates.get(id), error, reload: () => again((x) => x + 1) };
 }
 
+/** Whether the server said where somebody is at all. */
+export const presenceKnown = (s: Store, p: Pick<Person, "address" | "presence">) => !!(s.presence.get(p.address) ?? p.presence);
 /** Where somebody is: what the stream said last, or what came with their name. */
 export const presenceOf = (s: Store, p: Pick<Person, "address" | "presence">): Presence["state"] => (s.presence.get(p.address) ?? p.presence)?.state ?? "offline";

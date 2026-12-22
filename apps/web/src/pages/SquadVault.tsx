@@ -3,8 +3,8 @@
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
  * inbox that passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
@@ -20,7 +20,8 @@ import { agon, allClashes } from "../lib/arena";
 import { scriptedKind } from "../lib/demo";
 import { m, reveal } from "../components/motion";
 
-export default function SquadPage() {
+/** `back`: where the arrow leads, or nothing when the squad's own list stands beside it. */
+export default function SquadVault({ back }: { back?: string }) {
   const { id = "" } = useParams();
   const w = useWallet();
   const [invite] = useState(() => inviteFor(id));
@@ -28,19 +29,20 @@ export default function SquadPage() {
   if (sq.error && !sq.data)
     return (
       <div className="screen">
-        <Bar back="/play/squads" />
+        <Bar back={back} />
         <div className="wrap">
           <ErrorBox error={/NoSuchSquad/.test(sq.error) ? `There is no squad #${id}.` : sq.error} onRetry={sq.reload} />
         </div>
       </div>
     );
   if (!sq.data) return <Loading label="Loading squad" />;
-  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} />;
+  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} back={back} />;
 }
 
-function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; reload: () => void }) {
+function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | null; reload: () => void; back?: string }) {
   const w = useWallet();
   const now = useNow();
+  const { hash } = useLocation();
   const [sheet, setSheet] = useState<"fight" | "vault" | null>(null);
   const member = s.members.find((x) => x.address === w.address);
   const rec = usePoll(() => (s.vault ? agon.squads.record(BigInt(s.id)) : Promise.resolve(null)), [s.id, s.vault, w.activity.length], 15_000);
@@ -50,9 +52,16 @@ function SquadView({ s, invite, reload }: { s: Squad; invite: string | null; rel
   const others = usePoll(async () => (member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, member?.address], 8_000);
   const current = votes.data?.find((v) => v.status === "collecting") ?? votes.data?.[0];
   const st = rec.data?.stats;
+  // "Fight" beside the channels leads straight to the form.
+  const nav = useNavigate();
+  useEffect(() => {
+    if (hash !== "#fight") return;
+    if (s.vault && member) setSheet("fight");
+    nav({ hash: "" }, { replace: true });
+  }, [hash, s.vault, member, nav]);
   return (
     <div className="screen squad">
-      <Bar back="/play/squads" title={s.name} />
+      <Bar back={back} title={back ? s.name : "The vault"} />
       <section className="keys">
         <img className="keys-art" src={s.vault ? ART.escrow : ART.cheer} alt="" width={640} height={640} />
         <div className="keys-in">

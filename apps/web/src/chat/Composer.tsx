@@ -104,10 +104,10 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
       submit();
     }
   };
-  if (closed) return <div className="composer closed">{closed}</div>;
+  if (closed) return <div className="writer closed">{closed}</div>;
   const toggle = (p: typeof panel) => setPanel((x) => (x === p ? null : p));
   return (
-    <div className="composer" ref={box}>
+    <div className="writer" ref={box}>
       {found.length > 0 && (
         <div className="names" role="listbox" aria-label="People">
           {found.map((p, i) => (
@@ -129,7 +129,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
           </button>
         </div>
       )}
-      <div className="composer-row">
+      <div className="writer-row">
         {plus.length > 0 && (
           <button className="round" aria-label="Add something" aria-expanded={panel === "plus"} onClick={() => toggle("plus")}>
             <Icon d="M12 5v14M5 12h14" w={2.4} size={24} />
@@ -146,6 +146,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
             onChange={(e) => {
               setText(e.target.value);
               setPick(0);
+              setPanel(null);
               if (Date.now() - typed.current > 3_500 && e.target.value.trim()) {
                 typed.current = Date.now();
                 void social.typing(channel).catch(() => undefined);
@@ -155,7 +156,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
             onFocus={() => touch && setPanel(null)}
           />
           <button aria-label="Stickers and emoji" aria-expanded={panel === "stickers"} onClick={() => toggle("stickers")}>
-            <Icon size={24} d="M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.2 14c.9 1.4 2.2 2.1 3.8 2.1s2.900-.7 3.800-2.100M9 9.600h.01M15 9.600h.01" w={2.100} />
+            <Icon size={24} d="M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18zM8.2 14c.9 1.4 2.2 2.1 3.8 2.1s2.9-.7 3.8-2.100M9 9.600h.01M15 9.600h.01" w={2.1} />
           </button>
         </div>
         {wait ? (
@@ -164,7 +165,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
           </span>
         ) : text.trim() ? (
           <button className="round go" aria-label="Send" onClick={submit}>
-            <Icon d="M12 19V5M5.500 11.500L12 5l6.500 6.500" w={2.600} size={24} />
+            <Icon d="M12 19V5M5.5 11.500L12 5l6.5 6.5" w={2.6} size={24} />
           </button>
         ) : (
           <button className="round fire" aria-label="Send 🔥" onClick={() => send({ text: "🔥" })}>
