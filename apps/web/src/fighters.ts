@@ -22,12 +22,12 @@ export const PLAYABLE = [
 ] as const;
 /** The poses that are drawn. */
 export const DRAWN: Record<string, readonly Pose[]> = {
-  hana: ["ready", "push", "win", "sit"],
-  goro: ["ready", "push", "win", "sit"],
-  mimi: ["ready", "push"],
-  sen: ["ready", "push"],
-  leo: ["ready", "push"],
-  taku: ["ready", "push"],
+  hana: ["ready", "push", "win", "lost", "sit"],
+  goro: ["ready", "push", "win", "lost", "sit"],
+  mimi: ["ready", "push", "lost"],
+  sen: ["ready", "push", "lost"],
+  leo: ["ready", "push", "lost"],
+  taku: ["ready", "push", "lost"],
   kaji: ["ready", "push", "win", "lost", "sit"],
   iwao: ["ready", "push", "win"],
 };

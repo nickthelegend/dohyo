@@ -9,9 +9,9 @@ import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRoun
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
-import { usePoll, useNow, clock } from "../lib/hooks";
+import { usePoll, useMedia, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
+import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -52,6 +52,8 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const now = useNow();
   const names = useNames();
   const act = useAct();
+  // The ring is upright on a phone, so there is more room between the pot and whoever stands above and below it.
+  const upright = useMedia("(max-width: 699px)");
   const [sheet, setSheet] = useState<"join" | "details" | null>(null);
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
@@ -69,6 +71,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       await w.send(tx, what === "start" ? `Dealt royale #${r.id}` : `Advanced royale #${r.id}`);
       reload();
     });
+  const [middle, reach] = seats.length > 8 ? [56, 27] : upright ? [53, 25] : [55, 20];
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
@@ -86,7 +89,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       <LiveDot /> Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
     </>
   ) : st === "Finished" ? (
-    `${nameOf(names, r.winner)} took it all`
+    r.winner === w.address ? "You win" : `${bare(nameOf(names, r.winner))} wins`
   ) : (
     "Every entry went back"
   );
@@ -98,7 +101,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         {seats.map((e, i) => {
           // The first place stands at the bottom, nearest to you.
           const a = Math.PI / 2 + (i / seats.length) * Math.PI * 2;
-          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={(seats.length > 8 ? 56 : 55) + Math.sin(a) * (seats.length > 8 ? 27 : 20)} />;
+          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={middle + Math.sin(a) * reach} />;
         })}
         <div className="oval-mid">
           <p className="big-pot num">

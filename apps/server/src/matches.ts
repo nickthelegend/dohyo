@@ -7,6 +7,7 @@
  * with a squad that went home.
  */
 import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@agon/sdk";
+import { refuse } from "./social/errors.ts";
 import type { VaultSquad } from "./squads.ts";
 import type { Proposal, Vote } from "./store.ts";
 
@@ -92,12 +93,12 @@ export class Matches {
   }
 
   async wait(squad: VaultSquad, by: string, symbol: string, up: boolean, stake: number) {
-    if (!STAKES.includes(stake)) throw new Error(`Pick a stake of ${STAKES.join(", ")} XLM.`);
-    if (this.current(squad.id)) throw new Error("Your squad already has a rival.");
+    if (!STAKES.includes(stake)) refuse("BAD_INPUT", `Pick a stake of ${STAKES.join(", ")} XLM.`);
+    if (this.current(squad.id)) refuse("BAD_INPUT", "Your squad already has a rival.");
     const ties = this.still(symbol, null, 1);
-    if (ties) throw new Error(ties);
+    if (ties) refuse("BAD_INPUT", ties);
     const held = await xlmBalance(squad.vault);
-    if (held < BigInt(stake) * XLM) throw new Error(`The vault holds ${stroopsToXlm(held)} XLM. Fund it first.`);
+    if (held < BigInt(stake) * XLM) refuse("BAD_INPUT", `The vault holds ${stroopsToXlm(held)} XLM. Fund it first.`);
     const side = { market: { feed: market(symbol).feed, symbol }, up };
     const now = Date.now();
     this.waiting.set(squad.id, { squad, side, stake, by, since: now, seen: now });

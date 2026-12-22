@@ -24,4 +24,6 @@ export const offerOf = (still: Still | null | undefined, now: number): Offer => 
 });
 
 /** What a button says instead, when the coin above it isn't offered. */
-export const notToday = (offer: Offer, symbol: string) => `${market(symbol).name.replace(/ \(.*/, "")}: ${offer.why.toLowerCase()}`;
+export const notToday = (offer: Offer, symbol: string) => `${plainName(symbol)}: ${offer.why.toLowerCase()}`;
+/** "Gold", without what the market adds in brackets. */
+export const plainName = (symbol: string) => market(symbol).name.replace(/ \(.*/, "");
