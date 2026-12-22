@@ -55,8 +55,8 @@ async function boot() {
       starting = null;
       console.log("relay and keeper funded");
     } catch (e) {
-      starting = `Couldn't fund the server's testnet accounts yet: ${(e as Error).message.slice(0, 160)}. Trying again.`;
-      console.error(starting);
+      starting = "Stellar testnet isn't letting this server make its accounts, so nobody can sign yet. You can still look around. Trying again.";
+      console.error(`Couldn't fund the server's testnet accounts yet: ${(e as Error).message.slice(0, 160)}. Trying again.`);
       await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
     }
   }
