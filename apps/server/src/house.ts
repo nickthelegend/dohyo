@@ -243,22 +243,21 @@ export class House {
     const b = this.talos;
     for (const r of await b.agon.rooms.rooms()) {
       const period = Number(r.period);
-      for (const lock of [Math.ceil((now + JOIN_MARGIN) / period) * period]) {
-        const key = `room:${r.id}:${lock}`;
-        if (this.doing.has(key)) continue;
-        const round = await b.agon.rooms.round(r.id, lock);
-        const players = round.bettors.filter((x) => !this.has(x));
-        if (!players.length || round.bettors.some((x) => this.has(x))) continue;
-        const up = BigInt(round.up_pool);
-        const down = BigInt(round.down_pool);
-        if (up > 0n && down > 0n) continue;
-        const pool = up + down;
-        const amount = pool > HOUSE_MAX_BET ? HOUSE_MAX_BET : pool;
-        const side = up === 0n;
-        this.once(key, b, `bet ${stroopsToXlm(amount)} XLM ${side ? "up" : "down"} in ${r.name}`, () =>
-          b.send(b.agon.rooms.h, () => b.agon.rooms.bet(b.address, r.id, lock, side, amount)),
-        );
-      }
+      const lock = Math.ceil((now + JOIN_MARGIN) / period) * period;
+      const key = `room:${r.id}:${lock}`;
+      if (this.doing.has(key)) continue;
+      const round = await b.agon.rooms.round(r.id, lock);
+      const players = round.bettors.filter((x) => !this.has(x));
+      if (!players.length || round.bettors.some((x) => this.has(x))) continue;
+      const up = BigInt(round.up_pool);
+      const down = BigInt(round.down_pool);
+      if (up > 0n && down > 0n) continue;
+      const pool = up + down;
+      const amount = pool > HOUSE_MAX_BET ? HOUSE_MAX_BET : pool;
+      const side = up === 0n;
+      this.once(key, b, `bet ${stroopsToXlm(amount)} XLM ${side ? "up" : "down"} in ${r.name}`, () =>
+        b.send(b.agon.rooms.h, () => b.agon.rooms.bet(b.address, r.id, lock, side, amount)),
+      );
     }
   }
 
