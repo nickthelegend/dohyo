@@ -487,9 +487,9 @@ export class Social {
     return coachOff();
   }
 
-  /** Whether an account has ever signed in here. From then on nothing unsigned counts as theirs, also on the old routes. */
-  speaksFor(address: string): boolean {
-    return !!this.x.db.get("SELECT 1 FROM keys WHERE account = ?", address);
+  /** The name an account signed for, or has on chain. Empty if it has none. */
+  nameOf(address: string): string {
+    return nameOf(this.x, address);
   }
 
   /** Runs a change that isn't a signed action, and tells its readers. */
@@ -519,8 +519,8 @@ class Closed {
     reply(res, 503, { error: "Chat is off: this server can't open its chat data. Fights work as usual.", code: "SETUP_REQUIRED" });
     return true;
   }
-  speaksFor(): boolean {
-    return true;
+  nameOf(): string {
+    return "";
   }
   /** What it spends couldn't be counted. */
   coachOff(): string {

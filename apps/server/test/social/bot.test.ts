@@ -174,7 +174,7 @@ test("search finds players, squads, coins and fights that are on", async () => {
   expect((await nia.client.search("kestrel")).players).toEqual([]);
 });
 
-test("chat that can't open its data says so, leaves the rest running, and lets nobody speak unsigned", async () => {
+test("chat that can't open its data says so, and leaves the rest running", async () => {
   const dir = mkdtempSync(join(tmpdir(), "agon-social-"));
   writeFileSync(join(dir, "social.db"), "this is no database, however long it is. ".repeat(200));
   const closed = openSocial({ db: join(dir, "social.db"), secrets: w.secrets, chain: false });
@@ -185,7 +185,6 @@ test("chat that can't open its data says so, leaves the rest running, and lets n
   const res = await fetch(`${at}/social/me`);
   expect([res.status, await res.json()]).toEqual([503, { error: "Chat is off: this server can't open its chat data. Fights work as usual.", code: "SETUP_REQUIRED" }]);
   expect(await (await fetch(`${at}/health`)).text()).toBe("fights");
-  expect(closed.speaksFor(ADA)).toBe(true);
   http.closeAllConnections();
   await new Promise((ok) => http.close(ok));
 });

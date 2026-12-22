@@ -8,11 +8,11 @@ const agon = new Agon();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
-export async function clashCard(id: bigint, names: Record<string, string>): Promise<string> {
+export async function clashCard(id: bigint, nameOf: (address: string) => string): Promise<string> {
   const c = await agon.clash.get(id);
   const st = statusOf(c.status);
-  const nameA = names[c.creator] || short(c.creator);
-  const nameB = c.joiner ? names[c.joiner] || short(c.joiner) : "open seat";
+  const nameA = nameOf(c.creator) || short(c.creator);
+  const nameB = c.joiner ? nameOf(c.joiner) || short(c.joiner) : "open seat";
   const done = st === "Settled" || st === "Refunded";
   const aWon = c.winner === c.creator;
   const bWon = !!c.winner && c.winner === c.joiner;

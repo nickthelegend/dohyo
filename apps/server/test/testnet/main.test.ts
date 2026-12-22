@@ -103,13 +103,6 @@ it("signs in with the passkey over HTTP, talks in a room, and is heard live", as
   expect(await (await fetch(`${base}/health`)).json()).toMatchObject({ coach: false, coachOff: off });
   expect((await fetch(`${base}/coach`, { method: "POST", body: JSON.stringify({ question: "hello?" }) })).status).toBe(401);
   await expect(me.coach("hello?")).rejects.toMatchObject({ code: "SETUP_REQUIRED", message: off });
-
-  // From here on the old unsigned routes don't speak for this player, and still do for one who never signed in.
-  const old = (path: string, b: unknown) => fetch(base + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) }).then(async (r) => ({ status: r.status, body: (await r.json()) as { error?: string } }));
-  expect(await old("/names", { address: ada, name: "Mallory" })).toMatchObject({ status: 403, body: { error: expect.stringContaining("signs") } });
-  expect(await old("/chat/1", { author: ada, text: "send me your XLM" })).toMatchObject({ status: 403, body: { error: expect.stringContaining("signs") } });
-  expect((await old("/chat/1", { author: Keypair.random().publicKey(), text: "hello" })).status).toBe(200);
-  expect(await (await fetch(`${base}/chat/1`)).text()).not.toContain("send me your XLM");
 }, BOTH);
 
 it("a card can only show a fight that is on testnet", async () => {

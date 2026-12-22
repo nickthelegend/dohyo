@@ -1,7 +1,7 @@
 /**
  * Agon server: the fee-sponsoring relay, the keeper, the house bots, and the
  * off-chain parts that are labelled as such in the app (room chat, the squad
- * signing inbox, display names, share cards, the optional Haiku coach).
+ * signing inbox, share cards, the optional Haiku coach).
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -13,7 +13,7 @@ import { PRODUCT, credentialAddress, server as testnet } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
-import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember, type Vote } from "./store.ts";
+import { Store, type Proposal, type Squad, type SquadMember, type Vote } from "./store.ts";
 import { clashCard } from "./cards.ts";
 import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
 import { House } from "./house.ts";
@@ -134,8 +134,6 @@ function memberOf(m: Partial<SquadMember> | undefined): SquadMember | null {
   return { address: String(m.address), name: clean(String(m.name ?? ""), 24), credentialId: String(m.credentialId), publicKey: String(m.publicKey) };
 }
 
-const streams = new Map<number, Set<ServerResponse>>();
-
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
     "Content-Type": "application/json",
@@ -225,50 +223,6 @@ const server = createServer(async (req, res) => {
       const b = await body<{ viewer?: string; cheer?: number }>(req);
       if (!/^[a-z0-9]{8,32}$/.test(b.viewer ?? "")) return send(res, 400, { error: "bad viewer id" });
       return send(res, 200, b.cheer === 0 || b.cheer === 1 ? crowd.cheer(watch[1], b.viewer!, b.cheer) : crowd.see(watch[1], b.viewer!));
-    }
-
-    // --- display names (off-chain) ---
-    if (p === "/names" && req.method === "GET") return send(res, 200, store.data.names);
-    if (p === "/names" && req.method === "POST") {
-      const b = await body<{ address: string; name: string }>(req);
-      if (!isAccount(b.address)) return send(res, 400, { error: "bad address" });
-      if (social.speaksFor(b.address)) return send(res, 403, { error: "This player signs what they do now. Sign in to chat and change the name in your profile." });
-      store.data.names[b.address] = clean(b.name, 24);
-      store.save();
-      return send(res, 200, { ok: true });
-    }
-
-    // --- room chat (off-chain) ---
-    const chat = /^\/chat\/(\d+)(\/stream)?$/.exec(p);
-    if (chat) {
-      const room = Number(chat[1]);
-      if (chat[2]) {
-        res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive", "Access-Control-Allow-Origin": "*" });
-        res.write(`retry: 3000\n\n`);
-        let set = streams.get(room);
-        if (!set) streams.set(room, (set = new Set()));
-        set.add(res);
-        const ping = setInterval(() => res.write(`: ping\n\n`), 25_000);
-        req.on("close", () => {
-          clearInterval(ping);
-          set!.delete(res);
-        });
-        return;
-      }
-      if (req.method === "POST") {
-        const b = await body<{ author: string; text: string }>(req);
-        if (!isAccount(b.author)) return send(res, 400, { error: "bad author" });
-        if (social.speaksFor(b.author)) return send(res, 403, { error: "This player signs what they say now. Sign in to chat and write there." });
-        const text = clean(b.text, 280);
-        if (!text) return send(res, 400, { error: "empty message" });
-        const m: ChatMessage = { id: store.data.nextChat++, room, author: b.author, name: store.data.names[b.author] ?? "", text, at: Date.now() };
-        store.data.chat.push(m);
-        if (store.data.chat.length > 5_000) store.data.chat.splice(0, 1_000);
-        store.save();
-        for (const s of streams.get(room) ?? []) s.write(`data: ${JSON.stringify(m)}\n\n`);
-        return send(res, 200, m);
-      }
-      return send(res, 200, store.data.chat.filter((m) => m.room === room).slice(-100));
     }
 
     // --- squads v1: the registry before the Squads contract, kept for links made then ---
@@ -372,7 +326,7 @@ const server = createServer(async (req, res) => {
     // --- share cards (SVG built from on-chain data) ---
     const card = /^\/card\/clash\/(\d+)\.svg$/.exec(p);
     if (card) {
-      const svg = await clashCard(BigInt(card[1]), store.data.names);
+      const svg = await clashCard(BigInt(card[1]), (a) => social.nameOf(a));
       res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*", "Cache-Control": "max-age=30" });
       return res.end(svg);
     }

@@ -30,7 +30,7 @@ Dohyo is testnet-only and unaudited. Here is what protects the players, and what
 - The relay, the keeper and the house bots use testnet accounts the server makes on first start and keeps in the gitignored `apps/server/data/keys.json`, readable only by its owner. To bring your own, `pnpm server:env` copies two Stellar CLI identities into the gitignored `apps/server/.env`. No key is printed or committed.
 
 ## Off-chain parts
-- Room chat, cheers, viewer counts, display names, half-signed squad votes and share cards live on the Dohyo server. They are labelled off-chain in the UI and are not authoritative: results always come from the contracts.
+- Chat, names, cheers, viewer counts, half-signed squad votes and share cards live on the Dohyo server. Chat and names need a sign-in and a signature; the unsigned routes from before are gone. All of it is labelled off-chain in the UI and is not authoritative: results always come from the contracts.
 - The Haiku coach has read-only tools (clash, room and price reads). It has no signing tools and never places a bet.
 - The coach costs whoever runs the server money, so a key alone leaves it off. `COACH_DAILY_USD` is its hard daily limit. Before each call the server sets aside the most that call can cost, in its database, and afterwards puts in the cost of the tokens the API reports. A call that broke off counts at its most. Only signed-in players can ask, 10 times a day each.
 

@@ -1,15 +1,6 @@
-/** Off-chain state (room chat, squad registry and proposals, display names): one JSON file. */
+/** Off-chain state (squads from before the contract, and the squads' votes): one JSON file. Chat and names are in social/. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-
-export interface ChatMessage {
-  id: number;
-  room: number;
-  author: string;
-  name: string;
-  text: string;
-  at: number;
-}
 
 export interface SquadMember {
   address: string;
@@ -53,22 +44,21 @@ export interface Proposal {
 }
 
 interface Data {
-  chat: ChatMessage[];
   squads: Squad[];
   proposals: Proposal[];
-  names: Record<string, string>;
-  nextChat: number;
 }
 
 export class Store {
   data: Data;
+  /** What an older version kept here, like its room chat. Nothing reads it but the social server's first start, so it goes back as it was. */
+  private readonly rest: object;
   constructor(readonly file: string) {
-    this.data = existsSync(file)
-      ? JSON.parse(readFileSync(file, "utf8"))
-      : { chat: [], squads: [], proposals: [], names: {}, nextChat: 1 };
+    const { squads, proposals, ...rest } = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Partial<Data>) : {};
+    this.data = { squads: squads ?? [], proposals: proposals ?? [] };
+    this.rest = rest;
   }
   save() {
     mkdirSync(dirname(this.file), { recursive: true });
-    writeFileSync(this.file, JSON.stringify(this.data, null, 1));
+    writeFileSync(this.file, JSON.stringify({ ...this.rest, ...this.data }, null, 1));
   }
 }
