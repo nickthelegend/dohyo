@@ -603,6 +603,7 @@
   .md-n { grid-column: 2 / 4; margin: 0; }
   .md-n h2 { font-size: 30px; }
   .profile .dock > .btn { flex: 1 1 calc(50% - 5px); }
+  .profile .dock > .btn.lg { flex: 1 1 100%; }
 }
 .signed-out { overflow: hidden; isolation: isolate; padding: 0; }
 .signed-out picture img, .lost > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }

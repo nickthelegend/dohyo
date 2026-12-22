@@ -129,6 +129,11 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       <section className="dock" aria-label={own ? "Your account" : "What you can do"}>
         {own ? (
           <>
+            {history.data?.length === 0 && (
+              <Link className="btn lg" to="/play/clash">
+                Take your first fight
+              </Link>
+            )}
             <button className="btn ghost" onClick={() => setPanel("wallet")}>
               Room wallet
             </button>
@@ -180,13 +185,6 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
               ))}
             </div>
           </section>
-        )}
-        {own && history.data?.length === 0 && (
-          <div className="first-fight">
-            <Link className="btn lg" to="/play/clash">
-              Take your first fight
-            </Link>
-          </div>
         )}
       </div>
 
