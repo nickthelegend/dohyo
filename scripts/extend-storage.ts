@@ -3,7 +3,7 @@
  *
  * Every write tops the contract's instance and code back up to 30 days (clash, rooms, royale) or 60 (season,
  * squads), so the first write after a few quiet days pays for all of them at once. When testnet rent spikes, that can
- * pass the 429 XLM one transaction may pay, and the write fails. This moves the expiry so far out that no write has to
+ * pass the 429 XLM a normal transaction can pay, and the write fails. This moves the expiry so far out that no write has to
  * top anything up before `--until`, in steps that each stay under 400 XLM. It also keeps the smart accounts named in
  * ACCOUNTS alive to 31 Jan 2027.
  *
