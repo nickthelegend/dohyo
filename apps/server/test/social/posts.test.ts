@@ -110,6 +110,6 @@ test("Discover puts the best results first, and the podium waits for testnet rat
   await expect(w.visitor().podium()).rejects.toEqual(code("CHAIN_DOWN"));
   // The same squad once more, under the number of a rehearsal's and under a free one.
   const s = w.social.x.facts.squads.get(all[0].id)!;
-  for (const id of ["48", "51"]) w.social.x.facts.putSquad({ ...s, id });
+  for (const id of ["48", "60"]) w.social.x.facts.putSquad({ ...s, id });
   expect((await w.visitor().discover()).map((x) => Number(x.id)).filter((id) => id > 21)).toEqual([51]);
 });

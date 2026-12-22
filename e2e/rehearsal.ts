@@ -387,7 +387,8 @@ async function main() {
   if (mine) await ada.send(`Ada takes ${stroopsToXlm(mine)} XLM out of the new Rooms`, await again.rooms.takeBack(ada.address, mine));
   const back = await over("clash", g, 900_000);
   note(`#${g}, open when it went back, is ${back.status.toLowerCase()} on the new contract. Winner: ${who(back.winner)}`);
-  await ada.send(`Ada calls off #${h}`, await again.clash.cancel(h));
+  // Nobody joined this one, so the keeper gives the stake back at its bell.
+  check((await over("clash", h, 300_000)).status === "Cancelled", `Ada's stake in #${h} went back`);
   note("Done: everything that was open ended where it began, in both directions.");
 }
 

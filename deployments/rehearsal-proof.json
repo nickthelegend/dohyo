@@ -1,0 +1,237 @@
+{
+  "note": "What e2e/rehearsal.ts did on testnet with the contracts in rehearsal.json. Script accounts, no players.",
+  "old": {
+    "clash": "CB6GVPLVGTUDYBQH6XTKU3ZBMCB77SFZML75KCLTSZVOWD2FW4EHXKAN",
+    "rooms": "CDM7S7EJCXTSUVX3UJK5EWSLNSZTTCBPTKKK72OHUL3SOEKAN7YOPSVG",
+    "royale": "CB3JJKTOEV6DJFQI3YX4BCOX54NI7RBDZ2SFPJDMV73ZMKWSELK4TYO6",
+    "season": "CAXE4ESG7ECVIBQ5AAY472PEL3QLDDNLZRZASSFC2ARCDUQRUZLWDTKD",
+    "firstClash": 1,
+    "firstRoyale": 1
+  },
+  "new": {
+    "clash": "CA7CUU5M27E6MU32JLT4DJMWPAOKQGX3KGZ57G5RKEEFQF4Z4AZ44QFO",
+    "rooms": "CDFCZ3KHBQ42UMMIAIRJGRSDDRMEQOXRXBWMGQKC5RENJM3GDCYPW7Z7",
+    "royale": "CDSVZF3FM2VJ35MNL2QEE35NT2LN2TX6HMZCHIK4CJPF4IENFRXMZAR6",
+    "season": "CCM3NYPSECEEUUSRZ7S3OBNVKQGKJHJHFEZCNDQBNB6O5E6TH44HA6MI",
+    "firstClash": 1000,
+    "firstRoyale": 1000
+  },
+  "steps": [
+    {
+      "at": "2026-12-22T20:39:22.046Z",
+      "what": "Rehearsal on testnet: old Clash CB6GVPLVGTUDYBQH6XTKU3ZBMCB77SFZML75KCLTSZVOWD2FW4EHXKAN, new Clash CA7CUU5M27E6MU32JLT4DJMWPAOKQGX3KGZ57G5RKEEFQF4Z4AZ44QFO"
+    },
+    {
+      "at": "2026-12-22T20:40:00.057Z",
+      "what": "Two accounts with a passkey each: Ada CASTNDJPSNC5CIJE3ACAOUTR45R7WF2MDXXUYLPW2VYIQYMCEZSR6FEL, Bo CDBRSAGHRULQPZY5YWP7R5N33O27YY5N5HSNQJHH4XSKMIDOAZIMYZTE"
+    },
+    {
+      "at": "2026-12-22T20:40:16.111Z",
+      "what": "Ada founds a squad",
+      "hash": "c7c217198cee0106b1e23d12973406e716c2fb367e32414529e3314952b87cfa"
+    },
+    {
+      "at": "2026-12-22T20:40:30.048Z",
+      "what": "Bo takes a seat in squad #51",
+      "hash": "93d057b7ce91c1f5f811bc951d51f2d963e78e85f39b8cf6ee1669c694ab1748"
+    },
+    {
+      "at": "2026-12-22T20:41:00.088Z",
+      "what": "Ada puts 10 XLM in the vault",
+      "hash": "a7d68f98e05c828a2274b5078bb208f1f0db592aa56503dd50277364541f8dfa"
+    },
+    {
+      "at": "2026-12-22T20:41:13.182Z",
+      "what": "Ada opens a fight on the old contract, bell 20:50:00",
+      "hash": "d2d42070e4a1ade25adf8d81f32b3aa928d863bfcd166ce6e633e79373e36340"
+    },
+    {
+      "at": "2026-12-22T20:41:28.573Z",
+      "what": "Bo joins fight #9",
+      "hash": "4debb25315a8765efb098688fbcba1161ac5e0900f9884f657e0357b96c203b6"
+    },
+    {
+      "at": "2026-12-22T20:41:43.345Z",
+      "what": "Ada puts 10 XLM in the old Rooms",
+      "hash": "7030012a982d2aa78ec3c6a4634857b6f70308e806fd005937b2d3c6582d8c7b"
+    },
+    {
+      "at": "2026-12-22T20:41:54.252Z",
+      "what": "Bo puts 10 XLM in the old Rooms",
+      "hash": "df5d1f3a288e2b1e9fae0805f199c52ab8ad6220d70e7b10ef732a5d047e7e03"
+    },
+    {
+      "at": "2026-12-22T20:42:13.234Z",
+      "what": "Ada bets 3 XLM on up in room 1, bell 20:50:00",
+      "hash": "8de7b5c73cbae12f64d31c760b300d12a2df2830ccc8bac6160581d25d4f19b4"
+    },
+    {
+      "at": "2026-12-22T20:42:25.544Z",
+      "what": "Bo bets 2 XLM on down in the same round",
+      "hash": "db86088fcd33dca5a1a8f9832269081736cf35440198049474d9d115e1819ee0"
+    },
+    {
+      "at": "2026-12-22T20:42:40.749Z",
+      "what": "Ada hosts a royale for three, bell 20:55:00",
+      "hash": "425f8f40e97c692e2d2568d30691f6752a385cecdcff26ad31e588b5aada4ffa"
+    },
+    {
+      "at": "2026-12-22T20:42:54.190Z",
+      "what": "Bo picks in royale #3",
+      "hash": "51ff0847479136928f2c0a381a319afb81fb8cac035a410969489a29b23abd35"
+    },
+    {
+      "at": "2026-12-22T20:43:05.049Z",
+      "what": "Bo opens a fight for the squad, 3 XLM, bell 21:15:00",
+      "hash": "ba64544016216cf476c7dc49f21220d2e94c512d2467374007c4a384169cd012"
+    },
+    {
+      "at": "2026-12-22T20:43:15.074Z",
+      "what": "Ada opens a fight for Bo, bell 21:15:00",
+      "hash": "a08dff7b6d382259fbd95194991f69d07c671a8349c30f0d22755c350b1e2704"
+    },
+    {
+      "at": "2026-12-22T20:44:04.987Z",
+      "what": "Three votes of squad #51 wait for Bo: joining #10, 1 XLM for Bo, and opening a new fight"
+    },
+    {
+      "at": "2026-12-22T20:44:19.897Z",
+      "what": "Before the bell the script refuses: Nothing was changed. Somebody has bet on XLM · 5 min for 20:50 UTC. Try again after that bell."
+    },
+    {
+      "at": "2026-12-22T20:50:33.690Z",
+      "what": "From 2026-12-22 20:55 UTC on, everything new goes to \"new\". Build the app, start the server again, and commit."
+    },
+    {
+      "at": "2026-12-22T20:51:07.485Z",
+      "what": "The server was stopped from outside (0). It starts again with its files."
+    },
+    {
+      "at": "2026-12-22T20:51:26.890Z",
+      "what": "The server runs on \"new\" now, with its files from before."
+    },
+    {
+      "at": "2026-12-22T20:51:28.670Z",
+      "what": "A page from before the change can't open a fight or fill the old Rooms any more. It is told to reload."
+    },
+    {
+      "at": "2026-12-22T20:51:28.675Z",
+      "what": "The vote to open a fight ended: \"Dohyo moved to new contracts after this vote was made. Propose it again.\""
+    },
+    {
+      "at": "2026-12-22T20:51:44.408Z",
+      "what": "Bo signs the payment after the change, and the vault pays",
+      "hash": "88bbccdc16d1affd4aefbef462bc876d5fc3f09dc39aebd582e2d88a0e0a9204"
+    },
+    {
+      "at": "2026-12-22T20:52:09.198Z",
+      "what": "Bo signs the other one after the change, and the vault joins #10 on the old contract",
+      "hash": "af8d01aa35e55ab80d937ad8cd2e959832dbdb68f481b5cda78daf70204ddac4"
+    },
+    {
+      "at": "2026-12-22T20:52:43.605Z",
+      "what": "Bo joins #11 on the old contract after the change",
+      "hash": "c81c189b0db8331e5af1494cd48c4773457de5d37f69d1861d50907e2bd48fc7"
+    },
+    {
+      "at": "2026-12-22T20:53:09.684Z",
+      "what": "Ada opens a fight, bell 21:00:00",
+      "hash": "4b1b311938b45a61b31d2c5688d24a4b9314ab79f09d5be4c203dc687c9511b2"
+    },
+    {
+      "at": "2026-12-22T20:53:38.739Z",
+      "what": "Bo joins #1000 on the new contract",
+      "hash": "42541eb9ae00bcd4094a1caf22438d95f2c4f864603ae913bf4a34783e77f2e4"
+    },
+    {
+      "at": "2026-12-22T20:53:54.783Z",
+      "what": "Ada puts 5 XLM in the new Rooms",
+      "hash": "22d2b63e4d96c4968bae930c00af8e1cc0aace3f5181a17d24a3a5eff18fdafa"
+    },
+    {
+      "at": "2026-12-22T20:54:10.283Z",
+      "what": "Ada bets 1 XLM in room 1, bell 21:00:00",
+      "hash": "2677fe726368ae2b04bce6afe1d399140437cb743cf9f0c85ff6128f052a7734"
+    },
+    {
+      "at": "2026-12-22T20:56:43.945Z",
+      "what": "#9, open before and settled after, on the old contract. Winner: Ada"
+    },
+    {
+      "at": "2026-12-22T20:56:56.210Z",
+      "what": "The round of 20:50:00 is settled on the old contract. In the old Rooms: Ada 12.00, Bo 8.00 XLM"
+    },
+    {
+      "at": "2026-12-22T20:57:04.738Z",
+      "what": "Ada takes 12.00 XLM back out of the old Rooms",
+      "hash": "b4f1eef924dfbfbeb4cfa8ed4e9af950af6356e127483c97c1721a960640ad38"
+    },
+    {
+      "at": "2026-12-22T20:57:20.776Z",
+      "what": "Bo takes 8.00 XLM back out of the old Rooms",
+      "hash": "7ee93ea6f2f36fd3dfdadad94e6f2fd7482f31dfcb208d48e23d07a0f6dfa78c"
+    },
+    {
+      "at": "2026-12-22T21:01:16.658Z",
+      "what": "An open 228 s before the bell of 21:05:00, sent past the relay: refused on chain, BellTooClose",
+      "hash": "7deacd61dc7edc64ffeae2135d888d08cc8c85a7dfbba8a57d48fa792691bc83",
+      "failed": true
+    },
+    {
+      "at": "2026-12-22T21:01:49.263Z",
+      "what": "Royale #3, open before, ended after on the old contract. Winner: Ada"
+    },
+    {
+      "at": "2026-12-22T21:06:15.605Z",
+      "what": "#1000 is settled on the new contract. Winner: Bo"
+    },
+    {
+      "at": "2026-12-22T21:20:46.403Z",
+      "what": "#10 is settled on the old contract. Winner: squad #51"
+    },
+    {
+      "at": "2026-12-22T21:20:46.994Z",
+      "what": "#11 is settled on the old contract. Winner: Bo"
+    },
+    {
+      "at": "2026-12-22T21:21:26.310Z",
+      "what": "Season 2972 on the new contract has the four fights and the royale of both sets: Bo 59 points, Ada 41 points, the squad 28 points, the squad 28 points, the squad 25 points, the squad 17 points, the squad 13 points"
+    },
+    {
+      "at": "2026-12-22T21:21:57.862Z",
+      "what": "Ada opens a fight on the new contract, bell 21:30:00",
+      "hash": "3a304a25928e0079d8417a397d3a91f823b10aa31e1a5418d30cac803c010cda"
+    },
+    {
+      "at": "2026-12-22T21:22:29.594Z",
+      "what": "Bo joins #1002",
+      "hash": "8b000b40dc826043919bd20eb04e6d644f46c542be36c8965b44ad36c925101c"
+    },
+    {
+      "at": "2026-12-22T21:22:45.190Z",
+      "what": "From 2026-12-22 21:25 UTC on, everything new goes to \"old\". Build the app, start the server again, and commit."
+    },
+    {
+      "at": "2026-12-22T21:22:58.888Z",
+      "what": "The server runs on \"old\" now, with its files from before."
+    },
+    {
+      "at": "2026-12-22T21:23:14.155Z",
+      "what": "Back on the old contracts, Ada opens a fight, bell 21:30:00",
+      "hash": "19c0de9f2bb84e83ac0235b64618f331ae88b07a89a7f37a684972586ea53214"
+    },
+    {
+      "at": "2026-12-22T21:23:29.373Z",
+      "what": "Ada takes 6.00 XLM out of the new Rooms",
+      "hash": "e1afeb6313eac6d4d1d74ae2b6d5fb2f85d05b48134baba62d4e918fff885f2e"
+    },
+    {
+      "at": "2026-12-22T21:35:34.134Z",
+      "what": "#1002, open when it went back, is settled on the new contract. Winner: Ada"
+    },
+    {
+      "at": "2026-12-22T21:35:34.701Z",
+      "what": "Stopped: NotOpen (Error(Contract, #6))"
+    }
+  ]
+}
