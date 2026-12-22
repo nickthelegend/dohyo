@@ -1,0 +1,458 @@
+/**
+ * What the chain says about squads, fights, rounds and rooms, kept close so that a chat line never waits for testnet.
+ *
+ * `Facts` holds the last answers, in memory and in the database. `Feed` is the only thing that writes to it: it reads
+ * everything once, then follows the contracts' events and reads again whatever an event names. Nothing here comes from
+ * a message's sender.
+ */
+import { rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
+import {
+  Agon, FIRST_DEPLOY_LEDGER, STROOPS, contractId, cursorLedger, patient, server as testnet, statusOf,
+  type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
+} from "@agon/sdk";
+import type { Db } from "./db.ts";
+import { Refused } from "./errors.ts";
+
+export interface SquadFact {
+  id: string;
+  name: string;
+  founder: string;
+  members: { address: string; name: string }[];
+  vault: string | null;
+  createdAt: number;
+}
+export interface SideFact {
+  symbol: string;
+  up: boolean;
+  start: string;
+  end: string;
+  score: string;
+}
+export interface ClashFact {
+  id: string;
+  creator: string;
+  joiner: string | null;
+  invited: string | null;
+  a: SideFact;
+  b: SideFact;
+  bOpen: boolean;
+  stake: string;
+  startTs: number;
+  rounds: number;
+  status: ClashStatus;
+  winner: string | null;
+  stale: boolean;
+  settledAt: number;
+}
+export interface RoyaleFact {
+  id: string;
+  creator: string;
+  stake: string;
+  startTs: number;
+  players: string[];
+  maxPlayers: number;
+  status: RoyaleStatus;
+  winner: string | null;
+}
+export interface RoomFact {
+  id: number;
+  name: string;
+  symbol: string;
+  period: number;
+}
+export interface BetFact {
+  room: number;
+  lockTs: number;
+  player: string;
+  up: boolean;
+  amount: string;
+  payout: string;
+  status: RoundStatus;
+  won: boolean | null;
+}
+
+/** Something that changed on chain. `hash` is the transaction, when an event told of it. */
+export type Change =
+  | { kind: "clash"; before: ClashFact | null; now: ClashFact; hash?: string }
+  | { kind: "squad"; before: SquadFact | null; now: SquadFact; hash?: string }
+  | { kind: "royale"; before: RoyaleFact | null; now: RoyaleFact; hash?: string }
+  | { kind: "round"; room: number; lockTs: number; hash?: string }
+  | { kind: "record"; squad: string };
+
+const FINAL = new Set(["Settled", "Refunded", "Cancelled", "Finished", "Void"]);
+export const isOver = (status: string) => FINAL.has(status);
+
+export const EMPTY_RECORD: SquadFacts = { balance: "0", fights: 0, wins: 0, losses: 0, draws: 0, warsWon: 0 };
+
+export class Facts {
+  readonly squads = new Map<string, SquadFact>();
+  readonly clashes = new Map<string, ClashFact>();
+  /** Those that aren't over. */
+  readonly running = new Map<string, ClashFact>();
+  readonly royales = new Map<string, RoyaleFact>();
+  readonly rooms = new Map<number, RoomFact>();
+  private readonly bets = new Map<string, BetFact>();
+  private readonly records = new Map<string, Omit<SquadFacts, "warsWon">>();
+  /** squads by member, and by vault */
+  private readonly of = new Map<string, Set<string>>();
+  private readonly vaults = new Map<string, string>();
+  private readonly listeners: ((c: Change) => void)[] = [];
+  /** When testnet last answered. */
+  checkedAt = 0;
+
+  constructor(private readonly db: Db) {
+    for (const r of db.all<{ kind: string; id: string; value: string }>("SELECT kind, id, value FROM facts")) {
+      const v = JSON.parse(r.value);
+      if (r.kind === "clash") this.clash(v);
+      else if (r.kind === "squad") this.index(v);
+      else if (r.kind === "royale") this.royales.set(r.id, v);
+      else if (r.kind === "room") this.rooms.set(Number(r.id), v);
+      else if (r.kind === "record") this.records.set(r.id, v);
+      else if (r.kind === "bet") this.bets.set(r.id, v);
+    }
+  }
+
+  onChange(fn: (c: Change) => void) {
+    this.listeners.push(fn);
+  }
+  private tell(c: Change) {
+    for (const fn of this.listeners) fn(c);
+  }
+  private keep(kind: string, id: string, value: unknown, final: boolean) {
+    this.db.run(
+      "INSERT INTO facts (kind, id, value, final, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (kind, id) DO UPDATE SET value = excluded.value, final = excluded.final, at = excluded.at",
+      kind, id, JSON.stringify(value), final ? 1 : 0, Date.now(),
+    );
+  }
+
+  /* ---- squads ---- */
+
+  private index(s: SquadFact) {
+    for (const m of this.squads.get(s.id)?.members ?? []) this.of.get(m.address)?.delete(s.id);
+    this.squads.set(s.id, s);
+    for (const m of s.members) {
+      const set = this.of.get(m.address) ?? new Set();
+      this.of.set(m.address, set.add(s.id));
+    }
+    if (s.vault) this.vaults.set(s.vault, s.id);
+  }
+  putSquad(now: SquadFact, hash?: string) {
+    const before = this.squads.get(now.id) ?? null;
+    if (before && JSON.stringify(before) === JSON.stringify(now)) return;
+    this.index(now);
+    this.keep("squad", now.id, now, false);
+    this.tell({ kind: "squad", before, now, hash });
+  }
+  /** The squads this address holds a key in. */
+  keysOf(address: string): string[] {
+    return [...(this.of.get(address) ?? [])];
+  }
+  squadOfVault(vault: string | null): SquadFact | undefined {
+    return vault ? this.squads.get(this.vaults.get(vault) ?? "") : undefined;
+  }
+  putRecord(squad: string, r: Omit<SquadFacts, "warsWon">) {
+    const before = this.records.get(squad);
+    if (before && JSON.stringify(before) === JSON.stringify(r)) return;
+    this.records.set(squad, r);
+    this.keep("record", squad, r, false);
+    this.tell({ kind: "record", squad });
+  }
+  record(squad: string): SquadFacts {
+    const vault = this.squads.get(squad)?.vault;
+    let warsWon = 0;
+    if (vault) for (const c of this.clashes.values()) if (c.winner === vault && this.warOf(c)) warsWon++;
+    return { ...EMPTY_RECORD, ...this.records.get(squad), warsWon };
+  }
+
+  /* ---- fights ---- */
+
+  private clash(c: ClashFact) {
+    this.clashes.set(c.id, c);
+    if (isOver(c.status)) this.running.delete(c.id);
+    else this.running.set(c.id, c);
+  }
+  putClash(now: ClashFact, hash?: string) {
+    const before = this.clashes.get(now.id) ?? null;
+    if (before && JSON.stringify(before) === JSON.stringify(now)) return;
+    this.clash(now);
+    this.keep("clash", now.id, now, isOver(now.status));
+    this.tell({ kind: "clash", before, now, hash });
+  }
+  /** Both squads, if this clash is between two vaults. An open one counts when it is reserved for a vault. */
+  warOf(c: ClashFact): { a: SquadFact; b: SquadFact } | null {
+    const a = this.squadOfVault(c.creator);
+    const b = this.squadOfVault(c.joiner ?? c.invited);
+    return a && b ? { a, b } : null;
+  }
+  /** Matched clashes from the opening bell to the result. */
+  live(now = Date.now() / 1000): ClashFact[] {
+    return [...this.running.values()].filter((c) => c.status === "Matched" && now >= c.startTs);
+  }
+  fightOf(address: string): ClashFact | undefined {
+    return this.live().find((c) => c.creator === address || c.joiner === address);
+  }
+
+  putRoyale(now: RoyaleFact, hash?: string) {
+    const before = this.royales.get(now.id) ?? null;
+    if (before && JSON.stringify(before) === JSON.stringify(now)) return;
+    this.royales.set(now.id, now);
+    this.keep("royale", now.id, now, isOver(now.status));
+    this.tell({ kind: "royale", before, now, hash });
+  }
+  putRoom(r: RoomFact) {
+    this.rooms.set(r.id, r);
+    this.keep("room", String(r.id), r, true);
+  }
+  putBet(b: BetFact) {
+    const id = betId(b.room, b.lockTs, b.player);
+    this.bets.set(id, b);
+    this.keep("bet", id, b, b.status !== "Open");
+  }
+  bet(room: number, lockTs: number, player: string) {
+    return this.bets.get(betId(room, lockTs, player));
+  }
+  /** Bets of one round that somebody has shown in a chat or a call. */
+  betsIn(room: number, lockTs: number): BetFact[] {
+    return [...this.bets.values()].filter((b) => b.room === room && b.lockTs === lockTs);
+  }
+  roundsOver(room: number, lockTs: number, hash?: string) {
+    this.tell({ kind: "round", room, lockTs, hash });
+  }
+}
+const betId = (room: number, lockTs: number, player: string) => `${room}/${lockTs}/${player}`;
+
+/* ------------------------------------------------ contract answers as plain JSON */
+
+const side = (s: Clash["a"], start: bigint, end: bigint, score: bigint): SideFact => ({ symbol: s.market.symbol, up: s.up, start: String(start), end: String(end), score: String(score) });
+export const clashFact = (c: Clash): ClashFact => ({
+  id: String(c.id), creator: c.creator, joiner: c.joiner ?? null, invited: c.invited ?? null, a: side(c.a, c.a_start, c.a_end, c.a_score), b: side(c.b, c.b_start, c.b_end, c.b_score),
+  bOpen: c.b_open, stake: String(c.stake), startTs: Number(c.start_ts), rounds: c.rounds, status: statusOf(c.status) as ClashStatus, winner: c.winner ?? null, stale: c.stale, settledAt: Number(c.settled_at),
+});
+export const squadFact = (s: SquadOnChain): SquadFact => ({
+  id: String(s.id), name: s.name, founder: s.founder, members: s.members.map((m) => ({ address: m.address, name: m.name })), vault: s.vault ?? null, createdAt: Number(s.created_at) * 1000,
+});
+export const royaleFact = (r: Royale): RoyaleFact => ({
+  id: String(r.id), creator: r.creator, stake: String(r.stake), startTs: Number(r.start_ts), players: r.entries.map((e) => e.player), maxPlayers: r.max_players, status: statusOf(r.status) as RoyaleStatus, winner: r.winner ?? null,
+});
+const roomFact = (r: Room): RoomFact => ({ id: r.id, name: r.name, symbol: r.market.symbol, period: Number(r.period) });
+
+/* ------------------------------------------------ the reader */
+
+const EVERY = 6_000;
+/** Balances move without an event of ours: somebody can send a vault XLM. */
+const RECORDS_EVERY = 60_000;
+
+const native = (v: xdr.ScVal): unknown => {
+  try {
+    return scValToNative(v);
+  } catch {
+    return undefined;
+  }
+};
+
+export class Feed {
+  private timer?: ReturnType<typeof setTimeout>;
+  private stopped = false;
+  private recordsAt = 0;
+  private down = false;
+
+  constructor(
+    private readonly db: Db,
+    private readonly facts: Facts,
+    private readonly agon = new Agon(),
+    private readonly chain: rpc.Server = testnet,
+  ) {}
+
+  start() {
+    let ready = false;
+    const step = async () => {
+      try {
+        if (!ready) {
+          await this.readAll();
+          ready = true;
+        }
+        await this.follow();
+        if (Date.now() - this.recordsAt > RECORDS_EVERY) await this.records();
+        this.facts.checkedAt = Date.now();
+        if (this.down) console.log("[social] testnet answers again");
+        this.down = false;
+      } catch (e) {
+        if (!this.down) console.error("[social] can't read testnet, so cards may be old:", (e as Error).message?.slice(0, 200));
+        this.down = true;
+      }
+      if (!this.stopped) this.timer = setTimeout(step, this.down ? 4 * EVERY : EVERY);
+    };
+    void step();
+  }
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+  }
+
+  /** Everything once: squads, rooms and every clash and royale that wasn't over when last seen. */
+  async readAll() {
+    // The events that arrive while this reads are read after it, so the place to follow from is taken first.
+    if (!this.db.meta("feed_cursor") && !this.db.meta("feed_ledger")) this.db.setMeta("feed_ledger", String((await patient(() => this.chain.getLatestLedger())).sequence));
+    for (let before = 0n; ; ) {
+      const page = await this.agon.squads.list(before, 25);
+      for (const s of page) this.facts.putSquad(squadFact(s));
+      if (page.length < 25) break;
+      before = BigInt(page.at(-1)!.id);
+    }
+    for (let before = 0; ; ) {
+      const page = await this.agon.rooms.rooms(before, 25);
+      for (const r of page) this.facts.putRoom(roomFact(r));
+      if (page.length < 25) break;
+      before = page.at(-1)!.id;
+    }
+    for (let before = 0n; ; ) {
+      const page = await this.agon.clash.list(before, 25);
+      const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
+      for (const c of page) this.facts.putClash(clashFact(c));
+      if (page.length < 25 || old) break;
+      before = BigInt(page.at(-1)!.id);
+    }
+    for (const c of [...this.facts.running.values()]) await this.clash(c.id);
+    for (const r of await this.agon.royale.list(0n, 20)) this.facts.putRoyale(royaleFact(r));
+    await this.records();
+  }
+
+  private async records() {
+    for (const s of this.facts.squads.values()) if (s.vault) await this.record(s.id);
+    this.recordsAt = Date.now();
+  }
+  async record(squad: string) {
+    const r = await this.agon.squads.record(BigInt(squad));
+    this.facts.putRecord(squad, { balance: String(r.balance), fights: r.stats.fights, wins: r.stats.wins, losses: r.stats.losses, draws: r.stats.draws });
+  }
+
+  /** Reads one clash. Null if the contract has no such number. */
+  async clash(id: string, hash?: string): Promise<ClashFact | null> {
+    const c = await asked(() => this.agon.clash.get(BigInt(id)));
+    if (!c) return null;
+    const f = clashFact(c);
+    this.facts.putClash(f, hash);
+    return f;
+  }
+  async squad(id: string, hash?: string): Promise<SquadFact | null> {
+    const s = await asked(() => this.agon.squads.get(BigInt(id)));
+    if (!s) return null;
+    const f = squadFact(s);
+    this.facts.putSquad(f, hash);
+    return f;
+  }
+  async royale(id: string, hash?: string): Promise<RoyaleFact | null> {
+    const r = await asked(() => this.agon.royale.get(BigInt(id)));
+    if (!r) return null;
+    const f = royaleFact(r);
+    this.facts.putRoyale(f, hash);
+    return f;
+  }
+  async room(id: number): Promise<RoomFact | null> {
+    const r = await asked(() => this.agon.rooms.room(id));
+    if (!r) return null;
+    this.facts.putRoom(roomFact(r));
+    return roomFact(r);
+  }
+  /** Somebody's fights, or null when testnet doesn't answer. */
+  async stats(who: string): Promise<{ fights: number; wins: number; losses: number; draws: number } | null> {
+    return this.remember(`stats/${who}`, 30_000, async () => {
+      const s = await this.agon.clash.stats(who);
+      return { fights: s.fights, wins: s.wins, losses: s.losses, draws: s.draws };
+    });
+  }
+  /** Somebody's place this week, or null without points. Equal points share a place. */
+  async rank(who: string): Promise<number | null> {
+    const board = await this.board();
+    const mine = board?.find((r) => r.player === who)?.points ?? 0;
+    return mine > 0 ? 1 + board!.filter((r) => r.points > mine).length : null;
+  }
+  private board() {
+    return this.remember("board", 60_000, async () => (await this.agon.season.board(await this.agon.season.season())).map((r) => ({ player: r.player, points: r.points })));
+  }
+  private readonly recent = new Map<string, { at: number; value: Promise<unknown> }>();
+  /** The last answer while it is fresh. Null when testnet doesn't answer. */
+  private remember<T>(id: string, ms: number, read: () => Promise<T>): Promise<T | null> {
+    const had = this.recent.get(id);
+    if (had && Date.now() - had.at < ms) return had.value as Promise<T | null>;
+    if (this.recent.size > 2_000) this.recent.clear();
+    const value = read().catch((e) => {
+      console.error("[social] a read of testnet failed:", (e as Error).message?.slice(0, 200));
+      this.recent.delete(id);
+      return null;
+    });
+    this.recent.set(id, { at: Date.now(), value });
+    return value;
+  }
+
+  /** One person's bet in one round, with how the round ended. */
+  async bet(room: number, lockTs: number, player: string): Promise<BetFact | null> {
+    const b = await asked(() => this.agon.rooms.betOf(room, lockTs, player));
+    if (!b) return null;
+    const round = await this.agon.rooms.round(room, lockTs);
+    const status = statusOf(round.status) as RoundStatus;
+    const f: BetFact = { room, lockTs, player, up: b.up, amount: String(b.amount), payout: String(b.payout), status, won: status === "Settled" ? BigInt(b.payout) > 0n : null };
+    this.facts.putBet(f);
+    return f;
+  }
+
+  /** Reads the events since last time, and then whatever they name. */
+  async follow() {
+    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "squads"] as const).map(contractId) }];
+    const latest = (await patient(() => this.chain.getLatestLedger())).sequence;
+    let cursor = this.db.meta("feed_cursor");
+    const first = async () => {
+      const { oldestLedger } = await patient(() => this.chain.getHealth());
+      const from = Math.max(FIRST_DEPLOY_LEDGER, oldestLedger + 1, Number(this.db.meta("feed_ledger") ?? latest));
+      return this.chain.getEvents({ startLedger: Math.min(from, latest), filters, limit: 200 });
+    };
+    // Down for longer than the RPC keeps events (about a week): start from the oldest it has. The state was read anyway.
+    let page = await patient(() => (cursor ? this.chain.getEvents({ cursor, filters, limit: 200 }) : first())).catch((e) => {
+      if (!cursor || !/cursor|ledger range|startLedger/i.test(JSON.stringify(e) + (e as Error).message)) throw e;
+      cursor = undefined;
+      return first();
+    });
+    for (let i = 0; i < 60; i++) {
+      await this.apply(page.events as rpc.Api.EventResponse[]);
+      this.db.setMeta("feed_cursor", page.cursor);
+      if (cursorLedger(page.cursor) >= latest - 1) return;
+      const at = page.cursor;
+      page = await patient(() => this.chain.getEvents({ cursor: at, filters, limit: 200 }));
+    }
+  }
+
+  private async apply(events: rpc.Api.EventResponse[]) {
+    // One read per thing, however many events name it. The last one's transaction is the one that made it what it is.
+    const seen = new Map<string, () => Promise<unknown>>();
+    for (const e of events) {
+      const [kind, action, id, lock] = e.topic.map(native);
+      const hash = e.txHash;
+      if (kind === "clash") seen.set(`clash/${id}`, () => this.clash(String(id), hash));
+      else if (kind === "squad") seen.set(`squad/${id}`, () => this.squad(String(id), hash));
+      else if (kind === "royale") seen.set(`royale/${id}`, () => this.royale(String(id), hash));
+      else if (kind === "room" && action === "create") seen.set(`room/${id}`, () => this.room(Number(id)));
+      else if (kind === "room" && action === "settle")
+        seen.set(`round/${id}/${lock}`, async () => {
+          for (const b of this.facts.betsIn(Number(id), Number(lock))) await this.bet(b.room, b.lockTs, b.player);
+          this.facts.roundsOver(Number(id), Number(lock), hash);
+        });
+    }
+    for (const read of seen.values()) await read();
+    const touched = new Set([...seen.keys()].filter((k) => k.startsWith("clash/")).map((k) => this.facts.clashes.get(k.slice(6))).flatMap((c) => (c ? [this.facts.squadOfVault(c.creator)?.id, this.facts.squadOfVault(c.joiner)?.id] : [])));
+    for (const id of touched) if (id) await this.record(id);
+  }
+}
+
+/** A read of something that may not exist. The contract's own "no such thing" is an answer; silence isn't. */
+async function asked<T>(fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return (await fn()) ?? null;
+  } catch (e) {
+    const text = (e as Error).message ?? "";
+    if (/NotFound|NoSuchSquad|RoomNotFound/.test(text)) return null;
+    console.error("[social] a read of testnet failed:", text.slice(0, 200));
+    throw new Refused("CHAIN_DOWN", "Stellar testnet isn't answering, so this can't be checked right now. Try again in a moment.", { retryAfter: 5 });
+  }
+}
+
+export const xlm = (stroops: string) => Number(BigInt(stroops) / (STROOPS / 100n)) / 100;

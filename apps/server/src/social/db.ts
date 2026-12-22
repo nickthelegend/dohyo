@@ -13,7 +13,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 -- people and their keys
 CREATE TABLE people (
   address TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '', name_key TEXT NOT NULL DEFAULT '', picture TEXT NOT NULL DEFAULT '',
-  bio TEXT NOT NULL DEFAULT '', private INTEGER NOT NULL DEFAULT 0, dms TEXT NOT NULL DEFAULT 'everyone', notify TEXT NOT NULL DEFAULT '{}',
+  bio TEXT NOT NULL DEFAULT '', private INTEGER NOT NULL DEFAULT 0, dms TEXT NOT NULL DEFAULT 'following', notify TEXT NOT NULL DEFAULT '{}',
   joined_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX people_name ON people (name_key);
@@ -51,6 +51,8 @@ CREATE TABLE channels (id TEXT PRIMARY KEY, squad TEXT NOT NULL, slug TEXT NOT N
 CREATE INDEX channels_squad ON channels (squad);
 CREATE TABLE friends (squad TEXT NOT NULL, who TEXT NOT NULL, since INTEGER NOT NULL, PRIMARY KEY (squad, who)) WITHOUT ROWID;
 CREATE INDEX friends_who ON friends (who);
+-- when this server saw a keyholder take their seat: the contract doesn't keep it
+CREATE TABLE seats (squad TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (squad, who)) WITHOUT ROWID;
 CREATE TABLE removed (squad TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (squad, who)) WITHOUT ROWID;
 CREATE TABLE invites (
   id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE, squad TEXT NOT NULL, by TEXT NOT NULL, at INTEGER NOT NULL, expires_at INTEGER NOT NULL,
