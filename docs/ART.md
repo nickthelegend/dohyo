@@ -43,6 +43,12 @@ reference. Each image was checked on a contact sheet next to its v1 version. The
 in [`apps/web/public/art/PROMPTS.md`](../apps/web/public/art/PROMPTS.md) (v2 section at the end). Files are trimmed,
 resized and converted to WebP, each under 300 KB.
 
+## The arena scenes (Dec 22)
+
+Art generated with ChatGPT. Eight full scenes in the same style, so a page has one large picture in place of several
+small ones. Glaux's own artwork was the character reference and `stadium.webp` the style reference. The house rival got
+a body: **Talos**, an automaton boxer of cracked white marble and laurel gold, named after the bronze guard of Crete.
+
 ## Mascot: Glaux
 
 Glaux is a small, brave anime owl brawler: the owl of Athena, which fits a Greek word like *agon* ("contest").
@@ -60,6 +66,13 @@ medium, palette and silhouette.
 
 | File | Size | Where it's used |
 |---|---|---|
+| `arena-faceoff.webp` | 1536×1024 | **Dec 22.** Home and clash page: Glaux and Talos either side of the clock; Play's Clash tile |
+| `talos.webp`, `talos-face.webp` | 900², 320² | **Dec 22.** The house rival, full body and as his avatar |
+| `bell-strike.webp` | 1536×1024 | **Dec 22.** The bell between rounds and at the end of a fight |
+| `season-pot.webp` | 1536×1024 | **Dec 22.** The season page's header |
+| `squad-vault.webp` | 1536×1024 | **Dec 22.** Squads headers |
+| `royale-ring.webp` | 1536×1024 | **Dec 22.** Royale headers |
+| `lost-tunnel.webp` | 1536×1024 | **Dec 22.** 404 page |
 | `stadium.webp` | 1600×1067 | **New.** Landing hero: Glaux on a marble starting block in a floodlit night stadium, a cyan price line across the sky |
 | `stakes-scale.webp` | 640² transparent | **New.** Landing step 2, "Lock the same stake": a level marble scale with equal coin stacks |
 | `oracle-lighthouse.webp` | 640² transparent | **New.** Landing step 3 and the proof panel: a marble lighthouse whose gold mirror casts a cyan beam (Reflector) |

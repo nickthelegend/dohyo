@@ -1,48 +1,172 @@
 # Agon
 
-**Price fights settled by the oracle.** Back an asset, call its direction and fight another player for five minutes. The contract reads Reflector's prices at the round boundaries itself, so nobody can time the result. The winner takes both stakes in one transaction.
+**Agon is a game where you bet a friend, or a house bot, that your coin will beat theirs in the next five minutes, and a Stellar contract reads the oracle and pays the winner.**
 
-Built for **Stellar Hacks: Full Orbit**. Everything runs on **Stellar testnet** with testnet XLM. No real money.
+![A live clash: your coin against Talos, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
-| Mode | What it is | On chain |
+## Try it in 60 seconds
+
+You need Node 22.12 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second person, no real money.
+
+```bash
+pnpm install
+pnpm start
+```
+
+1. Open the address it prints (`http://localhost:5190`, or the next free port).
+2. Press **Fight Talos now** and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
+3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The two lines race until the bell.
+4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
+
+A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** Clashes that are already running are on the Home screen, so you can watch a bell within five minutes of starting, and every settled clash stays open to read.
+
+Ctrl-C stops everything. The first start takes longer (it builds the web app and funds its own testnet accounts).
+
+## The modes
+
+| Mode | What you do | What the contract does |
 |---|---|---|
-| **Clash** | 1v1 escrow. Equal stakes, two corners (asset + up/down each), 5 to 60 minutes. | `Clash` contract settles with Reflector `price(asset, ts)` at the start and end boundaries. A tie or a missing price refunds both. |
-| **Rooms** | Parimutuel Up/Down rounds every 5, 15 or 60 minutes on one market, with a season leaderboard and a room chat. | `Rooms` contract: in-contract wallet, bets, pro-rata payout, on-chain leaderboard. The chat is **off-chain** (Agon server) and labelled so in the UI. |
-| **Royale** | 2 to 16 fighters, one asset each, dealt by drand. The worst performer is knocked out at every boundary. | `Royale` contract verifies the drand quicknet round through **Lathra's BLS beacon** (`CDZBPW…3ZD7`) before dealing. |
-| **Squads** | Three players share a **2-of-3 passkey vault** and fight as one corner. | Each vault is an OpenZeppelin smart account with three WebAuthn signers and a threshold-2 policy. |
+| **Clash** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
+| **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
+| **Royale** | 2 to 16 fighters, one coin each, dealt by drand | Checks the drand signature on chain, then knocks out the worst coin at every bell |
+| **Squads** | Three players share one vault and fight as one corner | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
+| **Seasons** | Climb the week's leaderboard; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
 
-Every player is an **OpenZeppelin smart account unlocked by a passkey** (no extension, no seed phrase). Rooms can add a **session key**: an Ed25519 context rule on your own account, scoped to the Rooms contract, so you can bet each round without a passkey prompt. A **Claude Haiku coach** (`claude-haiku-5-5`) explains fights with visible, read-only tool calls; it never signs or picks a side. Fight results render as **share cards**.
+Also in the app: a rematch in one tap, a link that lets anyone watch a live clash and cheer, share cards, room chat, and an optional AI coach that can look up fights but never signs or picks a side.
 
-## Screens
+## Proof
 
-The app screens follow Clashy's app layout (see the disclosure below), reading Agon's live testnet contracts. The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Agon's own: anime cel style, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)).
+Every row is on Stellar testnet. `pnpm verify` looks up all 311 recorded transactions on Horizon, the house bots' own exhibition fights included.
 
-![Clashy's arena screen next to Agon's play screen, before Agon's Dec 19 recolour](docs/screens/clashy-vs-agon-play.jpg)
+| Claim | On chain | Code |
+|---|---|---|
+| The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled clash #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:350`](contracts/clash/src/lib.rs#L350) |
+| One person can play alone: a house bot takes your clash | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by Talos seconds later | [`apps/server/src/house.ts:207`](apps/server/src/house.ts#L207) |
+| House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Talos registered as a house bot | [`contracts/season/src/lib.rs:320`](contracts/season/src/lib.rs#L320) |
+| The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read clash #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:337`](contracts/season/src/lib.rs#L337) |
+| Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:445`](contracts/season/src/lib.rs#L445) |
+| Squads live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
+| The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a clash opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/squads.ts:66`](apps/server/src/squads.ts#L66) |
+| An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |
+| Royale's deal comes from drand, checked on chain | [`9fa821eb…`](https://stellar.expert/explorer/testnet/tx/9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b) drand round 34906014 verified before dealing royale #2 | [`contracts/royale/src/lib.rs:425`](contracts/royale/src/lib.rs#L425) |
+| A session key can bet in Rooms and do nothing else | [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444) a bet with no passkey prompt | [`apps/web/src/lib/wallet.tsx:272`](apps/web/src/lib/wallet.tsx#L272) |
 
-*The layout comparison above predates Agon's own palette (Dec 19); the screens below are current, shot Dec 19 with the Agon server running.*
-
-| Landing | Play |
-|---|---|
-| ![Agon landing page](docs/screens/landing.jpg) | ![Play hub with clash, rooms, royale and squads](docs/screens/play.jpg) |
-| **Settled clash #4** (start and end prices the contract stored) | **Room #1** (round card, pools, podium) |
-| ![Clash #4 result: a 4 XLM pot paid to the winner](docs/screens/clash-result.jpg) | ![Trading room XLM 5 min](docs/screens/room.jpg) |
-
-Ada, Bo and Cy are the scripted browser players of `pnpm demo` and are labelled "demo player" everywhere they appear.
-
-## Live on testnet
+## Contracts on testnet
 
 | Contract | ID |
 |---|---|
 | Clash | [`CBEKQA2IRT6UGTTHQNOM7FIHVWWR7GMPSVN63ZDKB54MGCUGKZISMYVC`](https://stellar.expert/explorer/testnet/contract/CBEKQA2IRT6UGTTHQNOM7FIHVWWR7GMPSVN63ZDKB54MGCUGKZISMYVC) |
 | Rooms | [`CD6KE3NFWY4GN3XWNPDKO7P32L3XWTRQG3WW2CQURKFSDESGCCPFJGFE`](https://stellar.expert/explorer/testnet/contract/CD6KE3NFWY4GN3XWNPDKO7P32L3XWTRQG3WW2CQURKFSDESGCCPFJGFE) |
 | Royale | [`CAXDAAUDL7COYS55LQHRV4EIFY6ENEZW2T4DTWAH5LZZC76BLKR7GKKB`](https://stellar.expert/explorer/testnet/contract/CAXDAAUDL7COYS55LQHRV4EIFY6ENEZW2T4DTWAH5LZZC76BLKR7GKKB) |
+| Season (new, Dec 21) | [`CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP`](https://stellar.expert/explorer/testnet/contract/CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP) |
+| Squads (new, Dec 21) | [`CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2`](https://stellar.expert/explorer/testnet/contract/CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2) |
 | Reflector v7 CEX/DEX feed (not ours) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Reflector v7 FX feed (not ours) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
 | drand beacon, Lathra (not ours) | [`CDZBPWVZRELKP7FWRLJAD7G7XQXWTVUVPYEFRIFI4RSJWWXUSOOU3ZD7`](https://stellar.expert/explorer/testnet/contract/CDZBPWVZRELKP7FWRLJAD7G7XQXWTVUVPYEFRIFI4RSJWWXUSOOU3ZD7) |
 | OZ WebAuthn verifier (not ours) | [`CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) |
 | Demo squad vault "Iron Lotus" (2-of-3) | [`CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE`](https://stellar.expert/explorer/testnet/contract/CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE) |
 
-## The live demo, transaction by transaction
+Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are the originals. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
+
+## Screens
+
+| Landing | Home |
+|---|---|
+| ![Landing page with a live fight in the hero](docs/screens/landing.jpg) | ![Home, with the one-tap fight and the clashes running now](docs/screens/home.jpg) |
+| **A decided clash** (the prices the contract stored) | **A squad and its vault** |
+| ![A decided clash: the pot, both coins' moves and the rematch button](docs/screens/clash-result.jpg) | ![A squad page: three seats, the vault balance and an open vote](docs/screens/squad.jpg) |
+| **This week's season** | **Play** |
+| ![Season leaderboard with the pot and the sponsor form](docs/screens/season.jpg) | ![Play hub with clash, rooms, royale and squads](docs/screens/play.jpg) |
+
+The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Agon's own, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Agon's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
+
+## What's real, and what's not
+
+| Part | Honest answer |
+|---|---|
+| Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
+| Your account | A real OpenZeppelin smart account behind a passkey. Agon's server pays the network fee, and only for Agon's contracts, XLM transfers and setting up accounts |
+| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. They are labelled "house bot" everywhere, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition so there is always a fight to watch |
+| **Players marked "demo player" or "script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Agon has no outside users yet |
+| Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
+| The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
+| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Agon server's own file, and labelled so. A fresh server starts without them; the squads, fights and scores are read from the chain |
+| AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY`. Without it the panel says "Setup required" and nothing else changes |
+| Unaudited | Yes. Testnet only |
+
+**Left out on purpose:** a Zenex Pro leg (Zenex lists only mainnet deployments, and a mock would be fake), and squad-against-squad matchmaking (a squad's clash is open to anyone, another squad's vault included, but nothing pairs squads up).
+
+## Check it yourself
+
+```bash
+pnpm verify          # every recorded transaction, on Horizon
+pnpm test            # SDK and server unit tests
+pnpm test:contracts  # contract tests, against the real Reflector and beacon WASM (needs Rust)
+pnpm test:testnet    # reads the live contracts, Reflector and drand
+pnpm test:browser    # with pnpm start running: one person plays every mode alone in Chrome
+```
+
+[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push ([ci.yml](.github/workflows/ci.yml)).
+
+## Running it other ways
+
+| You want | Do this |
+|---|---|
+| A fixed port | `AGON_PORT=8080 pnpm start` |
+| The AI coach | `ANTHROPIC_API_KEY=… pnpm start` |
+| No house bots | `AGON_HOUSE=off pnpm start` |
+| Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
+| Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
+| Three browsers playing each other | `pnpm demo`, with Agon running |
+| To rebuild or redeploy the contracts | Rust with the `wasm32v1-none` target and the Stellar CLI (30.1), then `pnpm build:contracts` and `pnpm deploy:testnet` |
+
+Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's own and starts nothing.
+
+## Putting it online
+
+Nothing is hosted yet. Both halves are ready:
+
+- **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front.
+- **Web app on Vercel, server elsewhere:** import the repo ([vercel.json](vercel.json) has the build), set `VITE_AGON_SERVER` to the server's `https://…/api` address and deploy.
+
+## Layout
+
+```
+contracts/clash      1v1 escrow, settled by Reflector              16 tests
+contracts/rooms      Up/Down rounds, room wallet, leaderboard      13 tests
+contracts/royale     drand-dealt knockout                          11 tests
+contracts/season     weekly points, prize pot, payouts             19 tests
+contracts/squads     squad registry, invites, vault deployer       12 tests
+packages/sdk         @agon/sdk: typed reads and builders, oracle, drand, relay helpers, events
+apps/server          serves the app; fee relay, keeper, house bots, squad votes, chat, cards, coach
+apps/web             React and Vite app
+scripts              start, deploy, proof, Horizon check, solo run, season payout proof
+e2e                  one-person and three-player browser runs, screenshots
+docs                 ART.md, screens/
+```
+
+## What is reused, and from where (disclosure)
+
+
+Only work from Dec 14 to 29 2026 should be scored. Agon was written in this window, in this repo. What came from elsewhere:
+
+- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (stadium hero, live Reflector price band, the four steps of a clash, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
+- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Agon does not redeploy it.
+- **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
+- **Reflector v7** price feeds; **drand quicknet** randomness.
+- **Art generated with ChatGPT.** New for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model through the Codex CLI; recoloured to Agon's black, cyan and gold palette on Dec 19. The scenes added on Dec 22 (the arena, the bell, the vault, the royale ring, the season pot, Talos) were made with ChatGPT. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+
+## Security
+
+[SECURITY.md](SECURITY.md) has the full picture. In short: settlement reads prices on chain, a missing price or an absent rival refunds the stake, the relay pays fees only for Agon's contracts, XLM transfers and account setup, session keys can only call Rooms, and the attack tests cover copied invites, double seats, early or double payouts and house bots trying to score.
+
+## Every recorded transaction
+
+`deployments/proof.json` holds the full list. The two three-player demo runs from Dec 17 and 18 are below, step by step.
+
+<details>
+<summary>The three-player demo runs, transaction by transaction</summary>
+
 
 `pnpm demo` drives three real browser contexts (Ada, Bo, Cy). Each has its own virtual WebAuthn authenticator and passkey smart account, funded by Friendbot. They play a full Clash, a Rooms round (Ada bets with a session key, Bo with his passkey), a 3-fighter Royale, and a squad that deploys a 2-of-3 vault, funds it and opens a clash from it with two passkey signatures. Agon's keeper (`apps/server/src/keeper.ts`) then makes the permissionless settle/start/advance calls on time.
 
@@ -124,81 +248,7 @@ Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63T
 
 After both Dec 18 runs, `pnpm proof` and `pnpm verify`: **73/73 successful** (6 deployment transactions, 65 contract-event transactions from the Dec 17 and Dec 18 runs, 2 squad vault deploys).
 
-## Verify it yourself
-
-```bash
-pnpm install
-pnpm verify          # looks up every hash above on Horizon testnet
-pnpm test:testnet    # reads the live contracts, Reflector and drand
-```
-
-See [JUDGES.md](JUDGES.md) for a 5-minute tour and [TESTING.md](TESTING.md) for every test.
-
-## Run it locally
-
-Needs Node 22.12+, pnpm 10, the [Stellar CLI](https://developers.stellar.org/docs/tools/cli) (tested with 30.1) and, only for `pnpm build:contracts` / `pnpm test:contracts`, Rust with the `wasm32v1-none` target. `pnpm demo` drives the Google Chrome you have installed (Playwright `channel: "chrome"`).
-
-```bash
-pnpm install
-pnpm build:contracts && pnpm test:contracts   # optional: the contracts are already deployed
-stellar keys generate agon-relayer --network testnet --fund
-stellar keys generate agon-keeper --network testnet --fund
-pnpm server:env      # copies those two testnet identities into apps/server/.env (gitignored); prints no secrets
-pnpm run server      # terminal 1: relay, keeper, squads inbox, chat, share cards, coach on :8787
-pnpm dev             # terminal 2: web on http://localhost:5190
-```
-
-Keep the `run`: plain `pnpm server` is pnpm's own store-server command and starts nothing. Without the Agon server the app still reads the chain, but squads, the coach and share cards say the server isn't reachable, and passkey sign-in has no fee relay.
-
-**Other ports.** If 8787 or 5190 is taken, move both sides together:
-
-```bash
-AGON_SERVER_PORT=8797 pnpm run server
-AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev
-AGON_WEB=http://localhost:5191 AGON_SERVER=http://localhost:8797 pnpm demo   # the live three-player demo
-```
-
-The coach is optional: export `ANTHROPIC_API_KEY` (or point `AGON_ANTHROPIC_ENV` at an env file holding it) before `pnpm run server`. Without it the coach panel says "Setup required" and the rest works.
-
-## Layout
-
-```
-contracts/clash      1v1 escrow + Reflector settlement            16 tests
-contracts/rooms      parimutuel rounds, room wallet, leaderboard  13 tests
-contracts/royale     drand-dealt knockout via Lathra's beacon     11 tests
-packages/sdk         @agon/sdk: typed reads/builders, oracle, drand, relay helpers, events
-apps/server          fee relay (Agon contracts only), keeper, squads inbox, chat, cards, Haiku coach
-apps/web             React + Vite app on a port of Clashy's UI kit, Agon's own palette, landing and anime art (passkeys via smart-account-kit)
-e2e                  live three-player demo (Playwright + virtual authenticators)
-docs                 ART.md (art direction, asset list), screens/
-scripts              deploy, proof, Horizon verify, account probe
-```
-
-## What is reused, and from where (disclosure)
-
-Only work from Dec 14 to 29 2026 should be scored. Agon was written in this window, in this repo. What came from elsewhere:
-
-- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (stadium hero, live Reflector price band, the four steps of a clash, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
-- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Agon does not redeploy it.
-- **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
-- **Reflector v7** price feeds; **drand quicknet** randomness.
-- **Art:** new for Agon and unlike Clashy's clay renders: cel-shaded anime fighting-game art with Glaux the owl brawler as the mascot, generated with OpenAI's image model (via the Codex CLI); recoloured to Agon's black, cyan and gold palette on Dec 19. Art direction and asset list: [docs/ART.md](docs/ART.md); every prompt: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
-
-## What's real vs BLOCKED
-
-- **Real, on Stellar testnet:** the Clash, Rooms and Royale contracts (the WASM built from this repo hashes to what is deployed), every transaction in the tables above (`pnpm verify`), passkey smart accounts, the Rooms session key, the 2-of-3 squad vaults, Reflector settlement, drand dealing through Lathra's beacon, the keeper and the fee relay.
-- **Off-chain, and labelled so in the app:** room chat, the squad registry and signing inbox, and display names live in the Agon server's JSON file (`apps/server/data/`, gitignored). A freshly cloned server starts empty, so the demo's squad page says "no such squad" there even though its vault is on chain (links above).
-- **Needs a key:** the Haiku coach needs `ANTHROPIC_API_KEY` on the server; without it the panel says "Setup required". The relay needs the `agon-relayer` testnet identity (`pnpm server:env`).
-- **BLOCKED:** nothing. The two items below are left out on purpose, not blocked.
-
-## Not included
-
-- **Zenex Pro leg:** left out. Zenex lists only mainnet deployments (XLM-USD market, USDC collateral, Chainlink Data Streams), and this entry is testnet-only, so we can't run it. Shipping a mock of it would be fake.
-- **Squad vs squad:** a squad's vault opens a clash as one corner (demo: clash #5), but in the demo nobody took the other corner before the join window closed, so #5 shows as expired.
-
-## Security
-
-See [SECURITY.md](SECURITY.md). Short version: the relay pays fees only for calls to the Clash, Rooms and Royale contracts, native XLM transfers, OZ smart-account deploys, and a smart account's own admin calls. Session keys are context rules that can only call Rooms. Settlement reads prices on chain. Missing data refunds.
+</details>
 
 ## License
 
