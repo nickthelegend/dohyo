@@ -49,11 +49,15 @@ function fits(who: string, x: Look) {
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
 }
 
+const ids = arg("id")?.split(",").map(BigInt);
+// Asked before any browser starts, so looking for a fight costs nothing.
+const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
+if (!ids && !live) {
+  console.log("no fight is on right now");
+  process.exit(3);
+}
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
-  const ids = arg("id")?.split(",").map(BigInt);
-  const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
-  if (!ids && !live) throw new Error("no fight is on right now");
   if (live) {
     const end = Number(live.start_ts) + live.rounds * RESOLUTION;
     say("all", `#${live.id} is on: ${live.a.market.symbol} ${live.a.up ? "up" : "down"} against ${live.b.market.symbol} ${live.b.up ? "up" : "down"}, ${Math.round(end - now())} s to go`);
@@ -88,9 +92,9 @@ try {
         const once = async (k: string, what = k) => !seen.has(k) && (seen.add(k), await shot(what));
         while (now() < until) {
           const x = (await look(page))!;
-          if (x.shout) say(name, `"${x.shout}" with ${x.clock}`), await once(x.shout, `shout-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
+          if (x.shout && !seen.has(x.shout)) say(name, `"${x.shout}" with ${x.clock}`), await once(x.shout, `shout-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
           if (x.ring === "live" && end - now() < 25) await once("dark", "3-last-minute");
-          if (x.ring === "live" && end - now() < 6) await once("ten", "4-last-ten"), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
+          if (x.ring === "live" && end - now() < 6 && !seen.has("ten")) (await once("ten", "4-last-ten")), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
           if (x.ring === "hold") await once("hold", "5-hold");
           if (x.ring === "over" && x.clock === "Bell!") no(name, "somebody flew before there was a price");
           if (x.ring === "over" || x.ring === "even") {

@@ -19,7 +19,7 @@
   80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) rotate(-3deg); }
   100% { opacity: 0; transform: translate(-50%, -68%) scale(1) rotate(-3deg); }
 }
-.ring-sound { position: absolute; right: 10px; bottom: 10px; z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(0, 5, 7, 0.62); color: var(--ink); }
+.ring-sound { position: absolute; right: 10px; top: calc(var(--names, 60px) + 10px); z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(0, 5, 7, 0.62); color: var(--ink); }
 .ring-sound[aria-pressed="false"] { color: var(--muted); }
 .tug { position: relative; height: 12px; border-radius: 8px; background: var(--opp); overflow: hidden; box-shadow: 0 0 0 3px rgba(0, 5, 7, 0.7); }
 .tug i { position: absolute; inset: 0; background: var(--brand); transform-origin: 0 50%; transition: transform 0.2s linear; }

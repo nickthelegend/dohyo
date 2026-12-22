@@ -131,7 +131,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const blocked = useQuote(c.a.market.symbol).down;
   // The same two as everywhere on this page, in the belts of this bout.
   const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
-  const pair = useMemo(() => pairOf(c.creator, c.joiner, { a: pa, b: pb }), [c.creator, c.joiner, pa, pb]);
+  // The house's wrestlers are known once the Season contract's register has been read, a moment after the page opens.
+  const [ha, hb] = [houseName(c.creator), houseName(c.joiner)];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pair = useMemo(() => pairOf(c.creator, c.joiner, { a: pa, b: pb }), [c.creator, c.joiner, pa, pb, ha, hb]);
   const facts = useBout(String(c.id), !!c.joiner, ph === "won");
   // Your card, once the Season contract has counted this fight, and only while this is the last star on it.
   const yours = !!w.address && (c.creator === w.address || c.joiner === w.address);

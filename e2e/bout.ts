@@ -3,7 +3,9 @@
  * looks at the ring the whole time: hands together, both inside the rope until the bell, no words over a face, the same
  * verdict as the prices, and frames quick enough.
  *
- *   npx tsx e2e/bout.ts <out-dir> [--size=phone | --size=desk] [--fighter=mimi] [--call=down] [--seek=draw]
+ *   npx tsx e2e/bout.ts <out-dir> [--size=phone | --size=desk] [--fighter=mimi] [--call=down] [--still]
+ *
+ * --still is for whoever asks their computer for less movement: no shake, no dust, no slow motion, and the bout still ends right.
  */
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -17,6 +19,7 @@ const SIZES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "desk", viewport: { width: 1440, height: 900 } },
 ].filter((s) => !arg("size") || arg("size") === s.name);
+const still = process.argv.includes("--still");
 let bad = 0;
 const t0 = Date.now();
 const say = (who: string, what: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s [${who}] ${what}`);
@@ -55,7 +58,7 @@ const look = (page: Page) => page.evaluate(LOOK) as Promise<Look | null>;
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
   for (const { name, ...how } of SIZES) {
-    const ctx = await browser.newContext(how);
+    const ctx = await browser.newContext({ ...how, reducedMotion: still ? "reduce" : "no-preference" });
     const page = await ctx.newPage();
     page.on("pageerror", (e) => no(name, `page error: ${e.message}`));
     const pictures: string[] = [];
@@ -70,7 +73,7 @@ try {
       pictures.push(asked.get(e.requestId)!);
       bytes += e.encodedDataLength;
     });
-    const shot = (what: string) => page.screenshot({ path: `${out}/${name}-${what}.jpg`, type: "jpeg", quality: 88 });
+    const shot = (what: string) => page.screenshot({ path: `${out}/${name}-${still ? "still-" : ""}${what}.jpg`, type: "jpeg", quality: 88 });
     await page.addInitScript(`localStorage.setItem("dohyo:bout", JSON.stringify({ fighter: ${JSON.stringify(arg("fighter") ?? "hana")} }))`);
     await page.goto(`${WEB}/practice/bout`);
     await page.waitForSelector(".ring.on");
@@ -102,6 +105,7 @@ try {
         if (edge && !seen.has(edge)) (seen.add(edge), await page.waitForTimeout(500), await shot(`${n++}-${edge}`));
       }
       if (x.covered) no(name, `"${x.shout}" is over a face`);
+      if (still && x.bits) no(name, `${x.bits} bits of dust or confetti for somebody who asked for less movement`);
       if (x.under) no(name, "a face is under the names");
       if (x.shout && x.shout !== last) (last = x.shout), say(name, `"${last}"`), await shot(`${n++}-${last.replace(/\W+/g, "-").toLowerCase()}`);
       const clock = await page.locator(".bout-clock").innerText().catch(() => "");
