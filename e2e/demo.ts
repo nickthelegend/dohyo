@@ -64,11 +64,9 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
   await page.getByLabel("Fighter name").first().fill(name);
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
-  // The name sheet links the account on stellar.expert; the transactions sheet lists what it did.
-  await page.getByRole("button", { name: "Name", exact: true }).click();
-  const href = (await page.locator('a[href*="/contract/C"]').first().getAttribute("href")) ?? "";
-  const address = href.split("/").pop() ?? "";
-  await page.getByRole("button", { name: "Close" }).click();
+  // The transactions sheet lists what the account did, and the app keeps that list under its address.
+  await page.waitForFunction("Object.keys(localStorage).some((k) => k.startsWith('agon:activity:C'))", undefined, { timeout: 60_000 });
+  const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
   await page.getByRole("button", { name: "Transactions" }).click();
   await waitText(page, "Funded from testnet friendbot", 120_000);
   noteScriptAccount(address, "pnpm demo");
@@ -136,15 +134,15 @@ async function main() {
   if (only.has("clash")) {
     await ada.page.goto(`${WEB}/play/clash`);
     await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM", exact: true }).click();
-    await ada.page.getByRole("button", { name: /More/ }).last().click();
+    await ada.page.getByRole("button", { name: /Change/ }).last().click();
     await ada.page.getByRole("group", { name: "Your rival" }).getByRole("button", { name: "A friend" }).click();
     await ada.page.getByRole("button", { name: "Done" }).click();
-    await ada.page.getByRole("button", { name: /Find a rival · 2 XLM/ }).first().click();
+    await ada.page.getByRole("button", { name: /Challenge anyone/ }).first().click();
     await opened(ada, /\/clash\/\d+/);
     clashPath = new URL(ada.page.url()).pathname;
     log("Ada", "opened clash", clashPath);
     await bo.page.goto(`${WEB}${clashPath}`);
-    await bo.page.getByRole("button", { name: /Lock 2.00 XLM and fight/ }).click();
+    await bo.page.getByRole("button", { name: /Lock 2.00 XLM and fight|Fight for 2 XLM/ }).click();
     await bo.page.waitForFunction("/\\byou\\b/i.test(document.querySelector('.stage')?.innerText ?? '')", undefined, { timeout: 120_000 }).catch(async () => {
       throw new Error(`[Bo] joining: ${(await errorShown(bo)) ?? "no page error"}`);
     });
@@ -185,9 +183,9 @@ async function main() {
     await ada.page.getByRole("button", { name: "More", exact: true }).last().click();
     await ada.page.getByRole("group", { name: "Empty seats" }).getByRole("button", { name: "Friends first" }).click();
     // Two friends still have to sit down, so leave them a full window.
-    await ada.page.getByRole("group", { name: "Joining closes" }).getByRole("button", { name: "~10 min" }).click();
+    await ada.page.getByRole("group", { name: "Joining closes" }).getByRole("button", { name: "+10 min" }).click();
     await ada.page.getByRole("button", { name: "Done" }).click();
-    await ada.page.getByRole("button", { name: /Host · 1 XLM/ }).first().click();
+    await ada.page.getByRole("button", { name: "Host for 1 XLM" }).first().click();
     await opened(ada, /\/royale\/\d+/);
     royalePath = new URL(ada.page.url()).pathname;
     log("Ada", "started royale", royalePath);
