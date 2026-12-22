@@ -71,6 +71,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       await w.send(tx, what === "start" ? `Dealt royale #${r.id}` : `Advanced royale #${r.id}`);
       reload();
     });
+  const [middle, reach] = seats.length > 8 ? [56, 27] : upright ? [53, 25] : [55, 20];
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
@@ -100,7 +101,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         {seats.map((e, i) => {
           // The first place stands at the bottom, nearest to you.
           const a = Math.PI / 2 + (i / seats.length) * Math.PI * 2;
-          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={(seats.length > 8 ? 56 : 55) + Math.sin(a) * (seats.length > 8 || upright ? 27 : 20)} />;
+          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={middle + Math.sin(a) * reach} />;
         })}
         <div className="oval-mid">
           <p className="big-pot num">
