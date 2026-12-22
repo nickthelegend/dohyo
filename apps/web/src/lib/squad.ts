@@ -12,7 +12,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { rpc, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, credentialAddress, inviteMessage, ruleIdsFor, hostCall, resultOf, type SquadOnChain, type Tx } from "@agon/sdk";
+import { TESTNET, credentialAddress, inviteMessage, ruleIdsFor, hostCall, type SquadOnChain, type Tx } from "@agon/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { api } from "./server";
@@ -121,13 +121,19 @@ export const inviteLink = (id: string, key: string) => `${location.origin}/squad
 const keyBytes = (m: SquadMember) => new Uint8Array([...fromHex(m.publicKey), ...fromB64url(m.credentialId)]);
 
 /** Starts a squad on chain and returns its number. */
-export async function startSquad(name: string, me: SquadMember, send: (tx: Tx<unknown>, label: string) => Promise<string>): Promise<string> {
+export async function startSquad(name: string, me: SquadMember, sendNew: (tx: Tx<unknown>, label: (id: string) => string) => Promise<string>): Promise<string> {
   const seed = crypto.getRandomValues(new Uint8Array(32));
   const tx = await agon.squads.create({ founder: me.address, name, memberName: me.name || "Fighter", key: keyBytes(me), invite: ed25519.getPublicKey(seed) });
-  const id = String(resultOf<bigint>(tx));
-  await send(tx, `Started squad #${id}, ${name}`);
+  const id = await sendNew(tx, (n) => `Started squad #${n}, ${name}`);
   localStorage.setItem(inviteKey(id), b64url(seed));
   return id;
+}
+
+/** Replaces a forming squad's invite. The old link stops working on chain. */
+export async function renewInvite(id: string, send: (tx: Tx<unknown>, label: string) => Promise<string>) {
+  const seed = crypto.getRandomValues(new Uint8Array(32));
+  await send(await agon.squads.newInvite(BigInt(id), ed25519.getPublicKey(seed)), `New invite link for squad #${id}`);
+  localStorage.setItem(inviteKey(id), b64url(seed));
 }
 
 export async function joinSquad(id: string, me: SquadMember, invite: string, send: (tx: Tx<unknown>, label: string) => Promise<string>) {

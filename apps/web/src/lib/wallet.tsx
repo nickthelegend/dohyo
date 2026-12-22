@@ -17,7 +17,7 @@ import {
   signAuthEntryWithSigners,
   type ContextRule,
 } from "smart-account-kit";
-import { DEPLOYMENT, TESTNET, credentialAddress, ruleIdsFor, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, credentialAddress, resultOf, returnOf, ruleIdsFor, hostCall, relay, xlmBalance, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
 
 export interface Activity {
@@ -52,6 +52,8 @@ interface WalletState {
   disconnect(): Promise<void>;
   /** Signs with the passkey and sends through the relay. Returns the tx hash. */
   send(tx: Tx<unknown>, label: string): Promise<string>;
+  /** Sends a call that makes something new, and returns the number the ledger gave it. */
+  sendNew(tx: Tx<unknown>, label: (id: string) => string): Promise<string>;
   /** Signs with the Rooms session key (no passkey prompt) and relays. */
   sendWithSession(tx: Tx<unknown>, label: string): Promise<string>;
   startSession(hours: number): Promise<void>;
@@ -230,6 +232,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [kit, guard, record, refresh],
   );
 
+  const sendNew = useCallback(
+    (tx: Tx<unknown>, label: (id: string) => string) => {
+      const expected = String(resultOf<bigint>(tx));
+      return guard(label(expected), async () => {
+        const r = await kit.signAndSubmit(tx);
+        if (!r.success) throw r.error;
+        // Somebody else's may have landed first and taken the expected number.
+        const id = String(await returnOf<bigint>(r.hash).catch(() => expected));
+        record({ label: label(id), hash: r.hash, at: Date.now(), via: "passkey" });
+        refresh();
+        return id;
+      });
+    },
+    [kit, guard, record, refresh],
+  );
+
   const transfer = useCallback(
     (to: string, xlm: number, label: string) =>
       guard(label, async () => {
@@ -327,6 +345,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     connect,
     disconnect,
     send,
+    sendNew,
     sendWithSession,
     startSession,
     transfer,

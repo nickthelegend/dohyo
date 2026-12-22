@@ -141,7 +141,7 @@ function CreateSquad() {
   const [name, setName] = useState("");
   const create = async () => {
     const me = await myMember(w.kit, w.address!, w.name || "Fighter");
-    nav(`/squads/${await startSquad(name.trim(), me, w.send)}`);
+    nav(`/squads/${await startSquad(name.trim(), me, w.sendNew)}`);
   };
   return (
     <section className="panel">

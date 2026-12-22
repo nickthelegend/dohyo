@@ -4,7 +4,7 @@
  * scripts), a passkey smart account (kit.signAndSubmit) or a session key
  * (signAuthEntryWithSigners + relay).
  */
-import { contract, rpc, Keypair, SorobanDataBuilder } from "@stellar/stellar-sdk";
+import { contract, rpc, scValToNative, Keypair, SorobanDataBuilder } from "@stellar/stellar-sdk";
 import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
@@ -154,7 +154,17 @@ export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promis
   }
 }
 
-/** The simulated return value of a built write, with a contract `Result` unwrapped (e.g. the new clash id). */
+/** What a sent transaction really returned, read from the ledger. */
+export async function returnOf<T>(hash: string): Promise<T> {
+  const r = await patient(() => server.getTransaction(hash));
+  if (r.status !== rpc.Api.GetTransactionStatus.SUCCESS || !r.returnValue) throw new AgonError(`no return value for ${hash} (${r.status})`);
+  return scValToNative(r.returnValue) as T;
+}
+
+/**
+ * The simulated return value of a built write, with a contract `Result` unwrapped. For something new (a clash, a
+ * squad) it is only the expected number: another one may land first. After sending, ask `returnOf`.
+ */
 export function resultOf<T>(tx: Tx): T {
   return unwrap<T>(tx.result, {});
 }

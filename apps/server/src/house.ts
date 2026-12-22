@@ -14,7 +14,7 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, nextBoundary, resultOf, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type Royale, type Side, type Tx,
 } from "@agon/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
@@ -71,12 +71,7 @@ class Bot {
   }
   /** One transaction at a time per account, so sequence numbers never collide. */
   send<T>(h: Handle, build: () => Promise<Tx>): Promise<{ hash: string; result: T }> {
-    const run = this.queue.then(async () => {
-      const tx = await build();
-      const simulated = resultOf<T>(tx);
-      const { hash } = await sendWithKeypair<T>(h, tx, this.kp);
-      return { hash, result: simulated };
-    });
+    const run = this.queue.then(async () => sendWithKeypair<T>(h, await build(), this.kp));
     this.queue = run.catch(() => undefined);
     return run;
   }

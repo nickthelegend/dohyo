@@ -29,9 +29,11 @@ export function useOpenClash() {
   return async (t: Terms, who = w.address) => {
     if (!who) throw new Error("Make your passkey account first.");
     const tx = await agon.clash.open({ creator: who, a: t.a, b: t.b, stake: xlmToStroops(t.stake), startTs: nextBoundary(LEAD), rounds: t.rounds, invited: t.invited });
-    const id = BigInt(resultOf<bigint>(tx));
-    if (t.hold) await api.hold("clash", id).catch(() => undefined);
-    await w.send(tx, `Opened clash #${id}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`);
+    // Told before it opens, or a house bot would take the friend's corner within seconds.
+    const expected = BigInt(resultOf<bigint>(tx));
+    if (t.hold) await api.hold("clash", expected).catch(() => undefined);
+    const id = BigInt(await w.sendNew(tx, (n) => `Opened clash #${n}: ${t.a.market.symbol} ${t.a.up ? "up" : "down"}, ${t.stake} XLM`));
+    if (t.hold && id !== expected) await api.hold("clash", id).catch(() => undefined);
     nav(`/clash/${id}`);
     return id;
   };

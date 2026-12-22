@@ -12,7 +12,7 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import {
-  Agon, TESTNET, credentialAddress, hostCall, inviteMessage, market, nextBoundary, resultOf, ruleIdsFor, sendWithKeypair, statusOf, stroopsToXlm,
+  Agon, TESTNET, credentialAddress, hostCall, inviteMessage, market, nextBoundary, ruleIdsFor, sendWithKeypair, statusOf, stroopsToXlm,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
@@ -32,11 +32,9 @@ function log(label: string, hash?: string, seconds?: number) {
   console.log(`${label}${seconds !== undefined ? ` (${seconds} s)` : ""}${hash ? `\n    ${hash}` : ""}`);
 }
 async function send<T>(label: string, h: Handle, build: Promise<Tx>): Promise<T> {
-  const tx = await build;
-  const r = resultOf<T>(tx);
-  const { hash } = await sendWithKeypair(h, tx, me);
+  const { hash, result } = await sendWithKeypair<T>(h, await build, me);
   log(label, hash);
-  return r;
+  return result;
 }
 async function until<T>(what: string, limit: number, fn: () => Promise<T | null | undefined | false>): Promise<{ value: T; seconds: number }> {
   const t0 = Date.now();

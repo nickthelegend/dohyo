@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FIGHT_MARKETS, RESOLUTION, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room, type Royale } from "@agon/sdk";
+import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon, allClashes, phaseOf, rankPlayers, useClashes, useRoyales } from "../lib/arena";
@@ -528,9 +529,7 @@ function CreateRoom() {
   const [period, setPeriod] = useState(300);
   const submit = async () => {
     const tx = await agon.rooms.createRoom(w.address!, name.trim() || `${sym} · ${period / 60} min`, { feed: market(sym).feed, symbol: sym }, period);
-    const id = Number(resultOf<number>(tx));
-    await w.send(tx, `Created room #${id}`);
-    nav(`/rooms/${id}`);
+    nav(`/rooms/${await w.sendNew(tx, (id) => `Created room #${id}`)}`);
   };
   return (
     <section className="panel">
@@ -564,6 +563,8 @@ function RoyaleHost() {
   const [lead, setLead] = useState(1);
   const [pool, setPool] = useState<string[]>(DEFAULT_POOL);
   const [pick, setPick] = useState<string>("");
+  const [fill, setFill] = useState<"house" | "friends">("house");
+  const friends = fill === "friends";
   const start = nextBoundary(60, now) + (lead - 1) * RESOLUTION;
   const openTable = (list.data ?? []).find((r) => statusOf(r.status) === "Open" && Number(r.start_ts) > now + 15 && r.entries.length < r.max_players);
   const seats = Math.min(max, pool.length);
@@ -572,8 +573,11 @@ function RoyaleHost() {
     const markets = pool.map((s) => ({ feed: market(s).feed, symbol: s }));
     const idx = pick ? pool.indexOf(pick) : -1;
     const tx = await agon.royale.create({ creator: w.address!, stake: xlmToStroops(stake), startTs: start, maxPlayers: seats, pool: markets, pick: idx >= 0 ? idx : undefined });
-    const id = BigInt(resultOf<bigint>(tx));
-    await w.send(tx, `Started royale #${id} (${stake} XLM entry)`);
+    // Told before it opens, or the house bots would fill the friends' seats within seconds.
+    const expected = BigInt(resultOf<bigint>(tx));
+    if (friends) await api.hold("royale", expected).catch(() => undefined);
+    const id = BigInt(await w.sendNew(tx, (n) => `Started royale #${n} (${stake} XLM entry)`));
+    if (friends && id !== expected) await api.hold("royale", id).catch(() => undefined);
     nav(`/royale/${id}`);
   };
   return (
@@ -600,6 +604,15 @@ function RoyaleHost() {
         <div>
       <div className="field-label">Seats</div>
       <Seg label="Seats" value={max} onChange={setMax} items={[3, 4, 6, 8, 12, 16].map((n) => ({ key: n, label: n }))} />
+      {house?.ready && (
+        <>
+          <div className="field-label">Empty seats</div>
+          <Seg sm label="Empty seats" value={fill} onChange={setFill} items={[{ key: "house" as const, label: "House bots, now" }, { key: "friends" as const, label: "Friends first" }]} />
+          <p className="t-small" style={{ marginTop: 8 }}>
+            {friends ? "Seats stay open for your link. House bots take what's left 40 seconds before the bell." : "Up to three house bots sit down as soon as you do."}
+          </p>
+        </>
+      )}
       <div className="field-label">Entry</div>
       <Seg label="Entry" value={stake} onChange={setStake} items={[1, 2, 5].map((n) => ({ key: n, label: `${n} XLM` }))} />
       <div className="field-label">

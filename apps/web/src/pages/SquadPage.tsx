@@ -8,7 +8,7 @@ import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
-import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, type Proposal, type Squad } from "../lib/squad";
+import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { usePoll, useNow, utc } from "../lib/hooks";
 import { AccountGate, CoinPicker, ContractLink, ErrorBox, KindTag, Loading, SignNote, TxLink, useHouse, useNames, nameOf } from "../components/common";
 import { ART, Avatar, BackBtn, BalancePill, DirPick, Money, Pending, SectionHead, Seg, SkeletonRows } from "../components/ui";
@@ -245,7 +245,14 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
           )}
         </>
       ) : (
-        <p className="sub">The invite link lives in the browser that started this squad. Open it there to share it.</p>
+        <>
+          <p className="sub">The invite link lives in the browser that started this squad.{w.address === s.founder ? " Not this one? Make a new link, and the old one stops working." : " Open it there to share it."}</p>
+          {w.address === s.founder && (
+            <button className="btn lg block" style={{ marginTop: 14 }} disabled={busy || !!w.busy} onClick={() => act(() => renewInvite(s.id, w.send))}>
+              {busy ? <span className="spinner" /> : null} Make a new link
+            </button>
+          )}
+        </>
       )}
     </section>
   );
