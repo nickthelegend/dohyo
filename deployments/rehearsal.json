@@ -1,0 +1,94 @@
+{
+  "note": "A rehearsal of a change of contracts. Not the game: the app never reads this file unless it is built with AGON_DEPLOYMENT=rehearsal. These contracts are left to run out.",
+  "network": "testnet",
+  "deployer": "GBBKYZNENNIIQFIGFF22WLWLIYEPYLT2E2NJMC44NIXO4CO5ADYHYPVK",
+  "squads": {
+    "contract": "CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2",
+    "wasmHash": "ffd11a54b1a209694aa2b0a2b9dfcab7e3177b96daba8bafe817e61d9d34b521",
+    "uploadTx": "71cbc53324cdcba60e43fe70873075ef1cb97ca2d90706217d4f53c893cef683",
+    "deployTx": "f4f5ecb6825062acdbf950f2139b9cf2962e5b8360322a9e018874616ef32f8f",
+    "deployLedger": 6374218,
+    "deployedAt": "2026-12-21T23:12:28.203Z"
+  },
+  "timeline": [
+    {
+      "from": 0,
+      "set": "old"
+    }
+  ],
+  "sets": {
+    "old": {
+      "firstClash": 1,
+      "firstRoyale": 1,
+      "clash": {
+        "contract": "CB6GVPLVGTUDYBQH6XTKU3ZBMCB77SFZML75KCLTSZVOWD2FW4EHXKAN",
+        "wasmHash": "2d91b53a9164382c435895a32a29229b067c4c07f9c2ad3b542f64c038ed746b",
+        "uploadTx": "2aeda011c6cb32a418cd92b6d2e9c4958134a42749d0b814b79ebd9f2243d4c3",
+        "deployTx": "298b543ad109deb50f891f3ab535a23bcafb7a86f6ee7c855e80e83b88214bd3",
+        "deployLedger": 6389290,
+        "deployedAt": "2026-12-22T20:08:28.792Z"
+      },
+      "rooms": {
+        "contract": "CDM7S7EJCXTSUVX3UJK5EWSLNSZTTCBPTKKK72OHUL3SOEKAN7YOPSVG",
+        "wasmHash": "6ce4237db49cfcd6436bbff1ab3ea9bc6b3859848af7acd80d014a6b007784e8",
+        "uploadTx": "9826f8568ae18f14a6da4110abbd55b898ec9851983ad6f49307ae1590a84229",
+        "deployTx": "1d0c65b9d34094cec0fceae1e1e3b0b1899e22acbe49fa66c4c424d766e2ae75",
+        "deployLedger": 6389291,
+        "deployedAt": "2026-12-22T20:08:34.078Z"
+      },
+      "royale": {
+        "contract": "CB3JJKTOEV6DJFQI3YX4BCOX54NI7RBDZ2SFPJDMV73ZMKWSELK4TYO6",
+        "wasmHash": "f84387a864bb3a624d2e0c0dde93eedd9430509829b042802e12aa76dad99bee",
+        "uploadTx": "af0d18e55e8d1516bd0eeea467685719b80e6c0a0d0b58e3bfbe59a421df2555",
+        "deployTx": "4c2fb2469c198fbfafbe01c4b68d0b493c583785a405ea07ee745b51d838d3b1",
+        "deployLedger": 6389292,
+        "deployedAt": "2026-12-22T20:08:39.361Z"
+      },
+      "season": {
+        "contract": "CAXE4ESG7ECVIBQ5AAY472PEL3QLDDNLZRZASSFC2ARCDUQRUZLWDTKD",
+        "wasmHash": "19575949a29e651ff94f536ca7948d90876751b789ea9be3482df09e384043ca",
+        "uploadTx": "eaa8afb1e7fbf78a87ec5496196283d1d6d547d4fff9d0253dccf3ce1c6fc6ca",
+        "deployTx": "194685bb457129a5ec40b44b15e1b1abde84a6c25c12ad489d6f12e5588a3f8c",
+        "deployLedger": 6389293,
+        "deployedAt": "2026-12-22T20:08:44.633Z"
+      }
+    },
+    "new": {
+      "firstClash": 1000,
+      "firstRoyale": 1000,
+      "firstSeason": 2972,
+      "clash": {
+        "contract": "CA7CUU5M27E6MU32JLT4DJMWPAOKQGX3KGZ57G5RKEEFQF4Z4AZ44QFO",
+        "wasmHash": "005a6697036b909069780c0d8af81548bc443bfe24e08b9c21e52791e442a402",
+        "uploadTx": "a76db1c81377b6a96eefd959ca964c4d1d3dc788a9b49bb3acdb8e6dd55c2828",
+        "deployTx": "05b39f433810aebaa67bd0b8bf273d3fa4bb72a41a51bef287d7b701d8e49cc3",
+        "deployLedger": 6389299,
+        "deployedAt": "2026-12-22T20:09:14.843Z"
+      },
+      "rooms": {
+        "contract": "CDFCZ3KHBQ42UMMIAIRJGRSDDRMEQOXRXBWMGQKC5RENJM3GDCYPW7Z7",
+        "wasmHash": "0d64763898abb54cfe76dca0d960f963bfeb0b6e43f1362dfd949d4f323e575e",
+        "uploadTx": "c33856d5c22b73c339a17641776e7aef9016bcd33eb21f868ebb10c69374d151",
+        "deployTx": "34c5be1a6b3209f4dee65eba87f88e91746407038b29506dfed3b89804a8f6cd",
+        "deployLedger": 6389301,
+        "deployedAt": "2026-12-22T20:09:23.546Z"
+      },
+      "royale": {
+        "contract": "CDSVZF3FM2VJ35MNL2QEE35NT2LN2TX6HMZCHIK4CJPF4IENFRXMZAR6",
+        "wasmHash": "46a4d32543d7a6a846672722e525441f6a78f3f938a0d382e582dfb3dd147b70",
+        "uploadTx": "1e211e7baa75cface7a30ddfab1ed5d57888a1832cd2b7e498d794c02dafbada",
+        "deployTx": "1a36f52d705fa32028a231fc781789d457984dc9335ed8f804c3e9ee3f05fe8c",
+        "deployLedger": 6389303,
+        "deployedAt": "2026-12-22T20:09:33.955Z"
+      },
+      "season": {
+        "contract": "CCM3NYPSECEEUUSRZ7S3OBNVKQGKJHJHFEZCNDQBNB6O5E6TH44HA6MI",
+        "wasmHash": "4a2a84fd8d14239f7f2b1a87e491becc7a3765eab5a5212127a0bbf27126e924",
+        "uploadTx": "6b7e51d03e4f121f3d168fab11b2ca36ed58d4f359c5c5863432bb85848f3483",
+        "deployTx": "4e690658f98de8524c2b512b7f1b3781ef9f5664409b5c39694ef607530354f9",
+        "deployLedger": 6389305,
+        "deployedAt": "2026-12-22T20:09:44.361Z"
+      }
+    }
+  }
+}
