@@ -94,7 +94,26 @@ it("a card can only show a fight that is on testnet", async () => {
   await expect(me.say("room:1", { text: "I won", card: { kind: "clash", id: "86", winner: ada } as never })).rejects.toMatchObject({ code: "BAD_INPUT" });
 }, BOTH);
 
-it("a squad founded on chain opens its #general to its founder, and to nobody else", async () => {
+it("the podium, a profile and Discover say what the contracts say", async () => {
+  const out = client();
+  const agon = new Agon();
+  const p = await until("the podium", () => out.podium().catch(() => false as const));
+  const week = await agon.season.summary(await agon.season.season());
+  expect([p.from, p.to]).toEqual([Number(week.start_ts), Number(week.end_ts)]);
+  const all = await out.discover();
+  expect(all.length).toBeGreaterThanOrEqual(21);
+  for (const s of [all[0], ...p.squads]) {
+    const r = await agon.squads.record(BigInt(s.id));
+    expect(s.facts).toMatchObject({ wins: r.stats.wins, losses: r.stats.losses, balance: String(r.balance) });
+  }
+  const talos = (await agon.clash.get(86n)).winner!;
+  const [profile, stats] = [await out.profile(talos), await agon.clash.stats(talos)];
+  expect(Math.abs(profile.record!.wins - stats.wins)).toBeLessThanOrEqual(1); // a fight may end between the two reads
+  expect(profile.lastFights.length).toBeGreaterThan(0);
+}, BOTH);
+
+// It leaves a squad on testnet for good, so it runs when asked: AGON_FOUND_SQUAD=1.
+it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder, and to nobody else", async () => {
   const kp = Keypair.random();
   await fund(server, TESTNET.friendbot, kp.publicKey());
   const agon = new Agon(kp.publicKey());

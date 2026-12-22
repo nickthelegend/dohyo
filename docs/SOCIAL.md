@@ -13,6 +13,7 @@ What is on chain stays there: fights, bets, vaults, and who holds a vault's key.
 Every action is signed by the chat key over the network, the site, the account, the action, its time and a random number. The server refuses it if anything was changed, if its time is more than two minutes off, or if it has been here before. So nobody can speak as somebody else, and a copied message does nothing.
 
 - **The chat key can only talk.** No contract knows it. Whoever steals one can write as you for up to seven days, and can't move XLM. "Sign out everywhere" ends every key of the account at once and closes their streams.
+- **If the chat's data can't be opened,** chat answers with a sentence that says so. The fights run in the same process and go on.
 - **In the browser** the key is made by WebCrypto as one that can be used but not read out, and is kept in IndexedDB. A browser without Ed25519 keeps a seed instead.
 - **The web-auth contract can be upgraded by its owner.** Its code hash is pinned in `WEB_AUTH`. If it changes, sign-in stops with a plain sentence until somebody has read the new code. Reading goes on, and fights don't depend on it.
 - **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`.
@@ -29,6 +30,12 @@ Messages from before sign-in existed were taken over once from `agon.json`. Nobo
 
 A card in a message is only a reference, like `{kind: "clash", id: "86"}`. The server reads the rest from testnet and refuses what isn't there. It follows the contracts' events and sends the card again when something changes. A squad's level, balance and record, who holds a key, and "in a fight" come from the chain too. `checkedAt` says when testnet last answered.
 
+A **vote's** card is written from the call the vault would authorise, not from what its proposer wrote.
+
+The **bot** is a member that says only what the contracts say, once, with the transaction: a war called and how it ended in `#wars`, a vault's other fights, seats and the vault's opening in `#general`, and keyholders' own fights in `#calls`. The house bots' fights are left out.
+
+On its very first start the server reads all of testnet's squads and fights, which takes about 15 seconds. Until then it says so instead of answering with zeros.
+
 A **keyholder** has a seat on the Squads contract. A **friend** has a seat only on this server: they can read and write in the squad's channels, and have no key to the vault. The captain is the squad's founder on chain, and can invite and remove friends, but not keyholders.
 
 ## Actions: `POST /social/act`
@@ -44,6 +51,8 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `person.follow`, `follow.answer` | | a private profile is asked |
 | `person.block`, `person.mute`, `channel.mute` | | a block also ends follows both ways |
 | `dm.answer` | who got the request | somebody you don't follow can write three messages until you answer |
+| `post.send`, `post.like`, `post.delete` | | a call carries a fight or bet of its author's own, or none; an answer carries none |
+| `taunt.throw` | signed in | only while the fight is on; seen by whoever watches it |
 | `report` | | `pnpm --filter @agon/server run reports` lists them |
 | `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
 | `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
@@ -59,7 +68,9 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /me` | yourself, your squads, DMs, requests, and `seq`, where the stream goes on |
 | `GET /channels/:id/messages?before=&around=&limit=` | one page, oldest first |
 | `GET /squads/:id`, `/members`, `/invites` | channels only for members, invites only for the captain |
-| `GET /discover` | squads, best results first |
+| `GET /discover`, `GET /podium` | squads, best results first; the three with most wins this week |
+| `GET /posts?before=&of=&following=`, `GET /posts/:id` | the calls feed; one post with its answers |
+| `GET /search?q=` | players, squads, coins, and fights that are on |
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
 | `GET /requests`, `GET /notices?before=` | |
 | `POST /invited {code}` | the squad behind an invite |
@@ -83,4 +94,4 @@ One connection of server-sent events, read with `fetch` so that the token stays 
 ## Tests
 
 - `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`), so these tests claim nothing about the live network.
-- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, founds a squad, and asks for a fight that doesn't exist.
+- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, which stays on testnet.
