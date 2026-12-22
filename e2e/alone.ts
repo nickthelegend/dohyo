@@ -45,7 +45,7 @@ await virtualAuthenticator(page);
 try {
   // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
   await go(page, "/home");
-  await page.getByRole("button", { name: "Fight Talos now" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: /^Fight Iwao/ }).click({ timeout: 60_000 });
   await page.getByLabel("Fighter name").fill("Ada");
   await shot(page, "alone-name");
   await page.getByRole("button", { name: "Create my passkey account" }).click();
@@ -53,8 +53,8 @@ try {
   const fight = page.url();
   done(`a name made an account and opened ${new URL(fight).pathname}`);
   await waitText(page, /starts in|to the bell|bell/i, 60_000);
-  await page.waitForFunction("document.querySelector('.stage')?.innerText.includes('Talos')", undefined, { timeout: 60_000 });
-  done("Talos took the other corner");
+  await page.waitForFunction("document.querySelector('.stage')?.innerText.includes('Iwao')", undefined, { timeout: 60_000 });
+  done("Iwao took the other corner");
   await shot(page, "alone-clash");
 
   // 2. A room round while the clash runs.

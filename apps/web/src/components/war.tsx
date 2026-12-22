@@ -3,13 +3,18 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { usePoll } from "../lib/hooks";
+import { useNow, usePoll } from "../lib/hooks";
+import { nextBell } from "../lib/fight";
+import { notToday } from "../lib/offer";
+import { useOffer } from "../lib/prices";
+import { CallPick } from "./Desk";
 import { api } from "../lib/server";
 import { cosign, type Proposal, type Squad } from "../lib/squad";
 import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
 import { social, useTalk } from "../lib/social";
-import { CoinPicker, ErrorBox, useVaults } from "./common";
-import { Avatar, DirPick, Seg } from "./ui";
+import { scriptedKind } from "../lib/demo";
+import { ErrorBox, useVaults } from "./common";
+import { Avatar, Seg } from "./ui";
 import { Sheet } from "./sheet";
 import { Crest } from "../chat/crest";
 
@@ -58,6 +63,7 @@ export function CallOutButton({ rival, className }: { rival: Squad; className: s
 }
 
 function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
+  const now = useNow();
   const w = useWallet();
   const nav = useNavigate();
   const talk = useTalk();
@@ -68,7 +74,11 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
   const [lead, setLead] = useState(WAR_LEADS[0].key);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const offer = useOffer();
+  const still = !offer.ok(symbol, null, 1);
   const me = mine.find((s) => s.id === as) ?? mine[0];
+  // One person with two house bots: a bot is the second key, and it answers within seconds.
+  const alone = me.members.filter((x) => x.credentialId).length === 1 && me.members.some((x) => scriptedKind(x.address) === "house");
   const go = async () => {
     setBusy(true);
     setErr(null);
@@ -89,14 +99,13 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
     <>
       <Versus a={me} b={rival} />
       {mine.length > 1 && <Seg label="Your squad" value={as} onChange={setAs} items={mine.map((s) => ({ key: s.id, label: s.name }))} />}
-      <CoinPicker value={symbol} onChange={setSymbol} label="Coin" few={4} />
-      <DirPick up={up} onChange={setUp} sm />
-      <Seg label="Stake in XLM" unit="XLM" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
+      <CallPick symbol={symbol} onSymbol={setSymbol} up={up} onUp={setUp} bet={nextBell(now, 1, lead)} />
+      <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
       <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
-      <button className="btn lg block" disabled={busy || !!w.busy} onClick={() => void go()}>
-        {busy ? <span className="spinner" /> : null} Sign for {me.name}
+      <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
+        {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : `Sign for ${me.name}`}
       </button>
-      <p className="hint">It goes out once one more of you signs.</p>
+      <p className="hint">{alone ? "The bot in your squad signs with you, so it goes out at once." : "It goes out once one more of you signs."}</p>
       {err && <ErrorBox error={err} />}
     </>
   );
@@ -132,7 +141,7 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
   if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
   return (
     <button className={className} disabled={busy || !votes.data} onClick={() => void go()}>
-      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Accept for ${mine.name} · ${stroopsToXlm(c.stake, 0)} XLM`}
+      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Put in ${stroopsToXlm(c.stake, 0)} XLM for ${mine.name}`}
     </button>
   );
 }

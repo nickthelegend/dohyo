@@ -5,15 +5,16 @@
 import type { ReactNode } from "react";
 import { FIGHT_MARKETS } from "@agon/sdk";
 import { clock, useNow } from "../lib/hooks";
-import { useMoves, useQuote } from "../lib/prices";
+import { useMoves, useQuote, useOffer } from "../lib/prices";
 import { PriceChart, Quote, type Bet } from "./PriceChart";
-import { CoinToken } from "./ui";
+import { nextBell } from "../lib/fight";
+import { CoinToken, DirPick } from "./ui";
 
-export function Desk({ symbol, onSymbol, bet, bell, label = "Your call", children }: { symbol: string; onSymbol?: (s: string) => void; bet?: Bet; /** What the clock beside the price counts down to. */ bell?: { word: string; at: number }; label?: string; children: ReactNode }) {
+export function Desk({ symbol, onSymbol, offered, bet, bell, label = "Your call", children }: { symbol: string; onSymbol?: (s: string) => void; /** Which coins can be picked for this fight. */ offered?: (s: string) => boolean; bet?: Bet; /** What the clock beside the price counts down to. */ bell?: { word: string; at: number }; label?: string; children: ReactNode }) {
   const now = useNow();
   return (
-    <section className="desk" aria-label={label}>
-      {onSymbol && <CoinChips value={symbol} onChange={onSymbol} label="Coin" />}
+    <section className={`desk ${onSymbol ? "" : "one"}`} aria-label={label}>
+      {onSymbol && <CoinChips value={symbol} onChange={onSymbol} offered={offered} label="Coin" />}
       <Quote symbol={symbol}>
         {bell && (
           <span className="desk-bell">
@@ -27,9 +28,12 @@ export function Desk({ symbol, onSymbol, bet, bell, label = "Your call", childre
   );
 }
 
-const FIRST = ["XLM", "BTC", "ETH", "SOL", "XRP", "XAU", "EUR"];
+// Gold and currencies stand behind "More".
+const FIRST = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX"];
 /** Coins as chips, each with its day. The rest are behind "More". */
-export function CoinChips({ value, onChange, label, first = FIRST }: { value: string; onChange: (s: string) => void; label: string; first?: string[] }) {
+export function CoinChips({ value, onChange, offered, label, first = FIRST }: { value: string; onChange: (s: string) => void; /** Left out: what moves within five minutes. */ offered?: (s: string) => boolean; label: string; first?: string[] }) {
+  const offer = useOffer();
+  const can = offered ?? ((s: string) => offer.ok(s, null, 1));
   const shown = first.includes(value) ? first : [value, ...first.slice(0, -1)];
   const moves = useMoves(shown);
   const { move } = useQuote(value);
@@ -38,7 +42,7 @@ export function CoinChips({ value, onChange, label, first = FIRST }: { value: st
       {shown.map((s) => {
         const mv = s === value ? move : moves[s];
         return (
-          <button key={s} aria-pressed={s === value} aria-label={s} onClick={() => onChange(s)}>
+          <button key={s} aria-pressed={s === value} aria-label={s} disabled={s !== value && !can(s)} onClick={() => onChange(s)}>
             <CoinToken sym={s} size={26} />
             <span>
               <b>{s}</b>
@@ -51,13 +55,38 @@ export function CoinChips({ value, onChange, label, first = FIRST }: { value: st
         More
         <select aria-label={`${label}: more markets`} value="" onChange={(e) => e.target.value && onChange(e.target.value)}>
           <option value="">More markets…</option>
-          {FIGHT_MARKETS.filter((m) => !shown.includes(m.symbol)).map((m) => (
-            <option key={m.symbol} value={m.symbol}>
-              {m.symbol} · {m.name}
-            </option>
-          ))}
+          <MoreCoins but={shown} offered={can} why={offer.why} />
         </select>
       </label>
+    </div>
+  );
+}
+
+/** The rest of the coins for a list. What isn't offered stays in it, greyed, under the reason. */
+export function MoreCoins({ but, offered, why }: { but: string[]; offered: (s: string) => boolean; why: string }) {
+  const rest = FIGHT_MARKETS.filter((m) => !but.includes(m.symbol));
+  const still = rest.filter((m) => !offered(m.symbol));
+  const row = (m: (typeof rest)[number], disabled = false) => (
+    <option key={m.symbol} value={m.symbol} disabled={disabled}>
+      {m.symbol} · {m.name}
+    </option>
+  );
+  return (
+    <>
+      {rest.filter((m) => !still.includes(m)).map((m) => row(m))}
+      {still.length > 0 && <optgroup label={why}>{still.map((m) => row(m, true))}</optgroup>}
+    </>
+  );
+}
+
+/** The same in a sheet: the coins, a smaller chart with the bet on it, and the call. */
+export function CallPick({ symbol, onSymbol, offered, up, onUp, bet, label = "Coin", children }: { symbol: string; onSymbol: (s: string) => void; offered?: (s: string) => boolean; up: boolean; onUp: (up: boolean) => void; /** Left out: five minutes from the next bell a fight can take. */ bet?: Omit<Bet, "up">; label?: string; children?: ReactNode }) {
+  const now = useNow();
+  return (
+    <div className="call">
+      <CoinChips value={symbol} onChange={onSymbol} offered={offered} label={label} />
+      <PriceChart small symbol={symbol} bet={{ ...(bet ?? nextBell(now)), up }} />
+      {children ?? <DirPick up={up} onChange={onUp} sm />}
     </div>
   );
 }

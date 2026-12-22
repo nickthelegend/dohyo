@@ -6,10 +6,13 @@
  * Reflector's points and nothing drawn between them that didn't happen.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { RESOLUTION, market, priceToNumber } from "@agon/sdk";
+import { RESOLUTION, market, priceToNumber, type Still } from "@agon/sdk";
 import { agon } from "./arena";
 import { aliveAt, average, candles, join, product, trailing, useTick, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
+import { offerOf, type Offer } from "./offer";
+import { api } from "./server";
+import { onReturn } from "./wake";
 
 export type Range = "15m" | "1h" | "1d";
 export const SPAN: Record<Range, number> = { "15m": 900, "1h": 3_600, "1d": 86_400 };
@@ -24,6 +27,7 @@ class Shared<T> {
   private state: State<T> = {};
   private subs = new Set<() => void>();
   private timer?: ReturnType<typeof setInterval>;
+  private off?: () => void;
   constructor(
     private load: (was?: T) => Promise<T>,
     private every: number,
@@ -42,10 +46,13 @@ class Shared<T> {
     if (this.subs.size === 1) {
       this.run();
       this.timer = setInterval(this.run, this.every);
+      this.off = onReturn(this.run);
     }
     return () => {
       this.subs.delete(f);
-      if (!this.subs.size) clearInterval(this.timer);
+      if (this.subs.size) return;
+      clearInterval(this.timer);
+      this.off?.();
     };
   };
   get = () => this.state;
@@ -206,3 +213,10 @@ export function useDecider(symbol: string, range: Range, start?: number): Decide
 export const stepOf = (range: Range) => STEP[range];
 /** Hours and minutes on the viewer's own clock. */
 export const hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/* ---- What may be picked (offer.ts) ---- */
+const measured = new Shared<Still | null>(async () => {
+  const s = await api.get<Still | null>("/still");
+  return s && typeof s.at === "number" && Array.isArray(s.not) ? s : null;
+}, 300_000);
+export const useOffer = (): Offer => offerOf(useShared(measured).value, useNow());

@@ -17,6 +17,7 @@ test("a name that looks like a house bot or the app is nobody's to take", async 
   const take = (name: string) => nia.client.act("profile.edit", { name });
   for (const name of ["Milon", "MILON", "MiIon", "Mi1on", "M1L0N", "M i l o n", "M.i.l.o.n", "Mílon", "Milon bot", "the_milon", "Ｍｉｌｏｎ", "Мilon", "rnilon"]) await expect(take(name), name).rejects.toMatchObject({ code: "BAD_INPUT" });
   await expect(take("Mi1on")).rejects.toThrow("That name looks like Milon, one of the house bots. Pick another one.");
+  await expect(take("Ta1os")).rejects.toThrow("That name looks like Talos, a house bot's name from before. Pick another one.");
   await expect(take("Мilon")).rejects.toThrow("Keep to one alphabet in a name.");
   for (const name of ["Dohyo", "D0hyo", "Dohyo Support", "Adm1n", "M0d", "house b0t", "Coach"]) expect(imitates(w.social.x, name), name).toBe("That name looks like the app itself. Pick another one.");
   for (const name of ["Million", "Milo", "Modesta", "Hereward", "Botan", "Нина", "Talon"]) expect(imitates(w.social.x, name), name).toBeNull();

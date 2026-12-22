@@ -3,17 +3,25 @@
  * them. Room wallet, session key, name and transactions each open in a sheet. /u/:address shows the public part for
  * any player. Every number is read from testnet.
  */
+import { ART, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { cleanName, contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api } from "../lib/server";
+import { OldWallet } from "../components/OldWallet";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
-import { store, useStore, useTalk, useUnlock } from "../lib/social";
+import { useStore } from "../lib/social";
 import { agon, allClashes, useRoyales } from "../lib/arena";
-import { ErrorBox, KindTag, SignNote, TxLink, useNames, nameOf } from "../components/common";
+import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
-import { ART, AreaChart, Avatar, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
+import { CallPost } from "../components/CallCard";
+import { FollowButton, PeopleList, PersonMenu, canWrite } from "../components/person";
+import { EditProfile } from "../components/EditProfile";
+import { Crest } from "../chat/crest";
+import { Icon } from "../chat/Message";
+import { useFeed } from "../lib/calls";
+import { useProfile } from "../lib/people";
+import { AreaChart, Avatar, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useJoin } from "../components/join";
@@ -34,9 +42,9 @@ function SignedOut() {
     <div className="screen signed-out">
       <picture>
         <source media="(max-width: 699px)" srcSet={ART.faceoffTall} />
-        <img src={ART.faceoff} alt="" width={1536} height={1024} />
+        <img {...pic("faceoff")} />
       </picture>
-      <Bar title="Profile" />
+      <Bar title="You" />
       <div>
         <h2>Step into the ring</h2>
         <button className="btn lg" disabled={w.restoring} onClick={() => void join()}>
@@ -50,10 +58,10 @@ function SignedOut() {
 export function PlayerPage() {
   const { address = "" } = useParams();
   const w = useWallet();
-  if (/^[CG][A-Z2-7]{55}$/.test(address)) return <Profile address={address} own={address === w.address} back="/leaderboard" />;
+  if (/^[CG][A-Z2-7]{55}$/.test(address)) return <Profile address={address} own={address === w.address} back="/search" />;
   return (
     <div className="screen">
-      <Bar back="/leaderboard" />
+      <Bar back="/search" />
       <div className="wrap">
         <ErrorBox error={`"${short(address, 6)}" is not a Stellar address.`} />
       </div>
@@ -61,7 +69,7 @@ export function PlayerPage() {
   );
 }
 
-type Panel = "wallet" | "session" | "name" | "tx" | "rank";
+type Panel = "wallet" | "session" | "name" | "tx" | "rank" | "followers" | "following" | "more";
 
 function Profile({ address, own, back }: { address: string; own: boolean; back?: string }) {
   const w = useWallet();
@@ -95,14 +103,21 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const pnlLabels = ["start", ...settled.map((c) => `#${c.id} · ${utc(Number(c.settled_at))}`)];
   const error = clash.error ?? history.error;
   const close = () => setPanel(null);
-  const fresh = history.data?.length === 0 && !!royales && !crowns.length;
+  const vault = useVaults().get(address);
+  const { p, change } = useProfile(vault ? undefined : address);
+  const st = useStore();
+  const about = own ? (st.me?.profile ?? p) : p;
+  // Hidden here because they asked for it. The chain itself stays open to everybody.
+  const hidden = !own && !!p?.private && p.you !== "following";
+  const calls = useFeed({ of: address }).posts?.slice(0, 2) ?? [];
+  const fresh = !hidden && history.data?.length === 0 && !!royales && !crowns.length;
 
   return (
     <div className="screen profile">
       <section className="shelf">
-        <Bar back={back} title={back ? undefined : "Profile"} />
+        <Bar back={back} title={back ? undefined : "You"} />
         <div className="shelf-art" aria-hidden="true">
-          <img src={ART.banner} alt="" width={1400} height={587} />
+          <img {...pic("banner")} />
         </div>
         <div className="medallion">
           <Avatar address={address} size={168} ring={own ? "you" : "gold"} />
@@ -113,6 +128,16 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
             <button className="rank-btn" onClick={() => setPanel("rank")} aria-label={`${tier} rank, see all ranks`}>
               <RankBadge wins={wins} size={32} /> {RANKS.find((r) => r.t === tier)!.label}
             </button>
+            {about && !vault && (
+              <span className="md-f num">
+                <button disabled={hidden} onClick={() => setPanel("followers")}>
+                  <b>{about.followers}</b> {about.followers === 1 ? "follower" : "followers"}
+                </button>
+                <button disabled={hidden} onClick={() => setPanel("following")}>
+                  <b>{about.following}</b> following
+                </button>
+              </span>
+            )}
           </div>
           <p>
             <b className="num">{clash.data && royale.data ? <CountUp value={wins} format={(n) => String(Math.round(n))} /> : "…"}</b>
@@ -127,11 +152,21 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
             <span>{bal.error && worth === undefined ? "Balance unavailable" : "XLM held"}</span>
           </p>
         </div>
+        {about && (about.bio || about.squads.length > 0) && (
+          <div className="md-about">
+            {about.bio && <p>{about.bio}</p>}
+            {about.squads.map((q) => (
+              <Link key={q.id} to={`/squads/${q.id}`} className="md-squad">
+                <Crest s={q} size={32} /> <b className="lines-1">{q.name}</b>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {fresh && (
         <section className="corner">
-          <img src={ART.wait} alt="" width={640} height={640} />
+          <img {...pic("wait")} />
           <div>
             <h3>No fights yet</h3>
             <Link className="btn lg" to={own ? "/play/clash" : `/play/clash?against=${address}`}>
@@ -144,22 +179,22 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       <section className="dock" aria-label={own ? "Your account" : "What you can do"}>
         {own ? (
           <>
+            <button className="btn ghost" onClick={() => setPanel("name")}>
+              Edit profile
+            </button>
             <button className="btn ghost" onClick={() => setPanel("wallet")}>
               Room wallet
             </button>
             <button className="btn ghost" onClick={() => setPanel("session")}>
               Session key
             </button>
-            <button className="btn ghost" onClick={() => setPanel("name")}>
-              Name
-            </button>
             <button className="btn ghost" onClick={() => setPanel("tx")}>
               Transactions
             </button>
             <span className="dock-end">
-              <button className="btn text" onClick={() => w.disconnect()}>
-                Sign out
-              </button>
+              <Link className="btn ghost" to="/settings">
+                Settings
+              </Link>
             </span>
           </>
         ) : (
@@ -169,10 +204,30 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
                 Call them out
               </Link>
             )}
+            {vault ? (
+              <Link className="btn ghost" to={`/squads/${vault.id}`}>
+                Open the squad
+              </Link>
+            ) : (
+              <>
+                {p && !p.blocked && canWrite(address) && (
+                  <Link className="btn ghost" to={`/chats/${address}`}>
+                    Message
+                  </Link>
+                )}
+                {p && !p.blocked && <FollowButton p={p} onChange={change} className="btn ghost" />}
+              </>
+            )}
             <span className="dock-end">
-              <a className="btn ghost" href={contractUrl(address)} target="_blank" rel="noreferrer">
-                On chain ↗
-              </a>
+              {p ? (
+                <button className="btn ghost dots-btn" aria-label="More" onClick={() => setPanel("more")}>
+                  <Icon d="M5 12h.01M12 12h.01M19 12h.01" w={3.6} size={24} />
+                </button>
+              ) : (
+                <a className="btn ghost" href={contractUrl(address)} target="_blank" rel="noreferrer">
+                  On chain ↗
+                </a>
+              )}
             </span>
           </>
         )}
@@ -180,13 +235,25 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
 
       <div className="wrap">
         {error && <ErrorBox error={error} onRetry={() => (clash.reload(), history.reload())} />}
-        {settled.length > 1 && (
+        {p?.blocked && <Empty art={ART.shield}>You blocked them</Empty>}
+        {hidden && !p?.blocked && <Empty art={ART.seal}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
+        {!hidden && settled.length > 1 && (
           <section className="pnl" aria-label="Won and lost in clashes">
             <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Clash results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
           </section>
         )}
-        <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />
-        {crowns.length > 0 && (
+        {!hidden && <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />}
+        {!hidden && calls.length > 0 && (
+          <section className="fights latest">
+            <div className="fights-h">
+              <h2>Calls</h2>
+            </div>
+            {calls.map((x) => (
+              <CallPost key={x.id} p={x} />
+            ))}
+          </section>
+        )}
+        {!hidden && crowns.length > 0 && (
           <section className="fights">
             <div className="fights-h">
               <h2>Royales</h2>
@@ -201,7 +268,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       </div>
 
       <Sheet open={panel === "rank"} onClose={close} title={next ? `${next.at - wins} more ${next.at - wins === 1 ? "win" : "wins"} to ${next.label}` : "Top rank"}>
-        <img className="sheet-spot" src={ART.rankUp} alt="" width={640} height={640} />
+        <img className="sheet-spot" {...pic("rankUp")} />
         <Ladder tier={tier} />
         <dl className="kv big">
           <dt>Clashes</dt>
@@ -209,23 +276,28 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
           <dt>Royales</dt>
           <dd>{royale.data ? `${royale.data.wins} won of ${royale.data.played}` : royale.error ? "Unavailable" : "…"}</dd>
           <dt>This week</dt>
-          <dd>{season.data ? `${season.data.points} points` : season.error ? "Unavailable" : "0 points"}</dd>
+          <dd>{season.data ? `${season.data.points} points${about?.rank ? `, place ${about.rank}` : ""}` : season.error ? "Unavailable" : "0 points"}</dd>
           <dt>Account</dt>
           <dd>{bal.data === undefined ? "…" : `${stroopsToXlm(bal.data, 1)} XLM`}</dd>
           <dt>Room wallet</dt>
           <dd>{room.data === undefined ? "…" : `${stroopsToXlm(room.data, 1)} XLM`}</dd>
         </dl>
       </Sheet>
+      <Sheet small open={panel === "followers" || panel === "following"} onClose={close} title={panel === "following" ? "Following" : "Followers"}>
+        {(panel === "followers" || panel === "following") && <PeopleList of={address} kind={panel} />}
+      </Sheet>
+      {p && !own && <PersonMenu p={p} open={panel === "more"} onClose={close} onChange={change} />}
       {own && (
         <>
           <Sheet open={panel === "wallet"} onClose={close} title="Room wallet">
             <RoomWallet address={address} />
+            <OldWallet />
           </Sheet>
           <Sheet open={panel === "session"} onClose={close} title="Rooms session key">
             <SessionKey />
           </Sheet>
-          <Sheet open={panel === "name"} onClose={close} title="Your name">
-            <Naming address={address} />
+          <Sheet open={panel === "name"} onClose={close} title="Edit profile">
+            {panel === "name" && <EditProfile address={address} onDone={close} />}
           </Sheet>
           <Sheet open={panel === "tx"} onClose={close} title="Your transactions">
             <Transactions />
@@ -303,55 +375,13 @@ function SessionKey() {
           </button>
         </>
       ) : (
-        <button className="btn lg block" disabled={!!w.busy} onClick={() => w.startSession(2).catch(w.report)}>
-          {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
-        </button>
+        <>
+          {w.sessionMoved && <p className="hint">Rooms moved to a new contract, so your old key ended.</p>}
+          <button className="btn lg block" disabled={!!w.busy} onClick={() => w.startSession(2).catch(w.report)}>
+            {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
+          </button>
+        </>
       )}
-    </>
-  );
-}
-
-function Naming({ address }: { address: string }) {
-  const w = useWallet();
-  const { busy } = useUnlock();
-  const talk = useTalk();
-  const s = useStore();
-  const [name, setName] = useState(w.name);
-  const [saved, setSaved] = useState<string | null>(null);
-  return (
-    <>
-      <form
-        className="inline-form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          // A name is signed, so nobody else can set yours.
-          setSaved(null);
-          void talk(address, () => store.rename(cleanName(name))).then(() => setSaved("Saved"), (err: Error) => setSaved(err.message));
-        }}
-      >
-        <input className="input" maxLength={24} value={name} onChange={(e) => setName(e.target.value)} aria-label="Fighter name" />
-        <button className="btn lg" disabled={busy || !cleanName(name)}>
-          {busy && <span className="spinner" />} Save
-        </button>
-      </form>
-      <p className="hint" role="status">
-        {saved ?? s.nameless ?? "Everybody sees this name"}
-      </p>
-      <h3>Smart account</h3>
-      <dl className="kv big">
-        <dt>Address</dt>
-        <dd>
-          <a className="link" href={contractUrl(address)} target="_blank" rel="noreferrer">
-            {short(address, 6)} ↗
-          </a>
-        </dd>
-        <dt>Balance</dt>
-        <dd className="num">{w.balance === null ? "…" : `${stroopsToXlm(w.balance)} XLM`}</dd>
-        <dt>Code</dt>
-        <dd>OpenZeppelin smart account</dd>
-        <dt>Signer</dt>
-        <dd>Passkey (secp256r1)</dd>
-      </dl>
     </>
   );
 }
@@ -359,7 +389,7 @@ function Naming({ address }: { address: string }) {
 function Transactions() {
   const w = useWallet();
   const glide = useGlide();
-  if (!w.activity.length) return <Empty art={ART.laurel}>Nothing from this browser yet.</Empty>;
+  if (!w.activity.length) return <Empty art={ART.emptyWins}>Nothing from this browser yet.</Empty>;
   return (
     <div className="standings">
       {w.activity.map((a, i) => (

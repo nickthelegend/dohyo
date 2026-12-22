@@ -228,7 +228,7 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   await fund(server, TESTNET.friendbot, relay.publicKey());
   const inbox = new Inbox({
     store: new Store(join(mkdtempSync(join(tmpdir(), "agon-inbox-")), "agon.json")), squad: findSquad, accepts: chainAccepts, ledger: async () => (await server.getLatestLedger()).sequence, balance: xlmBalance, describe: (auth) => describeVote(() => "", auth),
-    relay: (call, visitor) => new Relay(relay).handle(call, visitor), isHouse: (a) => a === third.publicKey(), bot: () => ({ address: third.publicKey(), kp: third }), over: () => undefined,
+    relay: (call, visitor) => new Relay(relay).handle(call, visitor), still: async () => null, isHouse: (a) => a === third.publicKey(), bot: () => ({ address: third.publicKey(), kp: third }), over: () => undefined,
   });
   const small = await inbox.propose(String(id), ada, await payment(ada, "1"));
   expect(await inbox.sign(String(id), small.id, ada, await sign(small, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada] });

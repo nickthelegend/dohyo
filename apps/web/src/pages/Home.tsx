@@ -2,10 +2,13 @@
  * Home: a chart and a call. Under it the fight that matters right now (yours, else a live one, else the next bell,
  * else the last result) and three results that lead to the rest.
  */
+import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { useFeed } from "../lib/calls";
+import { CallPost } from "../components/CallCard";
 import { usePoll, useNow } from "../lib/hooks";
 import { phaseOf, useClashes, type Phase } from "../lib/arena";
 import { useRace } from "../lib/live";
@@ -15,7 +18,7 @@ import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { Strip } from "../components/Strip";
 import { QuickFight } from "../components/QuickFight";
-import { ART, Avatar, Empty, SkeletonRows } from "../components/ui";
+import { Avatar, Empty, SkeletonRows } from "../components/ui";
 
 /** The one fight worth the big screen: yours before others', and the closer to a bell the better. */
 function featured(all: Clash[], now: number, me: string | null): Clash | undefined {
@@ -52,13 +55,14 @@ export default function Home() {
         <Link to={`/clash/${called.id}`} className="callout">
           <Avatar address={called.creator} size={44} ring="opp" />
           <b className="grow lines-1">{nameOf(names, called.creator)} called you out</b>
-          <span className="num gold">{stroopsToXlm(called.stake)} XLM</span>
+          <span className="num gold">{stroopsToXlm(called.stake, 0)} XLM each</span>
           <span className="btn sm">Answer</span>
         </Link>
       )}
       {main ? <Strip c={main} now={now} race={race} /> : list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : <div className="strip skel" />}
       <div className="wrap">
         {list.data ? <FightList list={[...on, ...over]} now={now} title={on.length ? "In the ring" : "Results"} max={3} more="/play/clash#all" wide /> : !list.error && <SkeletonRows n={1} h={76} />}
+        <LatestCall />
         <button className="more quiet" onClick={() => setChain(true)}>
           On chain
         </button>
@@ -67,6 +71,23 @@ export default function Home() {
         <Events now={now} />
       </Sheet>
     </div>
+  );
+}
+
+/** The newest call, and the way to the rest. Nothing at all while there are none. */
+function LatestCall() {
+  const { posts } = useFeed();
+  if (!posts?.length) return null;
+  return (
+    <section className="fights latest">
+      <div className="fights-h">
+        <h2>Calls</h2>
+        <Link className="more" to="/calls">
+          All
+        </Link>
+      </div>
+      <CallPost p={posts[0]} />
+    </section>
   );
 }
 

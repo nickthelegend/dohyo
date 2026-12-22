@@ -2,6 +2,7 @@
  * Squads: three members, one vault, two signatures to move it. Every squad hangs in the arena as a pennant with its
  * three faces and its vault. Members, invites, vaults and records are read from the Squads contract.
  */
+import { pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type SquadRecord } from "@agon/sdk";
@@ -12,7 +13,7 @@ import { agon } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
 import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox } from "../components/common";
-import { ART, Avatar, SkeletonRows } from "../components/ui";
+import { Avatar, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { useAct } from "../components/join";
 import { MLink, reveal } from "../components/motion";
@@ -43,7 +44,7 @@ export default function Squads() {
   return (
     <div className="screen squads-page">
       <section className="vault-scene">
-        <img src={ART.vault} alt="" width={1536} height={1024} />
+        <img {...pic("vault")} />
         <Bar title="Squads" />
         <div className="vault-in">
           <h2>Three keys. Two open it.</h2>
@@ -97,9 +98,9 @@ function Pennant({ s, r, i, you, wants }: { s: Squad; r?: SquadRecord; i: number
         ))}
       </span>
       <b className="lines-2">{s.name}</b>
-      {s.vault ? <span className="num pn-sum">{r ? stroopsToXlm(r.balance, 1) : "…"} XLM</span> : <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>}
+      {s.vault ? <span className="num pn-sum">{r ? stroopsToXlm(r.balance, 1) : "…"} XLM in the vault</span> : <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>}
       {!!r?.stats.wins && <span className="num gold">{r.stats.wins} won</span>}
-      {wants ? <span className="chip-tag gold">Wants a {wants.stake} XLM fight</span> : you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
+      {wants ? <span className="chip-tag gold">Wants a fight, {wants.stake} XLM each</span> : you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
     </MLink>
   );
 }

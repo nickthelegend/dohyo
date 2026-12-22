@@ -1,12 +1,16 @@
 /**
- * Coinbase's public prices, for the party game only: points, never XLM. No key. What a fight or a room pays is decided
- * by Reflector on chain, and nothing here comes near that.
+ * Coinbase's public prices, for the party game's points and for the name of how a fight was won (bouts.ts). No key. Who
+ * wins a fight or a room and what it pays is decided by Reflector on chain, and nothing here comes near that.
  */
+import type { Minute } from "@agon/sdk";
+
 export interface Prices {
   /** The last trade at or before a moment, as Coinbase writes it. Null if it didn't trade in the last hour before it. */
   at(symbol: string, ms: number): Promise<string | null>;
   /** How far the price went from start to end of each of the last 15 minutes. A minute without a trade went nowhere. */
   minutes(symbol: string, now: number): Promise<bigint[]>;
+  /** The minutes that begin between two moments (seconds, both included), oldest first. A minute without a trade has none. */
+  between(product: string, from: number, to: number): Promise<Minute[]>;
 }
 
 /** Prices here have up to ten decimals. */
@@ -55,6 +59,12 @@ export function coinbase(ask: (path: string) => Promise<unknown> = fetchIt): Pri
         if (i >= 0 && i < 15) moves[i] = abs(units(open.toFixed(SCALE)) - units(close.toFixed(SCALE)));
       }
       return moves;
+    },
+    async between(product, from, to) {
+      const iso = (s: number) => new Date(s * 1000).toISOString();
+      const candles = (await ask(`/products/${product}/candles?granularity=60&start=${iso(from)}&end=${iso(to)}`)) as number[][];
+      if (!Array.isArray(candles)) throw new Error("Coinbase's answer isn't a list of candles");
+      return candles.map(([t, l, h, o, c]) => ({ t, o, h, l, c })).filter((m) => m.t >= from && m.t <= to).sort((a, b) => a.t - b.t);
     },
   };
 }

@@ -55,7 +55,8 @@ test("a war is called and won in both squads' #wars, each once, and the card fol
   facts.putClash(end, "tx-end");
   facts.putClash(end, "tx-end");
   await live.until("card", (e) => e.id === call.id && e.card.kind === "clash" && e.card.status === "Settled" && e.card.winner === squad("20").vault);
-  await live.until("notice", (e) => e.notice.kind === "fight_ended" && e.notice.text === "Won.");
+  await live.until("notice", (e) => e.notice.kind === "fight_ended" && e.notice.text === "River Rats beat Tall Cranes.");
+  expect((await crane.client.notices()).notices).toMatchObject([{ kind: "fight_ended", clash: "85", text: "River Rats beat Tall Cranes." }]);
   for (const [who, id] of [[crane, "19"], [rat, "20"]] as const) {
     const { messages } = await who.client.messages(`squad:${id}:wars`);
     expect(messages.map((m) => [m.text, m.hash])).toEqual([["Tall Cranes challenges River Rats.", "tx-open"], ["River Rats beat Tall Cranes.", "tx-end"]]);
@@ -80,8 +81,14 @@ test("a keyholder's own fight goes to #calls, and a house bot's doesn't", async 
   w.social.x.facts.putClash(seat(matched), "tx-join");
   w.social.x.facts.putClash(seat(end), "tx-end");
   expect((await bo.client.messages("squad:1:calls")).messages).toMatchObject([{ by: "bot", text: "Milon beat Bo.", card: { id: "40", winner: MILON } }]);
-  expect((await bo.client.notices()).notices).toMatchObject([{ kind: "fight_ended", clash: "40", text: "Lost." }]);
-  expect(w.db.get("SELECT COUNT(*) AS n FROM messages")).toEqual({ n: 1 }); // Milon sits in 17 squads, and none of them heard of it
+  expect((await bo.client.notices()).notices).toMatchObject([{ kind: "fight_ended", clash: "40", text: "Milon beat you." }]);
+  // Had Bo won it, or nobody.
+  for (const [id, over, text] of [["40001", { winner: BO }, "You beat Milon."], ["40002", { winner: null, status: "Refunded" }, "A draw with Milon."]] as const) {
+    w.social.x.facts.putClash({ ...seat(matched), id }, "tx-join");
+    w.social.x.facts.putClash({ ...seat(end), id, ...over }, "tx-end");
+    expect((await bo.client.notices()).notices).toContainEqual(expect.objectContaining({ kind: "fight_ended", clash: id, text }));
+  }
+  expect(w.db.get("SELECT COUNT(*) AS n FROM messages")).toEqual({ n: 3 }); // Milon sits in 17 squads, and none of them heard of any
 });
 
 test("a seat taken and a vault opened on chain are said, and open the chat to the new keyholder", async () => {

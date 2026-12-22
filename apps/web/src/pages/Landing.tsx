@@ -4,6 +4,7 @@
  * the four modes, the proof (contracts and real transactions on stellar.expert) and the questions. Every number,
  * player and transaction on this page is read from Stellar testnet or taken from deployments/proof.json.
  */
+import { ART, CAST, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
@@ -15,7 +16,7 @@ import { kindOfAll } from "../lib/demo";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
 import { Wordmark } from "../components/shell";
-import { ART, Avatar, CoinToken, LiveDot } from "../components/ui";
+import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { AnimatePresence, m } from "../components/motion";
 import "../landing.css";
 
@@ -78,7 +79,7 @@ function Hero() {
     <section className="lx-hero" id="top" aria-labelledby="lx-h1">
       <picture>
         <source media="(max-width: 699px)" srcSet={ART.faceoffTall} />
-        <img className="lx-hero-art" src={ART.faceoff} alt="" width={1536} height={1024} fetchPriority="high" />
+        <img className="lx-hero-art" {...pic("faceoff")} fetchPriority="high" />
       </picture>
       <h1 id="lx-h1" className="lx-h1">
         Call the price.
@@ -103,7 +104,7 @@ function Hero() {
               ) : (
                 <b>{ph === "won" ? `${bare(nameOf(names, c.winner))} won` : "Bell!"}</b>
               )}
-              <span className="lx-gold num">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
+              <span className="lx-gold num">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
               {kind && <span className="chip-tag">{kind}</span>}
             </span>
             {corner("a")}
@@ -183,9 +184,14 @@ function Replay({ c, now }: { c: Clash; now: number }) {
     <>
       <div className="lx-wrap lx-one-h">
         <h2 id="one-h">
-          {nameOf(names, c.winner)} took <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
+          {nameOf(names, c.winner)} took the <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
         </h2>
-        {kindOfAll([c.creator, c.joiner]) && <span className="chip-tag">{kindOfAll([c.creator, c.joiner])}</span>}
+        {/* Both corners were our own accounts, so it says so, with the transaction behind it. */}
+        {kindOfAll([c.creator, c.joiner]) && (
+          <a className="chip-tag" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
+            Our own test fight ↗
+          </a>
+        )}
         <span className="lx-one-sides">
           <Avatar address={c.winner} size={56} ring="gold" />
           <SideText s={won ? c.a : c.b} />
@@ -206,7 +212,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
         <span>
           <b className="num">{usd(c.a_end)}</b> final bell
         </span>
-        <span className="src ring">Reflector decides</span>
+        <span className="src ring">These lines decide</span>
         <a className="lx-link" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
           Payout ↗
         </a>
@@ -325,7 +331,7 @@ function Modes() {
 const PROOF_TX: [string, string, string][] = [
   ["Clash #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
   ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
-  ["Talos takes a player's clash", "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
+  [`${CAST.rival} takes a player's clash`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
   ["Squad vault opens a clash", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
   ["Season pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
@@ -384,7 +390,7 @@ function Proof() {
 const FAQ: [string, string][] = [
   ["Is this real money?", "No. Stellar testnet only, with free test XLM."],
   ["Who decides who won?", "The contract. It reads Reflector's price at both bells, each the average of the five minutes before, and anyone can call settle."],
-  ["Who are Talos, Milon and Atalanta?", "House bots with their own test XLM. They see no price before you do and can't win the season pot. Demo and Script tags mark players our own scripts drive."],
+  [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots with their own test XLM. They see no price before you do and can't win the season pot. Demo and Script tags mark players our own scripts drive."],
   ["What if a price is missing?", "Both stakes go back."],
   ["How does Royale stay fair?", "A drand round published after entries close deals the coins. Lathra's beacon contract checks it on chain."],
   ["What can a session key do?", `Only bet in Rooms, until it expires. Your smart account enforces that, not ${PRODUCT}.`],
@@ -415,7 +421,7 @@ function Questions() {
 function Final() {
   return (
     <section className="lx-final" aria-labelledby="final-h">
-      <img src={ART.stadium} alt="" width={1600} height={1066} loading="lazy" />
+      <img {...pic("stadium")} loading="lazy" />
       <div className="lx-wrap">
         <h2 id="final-h">
           Your corner
@@ -440,7 +446,7 @@ function Footer() {
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
           <Link to="/play/squads">Squads</Link>
-          <Link to="/leaderboard">Leaderboard</Link>
+          <Link to="/leaderboard">Ranks</Link>
           <a href="https://drand.love" target="_blank" rel="noreferrer">
             drand ↗
           </a>

@@ -42,6 +42,8 @@
 .srv-money { font-weight: 700; }
 .srv-on { font-size: 15px; color: var(--muted); display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
 .srv-acts { display: flex; gap: 8px; margin-top: 12px; min-height: 44px; }
+.srv-acts .btn { flex: 1 1 auto; padding: 0 10px; }
+.srv-head > .your-fight { position: absolute; z-index: 2; top: 12px; right: 64px; }
 .srv-off { margin: 0 16px 14px; font-size: 15px; text-align: left; color: var(--muted); }
 .srv-off u { color: var(--brand-soft); text-underline-offset: 3px; }
 
@@ -120,6 +122,9 @@
 .chat-quiet { margin: auto; display: grid; justify-items: center; gap: 6px; padding: 24px 0; }
 .chat-quiet img { width: 150px; height: 150px; object-fit: contain; }
 .chat-quiet h3 { font-size: 26px; font-weight: 700; letter-spacing: -0.8px; }
+/* Only when it takes longer than a moment. */
+.chat-wait { padding: 14px 0; animation: chat-wait 0.2s 0.35s both; }
+@keyframes chat-wait { from { opacity: 0; } }
 .room-chat .chat-in { padding: 0 14px 6px; }
 .room-chat .picker { left: 10px; right: 10px; width: auto; }
 .sheet .chat { height: min(72dvh, 640px); margin: 0 -20px calc(-1 * max(24px, env(safe-area-inset-bottom))); }
@@ -290,6 +295,11 @@
 .unlock img { object-fit: contain; }
 .unlock b { display: block; font-size: 17px; font-weight: 650; }
 .unlock .grow > span { font-size: 15px; color: var(--muted); }
+/* On a phone the words get the whole width and the button a row of its own. */
+@container (max-width: 480px) {
+  .unlock:has(.grow > span) { flex-wrap: wrap; }
+  .unlock:has(.grow > span) .btn { flex: 1 1 100%; }
+}
 .react-row { display: flex; justify-content: space-between; gap: 4px; }
 .react-row button { width: 48px; height: 48px; border-radius: 14px; background: var(--s2); font-size: 25px; line-height: 1; }
 .react-row button:hover { background: var(--s4); }
@@ -299,7 +309,7 @@
 .mine-list { display: grid; }
 .mine-list button { display: flex; align-items: center; gap: 14px; min-height: 68px; text-align: left; border-top: 1px solid var(--line); font-size: 17px; }
 .mine-list button:first-child { border-top: 0; }
-.mine-list .grow span { display: block; font-size: 15px; color: var(--muted); }
+.mine-list .grow > span { display: block; font-size: 15px; color: var(--muted); }
 
 /* ---------- a phone: the channel is the whole screen ---------- */
 @media (max-width: 899px) {
@@ -318,6 +328,7 @@
   .say { font-size: 17px; line-height: 1.36; }
   .sticker { width: 150px; height: 150px; }
   .writer { padding: 6px 10px 0; }
+  .writer.closed { padding-bottom: 10px; }
   /* The keyboard takes its own room, so the newest message stays in sight. */
   .writer > .picker { position: static; width: auto; height: min(44dvh, 400px); margin: 8px -10px 0; border-radius: 0; box-shadow: none; background: var(--s3); }
   .writer:has(> .picker) ~ .typing { display: none; }

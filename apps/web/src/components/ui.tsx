@@ -6,87 +6,14 @@ import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
-import { houseName } from "../lib/demo";
+import { ART, CAST, avatarOf } from "../art";
+import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
-export const ART = {
-  mascot: "/art/mascot.webp",
-  win: "/art/mascot-win.webp",
-  ko: "/art/mascot-ko.webp",
-  empty: "/art/empty.webp",
-  mark: "/art/mark.webp",
-  clash: "/art/tile-clash.webp",
-  rooms: "/art/tile-rooms.webp",
-  royale: "/art/tile-royale.webp",
-  squads: "/art/tile-squads.webp",
-  trophy: "/art/trophy.webp",
-  crest: "/art/crest.webp",
-  banner: "/art/banner.webp",
-  radar: "/art/radar.webp",
-  // More of the same cel-shaded set (Dec 18, prompts in docs/ART.md).
-  lost: "/art/glaux-lost.webp",
-  draw: "/art/glaux-draw.webp",
-  refund: "/art/glaux-refund.webp",
-  think: "/art/glaux-think.webp",
-  setup: "/art/glaux-setup.webp",
-  storm: "/art/glaux-storm.webp",
-  search: "/art/glaux-search.webp",
-  wait: "/art/glaux-wait.webp",
-  wave: "/art/glaux-wave.webp",
-  cheer: "/art/glaux-cheer.webp",
-  rankUp: "/art/rank-up.webp",
-  bell: "/art/bell.webp",
-  sundial: "/art/sundial.webp",
-  reflector: "/art/reflector-shield.webp",
-  amphora: "/art/amphora-lots.webp",
-  escrow: "/art/escrow-chest.webp",
-  scroll: "/art/scroll-quill.webp",
-  seal: "/art/seal-ring.webp",
-  emptyRing: "/art/empty-ring.webp",
-  emptyBracket: "/art/empty-bracket.webp",
-  laurel: "/art/laurel-empty.webp",
-  arena: "/art/arena-night.webp",
-  clashScene: "/art/clash-scene.webp",
-  // Landing v2 (Dec 19): new scenes in the black, cyan and laurel-gold set.
-  stadium: "/art/stadium.webp",
-  scale: "/art/stakes-scale.webp",
-  oracle: "/art/oracle-lighthouse.webp",
-  podium: "/art/podium.webp",
-  // The arena set (Dec 21): full scenes, and Talos the house bot.
-  faceoff: "/art/arena-faceoff.webp",
-  faceoffTall: "/art/arena-faceoff-tall.webp",
-  bellStrike: "/art/bell-strike.webp",
-  pot: "/art/season-pot.webp",
-  vault: "/art/squad-vault.webp",
-  ring: "/art/royale-ring.webp",
-  tunnel: "/art/lost-tunnel.webp",
-  talos: "/art/talos.webp",
-} as const;
-
-export const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
-/** The house bots keep faces of their own, so no player is mistaken for one. */
-const HOUSE_FACES: Record<string, string> = { Talos: "/art/talos-face.webp", Milon: AVATARS[6], Atalanta: AVATARS[1] };
-const FACES = AVATARS.filter((a) => !Object.values(HOUSE_FACES).includes(a));
-/** Each face in three colours on three grounds, like player 2 in a fighting game (scripts/portrait-colours.py): 54 looks. */
-const LOOKS = ["", "-gold", "-marble"].flatMap((c) => ["", "-sea", "-stone"].map((g) => `${c}${g}.webp`));
-/** FNV-1a, mixed once more so the low digits spread evenly. */
-const hash = (s: string) => {
-  let h = [...s].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-};
-/** A player's illustrated avatar, picked from their address so it never changes (Clashy's default pfps). */
-export function avatarOf(address?: string | null) {
-  const bot = houseName(address);
-  if (bot && HOUSE_FACES[bot]) return HOUSE_FACES[bot];
-  if (!address) return AVATARS[0];
-  const h = hash(address);
-  return FACES[h % FACES.length].replace(".webp", LOOKS[Math.floor(h / FACES.length) % LOOKS.length]);
-}
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
-  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address)} width={size} height={size} alt="" loading="lazy" />;
+  const chosen = usePicture(address);
+  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
   if (!ring) return img;
   return <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{img}</span>;
 }
@@ -122,6 +49,8 @@ const LOGO: Record<string, string> = {
   EUR: "/coins/eurusd.svg",
   GBP: "/coins/gbpusd.svg",
 };
+// Only in the practice games: no contract settles on these.
+for (const c of "BNB DOGE LTC ZEC NEAR ONDO SUI TAO WLD AERO ENA INJ AAVE ARB OP TIA RENDER LDO PENDLE SEI".split(" ")) LOGO[c] = `/coins/${c.toLowerCase()}.webp`;
 const DISC: Record<string, [string, string]> = {
   XLM: ["#0f0f12", "✦"],
   DOT: ["#e6007a", "●"],
@@ -200,7 +129,7 @@ export function Seg<K extends string | number>({ items, value, onChange, label, 
 /** Up / Down, as Clashy's big Long / Short buttons. */
 export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; onChange: (up: boolean) => void; sm?: boolean; lockUp?: boolean; lockDown?: boolean }) {
   return (
-    <div className={`dir ${sm ? "sm" : ""}`} role="group" aria-label="Direction">
+    <div className={`dir ${sm ? "sm" : ""}`} data-tour="dir" role="group" aria-label="Direction">
       <button className="u" aria-pressed={up} disabled={lockUp} onClick={() => onChange(true)}>
         <span className="arr" aria-hidden="true">▲</span> Up
       </button>
@@ -211,14 +140,24 @@ export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; o
   );
 }
 /** One option of a short list, with a picture. */
-export function Choice({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string }) {
+export function Choice({ on, onClick, icon, title, sub, disabled }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string; disabled?: boolean }) {
   return (
-    <button className="choice" aria-pressed={on} onClick={onClick}>
+    <button className="choice" aria-pressed={on} disabled={disabled} onClick={onClick}>
       <span className="c-icon">{icon}</span>
       <span>
         <span className="c-title">{title}</span>
         <span className="c-sub">{sub}</span>
       </span>
+    </button>
+  );
+}
+
+/** On or off. The whole row is the switch. */
+export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <button className="switch" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}>
+      <span className="grow">{label}</span>
+      <i aria-hidden="true" />
     </button>
   );
 }
@@ -264,7 +203,7 @@ function PastFight() {
   return (
     <div className="past">
       <Link to="/clash/83">
-        <b>Past fight, Dec 22</b> Clash #83, Talos won 4 XLM
+        <b>Past fight, Dec 22</b> Clash #83, {CAST.rival} won the 4 XLM pot
       </Link>
       <p className="links">
         {PAST.map(([step, hash]) => (
@@ -402,5 +341,5 @@ export function tierOf(wins: number): Tier {
 }
 export function RankBadge({ wins, size = 40 }: { wins: number; size?: number }) {
   const t = tierOf(wins);
-  return <img src={`/art/rank-${t}.webp`} width={size} height={size} alt={`${t} rank`} title={`${t[0].toUpperCase()}${t.slice(1)} · ${wins} on-chain wins`} style={{ objectFit: "contain" }} />;
+  return <img src={ART[t]} width={size} height={size} alt={`${t} rank`} title={`${t[0].toUpperCase()}${t.slice(1)} · ${wins} on-chain wins`} style={{ objectFit: "contain" }} />;
 }

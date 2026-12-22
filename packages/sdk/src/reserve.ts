@@ -26,7 +26,7 @@ export async function storagePrice(s: rpc.Server = server): Promise<number> {
 
 /**
  * KB-days of new storage one newcomer's first fight makes each server account pay for: the relay makes the account,
- * hands out test XLM when Friendbot can't, and opens the clash; the keeper settles it and scores it; Talos joins.
+ * hands out test XLM when Friendbot can't, and opens the clash; the keeper settles it and scores it; Iwao joins.
  * Measured on real transactions (test/fixtures/steps.json).
  */
 export const FIRST_FIGHT = { relay: 6.59 + 6.56 + 42.48, keeper: 9.86 + 49.74, talos: 1.29 } as const;

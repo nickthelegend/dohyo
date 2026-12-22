@@ -1,0 +1,105 @@
+/** Practice: small games on real prices, for points in this browser. No stake, no contract, no passkey. */
+import { useCallback, useState, type ComponentType } from "react";
+import { useParams, Navigate } from "react-router-dom";
+import { Bar } from "../components/shell";
+import { BackBtn, CoinToken } from "../components/ui";
+import { AnimatePresence, m, MLink, reveal, SPRING } from "../components/motion";
+import { FAST, GAMES, type Game } from "../games/catalog";
+import { useTrail } from "../games/feed";
+import { Glyph } from "../games/glyphs";
+import type { GameProps, LiveProps } from "../games/kit";
+import { CandleCall, DrawLine, HotStreak, PathPick, Rocket, SafeZone, TapGrid } from "../games/live";
+import { record, useScores } from "../games/points";
+import { CoinRace, Mines, MoreOrLess, Rewind } from "../games/still";
+
+const LIVE: Record<string, ComponentType<LiveProps>> = { "tap-grid": TapGrid, "draw-the-line": DrawLine, rocket: Rocket, "hot-streak": HotStreak, "safe-zone": SafeZone, "path-pick": PathPick, "candle-call": CandleCall };
+const STILL: Record<string, ComponentType<GameProps>> = { "coin-race": CoinRace, rewind: Rewind, mines: Mines, "more-or-less": MoreOrLess };
+
+export default function Practice() {
+  const { game } = useParams();
+  if (!game) return <Hall />;
+  const g = GAMES.find((x) => x.slug === game);
+  return g ? <Table key={g.slug} g={g} /> : <Navigate to="/practice" replace />;
+}
+
+function Hall() {
+  const scores = useScores();
+  return (
+    <div className="screen practice">
+      <Bar back="/play" title="Practice" />
+      <nav className="hall" aria-label="Practice games">
+        {GAMES.map((g, i) => (
+          <MLink key={g.slug} to={`/practice/${g.slug}`} className="hall-tile" {...reveal(i)}>
+            <Glyph of={g.slug} />
+            <b>{g.name}</b>
+            {scores[g.slug] && <span className="num gold">{scores[g.slug].best}</span>}
+          </MLink>
+        ))}
+      </nav>
+      <p className="hall-foot">Points only. Prices from Coinbase.</p>
+    </div>
+  );
+}
+
+function Table({ g }: { g: Game }) {
+  const [round, setRound] = useState(0);
+  const [end, setEnd] = useState<{ points: number; best: boolean } | null>(null);
+  const [symbol, setSymbol] = useState(FAST[0]);
+  const best = useScores()[g.slug]?.best ?? 0;
+  const finish = useCallback((points: number) => setEnd((was) => was ?? { points, best: record(g.slug, points) }), [g.slug]);
+  const again = () => {
+    setEnd(null);
+    setRound((n) => n + 1);
+  };
+  const Still = STILL[g.slug];
+  return (
+    <div className="screen game">
+      <header className="bar">
+        <BackBtn to="/practice" />
+        <h1 className="bar-title lines-1">{g.name}</h1>
+        <span className="bar-end">
+          {best > 0 && (
+            <span className="g-best">
+              Best <b className="num">{best}</b>
+            </span>
+          )}
+          <span className="chip-tag">Practice</span>
+        </span>
+      </header>
+      <section className="g-table" aria-label={g.name}>
+        {g.live ? <Live key={symbol} g={g} symbol={symbol} onSymbol={(s) => (setSymbol(s), again())} round={round} finish={finish} /> : <Still key={round} goal={g.goal} finish={finish} />}
+        <AnimatePresence>
+          {end && (
+            <m.div className="g-end" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: SPRING }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+              <span>
+                <b className={`num ${end.best ? "gold" : ""}`}>{end.points}</b>
+                <i>{end.best ? "New best" : end.points ? "points" : "Nothing this time"}</i>
+              </span>
+              <button className="btn lg" autoFocus onClick={again}>
+                Again
+              </button>
+            </m.div>
+          )}
+        </AnimatePresence>
+      </section>
+    </div>
+  );
+}
+
+function Live({ g, symbol, onSymbol, round, finish }: { g: Game; symbol: string; onSymbol: (s: string) => void; round: number; finish: (points: number) => void }) {
+  const feed = useTrail(symbol);
+  const Play = LIVE[g.slug];
+  return (
+    <>
+      <div className="g-coins" role="group" aria-label="Coin">
+        {FAST.map((s) => (
+          <button key={s} aria-pressed={s === symbol} onClick={() => s !== symbol && onSymbol(s)}>
+            <CoinToken sym={s} size={24} /> {s}
+          </button>
+        ))}
+        <span>Coinbase</span>
+      </div>
+      <Play key={round} feed={feed} goal={g.goal} finish={finish} />
+    </>
+  );
+}

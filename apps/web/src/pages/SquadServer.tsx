@@ -3,6 +3,7 @@
  * rail and the channels are one screen and the talk is the next. Who holds a key and what the vault has are read from
  * the Squads contract, so they stay on screen even when the social server is away.
  */
+import { ART } from "../art";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@agon/sdk";
@@ -13,7 +14,8 @@ import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { api } from "../lib/server";
 import { ErrorBox, KindTag } from "../components/common";
-import { ART, Avatar, BackBtn, Money, Seg } from "../components/ui";
+import { Avatar, BackBtn, Money, Seg } from "../components/ui";
+import { YourFight } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { CallOutButton } from "../components/war";
 import { useAct } from "../components/join";
@@ -112,7 +114,8 @@ export default function SquadServer() {
     );
   if (chain.data && !w.restoring && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
   const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
-  const known = !!chain.data && !w.restoring && s.settled && (s.standing !== "ready" || !!squad || !!error);
+  // Who you are here is open while your chat opens, so nobody is shown out of a channel in that moment.
+  const known = !!chain.data && !w.restoring && s.settled && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
   // Talk is for the squad only. The same goes for a channel that was removed or never was. A friend whose passkey hasn't
   // opened the chat here yet can't be told from a stranger, so the channel asks for it first.
@@ -123,7 +126,7 @@ export default function SquadServer() {
       {(desk || !main) && <Rail on={id} looking={name ? { id, name } : undefined} />}
       {(desk || !main) && (
         <aside className="srv-side" aria-label={name ?? "Squad"}>
-          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} />
+          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} fight={!main} />
           <Channels id={id} squad={squad} on={main} chain={chain.data} member={!!role} />
           {error && !role && (
             <button className="srv-off" onClick={reload}>
@@ -154,7 +157,7 @@ export default function SquadServer() {
   );
 }
 
-function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[] }) {
+function Head({ s, chain, brief, name, role, list, fight }: { /** The clock of your fight, where no other row carries it. */ fight: boolean; s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[] }) {
   const st = useStore();
   const w = useWallet();
   const [invite, setInvite] = useState(false);
@@ -168,6 +171,7 @@ function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad
   return (
     <header className="srv-head">
       <Banner s={brief} />
+      {fight && <YourFight />}
       {s && (role === "captain" || role === "friend") && (
         <button className="srv-more" aria-label={role === "captain" ? "Squad settings" : "More"} onClick={() => setMore(true)}>
           <Icon d="M5 12h.01M12 12h.01M19 12h.01" w={3.6} size={24} />
@@ -301,7 +305,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
   return (
     <nav className="srv-chans" aria-label="Channels">
       <Link to={`/squads/${id}/vault`} className={`chan ${on === "vault" ? "on" : ""} ${mine ? "unread" : ""}`} aria-current={on === "vault" ? "page" : undefined}>
-        <img src="/art/escrow-chest.webp" alt="" width={24} height={24} />
+        <img src={ART.escrow} alt="" width={24} height={24} />
         <span className="grow">Vault</span>
         {mine > 0 && <span className="badge num">{mine} to sign</span>}
       </Link>
@@ -329,9 +333,9 @@ function Chan({ id, c, on }: { id: string; c: Channel; on: boolean }) {
 }
 
 const TALK: Record<string, { art: string; line: string }> = {
-  general: { art: "/art/glaux-wave.webp", line: "Say hi" },
-  calls: { art: "/art/glaux-think.webp", line: "Who goes up?" },
-  wars: { art: "/art/glaux-cheer.webp", line: "Who do we fight?" },
+  general: { art: ART.wave, line: "Say hi" },
+  calls: { art: ART.think, line: "Who goes up?" },
+  wars: { art: ART.cheer, line: "Who do we fight?" },
 };
 
 /** The talk behind one passkey prompt, or the reason it isn't there. */
@@ -345,6 +349,7 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
         {back && <BackBtn to={`/squads/${id}`} />}
         <i aria-hidden="true">#</i>
         <h2 className="grow">{slug}</h2>
+        <YourFight />
       </header>
       {(s.standing === "loading" || !s.settled) && !off ? (
         <div className="gate" role="status" aria-label="Opening your chat">
@@ -367,7 +372,7 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
 function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, online }: { id: string; slug: string; name?: string; channel?: Channel; list: SquadMate[]; captain: boolean; back: boolean; onPeople?: () => void; online: number }) {
   const cid = squadChannel(id, slug);
   const { plus, sheets } = usePlus(cid);
-  const talk = TALK[slug] ?? { art: "/art/scroll-quill.webp", line: "Start it off" };
+  const talk = TALK[slug] ?? { art: ART.scroll, line: "Start it off" };
   return (
     <>
       <header className="chan-head">
@@ -378,6 +383,7 @@ function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, o
           {(back || channel?.topic) && <span className="lines-1">{back ? name : channel?.topic}</span>}
         </span>
         {!!channel?.slowMode && <span className="chip-tag num">Slow {channel.slowMode}s</span>}
+        <YourFight />
         {onPeople && (
           <button className="pill" onClick={onPeople} aria-label={`${list.length} members, ${online} here`}>
             <Icon size={20} d="M16 19v-1.500a3.5 3.5 0 0 0-3.5-3.500h-5A3.5 3.5 0 0 0 4 17.500V19M10 11a3.2 3.2 0 1 0 0-6.400A3.2 3.2 0 0 0 10 11zM20 19v-1.500a3.5 3.5 0 0 0-2.6-3.400M15.5 4.800a3.2 3.2 0 0 1 0 6.1" />

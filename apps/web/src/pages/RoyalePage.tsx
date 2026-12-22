@@ -2,18 +2,21 @@
  * One royale: the fighters on the ring around the pot, each with their coin and score. The knocked out fade where they
  * stood. One row under the ring holds the thing you can do now; the drand draw and the referee are in Details.
  */
+import { ART } from "../art";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
+import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
-import { ART, Avatar, CoinToken, LiveDot } from "../components/ui";
+import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
+import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
+import { PriceChart } from "../components/PriceChart";
 import { kindOfAll } from "../lib/demo";
 import { pct } from "../lib/live";
 
@@ -66,6 +69,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       await w.send(tx, what === "start" ? `Dealt royale #${r.id}` : `Advanced royale #${r.id}`);
       reload();
     });
+  const [middle, reach] = seats.length > 8 ? [56, 27] : [53, 25];
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
@@ -83,7 +87,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       <LiveDot /> Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
     </>
   ) : st === "Finished" ? (
-    `${nameOf(names, r.winner)} took it all`
+    r.winner === w.address ? "You win" : `${bare(nameOf(names, r.winner))} wins`
   ) : (
     "Every entry went back"
   );
@@ -95,11 +99,11 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         {seats.map((e, i) => {
           // The first place stands at the bottom, nearest to you.
           const a = Math.PI / 2 + (i / seats.length) * Math.PI * 2;
-          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={(seats.length > 8 ? 56 : 55) + Math.sin(a) * (seats.length > 8 ? 27 : 20)} />;
+          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={middle + Math.sin(a) * reach} />;
         })}
         <div className="oval-mid">
           <p className="big-pot num">
-            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM</span>
+            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM pot</span>
           </p>
           <p>{line}</p>
           {kind && <span className="chip-tag">{kind}</span>}
@@ -109,7 +113,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       <section className="dock" aria-label="What you can do">
         {joining && !mine && r.entries.length < r.max_players ? (
           <button className="btn lg" onClick={() => setSheet("join")}>
-            Take a seat · {stroopsToXlm(r.stake, 0)} XLM
+            Take a seat for {stroopsToXlm(r.stake, 0)} XLM
           </button>
         ) : canStart ? (
           <button className="btn lg" disabled={!!w.busy} onClick={run("start")}>
@@ -125,8 +129,8 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           </Link>
         )}
         {mine && (
-          <span className="mine">
-            {mine.slot === UNDEALT ? <img src={ART.amphora} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
+          <span className="your-fighter">
+            {mine.slot === UNDEALT ? <img src={ART.lots} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
             <span>
               Your fighter
               <b>{mine.slot === UNDEALT ? "Waiting for the deal" : mine.out_round ? `Out in round ${mine.out_round}` : st === "Finished" ? "Champion" : "Standing"}</b>
@@ -238,6 +242,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
   const taken = new Set(r.entries.filter((e) => e.picked).map((e) => e.slot));
   const [pick, setPick] = useState<number>(-1);
   const join = act(async (who) => {
+    await mayPlay(r.stake);
     const tx = await agon.royale.join(r.id, who, pick < 0 ? undefined : pick);
     await w.send(tx, `Entered royale #${r.id} for ${stroopsToXlm(r.stake)} XLM`);
     onDone();
@@ -246,7 +251,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
     <>
       <div className="coin-grid" role="group" aria-label="Your coin">
         <button aria-pressed={pick < 0} onClick={() => setPick(-1)}>
-          <img src={ART.amphora} alt="" width={32} height={32} />
+          <img src={ART.lots} alt="" width={32} height={32} />
           Deal me
         </button>
         {r.pool.map((c, i) => (
@@ -256,6 +261,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
           </button>
         ))}
       </div>
+      {pick >= 0 && <PriceChart small symbol={r.pool[pick].symbol} bet={{ up: true, start: Number(r.start_ts), end: Number(r.start_ts) + RESOLUTION }} />}
       <button className="btn lg block" disabled={!!w.busy} onClick={join}>
         {w.busy ? <span className="spinner" /> : null} Enter for {stroopsToXlm(r.stake)} XLM
       </button>
@@ -288,7 +294,7 @@ function Draw({ r }: { r: Royale }) {
         </dd>
         <dt>Royale contract</dt>
         <dd>
-          <ContractLink id={DEPLOYMENT.royale!} />
+          <ContractLink id={contractFor("royale", r.id)} />
         </dd>
         <dt>Referee</dt>
         <dd>{keeper.data?.keeper ? `${PRODUCT}'s keeper, on` : "Anyone"}</dd>

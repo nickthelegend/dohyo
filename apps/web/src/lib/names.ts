@@ -7,6 +7,8 @@ import { social } from "./social-client";
 
 const AGAIN = 5 * 60_000;
 const known = new Map<string, string>();
+/** The picture each of them chose, by its id in art.ts. Empty is their address's own. */
+const faces = new Map<string, string>();
 const asked = new Map<string, number>();
 const wanted = new Set<string>();
 const subs = new Set<() => void>();
@@ -25,11 +27,12 @@ function changed() {
   all = Object.fromEntries([...known].filter(([, n]) => n));
   for (const f of subs) f();
 }
-/** A name the server just said, on a message or a profile. */
-export function noteName(a: string, name: string) {
+/** A name, and the picture that goes with it, as the server just said them on a message or a profile. */
+export function noteName(a: string, name: string, picture?: string) {
   if (name && localStorage.getItem(key(a)) !== null) localStorage.removeItem(key(a));
-  if (!a || known.get(a) === name) return;
+  if (!a || (known.get(a) === name && (picture === undefined || faces.get(a) === picture))) return;
   known.set(a, name);
+  if (picture !== undefined) faces.set(a, picture);
   asked.set(a, Date.now());
   changed();
 }
@@ -43,8 +46,13 @@ async function ask() {
   }
   if (wanted.size) timer = setTimeout(() => void ask(), 50);
   const people = await social.people(list).catch(() => []);
-  for (const p of people) if (p.name) known.set(p.address, p.name);
-  if (people.some((p) => p.name)) changed();
+  let news = false;
+  for (const p of people) {
+    if (p.name) known.set(p.address, p.name);
+    if (p.picture !== (faces.get(p.address) ?? "")) faces.set(p.address, p.picture);
+    news ||= !!(p.name || p.picture);
+  }
+  if (news) changed();
 }
 /** Asks for a name, together with the others this screen needs. */
 export function want(a: string) {
@@ -57,12 +65,14 @@ export async function nameFor(a: string): Promise<string> {
   const had = known.get(a);
   if (had) return had;
   const [p] = await social.people([a]).catch(() => []);
-  if (p?.name) noteName(a, p.name);
+  if (p?.name) noteName(a, p.name, p.picture);
   return p?.name || unsigned(a);
 }
 
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 export const useKnownNames = () => useSyncExternalStore(subscribe, () => all);
+/** The picture somebody chose, or nothing while they haven't. */
+export const usePicture = (a?: string | null) => useSyncExternalStore(subscribe, () => (a ? faces.get(a) : undefined));
 /** Your own name: the signed one, or the one waiting for its signature. */
 export function useMyName(a: string | null): string {
   const names = useKnownNames();

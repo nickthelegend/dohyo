@@ -54,6 +54,13 @@ const NO_PRICE = ["MATIC"];
 export const FIGHT_MARKETS = MARKETS.filter((m) => m.kind !== "stable" && !NO_PRICE.includes(m.symbol));
 export const canFight = (symbol: string) => FIGHT_MARKETS.some((m) => m.symbol === symbol);
 
+const ON_COINBASE = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"];
+/** Where Coinbase trades this coin, for watching a fight move. Null for gold, currencies and stables: those have no minutes. */
+export function coinbaseProduct(symbol: string): string | null {
+  if (symbol === "MATIC") return "POL-USD";
+  return ON_COINBASE.includes(symbol) ? `${symbol}-USD` : null;
+}
+
 /** Reflector prices carry 14 decimals. */
 export const PRICE_DECIMALS = 14;
 

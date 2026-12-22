@@ -1,14 +1,14 @@
 /**
- * The house bots: Talos, Milon and Atalanta. Each is an ordinary testnet account with its own XLM, playing
+ * The house bots: Iwao, Kashi and Sugi. Each is an ordinary testnet account with its own XLM, playing
  * through the same public contract calls as anyone else. They exist so one person can play every mode alone.
  *
- * - Talos takes a clash opened through this server within seconds. With an open corner it picks a market and
+ * - Iwao takes a clash opened through this server within seconds. With an open corner it picks a market and
  *   direction at random; otherwise it takes the side on offer. It never sees anything a player can't.
  * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
  *   it alone until just before it closes.
  * - Like everybody, they never open, join or bet later than four minutes before an opening bell (JOIN_LEAD).
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
- * - With nobody fighting, Talos and Milon put on an exhibition each round, unless testnet storage has become so
+ * - With nobody fighting, Iwao and Kashi put on an exhibition each round, unless testnet storage has become so
  *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open.
  * - They hold squad seats when a founder asks, and add their signature after a human member has signed.
  *
@@ -51,14 +51,17 @@ export interface HouseLog {
   seconds?: number;
 }
 
-/** What the bots are called, and whose key each one has. */
-export const BOTS = [["Talos", "TALOS"], ["Milon", "MILON"], ["Atalanta", "ATALANTA"]] as const;
+/** What the bots are called, and whose key each one has. The first season knows them as Talos, Milon and Atalanta. */
+export const BOTS = [["Iwao", "TALOS"], ["Kashi", "MILON"], ["Sugi", "ATALANTA"]] as const;
 
 /** The corner a bot takes: the one on offer, or a random one that isn't the opponent's. */
-export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt): Side {
+export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt, moves: (symbol: string) => boolean = () => true): Side {
   if (!c.b_open) return c.b;
+  const lively = HOUSE_MARKETS.filter((m) => moves(m.symbol));
+  // On a day when none of them moves, a player who waits still gets a fight.
+  const from = lively.length ? lively : HOUSE_MARKETS;
   for (;;) {
-    const m = HOUSE_MARKETS[rand(HOUSE_MARKETS.length)];
+    const m = from[rand(from.length)];
     const side = { market: { feed: m.feed, symbol: m.symbol }, up: rand(2) === 1 };
     if (side.market.symbol !== c.a.market.symbol || side.up !== c.a.up) return side;
   }
@@ -94,6 +97,8 @@ export class House {
   readonly log: HouseLog[] = [];
   ready = false;
   error?: string;
+  /** Whether a fight on these coins at this length is offered (still.ts), rather than one that would only tie. */
+  moves: (a: string, b: string | null, rounds: number) => boolean = () => true;
   private addresses: Set<string>;
   private held = new Map<string, { at: number; visitor: string }>();
   /** Accounts that play through this server. */
@@ -112,10 +117,10 @@ export class House {
     this.addresses = new Set(this.bots.map((b) => b.address));
   }
 
-  private get talos() {
+  private get iwao() {
     return this.bots[0];
   }
-  private get milon() {
+  private get kashi() {
     return this.bots[1];
   }
   has(address: string) {
@@ -227,12 +232,12 @@ export class House {
   }
 
   private async clashes() {
-    const list = await this.talos.agon.clash.list(0n, 20);
+    const list = await this.iwao.agon.clash.list(0n, 20);
     const now = this.now();
     for (const c of list) {
       if (!wants(c, this.addresses, now, this.waits("clash", c.id, c.creator))) continue;
-      const b = this.bots.find((x) => x.address === c.invited) ?? this.talos;
-      const side = pickSide(c);
+      const b = this.bots.find((x) => x.address === c.invited) ?? this.iwao;
+      const side = pickSide(c, undefined, (s) => this.moves(c.a.market.symbol, s, Number(c.rounds)));
       this.once(`clash:${c.id}`, b, `took clash #${c.id} with ${side.market.symbol} ${side.up ? "up" : "down"}`, async () => {
         const { hash } = await b.send(b.agon.clash.h, () => b.agon.clash.join(c.id, b.address, side));
         return { hash, seconds: this.now() - Number(c.created_at) };
@@ -248,14 +253,15 @@ export class House {
     const bell = nextBoundary(JOIN_LEAD + 20, now);
     if (bell - now > 298) return;
     if (list.some((c) => Number(c.start_ts) === bell && statusOf(c.status) === "Matched")) return;
-    const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
-    const b = pickSide({ a, b: a, b_open: true });
-    const { milon, talos } = this;
-    const open = () => milon.agon.clash.open({ creator: milon.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: talos.address });
+    const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true }, undefined, (s) => this.moves(s, null, 1));
+    const b = pickSide({ a, b: a, b_open: true }, undefined, (s) => this.moves(a.market.symbol, s, 1));
+    if (!this.moves(a.market.symbol, b.market.symbol, 1)) return;
+    const { kashi, iwao } = this;
+    const open = () => kashi.agon.clash.open({ creator: kashi.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: iwao.address });
     if (!(await this.affordable(bell, open))) return;
-    this.once(`show:${bell}`, milon, "called out Talos for an exhibition at the next bell", async () => {
-      const { hash, result: id } = await milon.send<bigint>(milon.agon.clash.h, open);
-      this.once(`clash:${id}`, talos, `took exhibition clash #${id}`, () => talos.send(talos.agon.clash.h, () => talos.agon.clash.join(id, talos.address, b)));
+    this.once(`show:${bell}`, kashi, "called out Iwao for an exhibition at the next bell", async () => {
+      const { hash, result: id } = await kashi.send<bigint>(kashi.agon.clash.h, open);
+      this.once(`clash:${id}`, iwao, `took exhibition clash #${id}`, () => iwao.send(iwao.agon.clash.h, () => iwao.agon.clash.join(id, iwao.address, b)));
       return { hash };
     });
   }
@@ -267,14 +273,14 @@ export class House {
     this.priced = bell;
     const was = this.tooDear;
     this.tooDear = fee > SHOW_MAX_FEE;
-    if (this.tooDear !== was) this.note(this.milon, this.tooDear ? `paused exhibitions: opening one costs ${stroopsToXlm(fee)} XLM in network fees` : "started exhibitions again: network fees are back to normal");
+    if (this.tooDear !== was) this.note(this.kashi, this.tooDear ? `paused exhibitions: opening one costs ${stroopsToXlm(fee)} XLM in network fees` : "started exhibitions again: network fees are back to normal");
     return !this.tooDear;
   }
 
   /** Balances a room round a player has bet on, so there is always someone to win from. */
   private async rooms() {
     const now = this.now();
-    const b = this.talos;
+    const b = this.iwao;
     for (const r of await b.agon.rooms.rooms()) {
       const period = Number(r.period);
       const lock = openRound(period, now, JOIN_LEAD + JOIN_MARGIN);
@@ -298,7 +304,7 @@ export class House {
   /** Fills the empty seats of a royale a player has entered. */
   private async royales() {
     const now = this.now();
-    for (const r of await this.talos.agon.royale.list(0n, 10)) {
+    for (const r of await this.iwao.agon.royale.list(0n, 10)) {
       const left = closesAt(r.start_ts) - now;
       if (statusOf(r.status) !== "Open" || left < JOIN_MARGIN || r.stake > HOUSE_MAX_STAKE) continue;
       if (!r.entries.some((e) => !this.has(e.player))) continue;
@@ -316,11 +322,11 @@ export class House {
 
   /** Takes free seats in a forming squad with the invite passes its founder's app signed for each bot. */
   async fillSquad(id: bigint, passes: Record<string, string>) {
-    const squad = await this.talos.agon.squads.get(id);
+    const squad = await this.iwao.agon.squads.get(id);
     if (squad.vault) throw new Error("This squad already has its three members.");
     const hashes: string[] = [];
     let seats = 3 - squad.members.length;
-    // Milon and Atalanta sit in squads; Talos stays free to be the rival.
+    // Kashi and Sugi sit in squads; Iwao stays free to be the rival.
     for (const b of this.bots.slice(1)) {
       if (!seats || !passes[b.address] || squad.members.some((m) => m.address === b.address)) continue;
       const pass = Buffer.from(passes[b.address], "hex");

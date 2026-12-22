@@ -43,6 +43,7 @@ export async function profile(x: Context, address: string, viewer: string | null
     followers: n("SELECT COUNT(*) AS n FROM follows WHERE whom = ? AND state = 'following'"), following: n("SELECT COUNT(*) AS n FROM follows WHERE who = ? AND state = 'following'"),
     you: viewer ? followOf(x, viewer, address) : "none", them: viewer ? followOf(x, address, viewer) : "none", blocked: !!viewer && blocks(x, viewer, address), muted: !!viewer && mutes(x, viewer, address),
     record, rank: place, lastFights: fights.map((c) => clashCard(x, c)),
+    techniques: open ? x.bouts.collected(address) : {}, tournament: open ? x.bouts.tournament(address) : null,
     squads: (open ? squadsOf(x, address) : x.facts.keysOf(address)).map((id) => brief(x, id)),
   };
 }

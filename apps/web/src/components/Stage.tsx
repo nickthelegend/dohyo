@@ -2,19 +2,21 @@
  * The ring over a fight's lines: who stands in which corner, the clock between them, and the two shoving each other by
  * how far ahead they are. The numbers belong to the lines below it. The bell strikes over both.
  */
+import { pic } from "../art";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
 import { useReducedMotion } from "motion/react";
+import { feel } from "../lib/feel";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
-import { houseName, kindOfAll } from "../lib/demo";
+import { kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
 import { KindTag, bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
-import { ART, Avatar, CoinToken, LiveDot } from "./ui";
+import { CoinToken, LiveDot } from "./ui";
 import { AnimatePresence, EASE_OUT, m } from "./motion";
-import { Push } from "./Push";
+import { Push, RingFace } from "./Push";
 import { Keys } from "./war";
 import { Crest } from "../chat/crest";
 
@@ -30,7 +32,7 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
           <Crest s={squad} size={52} />
         </Link>
       ) : who ? (
-        <Avatar address={who} size={48} ring={corner === "a" ? "you" : "opp"} />
+        <RingFace who={who} corner={corner} size={48} ring={corner === "a" ? "you" : "opp"} />
       ) : (
         <span className="st-seat" aria-hidden="true" />
       )}
@@ -44,6 +46,10 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
             <CoinToken sym={side.market.symbol} size={20} /> <SideText s={side} />
           </span>
         )}
+        {/* On a phone the ring starts right under the clock, so each label stands under its own fighter. */}
+        <span className="st-tag">
+          <KindTag a={who} />
+        </span>
       </span>
       {squad && <Keys vault={who} />}
     </div>
@@ -69,11 +75,14 @@ function useBell(ph: Phase) {
 export function BellStrike({ ph }: { ph: Phase }) {
   const bell = useBell(ph);
   const still = useReducedMotion();
+  useEffect(() => {
+    if (bell) feel("bell");
+  }, [bell]);
   return (
     <AnimatePresence>
       {bell && (
         <m.div key={bell} className="st-bell" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.35, ease: EASE_OUT } }} role="status">
-          <m.img src={ART.bellStrike} alt="" width={1536} height={1024} initial={{ scale: still ? 1 : 1.08 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 11 }} />
+          <m.img {...pic("bellStrike")} initial={{ scale: still ? 1 : 1.08 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 11 }} />
           {!still && [0, 1, 2].map((i) => <span key={i} className="st-ring" style={{ animationDelay: `${i * 170}ms` }} />)}
           <m.b initial={{ opacity: 0, y: still ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: EASE_OUT, delay: 0.1 }}>
             {bell === "start" ? "Fight!" : "Final bell"}
@@ -95,7 +104,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
   const decided = ph === "won" || (sure && ph === "settling" && !!lead);
   const winner = decided ? (lead === "a" ? c.creator : c.joiner) : null;
   const left = ph === "live" ? end - now : ph === "open" ? closesAt(c.start_ts) - now : ph === "waiting" ? Number(c.start_ts) - now : 0;
-  const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM`;
+  const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM pot`;
   const started = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const playing = !!you && (you === c.creator || you === c.joiner);
   const lost = playing && !!winner && winner !== you;
@@ -105,7 +114,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
       <Push
         a={started ? a : null}
         b={started ? b : null}
-        talos={houseName(c.joiner) === "Talos"}
+        who={{ a: c.creator, b: c.joiner }}
         taken={!!c.joiner}
         phase={decided || (ph === "draw" && race.final) ? "over" : ph === "live" ? "live" : ph === "settling" ? "bell" : "before"}
         winner={decided ? lead : null}
@@ -130,7 +139,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
               {ph === "live" && <LiveDot />} {STATE[ph]}
             </i>
           )}
-          {left > 0 ? pot : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${bare(nameOf(names, winner))}` : "paid"}` : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+          {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${bare(nameOf(names, winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
           {kind && <span className="chip-tag">{kind}</span>}
         </span>
       </div>

@@ -69,6 +69,7 @@ const open = (over: Partial<InboxSetup> = {}) =>
     accepts: async (vault, signer) => vault === VAULT && of.keys.has(signer),
     ledger: async () => 1_000,
     balance: async () => held,
+    still: async () => null,
     describe: () => "what the call does",
     relay: async (c) => (sent.push(c), { success: true, data: { hash: "tx", status: "SUCCESS" } }),
     isHouse: (a) => a === BOT[0] || a === BOT2[0],
@@ -105,6 +106,14 @@ describe("a squad's vote under attack", () => {
     ];
     for (const [what, v] of odd) await expect(inbox.propose("1", ADA, v), what).rejects.toEqual(code("BAD_INPUT"));
     expect(inbox.list("1")).toEqual([]);
+  });
+
+  it("isn't about a fight that would only tie, and a payment is never asked about", async () => {
+    const still = async () => "Gold hardly moves today.";
+    await expect(open({ still }).propose("1", ADA, FIGHT)).rejects.toMatchObject({ code: "BAD_INPUT", message: "Gold hardly moves today." });
+    await expect(open({ still: () => Promise.reject(new Error("fetch failed")) }).propose("1", ADA, FIGHT)).rejects.toEqual(code("CHAIN_DOWN"));
+    expect(store.data.proposals).toEqual([]);
+    expect(await open({ still }).propose("1", ADA, PAYMENT)).toMatchObject({ status: "collecting" });
   });
 
   it("shows what the call does, not what its proposer says, and starts without signatures", async () => {

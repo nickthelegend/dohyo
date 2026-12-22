@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { FIGHT_MARKETS, canFight, txUrl, contractUrl } from "@agon/sdk";
+import { canFight, txUrl, contractUrl } from "@agon/sdk";
 import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
 import { useKnownNames, want } from "../lib/names";
@@ -7,6 +7,8 @@ import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
 import { useWallet } from "../lib/wallet";
+import { useOffer } from "../lib/prices";
+import { MoreCoins } from "./Desk";
 import { allSquads, type Squad } from "../lib/squad";
 
 export function Loading({ label }: { label: string }) {
@@ -150,15 +152,15 @@ export function Move({ of }: { of: { move: number | null; over: string } }) {
 }
 
 /** The popular markets as logos, the rest in "More". */
-const QUICK = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "LINK", "XAU", "EUR", "GBP"].filter(canFight);
+const QUICK = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "LINK", "DOT", "UNI", "ATOM"].filter(canFight);
 /** `few` keeps the first ones on screen and moves the rest into "More" too. */
-export function CoinPicker({ value, onChange, label, few = QUICK.length }: { value: string; onChange: (s: string) => void; label: string; few?: number }) {
+export function CoinPicker({ value, onChange, offered, label, few = QUICK.length }: { value: string; onChange: (s: string) => void; offered: (s: string) => boolean; label: string; few?: number }) {
   const quick = QUICK.slice(0, few);
-  const more = FIGHT_MARKETS.filter((m) => !quick.includes(m.symbol));
+  const { why } = useOffer();
   return (
       <div className="coin-grid" role="group" aria-label={label}>
         {quick.map((s) => (
-          <button key={s} aria-pressed={value === s} onClick={() => onChange(s)}>
+          <button key={s} aria-pressed={value === s} disabled={value !== s && !offered(s)} onClick={() => onChange(s)}>
             <CoinToken sym={s} size={32} />
             {s}
           </button>
@@ -168,11 +170,7 @@ export function CoinPicker({ value, onChange, label, few = QUICK.length }: { val
           {quick.includes(value) ? "More" : value}
           <select aria-label={`${label}: more markets`} value={quick.includes(value) ? "" : value} onChange={(e) => e.target.value && onChange(e.target.value)}>
             <option value="">More markets…</option>
-            {more.map((m) => (
-              <option key={m.symbol} value={m.symbol}>
-                {m.symbol} · {m.name}
-              </option>
-            ))}
+            <MoreCoins but={quick} offered={offered} why={why} />
           </select>
         </label>
       </div>

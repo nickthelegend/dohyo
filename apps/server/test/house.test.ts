@@ -48,6 +48,13 @@ describe("the corner the house picks", () => {
   });
 });
 
+describe("coins that hardly move today", () => {
+  const open = clash({ b_open: true, a: side("BTC", true) });
+  const picks = (moves: (s: string) => boolean) => new Set(Array.from({ length: 300 }, () => pickSide(open, undefined, moves)).map((s) => s.market.symbol));
+  it("aren't picked by a bot", () => expect([...picks((s) => s === "ETH" || s === "SOL")].sort()).toEqual(["ETH", "SOL"]));
+  it("still leave a waiting player a fight when that is all of them", () => expect(picks(() => false).size).toBe(8));
+});
+
 describe("fights that may be meant for a friend", () => {
   const key = () => Keypair.random();
   const house = new House({ RELAYER: key(), KEEPER: key(), TALOS: key(), MILON: key(), ATALANTA: key() });

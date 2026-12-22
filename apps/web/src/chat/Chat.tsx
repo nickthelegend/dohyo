@@ -2,13 +2,15 @@
  * A conversation, the same everywhere: squad channels, DMs, a room, a live fight. It opens at the newest message, keeps
  * its place while you read older ones, and says how many arrived below.
  */
+import { pic } from "../art";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { QUICK_REACTIONS, type Person, type SquadMate } from "@agon/sdk";
 import { social, store, useStore, useThread, useUnlock, type Shown } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "../components/common";
 import { useJoin } from "../components/join";
-import { ART, Avatar } from "../components/ui";
+import { Avatar, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { Composer, type Plus } from "./Composer";
 import { Message } from "./Message";
@@ -109,6 +111,16 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
       }, onError),
     [channel, onError],
   );
+  // A link to one message, from a notification: once per link, as soon as the talk is there.
+  const { hash } = useLocation();
+  const asked = useRef("");
+  const ready = !t.loading && !t.error && t.messages.length > 0;
+  useEffect(() => {
+    const id = /^#m(\d{1,15})$/.exec(hash)?.[1];
+    if (!id || !ready || asked.current === `${channel}${hash}`) return;
+    asked.current = `${channel}${hash}`;
+    jump(Number(id));
+  }, [hash, channel, ready, jump]);
   const below = stuck ? 0 : t.messages.filter((m) => m.id > (s.channel(channel)?.lastRead ?? t.mark) && m.author !== me).length;
   const typing = (s.typing.get(channel) ?? []).filter((x) => x.until > Date.now() && x.who !== me);
   const seen = dm ? (s.channel(channel) as { seenUpTo?: number } | undefined)?.seenUpTo ?? 0 : 0;
@@ -125,6 +137,11 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
         <div className="chat-in">
           {t.before ? <div className="chat-older" role="status" aria-label="Loading older messages" /> : !t.loading && !t.error && (opening ?? (!list.length && <Quiet />))}
           {t.error && !t.messages.length && <ErrorBox error={t.error} onRetry={() => void store.open(channel)} />}
+          {t.loading && !list.length && (
+            <div className="chat-wait">
+              <SkeletonRows n={4} h={56} />
+            </div>
+          )}
           {list.map((r) =>
             r.kind === "day" ? (
               <div key={r.key} className="day">
@@ -223,7 +240,7 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
 /** Nobody has said anything here yet. */
 const Quiet = () => (
   <div className="chat-quiet">
-    <img src={ART.wave} alt="" width={640} height={640} />
+    <img {...pic("wave")} />
     <h3>Say hi</h3>
   </div>
 );

@@ -46,8 +46,10 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
 /** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
 const HOUSE = new Map<string, string>();
 export function noteHouse(address: string, name: string) {
-  HOUSE.set(address, name);
+  HOUSE.set(address, TODAY[name] ?? name);
 }
+/** The first season keeps the names it was played with. They are the same three accounts, so the app says today's. */
+const TODAY: Record<string, string> = { Talos: "Iwao", Milon: "Kashi", Atalanta: "Sugi" };
 /** A house bot's registered name, or undefined for everyone else. */
 export function houseName(address?: string | null) {
   return address ? HOUSE.get(address) : undefined;
@@ -69,7 +71,7 @@ export function scriptedKind(address?: string | null): Scripted | null {
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   house: { tag: "Bot", what: `${PRODUCT}'s own bot, playing with its own testnet XLM. Registered as a bot on the Season contract.` },
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
-  probe: { tag: "Script", what: `An account made by one of ${PRODUCT}'s test scripts.` },
+  probe: { tag: "Test", what: `An account made by one of ${PRODUCT}'s test scripts.` },
 };
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
@@ -78,6 +80,6 @@ export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
 export function kindOfAll(addresses: (string | null | undefined)[]): string | null {
   const kinds = addresses.filter(Boolean).map((a) => scriptedKind(a));
   if (!kinds.length || kinds.some((k) => k === null)) return null;
-  const words: Record<Scripted, string> = { house: "Bots", demo: "Demo", probe: "Script" };
+  const words: Record<Scripted, string> = { house: "Bots", demo: "Demo", probe: "Test" };
   return [...new Set(kinds as Scripted[])].sort().reverse().map((k, i) => (i ? words[k].toLowerCase() : words[k])).join(" + ");
 }

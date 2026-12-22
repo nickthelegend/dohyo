@@ -1,3 +1,4 @@
+import { pic } from "./art";
 import { BrowserRouter, Link, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
@@ -5,7 +6,7 @@ import { NamesProvider } from "./components/common";
 import { Bar, Sidebar, TabBar } from "./components/shell";
 import { Tips } from "./components/tip";
 import { JoinProvider } from "./components/join";
-import { ART, ErrorLine, FeeLine, MoreLine } from "./components/ui";
+import { ErrorLine, FeeLine, MoreLine } from "./components/ui";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
@@ -14,8 +15,18 @@ import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
 import SquadServer, { SquadsHome } from "./pages/SquadServer";
 import { SocialProvider } from "./lib/social";
+import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
+import PartyPage from "./pages/PartyPage";
+import Practice from "./pages/Practice";
+import Chats from "./pages/Chats";
+import Notices from "./pages/Notices";
+import Search from "./pages/Search";
+import { News } from "./components/News";
+import Settings from "./pages/Settings";
+import Help from "./pages/Help";
+import { Tour } from "./components/Tour";
 import { AnimatePresence, m, MotionRoot, RouteFade, SPRING } from "./components/motion";
 import { useReducedMotion } from "motion/react";
 
@@ -51,8 +62,8 @@ function Notice() {
 
 function NotFound() {
   return (
-    <div className="screen lost">
-      <img src={ART.tunnel} alt="Glaux holding a lantern in a dark tunnel under the arena" width={1536} height={1024} />
+    <div className="screen nowhere">
+      <img {...pic("tunnel")} />
       <Bar />
       <div>
         <h1>Wrong tunnel</h1>
@@ -70,7 +81,7 @@ function Shell() {
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
   // A channel on a phone fills the screen, keyboard and all.
-  const chat = /^\/squads\/[^/]+\/(?!vault$)[^/]+$/.test(pathname);
+  const chat = /^\/(squads\/[^/]+\/(?!vault$)[^/]+|chats\/[^/]+)$/.test(pathname);
   return (
     <div className={`shell ${chat ? "chatting" : ""}`}>
       <Sidebar />
@@ -104,13 +115,26 @@ export default function App() {
               <Route path="/royale/:id" element={<RoyalePage />} />
               <Route path="/squads/:id" element={<SquadServer />} />
               <Route path="/squads/:id/:slug" element={<SquadServer />} />
+              <Route path="/calls" element={<Calls />} />
+              <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/:game" element={<Practice />} />
+              <Route path="/calls/:id" element={<CallPage />} />
+              <Route path="/party/:id" element={<PartyPage />} />
+              <Route path="/chats" element={<Chats />} />
+              <Route path="/chats/:address" element={<Chats />} />
+              <Route path="/notices" element={<Notices />} />
+              <Route path="/search" element={<Search />} />
               <Route path="/me" element={<Me />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/help" element={<Help />} />
               <Route path="/u/:address" element={<PlayerPage />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
           <Notice />
+          <News />
+          <Tour />
           </JoinProvider>
           </SocialProvider>
         </NamesProvider>

@@ -1,6 +1,7 @@
 /** What every part of the social server works with, and the questions more than one of them asks. */
 import { StrKey } from "@stellar/stellar-sdk";
 import { BUILTIN_CHANNELS, cleanText, type Person, type Presence, type SquadRole } from "@agon/sdk";
+import type { Bouts } from "./bouts.ts";
 import type { Bus } from "./bus.ts";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
@@ -24,6 +25,8 @@ export interface Context {
   play: PlayBook;
   /** The games squads play from their channels. */
   parties: Parties;
+  /** How the fights were won. */
+  bouts: Bouts;
   /** The house's own fighters, by address. */
   house: () => Map<string, string>;
   /** The squads' signing inbox. It lives in the server's other store. */
@@ -73,7 +76,7 @@ export function nameOf(x: Context, address: string): string {
   // The name they signed when they took a seat in a squad.
   for (const id of x.facts.keysOf(address)) {
     const m = x.facts.squads.get(id)?.members.find((y) => y.address === address);
-    // Anybody can sign "Talos (house bot)" there. Only the house's own accounts, above, may be called that.
+    // Anybody can sign "Iwao (house bot)" there. Only the house's own accounts, above, may be called that.
     if (m?.name) return oneAlphabet(m.name) && !imitates(x, m.name.replace(/ \(house bot\)$/, "")) ? m.name : "";
   }
   return x.facts.squadOfVault(address)?.name ?? "";

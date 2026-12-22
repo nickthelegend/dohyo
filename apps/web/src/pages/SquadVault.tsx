@@ -3,20 +3,24 @@
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
  * inbox that passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
+import { ART, CAST } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, JOIN_LEAD, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops, type Clash } from "@agon/sdk";
+import { botLeft, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { useTalk } from "../lib/social";
+import { notToday } from "../lib/offer";
+import { useOffer } from "../lib/prices";
 import { setSquadMatch, squadMatch } from "../lib/social-client";
 import { clock, usePoll, useNow } from "../lib/hooks";
-import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
-import { ART, Avatar, DirPick, Empty, Money, Seg } from "../components/ui";
+import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
+import { Avatar, Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
+import { CallPick } from "../components/Desk";
 import { useAct } from "../components/join";
 import { CallOutButton } from "../components/war";
 import { agon, allClashes } from "../lib/arena";
@@ -61,10 +65,11 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   // "Fight" beside the channels leads straight to the form.
   const nav = useNavigate();
   useEffect(() => {
-    if (hash !== "#fight") return;
+    // On a fresh page your account comes back a moment later. Until then nobody knows whether you hold a key.
+    if (hash !== "#fight" || w.restoring) return;
     if (s.vault && member) setSheet("fight");
     nav({ hash: "" }, { replace: true });
-  }, [hash, s.vault, member, nav]);
+  }, [hash, s.vault, member, nav, w.restoring]);
   return (
     <div className="screen squad">
       <Bar back={back} title={back ? s.name : "The vault"} />
@@ -139,7 +144,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
       </div>
 
       <Sheet open={sheet === "fight"} onClose={() => setSheet(null)} title="Fight as the squad">
-        <SquadClash s={s} others={others.data ?? []} onDone={() => (match.reload(), votes.reload(), setSheet(null))} />
+        <SquadClash s={s} others={others.data ?? []} held={rec.data?.balance ?? 0n} votes={votes.data ?? []} onDone={() => (match.reload(), votes.reload(), setSheet(null))} />
       </Sheet>
       <Sheet open={sheet === "vault"} onClose={() => setSheet(null)} title="On chain">
         <dl className="kv big">
@@ -248,7 +253,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
               {copied ? "Invite link copied" : "Copy the invite link"}
             </button>
             {house?.ready && (
-              <button className="btn ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== "Talos")))}>
+              <button className="btn ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== CAST.rival)))}>
                 {spin} Seat house bots now
               </button>
             )}
@@ -285,7 +290,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
             <span className="grow">
               <b>Looking for a rival squad</b>
               <span className="num">
-                {waiting.symbol} {waiting.up ? "up" : "down"}, {waiting.stake} XLM
+                {waiting.symbol} {waiting.up ? "up" : "down"}, {waiting.stake} XLM each
               </span>
             </span>
             {me && (
@@ -319,7 +324,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
   );
 }
 
-function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; onDone: () => void }) {
+function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: SquadWaiting[]; /** What the vault holds. */ held: bigint; votes: Proposal[]; onDone: () => void }) {
   const w = useWallet();
   const talk = useTalk();
   const now = useNow();
@@ -330,8 +335,14 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
   const [stake, setStake] = useState("2");
   const [clashId, setClashId] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  // With a house seat the second signature takes seconds; two people need time to both open the page.
-  const start = nextBoundary(JOIN_LEAD + (s.members.some((x) => scriptedKind(x.address) === "house") ? 75 : 600), now);
+  // A house bot signs within seconds, but after one of two people only up to its daily limit. Two people need time to
+  // both open the page.
+  const people = s.members.filter((x) => scriptedKind(x.address) !== "house").length;
+  const quick = people < s.members.length && (people < 2 || (Number(stake) || 0) * 1e7 <= Number(botLeft(held, votes)));
+  const start = nextBoundary(JOIN_LEAD + (quick ? 75 : 600), now);
+  const offer = useOffer();
+  // Joining a fight whose other corner was chosen takes that corner, whatever stands here.
+  const still = mode !== "join" && !offer.ok(sym, null, 1);
   const go = async () => {
     setErr(null);
     try {
@@ -369,7 +380,7 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
           >
             <b className="lines-1">{x.name}</b>
             <span className="num">
-              {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM
+              {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM each
             </span>
           </button>
         ))}
@@ -379,23 +390,21 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
           <input className="input" placeholder="Clash #" value={clashId} onChange={(e) => setClashId(e.target.value.replace(/\D/g, ""))} aria-label="Clash number" />
         </>
       )}
-      <h3>Your call</h3>
-      <CoinPicker value={sym} onChange={setSym} label="Squad coin" />
-      <DirPick up={up} onChange={setUp} sm />
+      <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Squad coin" bet={{ start, end: start + RESOLUTION }} />
       {mode === "rival" && (
         <>
-          <h3>Stake (XLM)</h3>
-          <Seg label="Stake in XLM" value={stake} onChange={setStake} items={SQUAD_STAKES.map((x) => ({ key: String(x), label: String(x) }))} />
+          <h3>Stake, each squad</h3>
+          <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={SQUAD_STAKES.map((x) => ({ key: String(x), label: String(x) }))} />
         </>
       )}
       {mode === "open" && (
         <>
-          <h3>Stake (XLM)</h3>
+          <h3>Stake in XLM, each side</h3>
           <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />
         </>
       )}
-      <button className="btn lg block" onClick={() => void go()}>
-        {mode === "rival" ? "Find a rival squad" : "Propose"}
+      <button className="btn lg block" disabled={still} onClick={() => void go()}>
+        {still ? notToday(offer, sym) : mode === "rival" ? "Find a rival squad" : "Propose"}
       </button>
       <p className="hint">Nothing moves until two members sign.</p>
       {err && <ErrorBox error={err} />}
@@ -445,6 +454,7 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
                 </>
               )}
             </span>
+            {pr.status === "collecting" && pr.needsTwo && <span>{pr.needsTwo}</span>}
             {pr.error && <ErrorBox error={pr.error} />}
           </span>
           {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">failed</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}

@@ -67,8 +67,8 @@ async function main() {
     check(p.approvals() === before + 1, "after a reload the chat is open, without another approval");
     await p.page.screenshot({ path: `${out}/chat-key.jpg`, type: "jpeg", quality: 88 });
 
-    await p.page.goto(`${WEB}/me`);
-    await p.page.getByRole("button", { name: "Sign out" }).click({ timeout: 60_000 });
+    await p.page.goto(`${WEB}/settings`);
+    await p.page.getByRole("button", { name: "Sign out", exact: true }).click({ timeout: 60_000 });
     await p.page.waitForTimeout(3_000);
     check(!(await kept(p.page)).length, "signing out removes the key from the browser");
     console.log(JSON.stringify({ account: p.address, message: m.id }));
