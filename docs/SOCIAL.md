@@ -36,7 +36,9 @@ A **vote's** card is written from the call the vault would authorise, not from w
 
 The **bot** is a member that says only what the contracts say, once, with the transaction: a war called and how it ended in `#wars`, a vault's other fights, seats and the vault's opening in `#general`, and keyholders' own fights in `#calls`. The house bots' fights are left out.
 
-**`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts. Without `ANTHROPIC_API_KEY` it answers "Setup required". Each question costs whoever runs the server money, so it takes 10 a day from a player, 30 from a squad and 200 in all (UTC days), counted when asked.
+**`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts.
+
+Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC). Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions a day, a squad 30, and all of them 200, counted when asked.
 
 On its very first start the server reads all of testnet's squads and fights, which takes about 15 seconds. Until then it says so instead of answering with zeros.
 
@@ -78,6 +80,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
 | `GET /requests`, `GET /notices?before=` | |
 | `POST /invited {code}` | the squad behind an invite |
+| `POST /coach {question, context}` | the coach's answer about a fight or a room, for signed-in players |
 | `POST /card {ref}` | a card's facts, before sending it |
 | `POST /look`, `/typing`, `/read`, `/notices/read` | small things nobody could quote you on, so they need a token but no signature |
 

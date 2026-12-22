@@ -97,7 +97,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
 | Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Dohyo server's own file, and labelled so where you type. A fresh server starts without them; the squads, fights and scores are read from the chain |
-| AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY`. Without it the coach sheet says "Setup required" and nothing else changes |
+| AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 
 **Left out:** a Zenex Pro leg (Zenex lists only mainnet deployments, and a mock would be fake), rooms that bet on a price band (they need a new Rooms contract), and one-minute clashes (Reflector publishes a price every five minutes).
@@ -119,7 +119,7 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 | You want | Do this |
 |---|---|
 | A fixed port | `AGON_PORT=8080 pnpm start` |
-| The AI coach | `ANTHROPIC_API_KEY=… pnpm start` |
+| The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day |
 | No house bots | `AGON_HOUSE=off pnpm start` |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
