@@ -131,7 +131,7 @@ async function main() {
     log("Ada", "opened clash", clashPath);
     await bo.page.goto(`${WEB}${clashPath}`);
     await bo.page.getByRole("button", { name: /Lock 2.00 XLM and fight/ }).click();
-    await bo.page.waitForFunction("!document.querySelector('.stage')?.innerText.includes('Open corner')", undefined, { timeout: 120_000 }).catch(async () => {
+    await bo.page.waitForFunction("/\\byou\\b/i.test(document.querySelector('.stage')?.innerText ?? '')", undefined, { timeout: 120_000 }).catch(async () => {
       throw new Error(`[Bo] joining: ${(await errorShown(bo)) ?? "no page error"}`);
     });
     log("Bo", "joined clash", clashPath);
