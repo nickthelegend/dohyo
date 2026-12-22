@@ -75,7 +75,7 @@ try {
   await Promise.all(all.map((p) => p.page.getByRole("button", { name: "Play again" }).waitFor({ timeout: 25_000 }).catch((e) => fail(p, "the end", e))));
   await kai.page.waitForTimeout(900);
   await Promise.all([shot(noa, "over-390"), shot(kai, "over-1440")]);
-  say("end", (await kai.page.locator(".podium").innerText()).replace(/\s+/g, " "));
+  say("end", (await kai.page.locator(".hall").innerText()).replace(/\s+/g, " "));
   await ren.page.getByRole("link", { name: "Back to the channel" }).click();
   await ren.page.locator(".card.party").last().getByText("Final").waitFor({ timeout: 20_000 }).catch((e) => fail(ren, "the card with the result", e));
   await ren.page.waitForTimeout(500);
