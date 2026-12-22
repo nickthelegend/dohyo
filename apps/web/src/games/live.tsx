@@ -97,7 +97,6 @@ export function TapGrid({ feed, finish, goal }: LiveProps) {
             })
           }
         />
-        {!cells.length && ok && <Goal>{goal}</Goal>}
       </div>
       <div className="g-dock row">
         <span className="g-dots" role="img" aria-label={`${TAPS - cells.length} taps left`}>
@@ -105,10 +104,17 @@ export function TapGrid({ feed, finish, goal }: LiveProps) {
             <i key={i} className={cells[i]?.state ?? ""} />
           ))}
         </span>
-        <b className="g-sum num">{sum}</b>
-        <button className="btn ghost" disabled={!cells.length || open} onClick={() => finish(sum)}>
-          Finish
-        </button>
+        {/* What to do stands here until the first tap: over the grid it would hide numbers you can tap. */}
+        {cells.length ? (
+          <>
+            <b className="g-sum num">{sum}</b>
+            <button className="btn ghost" disabled={open} onClick={() => finish(sum)}>
+              Finish
+            </button>
+          </>
+        ) : (
+          <p className="g-ask">{goal}</p>
+        )}
       </div>
     </>
   );
