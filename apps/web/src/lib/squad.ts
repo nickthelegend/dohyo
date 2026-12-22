@@ -148,11 +148,15 @@ export async function fillWithHouse(id: string, invite: string, bots: { address:
   return api.fillSquad(BigInt(id), passes);
 }
 
-/** This browser's passkey for the connected account, as a squad member record. */
-export async function myMember(kit: SmartAccountKit, address: string, name: string): Promise<SquadMember> {
+/**
+ * This browser's passkey for the connected account, as a squad member record. The contract keeps the name for good,
+ * so it is looked up here: the button that started this may have been pressed before the player had one.
+ */
+export async function myMember(kit: SmartAccountKit, address: string): Promise<SquadMember> {
   const creds = await kit.credentials.getAll();
   const c = creds.find((x) => x.contractId === address) ?? creds.find((x) => x.isPrimary);
   if (!c) throw new Error("This browser doesn't hold the passkey for your account. Sign in on the device you created it on.");
+  const name = (await api.names())[address] ?? "";
   return { address, name, credentialId: c.credentialId, publicKey: hex(c.publicKey) };
 }
 

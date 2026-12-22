@@ -203,7 +203,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
       <div className="fill">
         <h2>{invite ? `${nameOfFounder(s)} saved you a seat` : "You need the invite link"}</h2>
         {invite && (
-          <button className="btn lg" disabled={busy || !!w.busy} onClick={ask((who) => act(async () => joinSquad(s.id, await myMember(w.kit, who, w.name || "Fighter"), invite, w.send)))}>
+          <button className="btn lg" disabled={busy || !!w.busy} onClick={ask((who) => act(async () => joinSquad(s.id, await myMember(w.kit, who), invite, w.send)))}>
             {spin} Join this squad
           </button>
         )}

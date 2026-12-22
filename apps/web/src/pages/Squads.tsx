@@ -106,7 +106,7 @@ function CreateSquad({ second }: { second: boolean }) {
   const nav = useNavigate();
   const [name, setName] = useState("");
   const create = act(async (who) => {
-    const me = await myMember(w.kit, who, w.name || "Fighter");
+    const me = await myMember(w.kit, who);
     nav(`/squads/${await startSquad(name.trim(), me, w.sendNew)}`);
   });
   return (
