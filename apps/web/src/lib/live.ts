@@ -18,28 +18,61 @@ export function product(symbol: string): string | null {
 }
 
 /* ---- one shared socket ---- */
-type Tick = { price: number; at: number };
+export type Tick = { price: number; at: number };
+export interface Candle {
+  /** Its opening time, in seconds. */
+  t: number;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+}
 const last = new Map<string, Tick>();
+/** When the exchange last said this coin's price still stands, by a trade or by a heartbeat. */
+const alive = new Map<string, number>();
+export const aliveAt = (p: string) => alive.get(p) ?? 0;
+/** The minutes this page has watched itself, trade by trade: newer than any candle the exchange has finished. */
+const watched = new Map<string, Candle[]>();
+export const watchedMinutes = (p: string): readonly Candle[] => watched.get(p) ?? [];
+function note(p: string, price: number, at: number) {
+  const t = Math.floor(at / 60) * 60;
+  const list = watched.get(p) ?? [];
+  if (!list.length) watched.set(p, list);
+  const c = list[list.length - 1];
+  if (c?.t === t) Object.assign(c, { h: Math.max(c.h, price), l: Math.min(c.l, price), c: price });
+  else if (!c || t > c.t) list.push({ t, o: price, h: price, l: price, c: price });
+  if (list.length > 90) list.shift();
+}
 const listeners = new Map<string, Set<(t: Tick) => void>>();
 let ws: WebSocket | null = null;
 let retry = 0;
+let heard = 0;
+/** A socket can die without closing. Heartbeats come every second, so ten quiet seconds mean it is gone. */
+let guard: ReturnType<typeof setInterval> | null = null;
+const CHANNELS = ["ticker", "heartbeat"];
 
 function open() {
   if (ws || !listeners.size) return;
   ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
   ws.onopen = () => {
     retry = 0;
-    ws?.send(JSON.stringify({ type: "subscribe", product_ids: [...listeners.keys()], channels: ["ticker"] }));
+    heard = Date.now();
+    guard = setInterval(() => Date.now() - heard > 10_000 && ws?.close(), 5_000);
+    ws?.send(JSON.stringify({ type: "subscribe", product_ids: [...listeners.keys()], channels: CHANNELS }));
   };
   ws.onmessage = (e) => {
-    const m = JSON.parse(e.data as string) as { type: string; product_id?: string; price?: string };
+    const m = JSON.parse(e.data as string) as { type: string; product_id?: string; price?: string; time?: string };
+    heard = Date.now();
+    if (m.product_id) alive.set(m.product_id, heard / 1000);
     if (m.type !== "ticker" || !m.product_id || !m.price) return;
     const t = { price: Number(m.price), at: Date.now() / 1000 };
     last.set(m.product_id, t);
+    note(m.product_id, t.price, m.time ? Date.parse(m.time) / 1000 : t.at);
     for (const f of listeners.get(m.product_id) ?? []) f(t);
   };
   ws.onclose = () => {
     ws = null;
+    if (guard) clearInterval(guard);
     if (listeners.size) setTimeout(open, Math.min(30_000, 1_000 * 2 ** retry++));
   };
 }
@@ -47,7 +80,7 @@ function listen(p: string, f: (t: Tick) => void) {
   let set = listeners.get(p);
   if (!set) {
     listeners.set(p, (set = new Set()));
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "subscribe", product_ids: [p], channels: ["ticker"] }));
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "subscribe", product_ids: [p], channels: CHANNELS }));
   }
   set.add(f);
   open();
@@ -55,7 +88,7 @@ function listen(p: string, f: (t: Tick) => void) {
     set.delete(f);
     if (set.size) return;
     listeners.delete(p);
-    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "unsubscribe", product_ids: [p], channels: ["ticker"] }));
+    if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: "unsubscribe", product_ids: [p], channels: CHANNELS }));
     if (!listeners.size) ws?.close();
   };
 }
@@ -93,12 +126,13 @@ export interface Pt {
   v: number;
 }
 
-async function candles(p: string, from: number, to: number): Promise<[number, number, number][]> {
+/** The exchange's own candles, oldest first. A minute without a trade has none. */
+export async function candles(p: string, from: number, to: number, every: 60 | 300 | 900 = 60): Promise<Candle[]> {
   const iso = (s: number) => new Date(s * 1000).toISOString();
-  const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/candles?granularity=60&start=${iso(from)}&end=${iso(to)}`);
+  const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/candles?granularity=${every}&start=${iso(from)}&end=${iso(to)}`);
   if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
   // [time, low, high, open, close, volume], newest first
-  return ((await r.json()) as number[][]).map((c) => [c[0], c[3], c[4]] as [number, number, number]).reverse();
+  return ((await r.json()) as number[][]).map(([t, l, h, o, c]) => ({ t, o, h, l, c })).reverse();
 }
 
 /** One corner's line from the opening bell, in the contract's scoring terms. */
@@ -121,14 +155,14 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
     if (!side || !p) return [];
     // The poll keeps its last answer while it loads; after a new bell that answer is the last fight's.
     const rows = past.data?.key === key ? past.data.rows : [];
-    const at = rows.find((c) => c[0] >= start && c[0] < start + 60);
-    const before = [...rows].reverse().find((c) => c[0] < start);
-    const base = at ? at[1] : before ? before[2] : ticks[0]?.price;
+    const at = rows.find((c) => c.t >= start && c.t < start + 60);
+    const before = [...rows].reverse().find((c) => c.t < start);
+    const base = at ? at.o : before ? before.c : ticks[0]?.price;
     if (!base) return [];
     const v = (price: number) => ((price - base) / base) * 100 * (side.up ? 1 : -1);
     const firstTick = ticks[0]?.at ?? Infinity;
     const out: Pt[] = [{ t: 0, v: 0 }];
-    for (const [t, , close] of rows) {
+    for (const { t, c: close } of rows) {
       const closes = t + 60;
       if (t >= start && closes <= end && closes <= firstTick) out.push({ t: closes - start, v: v(close) });
     }

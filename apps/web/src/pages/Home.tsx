@@ -1,6 +1,6 @@
 /**
- * Home: the arena. The fight that matters right now fills the screen (yours, else a live one, else the next bell,
- * else the last result), one row under it starts your own, and three results lead to the rest.
+ * Home: a chart and a call. Under it the fight that matters right now (yours, else a live one, else the next bell,
+ * else the last result) and three results that lead to the rest.
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -13,7 +13,7 @@ import { ErrorBox, useNames, nameOf } from "../components/common";
 import { FightList, ago } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
-import { Stage } from "../components/Stage";
+import { Strip } from "../components/Strip";
 import { QuickFight } from "../components/QuickFight";
 import { ART, Avatar, Empty, SkeletonRows } from "../components/ui";
 
@@ -47,13 +47,6 @@ export default function Home() {
   return (
     <div className="screen home">
       <Bar title={w.address ? `gm, ${w.name || nameOf(names, w.address)}` : undefined} />
-      {main ? (
-        <Stage c={main} now={now} race={race} you={w.address} to={`/clash/${main.id}`} />
-      ) : (
-        <div className="stage empty" role="status" aria-label="Loading the arena from testnet">
-          {list.error && !list.data && <ErrorBox error={list.error} onRetry={list.reload} />}
-        </div>
-      )}
       <QuickFight />
       {called && (
         <Link to={`/clash/${called.id}`} className="callout">
@@ -63,6 +56,7 @@ export default function Home() {
           <span className="btn sm">Answer</span>
         </Link>
       )}
+      {main ? <Strip c={main} now={now} race={race} /> : list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : <div className="strip skel" />}
       <div className="wrap">
         {list.data ? <FightList list={[...on, ...over]} now={now} title={on.length ? "In the ring" : "Results"} max={3} more="/play/clash#all" wide /> : !list.error && <SkeletonRows n={1} h={76} />}
         <button className="more quiet" onClick={() => setChain(true)}>

@@ -9,6 +9,7 @@ import "./components/motion.css";
 import "./arena.css";
 import "./social.css";
 import "./push.css";
+import "./desk.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

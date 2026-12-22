@@ -80,6 +80,21 @@ export function useWidth(initial = 0) {
   return [ref, w] as const;
 }
 
+/** An element's own size, kept up to date. */
+export function useSize() {
+  const [el, ref] = useState<HTMLElement | null>(null);
+  const [size, setSize] = useState([0, 0]);
+  useLayoutEffect(() => {
+    if (!el) return;
+    const read = () => setSize((was) => (was[0] === el.clientWidth && was[1] === el.clientHeight ? was : [el.clientWidth, el.clientHeight]));
+    read();
+    const o = new ResizeObserver(read);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [el]);
+  return [ref, size[0], size[1]] as const;
+}
+
 /** Whether a media query holds, kept up to date. */
 export function useMedia(query: string): boolean {
   const [on, setOn] = useState(() => window.matchMedia(query).matches);
