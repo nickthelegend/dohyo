@@ -12,6 +12,7 @@ import { PRODUCT, server as testnet, xlmBalance } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
+import { Stillness } from "./still.ts";
 import { Store } from "./store.ts";
 import { clashCard } from "./cards.ts";
 import { chainAccepts, findSquad } from "./squads.ts";
@@ -45,6 +46,10 @@ const keeperKp = keys.KEEPER;
 const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
 const relay = new Relay(relayKp, undefined, undefined, (a) => house?.has(a) ?? false);
 relay.onPlayer = (address) => house?.meet(address);
+/** Which coins hardly move today. Nobody can start a fight on them here, and the bots don't either. */
+const still = new Stillness();
+relay.still = (func) => still.refusal(func);
+if (house) house.moves = (a, b, rounds) => !still.why(a, b, rounds);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 
 /** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
@@ -65,6 +70,7 @@ const inbox = new Inbox({
   accepts: chainAccepts,
   ledger: async () => (await testnet.getLatestLedger()).sequence,
   balance: xlmBalance,
+  still: (func) => still.refusal(func),
   describe: (auth) => describeVote((a) => social.nameOf(a), auth),
   relay: (call, who) => relay.handle(call, who),
   isHouse: (a) => house?.has(a) ?? false,
@@ -76,6 +82,7 @@ const matches = new Matches(
   (squad, by, call, words) => inbox.add(squad, by, call, words),
   (id, why) => inbox.drop(id, why),
   (squad, stake) => inbox.quick(squad, stake),
+  (a, b, rounds) => still.why(a, b, rounds),
 );
 
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */
@@ -117,6 +124,7 @@ async function boot() {
   }
 }
 void boot();
+still.start();
 social.start();
 setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
 setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
@@ -182,6 +190,9 @@ const server = createServer(async (req, res) => {
       console.log(`welcome ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 400)}`);
       return send(res, r.success ? 200 : 400, r);
     }
+
+    // Null until the first measurement, about ten seconds after the start.
+    if (p === "/still" && !post) return send(res, 200, still.latest);
 
     if (p === "/keeper") return send(res, 200, { keeper: keeperKp.publicKey(), log: keeper.log });
 

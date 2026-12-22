@@ -64,6 +64,17 @@ describe("the relay keeps everybody out four minutes before a bell", () => {
     expect(await ask(broken, () => BELL)).toMatchObject({ success: false, code: "INVALID_PARAMS" });
   });
 
+  it("starts no fight that would only tie, and doesn't guess when that can't be checked", async () => {
+    const relay = (still: Relay["still"]) => Object.assign(new Relay(Keypair.random(), nowhere(), { now: async () => BELL - 600, start: async () => BELL }), { still });
+    const send = (r: Relay) => r.handle({ func: ENTRIES["betting on a round"].toXDR("base64"), auth: [] }, "ip");
+    const counted: string[] = [];
+    const refused = Object.assign(relay(async () => "Gold hardly moves today."), { plays: () => (counted.push("a fight"), null) });
+    expect(await send(refused)).toEqual({ success: false, code: "HARDLY_MOVES", error: "Gold hardly moves today." });
+    expect(counted).toEqual([]); // nor does it count towards a player's limits
+    expect(await send(relay(() => Promise.reject(new Error("fetch failed"))))).toMatchObject({ success: false, error: expect.stringContaining("couldn't be checked. Nothing was sent.") });
+    expect((await send(relay(async () => null))).code).not.toBe("HARDLY_MOVES");
+  });
+
   it("never holds up settling, cancelling, withdrawing or paying", async () => {
     const free = [
       call(DEPLOYMENT.clash, "cancel", [num(83, "u64")]), call(DEPLOYMENT.clash, "settle", [num(83, "u64")]),

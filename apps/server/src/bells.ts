@@ -7,7 +7,7 @@ import { Agon, AgonError, JOIN_LEAD, currentSet, gameAt, roundSet, seasonSet, se
 
 /** What a call goes into: its opening bell, or the number of the fight that has it. `forBot`: a new fight that a bot is to answer. */
 export type Entry = { bell: number; forBot?: boolean } | { kind: "clash" | "royale"; id: bigint };
-/** Seconds a bot needs to take a new fight before it closes. Talos needed 5 to 15 in 22 fights (TESTING.md). */
+/** Seconds a bot needs to take a new fight before it closes. Iwao needed 5 to 15 in 22 fights (TESTING.md). */
 export const ANSWER = 20;
 
 function whole(v?: xdr.ScVal): bigint {
@@ -22,7 +22,7 @@ export function entryOf(func: xdr.HostFunction, isBot: (who: string) => boolean 
   const call = `${gameAt(Address.fromScAddress(contractAddress).toString())?.game} ${String(functionName)}`;
   const arg = (i: number) => whole(args[i]);
   if (call === "clash open") {
-    // Without a name on it Talos takes it, unless a friend is quicker.
+    // Without a name on it Iwao takes it, unless a friend is quicker.
     const invited = args[6] && (scValToNative(args[6]) as string | null | undefined);
     return { bell: Number(arg(4)), forBot: !invited || isBot(invited) };
   }

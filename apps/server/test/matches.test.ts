@@ -27,6 +27,13 @@ describe("squad against squad", () => {
     expect(fits(a, squad("b", "BTC", true, { members: ["b-1", "a-1", "bot-1"] }), isHouse)).toBe(false);
   });
 
+  it("never pairs two whose coins would only tie, and lets each meet somebody else", () => {
+    const still = (a: string, b: string | null) => ([a, b].sort().join() === "EUR,GBP" ? "They hardly move." : null);
+    const [eur, gbp, btc] = [squad("eur", "EUR", true, { since: 1 }), squad("gbp", "GBP", true, { since: 2 }), squad("btc", "BTC", true, { since: 3 })];
+    expect(fits(eur, gbp, isHouse, still)).toBe(false);
+    expect(nextPair([eur, gbp, btc], 40, isHouse, still)?.map((w) => w.squad.id)).toEqual(["eur", "btc"]);
+  });
+
   it("takes the longest waiting first, and the first rival that fits it", () => {
     const list = [squad("late", "BTC", true, { since: 30 }), squad("same", "ETH", true, { since: 20 }), squad("first", "ETH", true, { since: 10 })];
     expect(nextPair(list, 40, isHouse)?.map((w) => w.squad.id)).toEqual(["first", "late"]);
