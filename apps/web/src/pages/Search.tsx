@@ -26,6 +26,7 @@ export default function Search() {
   const [params, setParams] = useSearchParams();
   const [q, setQ] = useState(params.get("q") ?? "");
   const [got, set] = useState<{ q: string; r?: SearchResult; error?: string }>({ q: "" });
+  const [tries, again] = useState(0);
   const list = useClashes(w.activity.length, 8_000);
   const on = (list.data ?? []).filter((c) => ["live", "waiting", "open"].includes(phaseOf(c, now)));
   const typed = q.trim();
@@ -43,7 +44,7 @@ export default function Search() {
       off = true;
       clearTimeout(t);
     };
-  }, [typed, standing, setParams]);
+  }, [typed, standing, setParams, tries]);
   // The last answer stays while the next one is on its way.
   const r = typed ? got.r : undefined;
   const fights = useMemo(() => r?.fights.map(clashOf) ?? [], [r]);
@@ -57,7 +58,7 @@ export default function Search() {
           <Icon d="M20 20l-4.200-4.200M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z" size={24} w={2.2} />
           <input type="search" autoFocus aria-label="Search" placeholder="Fighter, squad or coin" maxLength={80} value={q} onChange={(e) => (setQ(e.target.value), e.target.value.trim() || setParams({}, { replace: true }))} />
         </label>
-        {typed && got.error && <ErrorBox error={got.error} onRetry={() => (set({ q: "" }), setQ((x) => `${x} `))} />}
+        {typed && got.error && <ErrorBox error={got.error} onRetry={() => (set({ q: "" }), again((n) => n + 1))} />}
         {none && <Empty art={ART.search}>Nothing called "{typed}"</Empty>}
         {!!r?.players.length && (
           <section>
