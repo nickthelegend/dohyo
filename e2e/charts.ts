@@ -183,7 +183,7 @@ async function members(b: Browser) {
   if (left < 120) await kai.page.waitForTimeout((left + 2) * 1000);
   await kai.page.goto(`${WEB}/play/clash`);
   await kai.page.locator(".terms").click();
-  await kai.page.getByRole("button", { name: "A friend" }).click();
+  await kai.page.getByRole("button", { name: "A friend", exact: true }).click();
   await kai.page.getByRole("button", { name: /They choose/ }).click();
   await kai.page.getByRole("button", { name: "Done" }).click();
   await kai.page.getByRole("button", { name: /Challenge anyone/ }).click();
