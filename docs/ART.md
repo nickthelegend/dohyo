@@ -26,11 +26,12 @@ drawings.
 
 ## Who is who
 
-- **Kaji** is the mascot, a young wrestler with a round topknot and a cyan belt. Eight moods, all of them stickers too.
+- **Kaji** is the mascot, a young wrestler with a round topknot and a cyan belt. Sixteen pictures
+  of him, all of them stickers too.
 - **Hana, Goro, Mimi, Old Sen, Leo and Taku** are the six a player can choose from. Everybody has their own outline, so
   they can be told apart in solid black.
-- **Iwao, Kashi and Sugi** are the house bots: wooden training dummies, so nobody takes them for people. Kashi and Sugi
-  stand in the ring as Iwao until they are drawn.
+- **Iwao, Kashi and Sugi** are the house bots: wooden training dummies in dark walnut, pale oak and red cedar, so nobody
+  takes them for people.
 
 A drawing is never presented as a real person: the player's name or address is always next to it.
 
@@ -40,7 +41,7 @@ The full drawings are not in the repo. Two scripts make the app's files from the
 
 | Files in `apps/web/public/art/` | Script | What it does |
 |---|---|---|
-| `fighters/<name>-<pose>[-gold\|-white].webp` | [`scripts/fighter-belts.py`](../scripts/fighter-belts.py) | Eight fighters, five poses (ready, push, win, lost, sit), all to one scale, each in a cyan, a gold and a white belt. The belt says which side is which |
+| `fighters/<name>-<pose>[-gold\|-white].webp` | [`scripts/fighter-belts.py`](../scripts/fighter-belts.py) | Ten fighters, five poses (ready, push, win, lost, sit), all to one scale, each in a cyan, a gold and a white belt. The belt says which side is which |
 | `fighters/<name>-face….webp` | the same | The round pictures: three belts on three grounds |
 | `kaji-<mood>.webp` | [`scripts/web-art.py`](../scripts/web-art.py) | The mascot's moods |
 | `kaji-mark`, `kaji-icon-64`, `kaji-tab`, `share-push` | the same | The name's mark, the browser icon, the You tab, the card of a shared link |
