@@ -15,8 +15,9 @@ import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
+import { notToday } from "../lib/offer";
 import { settleLine, useRace } from "../lib/live";
-import { useQuote } from "../lib/prices";
+import { useQuote, useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -641,6 +642,8 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   const act = useAct();
   const [sym, setSym] = useState(c.a.market.symbol === "BTC" ? "ETH" : "BTC");
   const [up, setUp] = useState(true);
+  const offer = useOffer();
+  const offered = (s: string) => offer.ok(c.a.market.symbol, s, c.rounds);
   const join = act(async (who) => {
     await mayPlay(c.stake);
     await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
@@ -648,9 +651,9 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   });
   return (
     <>
-      <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" bet={{ start: Number(c.start_ts), end: clashEnd(c) }} />
-      <button className="btn lg block" disabled={!!w.busy} onClick={join}>
-        {w.busy ? <span className="spinner" /> : null} Lock {stroopsToXlm(c.stake)} XLM and fight
+      <CallPick symbol={sym} onSymbol={setSym} offered={offered} up={up} onUp={setUp} label="Your coin" bet={{ start: Number(c.start_ts), end: clashEnd(c) }} />
+      <button className="btn lg block" disabled={!!w.busy || !offered(sym)} onClick={join}>
+        {w.busy ? <span className="spinner" /> : null} {offered(sym) ? `Lock ${stroopsToXlm(c.stake)} XLM and fight` : notToday(offer, sym)}
       </button>
       <SignNote />
     </>

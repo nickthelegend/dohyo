@@ -7,6 +7,8 @@ import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { allClashes, phaseOf } from "../lib/arena";
 import { sideOf, useOpenClash } from "../lib/fight";
+import { notToday } from "../lib/offer";
+import { useOffer } from "../lib/prices";
 import { social, store } from "../lib/social";
 import { ErrorBox, nameOf, useNames } from "../components/common";
 import { CoinToken, Empty, Seg, SkeletonRows } from "../components/ui";
@@ -54,13 +56,15 @@ function Challenge({ onDone, rival }: { onDone: (c: CardRef) => void; rival?: st
   const [sym, setSym] = useState("XLM");
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState(2);
+  const offer = useOffer();
+  const still = !offer.ok(sym, null, 1);
   const go = async () => onDone({ kind: "clash", id: String(await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, hold: true, invited: rival })) });
   return (
     <>
       <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" />
       <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5, 10].map((n) => ({ key: n, label: n }))} />
-      <button className="btn lg block" disabled={!!w.busy} onClick={() => void go().catch(w.report)}>
-        {w.busy ? <span className="spinner" /> : null} {rival ? `Challenge ${nameOf(names, rival)}` : "Challenge everyone here"}
+      <button className="btn lg block" disabled={!!w.busy || still} onClick={() => void go().catch(w.report)}>
+        {w.busy ? <span className="spinner" /> : null} {still ? notToday(offer, sym) : rival ? `Challenge ${nameOf(names, rival)}` : "Challenge everyone here"}
       </button>
     </>
   );

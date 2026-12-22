@@ -5,6 +5,8 @@ import { stroopsToXlm, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { nextBell } from "../lib/fight";
+import { notToday } from "../lib/offer";
+import { useOffer } from "../lib/prices";
 import { CallPick } from "./Desk";
 import { api } from "../lib/server";
 import { cosign, type Proposal, type Squad } from "../lib/squad";
@@ -72,6 +74,8 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
   const [lead, setLead] = useState(WAR_LEADS[0].key);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const offer = useOffer();
+  const still = !offer.ok(symbol, null, 1);
   const me = mine.find((s) => s.id === as) ?? mine[0];
   // One person with two house bots: a bot is the second key, and it answers within seconds.
   const alone = me.members.filter((x) => x.credentialId).length === 1 && me.members.some((x) => scriptedKind(x.address) === "house");
@@ -98,8 +102,8 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       <CallPick symbol={symbol} onSymbol={setSymbol} up={up} onUp={setUp} bet={nextBell(now, 1, lead)} />
       <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
       <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
-      <button className="btn lg block" disabled={busy || !!w.busy} onClick={() => void go()}>
-        {busy ? <span className="spinner" /> : null} Sign for {me.name}
+      <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
+        {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : `Sign for ${me.name}`}
       </button>
       <p className="hint">{alone ? "The bot in your squad signs with you, so it goes out at once." : "It goes out once one more of you signs."}</p>
       {err && <ErrorBox error={err} />}

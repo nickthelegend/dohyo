@@ -11,6 +11,8 @@ import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { useTalk } from "../lib/social";
+import { notToday } from "../lib/offer";
+import { useOffer } from "../lib/prices";
 import { setSquadMatch, squadMatch } from "../lib/social-client";
 import { clock, usePoll, useNow } from "../lib/hooks";
 import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
@@ -338,6 +340,9 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
   const people = s.members.filter((x) => scriptedKind(x.address) !== "house").length;
   const quick = people < s.members.length && (people < 2 || (Number(stake) || 0) * 1e7 <= Number(botLeft(held, votes)));
   const start = nextBoundary(JOIN_LEAD + (quick ? 75 : 600), now);
+  const offer = useOffer();
+  // Joining a fight whose other corner was chosen takes that corner, whatever stands here.
+  const still = mode !== "join" && !offer.ok(sym, null, 1);
   const go = async () => {
     setErr(null);
     try {
@@ -398,8 +403,8 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
           <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />
         </>
       )}
-      <button className="btn lg block" onClick={() => void go()}>
-        {mode === "rival" ? "Find a rival squad" : "Propose"}
+      <button className="btn lg block" disabled={still} onClick={() => void go()}>
+        {still ? notToday(offer, sym) : mode === "rival" ? "Find a rival squad" : "Propose"}
       </button>
       <p className="hint">Nothing moves until two members sign.</p>
       {err && <ErrorBox error={err} />}

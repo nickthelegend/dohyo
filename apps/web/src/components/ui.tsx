@@ -140,9 +140,9 @@ export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; o
   );
 }
 /** One option of a short list, with a picture. */
-export function Choice({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string }) {
+export function Choice({ on, onClick, icon, title, sub, disabled }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string; disabled?: boolean }) {
   return (
-    <button className="choice" aria-pressed={on} onClick={onClick}>
+    <button className="choice" aria-pressed={on} disabled={disabled} onClick={onClick}>
       <span className="c-icon">{icon}</span>
       <span>
         <span className="c-title">{title}</span>

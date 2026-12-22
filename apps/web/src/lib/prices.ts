@@ -6,10 +6,12 @@
  * Reflector's points and nothing drawn between them that didn't happen.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { RESOLUTION, market, priceToNumber } from "@agon/sdk";
+import { RESOLUTION, market, priceToNumber, type Still } from "@agon/sdk";
 import { agon } from "./arena";
 import { aliveAt, average, candles, join, product, trailing, useTick, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
+import { offerOf, type Offer } from "./offer";
+import { api } from "./server";
 import { onReturn } from "./wake";
 
 export type Range = "15m" | "1h" | "1d";
@@ -98,16 +100,6 @@ export function useDots(symbol: string): { dots: Dot[]; error?: string } {
   return { dots: b.value?.get(symbol) ?? none, error: b.error };
 }
 const change = (dots: Dot[], price?: number) => (dots.length > 1 ? ((price ?? dots[dots.length - 1].p) / dots[0].p - 1) * 100 : null);
-/** How many of the last day's five-minute rounds ended on the price they began with, in %: each of them a tie. */
-export const ties = (dots: Dot[]) => {
-  let [flat, all] = [0, 0];
-  for (let i = 1; i < dots.length; i++)
-    if (dots[i].t - dots[i - 1].t === RESOLUTION) {
-      all++;
-      if (dots[i].p === dots[i - 1].p) flat++;
-    }
-  return all > 100 ? (flat / all) * 100 : 0;
-};
 /** What each coin did in a day, by Reflector. One read answers for a whole feed. */
 export function useMoves(symbols: readonly string[]): Record<string, number | null> {
   const crypto = useShared(symbols.some((s) => market(s).feed === 0) ? boards[0] : null);
@@ -221,3 +213,10 @@ export function useDecider(symbol: string, range: Range, start?: number): Decide
 export const stepOf = (range: Range) => STEP[range];
 /** Hours and minutes on the viewer's own clock. */
 export const hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+
+/* ---- What may be picked (offer.ts) ---- */
+const measured = new Shared<Still | null>(async () => {
+  const s = await api.get<Still | null>("/still");
+  return s && typeof s.at === "number" && Array.isArray(s.not) ? s : null;
+}, 300_000);
+export const useOffer = (): Offer => offerOf(useShared(measured).value, useNow());

@@ -6,15 +6,16 @@
 import { ART, CAST } from "../art";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { RESOLUTION, openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { OldWallet } from "../components/OldWallet";
 import { mayPlay } from "../lib/limits";
 import { BET_LEAD } from "../lib/fight";
+import { notToday } from "../lib/offer";
 import { Chat } from "../chat/Chat";
 import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { hhmm } from "../lib/prices";
+import { hhmm, useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
 import { Avatar, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -133,6 +134,8 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
   const [amount, setAmount] = useState("1");
   const bal = usePoll(() => (w.address ? agon.rooms.balance(w.address) : Promise.resolve(null)), [w.address, w.activity.length], 15_000);
   const useSession = !!w.session;
+  const offer = useOffer();
+  const still = !offer.ok(room.market.symbol, null, Number(room.period) / RESOLUTION);
   const v = (() => {
     try {
       return xlmToStroops(amount || "0");
@@ -161,7 +164,7 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
     const p = isUp ? pools.up : pools.down;
     const o = isUp ? pools.down : pools.up;
     return (
-      <button className={isUp ? "u" : "d"} aria-label={isUp ? "Up" : "Down"} aria-describedby={isUp ? "pool-up" : "pool-down"} aria-pressed={up === isUp} disabled={(!!already && already.up !== isUp) || !taking} onClick={() => onUp(isUp)}>
+      <button className={isUp ? "u" : "d"} aria-label={isUp ? "Up" : "Down"} aria-describedby={isUp ? "pool-up" : "pool-down"} aria-pressed={up === isUp} disabled={(!!already && already.up !== isUp) || !taking || still} onClick={() => onUp(isUp)}>
         <b>
           <span aria-hidden="true">{isUp ? "▲" : "▼"}</span> {isUp ? "Up" : "Down"}
         </b>
@@ -190,7 +193,11 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
           </label>
         )}
       </div>
-      {!taking ? null : short ? (
+      {!taking ? null : still ? (
+        <button className="btn lg" disabled>
+          {notToday(offer, room.market.symbol)}
+        </button>
+      ) : short ? (
         <button className="btn lg" disabled={!!w.busy} onClick={deposit}>
           {w.busy ? <span className="spinner" /> : null} Deposit 5 XLM
         </button>

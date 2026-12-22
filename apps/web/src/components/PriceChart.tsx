@@ -10,7 +10,7 @@
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { formatUsd, market } from "@agon/sdk";
 import { useNow, useSize } from "../lib/hooks";
-import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, ties, type Decider, type Dot, type Range } from "../lib/prices";
+import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, type Decider, type Dot, type Range } from "../lib/prices";
 import { product, type Candle } from "../lib/live";
 import { Decides } from "./Decides";
 import { CoinToken } from "./ui";
@@ -61,7 +61,6 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
   const rows = useCandles(symbol, range);
   const decider = useDecider(symbol, range, bet?.start);
   const points = live ? rows.length : q.dots.length;
-  const still = bet && bet.end - bet.start <= 900 ? ties(q.dots) : 0;
   return (
     <section
       className={`pc ${small ? "small" : ""}`}
@@ -75,7 +74,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
       {small && <Quote symbol={symbol} small />}
       <div className="pc-box" ref={box} data-tour="chart">
         {W > 0 && H > 0 && q.price !== null && points > 1 ? (
-          <Plot symbol={symbol} rows={live ? rows : []} dots={q.dots} price={q.price} range={range} line={!live || !candle} bet={bet} decider={decider} note={still >= 20 ? `${Math.round(still)}% of rounds in 24 h were ties` : undefined} W={W} H={H} />
+          <Plot symbol={symbol} rows={live ? rows : []} dots={q.dots} price={q.price} range={range} line={!live || !candle} bet={bet} decider={decider} W={W} H={H} />
         ) : q.error && !points ? (
           <p className="pc-none">Reflector isn't answering. Trying again.</p>
         ) : (
@@ -123,7 +122,7 @@ export function Quote({ symbol, small, children }: { symbol: string; small?: boo
   );
 }
 
-function Plot({ symbol, rows, dots, price, range, line, bet, decider, note, W, H }: { /** What to know before betting on this one. */ note?: string; decider: Decider; symbol: string; rows: Candle[]; dots: Dot[]; price: number; range: Range; line: boolean; bet?: Bet; W: number; H: number }) {
+function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { decider: Decider; symbol: string; rows: Candle[]; dots: Dot[]; price: number; range: Range; line: boolean; bet?: Bet; W: number; H: number }) {
   const now = useNow();
   const id = useId().replace(/:/g, "");
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
@@ -304,16 +303,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, note, W, H
         {marks.map((d, i) => (marks.length - 1 - i) % nth === 0 && <circle key={d.t} cx={x(d.t)} cy={y(d.p)} r={H < 220 ? 2.8 : 3.4} className="pc-dot" />)}
       </g>
 
-      {/* Worth knowing before the fight, not once it runs. */}
-      {note && bet && bet.start > now && (
-        <g className="pc-set" transform={`translate(${W >= NARROW ? 8 : 14} ${top + 6})`}>
-          <rect width="236" height="28" rx="9" className="on" />
-          <text x="118" y="18.5" textAnchor="middle">
-            {note}
-          </text>
-        </g>
-      )}
-      {setting && !note && (
+      {setting && (
         <g className="pc-set">
           <g transform={`translate(${Math.max(4, Math.min(X0, zone!.x) - 186)} ${top + 6})`}>
             <rect width="180" height="28" rx="9" className="on" />
