@@ -15,6 +15,7 @@ import { api } from "../lib/server";
 import { ErrorBox, KindTag } from "../components/common";
 import { ART, Avatar, BackBtn, Money, Seg } from "../components/ui";
 import { Sheet } from "../components/sheet";
+import { CallOutButton } from "../components/war";
 import { useAct } from "../components/join";
 import { Chat } from "../chat/Chat";
 import { usePlus } from "../chat/Plus";
@@ -113,8 +114,9 @@ export default function SquadServer() {
   const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
   const known = !!chain.data && !w.restoring && s.settled && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
-  // Talk is for the squad only. The same goes for a channel that was removed or never was.
-  if (slug && slug !== "vault" && ((known && !role) || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
+  // Talk is for the squad only. The same goes for a channel that was removed or never was. A friend whose passkey hasn't
+  // opened the chat here yet can't be told from a stranger, so the channel asks for it first.
+  if (slug && slug !== "vault" && ((known && !role && s.standing !== "locked") || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
   const lobby = <Lobby list={list} squad={squad} captain={role === "captain"} />;
   return (
     <div className={`srv ${main ? "in" : "home"}`}>
@@ -260,11 +262,7 @@ function Actions({ s, chain, role, onInvite }: { s?: Server; chain?: Squad; role
           {code || s.joining === "open" ? "Join the talk" : "Open your chat"}
         </button>
       )}
-      {chain.vault && (
-        <Link className={`btn sm grow ${may ? "ghost" : ""}`} to={`/play/clash?against=${chain.vault}`}>
-          Call out
-        </Link>
-      )}
+      {chain.vault && <CallOutButton rival={chain} className={`btn sm grow ${may ? "ghost" : ""}`} />}
     </div>
   );
 }

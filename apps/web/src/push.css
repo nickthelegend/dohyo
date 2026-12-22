@@ -1,0 +1,80 @@
+/*
+ * The push, and the fight page around it: the ring at the bottom of the picture, the two corners and the clock above
+ * it like a broadcast, stickers rising from the side that threw them.
+ */
+.clash-main { position: relative; flex: 1; min-width: 0; container-type: inline-size; }
+.push { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.push-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; filter: brightness(0.5) saturate(0.85); }
+.push::before { content: ""; position: absolute; inset: 0; z-index: 0; background: radial-gradient(56% 52% at 50% 76%, transparent 40%, rgba(0, 5, 7, 0.72)), linear-gradient(rgba(0, 5, 7, 0.82), rgba(0, 5, 7, 0.1) 46%, transparent 78%, var(--bg)); }
+.push-box { position: absolute; z-index: 1; left: 50%; bottom: 6px; width: min(860px, 98%); transform: translateX(-50%); aspect-ratio: 1000 / 330; container-type: inline-size; }
+.push-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.push-ring.front { pointer-events: none; }
+.push-men { position: absolute; inset: 0; }
+.push-man { position: absolute; left: 50%; bottom: 14.5cqw; width: 27cqw; margin-left: -13.5cqw; transform-origin: 50% 94%; will-change: transform; }
+.push-man img { position: relative; width: 100%; height: auto; display: block; }
+.push-man::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1.4%; height: 11%; border-radius: 50%; background: rgba(4, 16, 20, 0.45); }
+.push-man.b:not(.talos) img { scale: -1 1; }
+.push-man.talos { width: 33cqw; margin-left: -16.5cqw; }
+.push-man.seat { width: 17cqw; height: 5cqw; margin-left: 11cqw; bottom: 14cqw; border: 3px dashed var(--opp); border-radius: 50%; }
+.push-man.seat::before { content: none; }
+/* Braced against each other, never quite still. */
+.push.is-live .push-man img { animation: brace 0.62s ease-in-out infinite alternate; transform-origin: 50% 94%; }
+.push.is-live .push-man.b img { animation-delay: -0.31s; }
+@keyframes brace { from { transform: scale(1, 1); } to { transform: scale(1.012, 0.985); } }
+.push-dust { position: absolute; bottom: 14.5cqw; width: 0; height: 0; }
+.push-dust i { position: absolute; bottom: 0; left: 0; width: 3.4cqw; height: 3.4cqw; border-radius: 50%; background: #d9b57a; border: 2.5px solid #04181d; animation: dust 0.6s var(--ease) both; }
+.push-dust i:nth-child(2) { width: 2.4cqw; height: 2.4cqw; animation-delay: 0.05s; --to: 7cqw; --up: -2.4cqw; }
+.push-dust i:nth-child(3) { width: 1.6cqw; height: 1.6cqw; animation-delay: 0.09s; --to: 9cqw; --up: -0.6cqw; }
+@keyframes dust { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: translate(var(--to, 4.6cqw), var(--up, -1cqw)) scale(1.25); } }
+/* The one who was pushed out stands in the dark. */
+.push.out-a .push-man.a img, .push.out-b .push-man.b img { filter: brightness(0.55); }
+
+.taunts { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.taunts figure { position: absolute; bottom: 30px; margin: 0; width: 132px; display: grid; justify-items: center; }
+.taunts img { width: 132px; height: 132px; object-fit: contain; }
+.taunts figcaption { max-width: 132px; padding: 3px 12px; border-radius: 12px; background: rgba(0, 5, 7, 0.8); font-size: 15px; font-weight: 600; }
+.throw { display: flex; justify-content: center; gap: 6px; padding: 8px var(--gutter) 0; }
+.throw button { width: 60px; height: 56px; display: grid; place-items: center; border-radius: 14px; transition: background 0.15s, transform 0.15s var(--ease); }
+.throw button:hover { background: var(--s2); }
+.throw button:active { transform: scale(0.9); }
+.throw img { width: 48px; height: 48px; object-fit: contain; }
+
+@media (min-width: 700px) {
+  .clash .stage.ring { height: 560px; }
+  .clash .stage.ring::after { content: none; }
+  .clash .stage.ring .st-mid { top: 74px; bottom: auto; width: auto; }
+  .clash .stage.ring .st-clock { font-size: 84px; }
+  .clash .stage.ring .st-clock.word { font-size: 56px; max-width: 420px; }
+  .stage.ring .st-corners { top: 82px; bottom: auto; }
+  .stage.ring .st-fighter { flex-direction: column-reverse; align-items: flex-start; gap: 12px; max-width: 32%; }
+  .stage.ring .st-fighter.b { align-items: flex-end; }
+  .stage.ring .st-score { font-size: 46px; }
+}
+@container (max-width: 760px) {
+  .stage.ring .st-score { font-size: 36px; }
+}
+@media (max-width: 699px) {
+  .stage.ring { padding-top: 164px; }
+  .stage.ring .push { position: relative; inset: auto; height: 232px; margin: 0; }
+  .stage.ring .push-box { width: 108%; bottom: 4px; }
+  .stage.ring .st-corners { padding-top: 8px; }
+  .taunts figure { width: 96px; bottom: 60px; }
+  .taunts img { width: 96px; height: 96px; }
+  .throw { justify-content: space-between; gap: 0; padding: 4px var(--gutter) 0; }
+  .throw button { width: 54px; }
+}
+.more-btn svg { display: none; }
+@media (max-width: 899px) {
+  .clash-main > .dock .more-btn { width: 52px; padding: 0; }
+  .more-btn svg { display: block; }
+  .more-btn span { display: none; }
+}
+
+/* ---------- squad against squad ---------- */
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.versus span { display: grid; justify-items: center; gap: 10px; min-width: 0; font-size: 19px; text-align: center; }
+.versus b { max-width: 100%; }
+.war-keys { display: flex; }
+.war-keys .av { margin-left: -10px; box-shadow: 0 0 0 3px #000507; border-radius: 50%; }
+.war-keys .av:first-child { margin-left: 0; }
+@media (max-width: 699px) { .st-corners .war-keys { display: none; } }

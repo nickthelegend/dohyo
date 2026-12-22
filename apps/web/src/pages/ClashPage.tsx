@@ -5,10 +5,10 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useNow, useWidth, utc, clock, short } from "../lib/hooks";
+import { usePoll, useMedia, useNow, useWidth, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
@@ -21,6 +21,11 @@ import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
 import { Stage } from "../components/Stage";
 import { useAct } from "../components/join";
+import { AcceptWar, useMyVaults } from "../components/war";
+import { Chat } from "../chat/Chat";
+import { Icon } from "../chat/Message";
+import { stickerById } from "../chat/stickers";
+import { social, store, useStore, useTalk } from "../lib/social";
 import { AnimatePresence, m } from "../components/motion";
 
 export default function ClashPage() {
@@ -70,7 +75,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const names = useNames();
   const race = useRace(c, now);
   const bells = useBells(c, now);
-  const [sheet, setSheet] = useState<"details" | "share" | "join" | null>(null);
+  const [sheet, setSheet] = useState<"details" | "share" | "join" | "chat" | null>(null);
   const [ref, width] = useWidth(390);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
@@ -84,18 +89,29 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   // The oracle's verdict closes the line the moment it is published, a few seconds before the contract pays.
   const shown = oracle && !race.final ? { ...race, final: true, a: [...race.a.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.a }], b: [...race.b.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.b }] } : race;
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
-  const h = width < 700 ? 200 : 260;
+  const h = width < 700 ? 200 : 220;
+  const beside = useMedia("(min-width: 1240px)");
+  const s = useStore();
+  const id = String(c.id);
+  useEffect(() => store.watch(id), [id]);
+  // Squad against squad: the server knows both crests. The names and the vaults are on chain either way.
+  const isWar = [c.creator, c.joiner ?? c.invited].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
+  const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
+  const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
 
   return (
     <div className="screen clash">
-      <Bar back="/play/clash" title={`Clash #${c.id}`} />
+      <div className="room-cols">
+      <div className="clash-main">
+      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Clash"} #${c.id}`} />
       {off ? (
         <CalledOff c={c} ph={ph}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
         </CalledOff>
       ) : (
         <>
-          <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} />
+          <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} push taunts={s.taunts} war={war.data?.kind === "clash" ? war.data.war : undefined} />
+          {ph === "live" && <Throw clash={id} />}
           <section className="track" ref={ref} aria-label={drawn ? "The race" : "The price"}>
             {drawn && (race.line || race.final || oracle) ? (
               <>
@@ -114,7 +130,17 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
           </section>
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}
+      </div>
+      {beside && (
+        <aside className="room-chat" aria-label="Ringside chat">
+          {talk}
+        </aside>
+      )}
+      </div>
+      <Sheet open={sheet === "chat" && !beside} onClose={() => setSheet(null)} title="Ringside">
+        {talk}
+      </Sheet>
 
       <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Clash #${c.id}`}>
         <Steps c={c} ph={ph} now={now} />
@@ -147,6 +173,26 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       <Sheet open={sheet === "join" && ph === "open"} onClose={() => setSheet(null)} title="Take the corner">
         <JoinPick c={c} onDone={() => (setSheet(null), reload())} />
       </Sheet>
+    </div>
+  );
+}
+
+/** A sticker over the ring: one tap throws it, and both fighters and everybody watching see it. */
+const QUICK = ["glaux/come-on", "glaux/charge", "glaux/knocked-out", "glaux/we-won", "glaux/oh-no", "glaux/watching"];
+function Throw({ clash }: { clash: string }) {
+  const w = useWallet();
+  const act = useAct();
+  const talk = useTalk();
+  return (
+    <div className="throw" role="group" aria-label="Throw a sticker over the ring">
+      {QUICK.map((id) => {
+        const s = stickerById(id)!;
+        return (
+          <button key={id} aria-label={`Throw ${s.name}`} onClick={act(async (who) => void (await talk(who, () => social.act("taunt.throw", { clash, sticker: id }).catch(w.report))))}>
+            <img src={s.src} alt="" width={48} height={48} />
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -288,7 +334,7 @@ function OnChain({ c }: { c: Clash }) {
 }
 
 /** One row: the action that fits this phase and this visitor, then Share and Details. */
-function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join") => void; reload: () => void }) {
+function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();
@@ -299,6 +345,7 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const reserved = !!c.invited && c.invited !== w.address;
+  const invitedMine = useMyVaults().some((s) => s.vault === c.invited);
   const canSettle = st === "Matched" && now >= end + 60;
   const canCancel = (st === "Open" && (youA || now >= start)) || (st === "Matched" && now >= end + 86400);
   const settle = act(async () => {
@@ -341,6 +388,7 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
         <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in before the bell" : "Waiting for a rival"}</span>
       </>
     );
+  else if (ph === "open" && reserved && invitedMine) main = <AcceptWar c={c} />;
   else if (ph === "open" && reserved) main = <span className="dock-note">Reserved for {names[c.invited!] ? nameOf(names, c.invited) : short(c.invited!)}</span>;
   else if (ph === "open")
     main = c.b_open ? (
@@ -369,16 +417,21 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
         </button>
       )}
       <span className="dock-end">
-        <button className="btn ghost" onClick={() => open("share")}>
-          Share
-        </button>
-        <button className="btn ghost" onClick={() => open("details")}>
-          Details
-        </button>
+        {chat && <More label="Chat" d="M4 5h16v11H9l-5 4z" onClick={() => open("chat")} />}
+        <More label="Share" d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" onClick={() => open("share")} />
+        <More label="Details" d="M5 7h14M5 12h14M5 17h9" onClick={() => open("details")} />
       </span>
     </section>
   );
 }
+
+/** A second action: its word on a desk, its picture on a phone. */
+const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
+  <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>
+    <Icon d={d} size={22} />
+    <span>{label}</span>
+  </button>
+);
 
 /** Same coin, same stake, same rival, one tap. */
 function Rematch({ c, playing }: { c: Clash; playing: boolean }) {

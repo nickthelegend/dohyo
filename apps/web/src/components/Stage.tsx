@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { stroopsToXlm, type Clash, type Side } from "@agon/sdk";
+import { stroopsToXlm, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
 import { houseName, kindOfAll } from "../lib/demo";
@@ -14,6 +14,10 @@ import { KindTag, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
 import { ART, Avatar, CoinToken, LiveDot } from "./ui";
 import { AnimatePresence, EASE_OUT, m, useRoll } from "./motion";
+import { Push, pushOf } from "./Push";
+import { Keys } from "./war";
+import { Crest } from "../chat/crest";
+import type { Taunt } from "../lib/social";
 import { useReducedMotion } from "motion/react";
 
 /** Which corner a viewer's eye goes to: the winner once decided, the leader while it runs. */
@@ -31,16 +35,20 @@ function Score({ v, on }: { v: number | null; on: boolean }) {
   return <div className={`st-score num ${on ? "on" : ""}`}>{pct(shown)}</div>;
 }
 
-function Fighter({ side, who, score, corner, lead, out, you, started, tag }: { side?: Side; who?: string | null; score: number | null; corner: "a" | "b"; lead: boolean; out: boolean; you: boolean; started: boolean; tag: boolean }) {
+function Fighter({ side, who, score, corner, lead, out, you, started, tag, squad }: { squad?: SquadBrief; side?: Side; who?: string | null; score: number | null; corner: "a" | "b"; lead: boolean; out: boolean; you: boolean; started: boolean; tag: boolean }) {
   const names = useNames();
   return (
     <div className={`st-fighter ${corner} ${lead ? "lead" : ""} ${out ? "out" : ""}`}>
       {started && <Score v={score} on={lead} />}
       <div className="st-name">
-        {who ? <Avatar address={who} size={44} ring={corner === "a" ? "you" : "opp"} /> : <span className="st-seat" aria-hidden="true" />}
+        {squad ? (
+          <Link to={`/squads/${squad.id}`} aria-label={`Squad ${squad.name}`}>
+            <Crest s={squad} size={52} />
+          </Link>
+        ) : who ? <Avatar address={who} size={44} ring={corner === "a" ? "you" : "opp"} /> : <span className="st-seat" aria-hidden="true" />}
         <span className="st-id">
           <span className="st-who">
-            <b className="lines-1">{who ? (you ? "You" : nameOf(names, who)) : "Open corner"}</b>
+            <b className="lines-1">{squad ? squad.name : who ? (you ? "You" : nameOf(names, who)) : "Open corner"}</b>
             {tag && <KindTag a={who} />}
           </span>
           {side && (
@@ -49,6 +57,7 @@ function Fighter({ side, who, score, corner, lead, out, you, started, tag }: { s
             </span>
           )}
         </span>
+        {squad && <Keys vault={who} />}
       </div>
     </div>
   );
@@ -83,7 +92,7 @@ export function Scene({ house, push = 0 }: { house: boolean; push?: number }) {
   );
 }
 
-export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Clash; now: number; race: Race; you?: string | null; to?: string; oracle?: { a: number; b: number } | null; className?: string }) {
+export function Stage({ c, now, race, you, to, oracle, taunts, war, push = false, className = "" }: { c: Clash; now: number; race: Race; you?: string | null; to?: string; oracle?: { a: number; b: number } | null; taunts?: Taunt[]; war?: ClashCard["war"]; /** The live picture: the two shove each other over the ring. */ push?: boolean; className?: string }) {
   const names = useNames();
   const still = useReducedMotion();
   const ph = phaseOf(c, now);
@@ -100,14 +109,27 @@ export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Cl
   const left = ph === "live" ? end - now : ph === "open" || ph === "waiting" ? start - now : 0;
   const pot = `${stroopsToXlm(c.stake * 2n)} XLM`;
   const started = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
-  const share = known.aNow !== null && known.bNow !== null ? 50 + Math.max(-1, Math.min(1, (known.aNow - known.bNow) * 4)) * 44 : 50;
+  const share = known.aNow !== null && known.bNow !== null ? 50 + pushOf(known.aNow, known.bNow) * 44 : 50;
   const playing = !!you && (you === c.creator || you === c.joiner);
   const lost = playing && !!winner && winner !== you;
   const kind = kindOfAll([c.creator, c.joiner]);
 
   return (
-    <section className={`stage is-${ph} ${vsHouse ? "duo" : "fists"} ${bell ? "bell" : ""} ${decided ? `decided won-${lead}` : ""} ${className}`} aria-label={`Clash ${c.id}`}>
-      <Scene house={vsHouse} push={started ? (share - 50) * 0.05 : 0} />
+    <section className={`stage is-${ph} ${push ? "ring" : vsHouse ? "duo" : "fists"} ${bell ? "bell" : ""} ${decided ? `decided won-${lead}` : ""} ${className}`} aria-label={`Clash ${c.id}`}>
+      {push ? (
+        <Push
+          a={started ? known.aNow : null}
+          b={started ? known.bNow : null}
+          talos={houseName(c.joiner) === "Talos"}
+          taken={seatTaken}
+          phase={decided || (ph === "draw" && race.final) ? "over" : ph === "live" ? "live" : ph === "settling" ? "bell" : "before"}
+          winner={decided ? lead : null}
+          taunts={taunts}
+          label={`Who is ahead in clash ${c.id}`}
+        />
+      ) : (
+        <Scene house={vsHouse} push={started ? (share - 50) * 0.05 : 0} />
+      )}
       <AnimatePresence>
         {bell && (
           <m.div key={bell} className="st-bell" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.35, ease: EASE_OUT } }} role="status">
@@ -151,10 +173,10 @@ export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Cl
       </div>
 
       <div className="st-corners">
-        <Fighter side={c.a} who={c.creator} score={known.aNow} corner="a" lead={lead === "a"} out={decided && lead === "b"} you={!!you && you === c.creator} started={started} tag={!kind} />
-        <Fighter side={c.b_open && !seatTaken ? undefined : c.b} who={c.joiner} score={known.bNow} corner="b" lead={lead === "b"} out={decided && lead === "a"} you={!!you && you === c.joiner} started={started} tag={!kind} />
+        <Fighter squad={war?.a} side={c.a} who={c.creator} score={known.aNow} corner="a" lead={lead === "a"} out={decided && lead === "b"} you={!!you && you === c.creator} started={started} tag={!kind} />
+        <Fighter squad={war?.b} side={c.b_open && !seatTaken ? undefined : c.b} who={c.joiner} score={known.bNow} corner="b" lead={lead === "b"} out={decided && lead === "a"} you={!!you && you === c.joiner} started={started} tag={!kind} />
       </div>
-      {started && (
+      {started && !push && (
         <div className="st-tug" role="meter" aria-label={`Who is ahead in clash ${c.id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)}>
           <i style={{ transform: `scaleX(${share / 100})` }} />
         </div>

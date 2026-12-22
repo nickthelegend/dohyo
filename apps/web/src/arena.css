@@ -41,10 +41,10 @@
   .dock > .btn.lg, .dock > .seg { flex: 1 1 100%; }
   .dock-end { flex: 1 1 100%; margin: 0; }
   .dock-end .btn { flex: 1; }
-  .clash > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); flex-wrap: nowrap; gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
-  .clash > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 12px; }
-  .clash > .dock .dock-end, .royale > .dock .dock-end { flex: 0 0 auto; }
-  .clash > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 14px; }
+  .clash-main > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); flex-wrap: nowrap; gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
+  .clash-main > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 12px; }
+  .clash-main > .dock .dock-end, .royale > .dock .dock-end { flex: 0 0 auto; }
+  .clash-main > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 14px; }
 }
 
 /* ---------- the stage ---------- */

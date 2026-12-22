@@ -16,6 +16,7 @@ import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
+import { CallOutButton } from "../components/war";
 import { agon, allClashes } from "../lib/arena";
 import { scriptedKind } from "../lib/demo";
 import { m, reveal } from "../components/motion";
@@ -113,9 +114,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
             <Fund s={s} />
           </>
         ) : s.vault && back ? (
-          <Link className="btn lg" to={`/play/clash?against=${s.vault}`}>
-            Call this squad out
-          </Link>
+          <CallOutButton rival={s} className="btn lg" />
         ) : null}
         <span className="dock-end">
           <button className="btn ghost" onClick={() => setSheet("vault")}>
