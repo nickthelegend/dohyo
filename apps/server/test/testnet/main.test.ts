@@ -13,8 +13,8 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
-  Agon, INCLUSION_FEE, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, sendWithKeypair, server, squadChannel, stroopsToXlm, vaultCall, verifyProof, webAuthArgs,
-  webAuthEntry, writeEntries, xlmToStroops, type SocialEvent,
+  Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, sendWithKeypair, server, squadChannel, stroopsToXlm, vaultCall, verifyProof, webAuthArgs,
+  webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
 } from "@agon/sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
 import { Inbox } from "../../src/inbox.ts";
@@ -224,17 +224,21 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   const relay = Keypair.random();
   await fund(server, TESTNET.friendbot, relay.publicKey());
   const inbox = new Inbox({
-    store: new Store(join(mkdtempSync(join(tmpdir(), "agon-inbox-")), "agon.json")), squad: findSquad, accepts: chainAccepts, ledger: async () => (await server.getLatestLedger()).sequence, describe: (auth) => describeVote(() => "", auth),
+    store: new Store(join(mkdtempSync(join(tmpdir(), "agon-inbox-")), "agon.json")), squad: findSquad, accepts: chainAccepts, ledger: async () => (await server.getLatestLedger()).sequence, balance: xlmBalance, describe: (auth) => describeVote(() => "", auth),
     relay: (call, visitor) => new Relay(relay).handle(call, visitor), isHouse: (a) => a === third.publicKey(), bot: () => ({ address: third.publicKey(), kp: third }), over: () => undefined,
   });
   const small = await inbox.propose(String(id), ada, await payment(ada, "1"));
   expect(await inbox.sign(String(id), small.id, ada, await sign(small, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada] });
   const eth = (up: boolean) => ({ market: { feed: market("ETH").feed, symbol: "ETH" }, up });
   // Nobody can join it: at the bell the stake goes back.
-  const fight = await inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(1), startTs: nextBoundary(120), rounds: 1, invited: Keypair.random().publicKey() }), vault));
+  const against = async (stake: string) => inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(stake), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: Keypair.random().publicKey() }), vault));
+  const fight = await against("1");
   const opened = await inbox.sign(String(id), fight.id, ada, await sign(fight, passkey.at(SITE)), "test");
-  expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringContaining("Open a fight, 1 XLM each") });
+  expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringMatching(/^Open a fight with \S+, 1 XLM each: ETH up against ETH down/) });
   console.log(`the vault opened a fight, one person and a bot, in ${opened.hash}`);
+  // The vault held 3.75 XLM, so the bot follows one person for 2 XLM a day. This one and the last are more.
+  const more = await against("1.5");
+  expect(await inbox.sign(String(id), more.id, ada, await sign(more, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada], needsTwo: "More than 10% of the vault in one day: needs two people." });
 
   await founder.signOut(true);
   await expect(founder.say(general, { text: "?" })).rejects.toMatchObject({ code: "SIGN_IN" });

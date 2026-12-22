@@ -15,3 +15,4 @@ export * from "./relay.js";
 export * from "./birth.js";
 export * from "./events.js";
 export * from "./social.js";
+export * from "./votes.js";

@@ -153,6 +153,7 @@ function Vote({ v }: { v: VoteCard }) {
         <span className={`cc-state num ${v.status === "submitted" ? "up" : v.status === "failed" ? "down" : ""}`}>{v.status === "submitted" ? "Sent" : v.status === "failed" ? "Failed" : `${v.signers.length} of ${v.needed}`}</span>
       </header>
       <p>{v.summary}</p>
+      {v.status === "collecting" && v.needsTwo && <p className="hint">{v.needsTwo}</p>}
       <div className="vc-keys">
         {holders.map((x) => {
           const signed = v.signers.includes(x.address);
@@ -222,7 +223,7 @@ function SquadLine({ s }: { s: SquadCard }) {
       </span>
       <span className="num">
         <b>{s.wins} won</b>
-        <span>{stroopsToXlm(BigInt(s.balance), 0)} XLM</span>
+        <span>{stroopsToXlm(BigInt(s.balance), 0)} XLM in the vault</span>
       </span>
     </Link>
   );
