@@ -82,7 +82,7 @@ export class Matches {
 
   /** Every squad waiting now, for the squads page. */
   list() {
-    return [...this.waiting.values()].filter((w) => Date.now() - w.seen < GONE_MS).map((w) => ({ id: w.squad.id, symbol: w.side.market.symbol, up: w.side.up, stake: w.stake }));
+    return [...this.waiting.values()].filter((w) => Date.now() - w.seen < GONE_MS).map((w) => ({ id: w.squad.id, name: w.squad.name, symbol: w.side.market.symbol, up: w.side.up, stake: w.stake }));
   }
 
   async wait(squad: VaultSquad, by: string, symbol: string, up: boolean, stake: number) {

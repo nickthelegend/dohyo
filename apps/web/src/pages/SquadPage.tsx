@@ -8,7 +8,7 @@ import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, market, nextBoundary, stroopsToXlm, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
-import { allSquads, cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
+import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
 import { clock, usePoll, useNow, utc } from "../lib/hooks";
 import { CoinPicker, ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
 import { ART, Avatar, DirPick, Money, Seg } from "../components/ui";
@@ -298,7 +298,6 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
   const now = useNow();
   // Anyone takes a house bot too, so a squad on its own never waits. Another squad that is waiting comes first.
   const [mode, setMode] = useState<"open" | "rival" | "join">(others.length ? "rival" : "open");
-  const squads = usePoll(allSquads, [], 0);
   const [sym, setSym] = useState("ETH");
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState("2");
@@ -344,7 +343,7 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
               setStake(String(x.stake));
             }}
           >
-            <b className="lines-1">{squads.data?.find((q) => q.id === x.id)?.name ?? `Squad #${x.id}`}</b>
+            <b className="lines-1">{x.name}</b>
             <span className="num">
               {x.symbol} {x.up ? "up" : "down"}, {x.stake} XLM
             </span>
