@@ -92,9 +92,9 @@ try {
         const once = async (k: string, what = k) => !seen.has(k) && (seen.add(k), await shot(what));
         while (now() < until) {
           const x = (await look(page))!;
-          if (x.shout) say(name, `"${x.shout}" with ${x.clock}`), await once(x.shout, `shout-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
+          if (x.shout && !seen.has(x.shout)) say(name, `"${x.shout}" with ${x.clock}`), await once(x.shout, `shout-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
           if (x.ring === "live" && end - now() < 25) await once("dark", "3-last-minute");
-          if (x.ring === "live" && end - now() < 6) await once("ten", "4-last-ten"), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
+          if (x.ring === "live" && end - now() < 6 && !seen.has("ten")) (await once("ten", "4-last-ten")), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
           if (x.ring === "hold") await once("hold", "5-hold");
           if (x.ring === "over" && x.clock === "Bell!") no(name, "somebody flew before there was a price");
           if (x.ring === "over" || x.ring === "even") {

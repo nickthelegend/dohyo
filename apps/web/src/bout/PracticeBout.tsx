@@ -28,11 +28,11 @@ const OPEN = RITUAL + 3 * CLAP;
 const LONG = 36;
 const SHOW = 2.6;
 
-/** The three of the house, each with a coin of their own. Kashi and Sugi borrow Iwao's drawing until theirs is done. */
+/** The three of the house, each with a coin of their own. */
 const RIVALS = [
   { name: "Iwao", drawing: "iwao", coin: "ETH" },
-  { name: "Kashi", drawing: "iwao", coin: "SOL" },
-  { name: "Sugi", drawing: "iwao", coin: "BTC" },
+  { name: "Kashi", drawing: "kashi", coin: "SOL" },
+  { name: "Sugi", drawing: "sugi", coin: "BTC" },
 ] as const;
 const mineAgainst = (coin: string) => (coin === "BTC" ? "ETH" : "BTC");
 
