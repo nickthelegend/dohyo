@@ -1,0 +1,1211 @@
+/**
+ * Squads as servers, chat, people and calls: the types the social server speaks, and a client for it.
+ *
+ * Three rules shape all of it:
+ * - **Nobody can speak as somebody else.** One passkey approval signs you in and approves a chat key made in this
+ *   browser. That key signs every action after it. It can only talk: no contract knows it, so it can't move XLM.
+ * - **Facts come from the chain.** A card carries only a reference ("clash 86"). The server reads the rest itself,
+ *   so a message can't claim a fight, a win or a balance that isn't there.
+ * - **One stream.** Everything that changes arrives over one connection, which catches up after a break.
+ *
+ * Amounts are stroops as strings, because JSON has no bigint: `stroopsToXlm(BigInt(x))`. Times are milliseconds,
+ * except a fight's bell (`startTs`, `endTs`, `lockTs`), which is unix seconds like on chain.
+ */
+import { ed25519 } from "@noble/curves/ed25519.js";
+import { Address, buildAuthorizationEntryPreimage, hash, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import { TESTNET } from "./network.js";
+import { credentialAddress } from "./relay.js";
+import type { ClashStatus, RoundStatus, RoyaleStatus } from "./types.js";
+
+/* ------------------------------------------------ limits, the same on both sides */
+
+export const SOCIAL_LIMITS = {
+  /** Characters in a chat message, a call, a name, a bio, a channel name and its topic. */
+  text: 1_000,
+  post: 280,
+  name: 24,
+  bio: 160,
+  channel: 24,
+  topic: 120,
+  /** Channels a captain can add to the three every squad has. */
+  extraChannels: 5,
+  /** Messages you can send somebody who hasn't answered your request yet. */
+  requestMessages: 3,
+  mentions: 10,
+  /** Different emoji on one message. */
+  reactions: 20,
+  /** Slow mode, in seconds. 0 is off. */
+  slowMode: [0, 5, 15, 30, 60, 300],
+  /** An invite link's life, in hours. */
+  inviteHours: [1, 24, 168],
+} as const;
+
+/** The six reactions one tap away. Any other emoji works too. */
+export const QUICK_REACTIONS = ["🔥", "👏", "😂", "😮", "💪", "👀"] as const;
+
+/* ------------------------------------------------ people */
+
+/** Where somebody is right now. "fighting" and the fight's number come from the chain. */
+export interface Presence {
+  state: "online" | "fighting" | "watching" | "offline";
+  /** The clash they are in, or watching. */
+  clash?: string;
+}
+
+export interface Person {
+  address: string;
+  /** Empty if they never chose one: show the short address. */
+  name: string;
+  /** A picture's id in the app's own set, or empty. The server takes no uploads. */
+  picture: string;
+  /** True for the house's own fighters. Never hide this. */
+  house?: boolean;
+  /** Left out when you may not see it (a private profile, or someone who blocked you). */
+  presence?: Presence;
+}
+
+export type FollowState = "none" | "requested" | "following";
+
+export interface Profile extends Person {
+  bio: string;
+  private: boolean;
+  joinedAt: number;
+  followers: number;
+  following: number;
+  /** You towards them, and them towards you. */
+  you: FollowState;
+  them: FollowState;
+  blocked: boolean;
+  muted: boolean;
+  /** Read from the Clash contract. Null when the chain didn't answer. */
+  record: { fights: number; wins: number; losses: number; draws: number } | null;
+  /** This week's place on the Season board, or null if they have no points. */
+  rank: number | null;
+  /** Empty for a private profile you don't follow. */
+  lastFights: ClashCard[];
+  squads: SquadBrief[];
+}
+
+/** What you set about yourself. */
+export interface Settings {
+  private: boolean;
+  /** Whose messages arrive without a request: everybody's, or only those of people you follow. */
+  dms: "everyone" | "following";
+  notify: Record<NoticeKind, boolean>;
+}
+
+/* ------------------------------------------------ cards: facts about a fight, read from the chain by the server */
+
+/** What a sender names. The server reads everything else, and refuses what doesn't exist. */
+export type CardRef =
+  | { kind: "clash"; id: string }
+  | { kind: "royale"; id: string }
+  /** `player` is whose bet it is. */
+  | { kind: "bet"; room: number; lockTs: number; player: string }
+  /** A vote in this squad's own inbox. */
+  | { kind: "vote"; squad: string; id: string }
+  | { kind: "squad"; id: string };
+
+export interface CardSide {
+  player: string | null;
+  name: string;
+  /** Empty while the other side is still open to any coin. */
+  symbol: string;
+  up: boolean;
+  /** Contract prices and score, as strings. Only once the fight is final. */
+  start?: string;
+  end?: string;
+  score?: string;
+}
+
+/** A challenge while it is open, a live fight after that, then its result. The same card all the way. */
+export interface ClashCard {
+  kind: "clash";
+  id: string;
+  /** "Live" is a matched clash whose bell has rung and whose result isn't on chain yet. */
+  status: ClashStatus | "Live";
+  stake: string;
+  startTs: number;
+  endTs: number;
+  rounds: number;
+  a: CardSide;
+  b: CardSide;
+  /** Only this address may join. */
+  invited: string | null;
+  winner: string | null;
+  /** True if the oracle had no price and both stakes went back. */
+  stale: boolean;
+  /** Set when both sides are squad vaults. */
+  war?: { a: SquadBrief; b: SquadBrief };
+}
+
+export interface RoyaleCard {
+  kind: "royale";
+  id: string;
+  status: RoyaleStatus;
+  stake: string;
+  startTs: number;
+  players: number;
+  maxPlayers: number;
+  winner: string | null;
+}
+
+export interface BetCard {
+  kind: "bet";
+  room: number;
+  roomName: string;
+  symbol: string;
+  lockTs: number;
+  endTs: number;
+  player: string;
+  up: boolean;
+  amount: string;
+  payout: string;
+  status: RoundStatus;
+  /** Null until the round is final, and when it was refunded. */
+  won: boolean | null;
+}
+
+/** A vault's vote. It moves when two of the three keyholders have signed. */
+export interface VoteCard {
+  kind: "vote";
+  squad: string;
+  id: string;
+  summary: string;
+  /** Keyholders who signed. */
+  signers: string[];
+  needed: number;
+  status: "collecting" | "submitted" | "failed";
+  hash?: string;
+  error?: string;
+}
+
+export interface SquadCard extends SquadBrief {
+  kind: "squad";
+  balance: string;
+  wins: number;
+  losses: number;
+}
+
+export type Card = (ClashCard | RoyaleCard | BetCard | VoteCard | SquadCard) & {
+  /** When the server last read it from the chain. */
+  checkedAt: number;
+};
+
+/** Whether this account can take an open challenge with one tap. The contract still has the last word. */
+export function canAccept(card: ClashCard, me: string | null | undefined, now = Date.now()): boolean {
+  return !!me && card.status === "Open" && now / 1000 < card.startTs && card.a.player !== me && (!card.invited || card.invited === me);
+}
+
+/* ------------------------------------------------ channels and messages */
+
+/**
+ * Where people talk. Ids are readable and never change:
+ * `squad:3:general`, `dm:<address>~<address>`, `room:1`, `clash:86`, `royale:4`.
+ */
+export type ChannelKind = "squad" | "dm" | "room" | "clash" | "royale";
+export const BUILTIN_CHANNELS = ["general", "calls", "wars"] as const;
+
+export const roomChannel = (id: number | bigint | string) => `room:${id}`;
+export const clashChannel = (id: number | bigint | string) => `clash:${id}`;
+export const royaleChannel = (id: number | bigint | string) => `royale:${id}`;
+export const squadChannel = (squad: number | bigint | string, slug: string = "general") => `squad:${squad}:${slug}`;
+/** The same from either side. */
+export const dmChannel = (a: string, b: string) => `dm:${[a, b].sort().join("~")}`;
+
+export interface Channel {
+  id: string;
+  kind: ChannelKind;
+  name: string;
+  topic: string;
+  /** Squad channels only. */
+  squad?: string;
+  /** #general, #calls and #wars can't be removed. */
+  builtin?: boolean;
+  slowMode: number;
+  /** Null when there is nothing in it yet. */
+  last: { id: number; at: number; author: string; name: string; preview: string } | null;
+  unread: number;
+  mentions: number;
+  lastRead: number;
+  muted: boolean;
+}
+
+export interface Dm extends Channel {
+  kind: "dm";
+  with: Person;
+  /** "request": they wrote to you and you haven't answered. "sent": you wrote and they haven't. */
+  state: "open" | "request" | "sent";
+  /** The newest message they have read, for ticks. 0 if they haven't read any. */
+  seenUpTo: number;
+}
+
+export interface Reaction {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** One tool call the coach made, shown as it was. */
+export interface CoachCall {
+  tool: string;
+  input: unknown;
+  output: string;
+}
+
+export interface SocialMessage {
+  /** Grows. A higher number is a newer message, in every channel. */
+  id: number;
+  channel: string;
+  /** "bot" posts only facts from the chain. "coach" is Claude. Mark both. */
+  by: "player" | "bot" | "coach";
+  /** Empty for the bot and the coach. */
+  author: string;
+  name: string;
+  picture: string;
+  at: number;
+  text: string;
+  /** A sticker's id, "pack/name". */
+  sticker?: string;
+  /** The message this one answers. `gone` if it was deleted. */
+  reply?: { id: number; author: string; name: string; preview: string; gone?: boolean };
+  /** Addresses named in the text. */
+  mentions: string[];
+  card?: Card;
+  reactions: Reaction[];
+  deleted?: "author" | "captain";
+  /** False for messages from before sign-in existed: nobody can prove who wrote those. Mark them. */
+  signed: boolean;
+  /** The transaction behind a bot message. */
+  hash?: string;
+  coach?: { ok: boolean; model?: string; steps: CoachCall[]; error?: string };
+  /** The `nonce` this message was sent with, so the sender can match it to what it already shows. */
+  nonce?: string;
+}
+
+export interface MessagePage {
+  /** Oldest first. */
+  messages: SocialMessage[];
+  /** Whether there is more before the first one, and after the last one. */
+  before: boolean;
+  after: boolean;
+}
+
+/* ------------------------------------------------ squads as servers */
+
+export type SquadRole = "captain" | "keyholder" | "friend";
+
+export interface SquadBrief {
+  id: string;
+  name: string;
+  /** Pictures chosen by the captain, as ids in the app's own set. Empty until then. */
+  crest: string;
+  banner: string;
+  level: number;
+}
+
+/** One squad on the left rail. */
+export interface SquadRail extends SquadBrief {
+  role: SquadRole;
+  unread: number;
+  mentions: number;
+}
+
+export interface SquadMate extends Person {
+  role: SquadRole;
+  /** True if they hold one of the vault's three keys. That is on chain; a friend's place is only on this server. */
+  key: boolean;
+  since: number;
+}
+
+export interface SquadServer extends SquadBrief {
+  about: string;
+  /** Null until three keyholders are in. */
+  vault: string | null;
+  createdAt: number;
+  /** "open": anybody can join as a friend from Discover. "invite": only with a link. */
+  joining: "open" | "invite";
+  /** All read from the chain. */
+  facts: SquadFacts;
+  /** Your part in it, or null if you only look at its page. Channels are empty then. */
+  role: SquadRole | null;
+  channels: Channel[];
+  counts: { keyholders: number; friends: number; online: number; fighting: number };
+}
+
+export interface SquadFacts {
+  balance: string;
+  fights: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  /** Fights against another squad's vault that this vault won. */
+  warsWon: number;
+}
+
+/** A squad in Discover, on the podium or in search. */
+export interface SquadListing extends SquadBrief {
+  about: string;
+  joining: "open" | "invite";
+  facts: SquadFacts;
+  members: number;
+  role: SquadRole | null;
+}
+
+export interface Podium {
+  /** Unix seconds: the week the wins were counted in. */
+  from: number;
+  to: number;
+  /** The three squads with the most wins this week, best first. Fewer if fewer won. */
+  squads: (SquadListing & { weekWins: number })[];
+}
+
+/** A friend's invite link. It gives a seat in the chat, never a key to the vault. */
+export interface Invite {
+  /** Only given to whoever made it, once. The server keeps a hash. */
+  code: string;
+  squad: string;
+  by: string;
+  expiresAt: number;
+  uses: number;
+  /** 0 is no limit. */
+  maxUses: number;
+}
+export type InviteRecord = Omit<Invite, "code"> & { id: string };
+
+/** Ten points a fight won, fifteen more if it was a war, one for each 10 XLM in the vault up to 200. Chain facts only. */
+export function squadPoints(f: SquadFacts): number {
+  return f.wins * 10 + f.warsWon * 15 + Math.min(200, Number(BigInt(f.balance) / 100_000_000n));
+}
+/** Level 2 takes 20 points, 3 takes 60, 4 takes 120: each step is 20 points longer than the last. */
+export function squadLevel(f: SquadFacts): { level: number; points: number; next: number } {
+  const points = squadPoints(f);
+  const level = Math.floor((1 + Math.sqrt(1 + (points * 2) / 5)) / 2);
+  return { level, points, next: 10 * level * (level + 1) };
+}
+
+/* ------------------------------------------------ calls, notices, search */
+
+/** A short post that carries a real fight or bet of its author. */
+export interface Post {
+  id: number;
+  author: Person;
+  at: number;
+  text: string;
+  /** Only the author's own clash or bet. A reply has none. */
+  call: (ClashCard | BetCard) & { checkedAt: number } | null;
+  /** The post this one answers. */
+  parent: number | null;
+  likes: number;
+  liked: boolean;
+  replies: number;
+  deleted?: boolean;
+}
+
+export interface PostPage {
+  posts: Post[];
+  more: boolean;
+}
+
+/** What somebody called in a clash: their coin and direction, or null if they aren't in it. */
+export function callIn(card: ClashCard, who: string): { symbol: string; up: boolean } | null {
+  const s = card.a.player === who ? card.a : card.b.player === who ? card.b : null;
+  return s && s.symbol ? { symbol: s.symbol, up: s.up } : null;
+}
+
+export const NOTICE_KINDS = ["follow", "follow_request", "follow_accepted", "dm_request", "reply", "mention", "like", "challenge", "fight_ended", "vote"] as const;
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
+
+export interface Notice {
+  id: number;
+  kind: NoticeKind;
+  at: number;
+  read: boolean;
+  /** Who caused it. Missing for a fight that ended. */
+  who?: Person;
+  /** Where a tap leads. */
+  channel?: string;
+  message?: number;
+  clash?: string;
+  squad?: string;
+  post?: number;
+  /** A line of what was said, or how the fight ended. */
+  text: string;
+}
+
+export interface SearchResult {
+  players: Person[];
+  squads: SquadListing[];
+  coins: { symbol: string; feed: number }[];
+  fights: ClashCard[];
+}
+
+/** Everything the app needs right after sign-in, in one read. */
+export interface Me {
+  profile: Profile;
+  settings: Settings;
+  squads: SquadRail[];
+  dms: Dm[];
+  /** DM requests waiting, and follow requests waiting. */
+  requests: { dms: number; follows: number };
+  unreadNotices: number;
+  blocked: Person[];
+  mutedPeople: string[];
+  /** Where to resume the stream from. */
+  seq: number;
+}
+
+/* ------------------------------------------------ the event stream */
+
+/**
+ * What the stream sends. Events with a number (`id:` in the stream) are kept for a day, and a client that comes back
+ * gets the ones it missed. Presence, typing, taunts and the crowd have none: the next one replaces them.
+ */
+export type SocialEvent =
+  /** First on every connection. `stream` names it for `look`. */
+  | { type: "hello"; stream: string; seq: number; serverTime: number; signedIn: boolean }
+  /** Too much was missed to replay. Load everything again. */
+  | { type: "reset" }
+  /** The session ended: signed out, or its chat key ran out. */
+  | { type: "signed_out"; why: string }
+  | { type: "message"; message: SocialMessage }
+  | { type: "message_deleted"; channel: string; id: number; by: "author" | "captain" }
+  /** The message's whole list, after the change. */
+  | { type: "reactions"; channel: string; id: number; reactions: Reaction[] }
+  /** A card in this message changed on chain. */
+  | { type: "card"; channel: string; id: number; card: Card }
+  /** Your own marks, so every tab agrees. */
+  | { type: "read"; channel: string; lastRead: number; unread: number; mentions: number }
+  /** How far the other person has read your DM. */
+  | { type: "seen"; channel: string; upTo: number }
+  | { type: "typing"; channel: string; who: string; name: string }
+  | { type: "presence"; who: string; presence: Presence }
+  /** A squad's page, settings, facts or channels changed: `squad(id)` again. */
+  | { type: "squad_changed"; squad: string }
+  | { type: "member_joined"; squad: string; member: SquadMate }
+  /** If `who` is you, close the squad. */
+  | { type: "member_left"; squad: string; who: string }
+  | { type: "dm_changed"; channel: string; state: Dm["state"] | "closed" }
+  | { type: "notice"; notice: Notice }
+  | { type: "post"; post: Post }
+  /** Likes, replies, its call's state, or that it was deleted. */
+  | { type: "post_changed"; id: number; likes: number; replies: number; call: Post["call"]; deleted?: boolean }
+  /** A sticker thrown in a live fight. `side`: the thrower's corner, or null for somebody watching. */
+  | { type: "taunt"; clash: string; who: string; name: string; side: 0 | 1 | null; sticker: string; at: number }
+  /** How many people have this fight open. */
+  | { type: "crowd"; clash: string; watching: number };
+
+/* ------------------------------------------------ signed actions */
+
+/**
+ * Everything that changes something, by name: what it takes, and what comes back.
+ * Each one is signed by the chat key and works once.
+ */
+export interface SocialActions {
+  "message.send": { in: { channel: string; text?: string; sticker?: string; replyTo?: number; mentions?: string[]; card?: CardRef }; out: SocialMessage };
+  "message.delete": { in: { id: number }; out: { ok: true } };
+  "message.react": { in: { id: number; emoji: string; on: boolean }; out: { reactions: Reaction[] } };
+
+  "profile.edit": { in: { name?: string; bio?: string; picture?: string }; out: Profile };
+  "settings.edit": { in: Partial<Omit<Settings, "notify">> & { notify?: Partial<Record<NoticeKind, boolean>> }; out: Settings };
+  "person.follow": { in: { who: string; on: boolean }; out: { you: FollowState } };
+  /** Answers somebody's request to follow you. */
+  "follow.answer": { in: { who: string; accept: boolean }; out: { ok: true } };
+  "person.block": { in: { who: string; on: boolean }; out: { ok: true } };
+  "person.mute": { in: { who: string; on: boolean }; out: { ok: true } };
+  "channel.mute": { in: { channel: string; on: boolean }; out: { ok: true } };
+  /** Goes to whoever runs this server. */
+  report: { in: { who: string; why: string; message?: number; post?: number }; out: { ok: true } };
+  "dm.answer": { in: { channel: string; accept: boolean }; out: { ok: true } };
+
+  /** Captain only, down to `invite.revoke`. */
+  "squad.edit": { in: { squad: string; about?: string; crest?: string; banner?: string; joining?: "open" | "invite" }; out: SquadServer };
+  "channel.add": { in: { squad: string; name: string; topic?: string }; out: Channel };
+  "channel.edit": { in: { channel: string; topic?: string; slowMode?: number }; out: Channel };
+  "channel.remove": { in: { channel: string }; out: { ok: true } };
+  "friend.remove": { in: { squad: string; who: string }; out: { ok: true } };
+  "invite.make": { in: { squad: string; hours: number; maxUses?: number }; out: Invite };
+  "invite.revoke": { in: { squad: string; id: string }; out: { ok: true } };
+  /** Joins as a friend: with a code, or without one if the squad is open. */
+  "squad.join": { in: { squad: string; code?: string }; out: SquadServer };
+  /** Friends only. A keyholder's seat is on chain. */
+  "squad.leave": { in: { squad: string }; out: { ok: true } };
+
+  "post.send": { in: { text: string; call?: Extract<CardRef, { kind: "clash" | "bet" }>; parent?: number }; out: Post };
+  "post.like": { in: { id: number; on: boolean }; out: { likes: number } };
+  "post.delete": { in: { id: number }; out: { ok: true } };
+
+  "taunt.throw": { in: { clash: string; sticker: string }; out: { ok: true } };
+  /** Ends this chat key now, or every key of the account. */
+  "session.end": { in: { everywhere?: boolean }; out: { ok: true } };
+  /** A new token for the same chat key. The one action that needs no token. */
+  "session.renew": { in: Record<string, never>; out: { token: string; tokenExpiresAt: number } };
+}
+export type ActionName = keyof SocialActions;
+
+/** An action as it travels. `sig` is the chat key's ed25519 signature over `signedBytes`. */
+export interface Signed<K extends ActionName = ActionName> {
+  type: K;
+  body: SocialActions[K]["in"];
+  /** The chat key's public half, hex. */
+  key: string;
+  /** Milliseconds, the server's clock. Refused when it is more than two minutes off. */
+  at: number;
+  /** Random. The server takes each one once. */
+  nonce: string;
+  sig: string;
+}
+
+/** JSON with its keys in order and nothing undefined, so both sides sign the same bytes. */
+export function canonical(v: unknown): string {
+  if (v === null || typeof v === "boolean" || typeof v === "string") return JSON.stringify(v);
+  if (typeof v === "number") {
+    if (!Number.isFinite(v)) throw new Error("only finite numbers can be signed");
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(o[k])}`).join(",")}}`;
+  }
+  throw new Error(`a ${typeof v} can't be signed`);
+}
+
+/**
+ * What the chat key signs: the network, the site the key was approved for, the account, and the whole action. So a
+ * signature can't be used on another site, for another account, for another action, or a second time.
+ */
+export function signedBytes(home: string, account: string, s: Omit<Signed, "sig">): Uint8Array {
+  return new TextEncoder().encode(["agon-social-v1", TESTNET.passphrase, home, account, s.key, s.type, s.at, s.nonce, canonical(s.body)].join("\n"));
+}
+
+/** Whether a chat key really signed this action for this account on this site. */
+export function checkSignature(home: string, account: string, s: Signed): boolean {
+  try {
+    return /^[0-9a-f]{64}$/.test(s.key) && /^[0-9a-f]{128}$/.test(s.sig) && ed25519.verify(unhex(s.sig), signedBytes(home, account, s), unhex(s.key));
+  } catch {
+    return false;
+  }
+}
+
+/* ------------------------------------------------ text */
+
+/**
+ * Text as it is signed, sent and kept: no control characters, no characters that turn text around, no blank lines
+ * piled up. The server refuses text this would change, so what was signed is what is stored.
+ */
+export function cleanText(s: string, max: number = SOCIAL_LIMITS.text): string {
+  const t = s
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff\ufff9-\ufffb]/g, " ")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return Array.from(t).slice(0, max).join("").trim();
+}
+
+/** A name: letters, numbers, spaces and . _ - ' only, so it can't carry markup or pretend to be a badge. */
+export function cleanName(s: string): string {
+  return Array.from(cleanText(s, 200).replace(/[^\p{L}\p{M}\p{N} ._'-]/gu, "").replace(/\s+/g, " ").trim())
+    .slice(0, SOCIAL_LIMITS.name)
+    .join("")
+    .trim();
+}
+
+/* ------------------------------------------------ errors */
+
+export type SocialErrorCode =
+  | "SIGN_IN" // no session: sign in with the passkey
+  | "TOKEN_EXPIRED" // the client renews it by itself
+  | "KEY_EXPIRED" // the chat key ran out or was ended: sign in again
+  | "BAD_SIGNATURE"
+  | "REPLAYED"
+  | "CLOCK" // the action's time is too far off
+  | "NOT_ALLOWED"
+  | "BLOCKED"
+  | "NOT_FOUND"
+  | "BAD_INPUT"
+  | "NOT_ON_CHAIN" // the card names something the chain doesn't have
+  | "SLOW_DOWN" // see `retryAfter`
+  | "SETUP_REQUIRED"
+  | "CHAIN_DOWN" // testnet didn't answer
+  | "OFFLINE" // the server didn't answer
+  | "INTERNAL";
+
+export class SocialError extends Error {
+  constructor(
+    message: string,
+    readonly code: SocialErrorCode,
+    readonly status = 0,
+    /** Seconds until it is worth trying again. */
+    readonly retryAfter?: number,
+    /** With REPLAYED: what the action did the first time. */
+    readonly result?: unknown,
+  ) {
+    super(message);
+    this.name = "SocialError";
+  }
+}
+
+/* ------------------------------------------------ the chat key */
+
+/** A chat key. Signs, and never shows its secret half. */
+export interface ChatKey {
+  /** Hex. */
+  publicKey: string;
+  sign(bytes: Uint8Array): Promise<Uint8Array>;
+}
+
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+function unhex(h: string): Uint8Array {
+  if (h.length % 2 || /[^0-9a-f]/i.test(h)) throw new Error("not hex");
+  return Uint8Array.from(h.match(/../g) ?? [], (x) => parseInt(x, 16));
+}
+
+/** What a browser keeps: a key pair it can use but can't read out, or a seed where the browser has no Ed25519. */
+type Kept = { pair: CryptoKeyPair } | { seed: Uint8Array };
+
+async function chatKeyOf(kept: Kept): Promise<ChatKey> {
+  if ("seed" in kept) return { publicKey: hex(ed25519.getPublicKey(kept.seed)), sign: async (b) => ed25519.sign(b, kept.seed) };
+  const { privateKey, publicKey } = kept.pair;
+  return {
+    publicKey: hex(new Uint8Array(await crypto.subtle.exportKey("raw", publicKey))),
+    sign: async (b) => new Uint8Array(await crypto.subtle.sign("Ed25519", privateKey, b as BufferSource)),
+  };
+}
+
+async function newKept(): Promise<Kept> {
+  try {
+    return { pair: (await crypto.subtle.generateKey("Ed25519", false, ["sign", "verify"])) as CryptoKeyPair };
+  } catch {
+    return { seed: crypto.getRandomValues(new Uint8Array(32)) };
+  }
+}
+
+/** A signed-in browser. */
+export interface SocialSession {
+  account: string;
+  /** The site the key was approved for. Part of every signature. */
+  home: string;
+  /** Hex, the public half. */
+  key: string;
+  /** Milliseconds. After this a new passkey approval is needed. */
+  keyExpiresAt: number;
+  token: string;
+  tokenExpiresAt: number;
+}
+
+/** Where a session waits between visits. */
+export interface SessionStore {
+  load(account: string): Promise<{ session: SocialSession; kept: unknown } | null>;
+  save(account: string, v: { session: SocialSession; kept: unknown }): Promise<void>;
+  remove(account: string): Promise<void>;
+}
+
+/** Forgets everything when the process ends. For scripts, tests and private windows. */
+export function memorySessions(): SessionStore {
+  const m = new Map<string, { session: SocialSession; kept: unknown }>();
+  return { load: async (a) => m.get(a) ?? null, save: async (a, v) => void m.set(a, v), remove: async (a) => void m.delete(a) };
+}
+
+/** IndexedDB, because it can hold a key the page itself can't read out. Local storage can't. */
+export function browserSessions(name = "agon-social"): SessionStore {
+  const run = <T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>) =>
+    new Promise<T>((ok, no) => {
+      const open = indexedDB.open(name, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore("sessions");
+      open.onerror = () => no(open.error);
+      open.onsuccess = () => {
+        const db = open.result;
+        const tx = db.transaction("sessions", mode);
+        const r = fn(tx.objectStore("sessions"));
+        tx.oncomplete = () => (db.close(), ok(r.result));
+        tx.onerror = tx.onabort = () => (db.close(), no(tx.error));
+      };
+    });
+  return {
+    load: async (a) => ((await run("readonly", (s) => s.get(a))) as { session: SocialSession; kept: unknown } | undefined) ?? null,
+    save: async (a, v) => void (await run("readwrite", (s) => s.put(v, a))),
+    remove: async (a) => void (await run("readwrite", (s) => s.delete(a))),
+  };
+}
+
+/* ------------------------------------------------ sign-in */
+
+/** What the server hands out: SEP-45 authorization entries, and what they say in plain fields. */
+export interface SignInChallenge {
+  /** Base64 XDR `SorobanAuthorizationEntries`: the server's, signed, and the account's, to sign. */
+  authorization_entries: string;
+  network_passphrase: string;
+  /** The web-auth contract the entries call. It is only simulated: nothing is sent and nothing is paid. */
+  web_auth_contract: string;
+  server_account: string;
+  home_domain: string;
+  web_auth_domain: string;
+  chat_key: string;
+  /** Milliseconds. */
+  chat_key_expires: number;
+  server_time: number;
+  /** The last ledger the account's signature should be good for. */
+  expires_ledger: number;
+}
+
+/**
+ * Signs the account's own entry (base64 XDR in, base64 XDR out). In the app:
+ * `(entry, expiration) => kit.signAuthEntry(entry, { contextRuleIds: [0], expiration })`
+ */
+export type SignEntry = (entry: string, expirationLedger: number) => Promise<string>;
+
+/**
+ * SDF's web-auth contract on testnet (the one testanchor.stellar.org names in its stellar.toml). It does one thing:
+ * ask the account and the server to authorise the arguments. Its code is pinned, so if it changes, sign-in stops.
+ */
+export const WEB_AUTH = {
+  contract: "CD3LA6RKF5D2FN2R2L57MWXLBRSEWWENE74YBEFZSSGNJRJGICFGQXMX",
+  wasmHash: "edda1959f82a268a518d7a274da6499dc75efadd4033de308b80a5a4c8aa0323",
+  fn: "web_auth_verify",
+} as const;
+
+export const readEntries = (b64: string): xdr.SorobanAuthorizationEntry[] => xdr.decodeArray(xdr.SorobanAuthorizationEntry, b64, "base64", { maxLength: 3 });
+export const writeEntries = (list: xdr.SorobanAuthorizationEntry[]): string => xdr.encodeArray(xdr.SorobanAuthorizationEntry, list, "base64");
+
+/** An unsigned entry in which `address` authorises these sign-in arguments. */
+export function webAuthEntry(address: string, args: Record<string, string>, nonce: bigint): xdr.SorobanAuthorizationEntry {
+  const map = xdr.ScVal.scvMap(
+    Object.keys(args)
+      .sort()
+      .map((k) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val: xdr.ScVal.scvString(args[k]) })),
+  );
+  return new xdr.SorobanAuthorizationEntry({
+    credentials: xdr.SorobanCredentials.sorobanCredentialsAddressV2(
+      new xdr.SorobanAddressCredentials({ address: Address.fromString(address).toScAddress(), nonce: xdr.Int64.fromString(String(nonce)), signatureExpirationLedger: 0, signature: xdr.ScVal.scvVoid() }),
+    ),
+    rootInvocation: new xdr.SorobanAuthorizedInvocation({
+      function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(
+        new xdr.InvokeContractArgs({ contractAddress: Address.fromString(WEB_AUTH.contract).toScAddress(), functionName: WEB_AUTH.fn, args: [map] }),
+      ),
+      subInvocations: [],
+    }),
+  });
+}
+
+/** What an entry authorises, if it is exactly one web-auth call and nothing under it. */
+export function webAuthArgs(e: xdr.SorobanAuthorizationEntry): Record<string, string> {
+  const f = e.rootInvocation.function;
+  if (f.type !== "sorobanAuthorizedFunctionTypeContractFn" || e.rootInvocation.subInvocations.length) throw new Error("this isn't a sign-in: it would authorise something else");
+  const call = f.contractFn;
+  if (call.contractAddress.type !== "scAddressTypeContract" || StrKey.encodeContract(call.contractAddress.contractId.value) !== WEB_AUTH.contract || String(call.functionName) !== WEB_AUTH.fn || call.args.length !== 1)
+    throw new Error("this isn't a sign-in: it would authorise something else");
+  const args = scValToNative(call.args[0]) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(args).map(([k, v]) => [k, String(v)]));
+}
+
+/** Checks everything SEP-45 asks a client to check, before the passkey prompt. Returns the account's entry, to sign. */
+export function openChallenge(c: SignInChallenge, expect: { account: string; chatKey: string; home: string }): string {
+  const bad = (what: string) => new SocialError(`This sign-in request is wrong (${what}). Nothing was signed.`, "BAD_INPUT");
+  if (c.network_passphrase !== TESTNET.passphrase) throw bad("another network");
+  const entries = readEntries(c.authorization_entries);
+  const said = entries.map((e) => canonical(webAuthArgs(e)));
+  if (entries.length !== 2 || said[0] !== said[1]) throw bad("its two halves differ");
+  const a = webAuthArgs(entries[0]);
+  if (a.account !== expect.account) throw bad("another account");
+  if (a.home_domain !== expect.home) throw bad("another site");
+  if (a.chat_key !== expect.chatKey) throw bad("another chat key");
+  if (a.chat_key_scope !== "chat" || a.chat_key_expires !== String(c.chat_key_expires)) throw bad("another scope or expiry");
+  if (a.web_auth_domain_account !== c.server_account || !a.nonce) throw bad("another server");
+  const theirs = entries.find((e) => credentialAddress(e) === c.server_account);
+  const mine = entries.find((e) => credentialAddress(e) === expect.account);
+  if (!theirs || !mine || !signedByServer(theirs, c.server_account)) throw bad("the server didn't sign it");
+  return mine.toXDR("base64");
+}
+
+/** Whether a Stellar account's own key signed an entry. */
+export function signedByServer(e: xdr.SorobanAuthorizationEntry, account: string): boolean {
+  const c = e.credentials.type === "sorobanCredentialsAddress" ? e.credentials.address : e.credentials.type === "sorobanCredentialsAddressV2" ? e.credentials.addressV2 : null;
+  if (!c || credentialAddress(e) !== account) return false;
+  try {
+    const [s] = scValToNative(c.signature) as { public_key: Uint8Array; signature: Uint8Array }[];
+    const key = StrKey.decodeEd25519PublicKey(account);
+    return hex(s.public_key) === hex(key) && ed25519.verify(new Uint8Array(s.signature), hash(buildAuthorizationEntryPreimage(e, c.signatureExpirationLedger, TESTNET.passphrase).toXDR()), new Uint8Array(key));
+  } catch {
+    return false;
+  }
+}
+
+/** Puts the signed entry back beside the server's. */
+export function sealChallenge(c: SignInChallenge, account: string, signed: string): string {
+  return writeEntries(readEntries(c.authorization_entries).map((e) => (credentialAddress(e) === account ? xdr.SorobanAuthorizationEntry.fromXDR(signed, "base64") : e)));
+}
+
+/* ------------------------------------------------ the client */
+
+export interface SocialOptions {
+  /** The game server, e.g. `https://…/api`. */
+  server: string;
+  sessions?: SessionStore;
+  fetch?: typeof fetch;
+  /** The site this runs on. A browser knows; a script has to say. */
+  origin?: string;
+}
+
+export interface StreamHandlers {
+  onEvent(e: SocialEvent): void;
+  /** "live", or "waiting" while it reconnects. */
+  onState?(s: "connecting" | "live" | "waiting"): void;
+}
+
+type In<K extends ActionName> = SocialActions[K]["in"];
+type Out<K extends ActionName> = SocialActions[K]["out"];
+
+export class SocialClient {
+  session: SocialSession | null = null;
+  private key: ChatKey | null = null;
+  private kept: Kept | null = null;
+  /** The server's clock minus this one, so a wrong clock can't lock anybody out. */
+  private skew = 0;
+  private renewing: Promise<void> | null = null;
+  private readonly base: string;
+  private readonly sessions: SessionStore;
+  private readonly fetcher: typeof fetch;
+  /** The open stream's name, once it said hello. */
+  private stream: string | null = null;
+  private looking: { open: string[]; clash?: string } = { open: [] };
+
+  constructor(private readonly o: SocialOptions) {
+    this.base = `${o.server.replace(/\/$/, "")}/social`;
+    this.sessions = o.sessions ?? (typeof indexedDB === "undefined" ? memorySessions() : browserSessions());
+    this.fetcher = o.fetch ?? ((...a) => fetch(...a));
+  }
+
+  /* ---- session ---- */
+
+  /** Picks up the session this browser already has for an account. False if it has to sign in. */
+  async restore(account: string): Promise<boolean> {
+    const had = await this.sessions.load(account).catch(() => null);
+    if (!had || had.session.keyExpiresAt <= Date.now()) return false;
+    this.kept = had.kept as Kept;
+    this.key = await chatKeyOf(this.kept);
+    this.session = had.session;
+    return true;
+  }
+
+  /** One passkey approval: proves the account and approves a new chat key for this browser. */
+  async signIn(account: string, sign: SignEntry): Promise<SocialSession> {
+    const kept = await newKept();
+    const key = await chatKeyOf(kept);
+    const home = new URL(this.o.origin ?? location.origin).host;
+    const c = await this.request<SignInChallenge>("GET", `/auth${query({ account, home_domain: home, chat_key: key.publicKey })}`);
+    this.skew = c.server_time - Date.now();
+    const signed = await sign(openChallenge(c, { account, chatKey: key.publicKey, home }), c.expires_ledger);
+    const t = await this.request<{ token: string; token_expires: number }>("POST", "/auth", { authorization_entries: sealChallenge(c, account, signed) });
+    const session: SocialSession = { account, home, key: key.publicKey, keyExpiresAt: c.chat_key_expires, token: t.token, tokenExpiresAt: t.token_expires };
+    await this.sessions.save(account, { session, kept }).catch(() => undefined); // a private window keeps nothing
+    [this.session, this.key, this.kept] = [session, key, kept];
+    return session;
+  }
+
+  /** Ends this browser's chat key on the server, then forgets it. */
+  async signOut(everywhere = false): Promise<void> {
+    const s = this.session;
+    if (!s) return;
+    try {
+      await this.act("session.end", { everywhere });
+    } finally {
+      await this.forget();
+    }
+  }
+
+  private async forget() {
+    const a = this.session?.account;
+    this.session = this.key = this.kept = null;
+    if (a) await this.sessions.remove(a).catch(() => undefined);
+  }
+
+  /* ---- actions ---- */
+
+  private async signed<K extends ActionName>(type: K, body: In<K>): Promise<Signed<K>> {
+    if (!this.session || !this.key) throw new SocialError("Sign in to do that.", "SIGN_IN", 401);
+    const bare = { type, body, key: this.key.publicKey, at: Date.now() + this.skew, nonce: hex(crypto.getRandomValues(new Uint8Array(16))) };
+    return { ...bare, sig: hex(await this.key.sign(signedBytes(this.session.home, this.session.account, bare))) };
+  }
+
+  /** Signs an action with the chat key and sends it. */
+  async act<K extends ActionName>(type: K, body: In<K>): Promise<Out<K>> {
+    const s = await this.signed(type, body);
+    try {
+      return await this.request<Out<K>>("POST", "/act", s);
+    } catch (e) {
+      if (!(e instanceof SocialError) || e.code !== "OFFLINE") throw e;
+      // The connection broke, so nobody knows whether it arrived. The same signature can't count twice, so ask again.
+      try {
+        return await this.request<Out<K>>("POST", "/act", s);
+      } catch (again) {
+        if (again instanceof SocialError && again.code === "REPLAYED" && again.result) return again.result as Out<K>;
+        throw again;
+      }
+    }
+  }
+
+  say(channel: string, m: Omit<In<"message.send">, "channel">) {
+    return this.act("message.send", {
+      channel,
+      text: m.text === undefined ? undefined : cleanText(m.text),
+      sticker: m.sticker,
+      replyTo: m.replyTo,
+      mentions: m.mentions?.length ? m.mentions : undefined,
+      card: m.card,
+    });
+  }
+  react(id: number, emoji: string, on: boolean) {
+    return this.act("message.react", { id, emoji, on });
+  }
+  post(text: string, call?: In<"post.send">["call"], parent?: number) {
+    return this.act("post.send", { text: cleanText(text, SOCIAL_LIMITS.post), call, parent });
+  }
+
+  /* ---- small, unsigned: they change nothing anybody could quote you on ---- */
+
+  /** What this tab shows: channels it wants events from (needed for public ones), and the fight it watches. */
+  async look(open: string[], clash?: string) {
+    this.looking = { open, clash };
+    if (this.stream) await this.request<{ ok: true }>("POST", "/look", { stream: this.stream, open, clash });
+  }
+  typing(channel: string) {
+    return this.request<{ ok: true }>("POST", "/typing", { channel });
+  }
+  /** Marks a channel read up to a message. */
+  read(channel: string, upTo: number) {
+    return this.request<{ unread: number; mentions: number }>("POST", "/read", { channel, upTo });
+  }
+  readNotices(upTo: number) {
+    return this.request<{ unread: number }>("POST", "/notices/read", { upTo });
+  }
+
+  /* ---- reads ---- */
+
+  me() {
+    return this.request<Me>("GET", "/me");
+  }
+  /** Newest first page, or the one before `before`, or the one around a quoted message. */
+  messages(channel: string, q: { before?: number; around?: number; limit?: number } = {}) {
+    return this.request<MessagePage>("GET", `/channels/${encodeURIComponent(channel)}/messages${query(q)}`);
+  }
+  /** Names, pictures and presence for a list of addresses, up to 100. Those without a profile come back nameless. */
+  people(addresses: string[]) {
+    return this.request<Person[]>("POST", "/people", { addresses });
+  }
+  profile(address: string) {
+    return this.request<Profile>("GET", `/people/${address}`);
+  }
+  followers(address: string) {
+    return this.request<Person[]>("GET", `/people/${address}/followers`);
+  }
+  following(address: string) {
+    return this.request<Person[]>("GET", `/people/${address}/following`);
+  }
+  /** People who asked to follow you. */
+  followRequests() {
+    return this.request<Person[]>("GET", "/requests");
+  }
+  notices(before?: number) {
+    return this.request<{ notices: Notice[]; more: boolean }>("GET", `/notices${query({ before })}`);
+  }
+  squad(id: string) {
+    return this.request<SquadServer>("GET", `/squads/${id}`);
+  }
+  members(id: string) {
+    return this.request<SquadMate[]>("GET", `/squads/${id}/members`);
+  }
+  /** Captain only: the links that still work, without their codes. */
+  invites(id: string) {
+    return this.request<InviteRecord[]>("GET", `/squads/${id}/invites`);
+  }
+  /** The squad behind an invite code, before you join it. The code goes in the body, so no log keeps it. */
+  invited(code: string) {
+    return this.request<{ squad: SquadListing; by: Person; expiresAt: number }>("POST", "/invited", { code });
+  }
+  /** Squads by real results, best first. */
+  discover() {
+    return this.request<SquadListing[]>("GET", "/discover");
+  }
+  podium() {
+    return this.request<Podium>("GET", "/podium");
+  }
+  feed(q: { before?: number; of?: string; following?: boolean } = {}) {
+    return this.request<PostPage>("GET", `/posts${query(q)}`);
+  }
+  thread(id: number) {
+    return this.request<{ post: Post; replies: Post[] }>("GET", `/posts/${id}`);
+  }
+  search(q: string) {
+    return this.request<SearchResult>("GET", `/search${query({ q })}`);
+  }
+  /** Reads a card's facts from the chain, for a preview before sending. */
+  card(ref: CardRef) {
+    return this.request<Card>("POST", "/card", { ref });
+  }
+
+  /* ---- the stream ---- */
+
+  /**
+   * Opens the one live connection and keeps it open: it reconnects, asks for what it missed, and says again what this
+   * tab is looking at. Works signed out too, for public channels. `since` is `me().seq`, so nothing falls between the
+   * two. Returns a function that closes it. After signing in or out, close it and listen again.
+   */
+  listen(h: StreamHandlers, since?: number): () => void {
+    const stop = new AbortController();
+    let last = since === undefined ? undefined : String(since);
+    let wait = 0;
+    const loop = async () => {
+      while (!stop.signal.aborted) {
+        h.onState?.(wait ? "waiting" : "connecting");
+        if (wait) await sleep(wait * (0.75 + Math.random() / 2), stop.signal);
+        if (stop.signal.aborted) return;
+        try {
+          if (this.session) await this.fresh();
+          const quiet = new AbortController();
+          const off = () => quiet.abort();
+          stop.signal.addEventListener("abort", off, { once: true });
+          // The server speaks at least every 20 s. A connection that says nothing for 45 s is dead, whatever it claims.
+          let timer = setTimeout(off, 45_000);
+          try {
+            const res = await this.fetcher(`${this.base}/events`, {
+              headers: { Accept: "text/event-stream", ...this.bearer(), ...(last ? { "Last-Event-ID": last } : {}) },
+              signal: quiet.signal,
+              cache: "no-store",
+            });
+            if (!res.ok || !res.body) throw await problem(res);
+            for await (const e of frames(res.body, () => {
+              clearTimeout(timer);
+              timer = setTimeout(off, 45_000);
+            })) {
+              if (e.id) last = e.id;
+              const event = JSON.parse(e.data) as SocialEvent;
+              if (event.type === "hello") {
+                this.stream = event.stream;
+                this.skew = event.serverTime - Date.now();
+                last ??= String(event.seq);
+                wait = 0;
+                h.onState?.("live");
+                void this.look(this.looking.open, this.looking.clash).catch(() => undefined);
+              }
+              if (event.type === "signed_out") {
+                await this.forget();
+                last = undefined;
+              }
+              h.onEvent(event);
+            }
+          } finally {
+            clearTimeout(timer);
+            stop.signal.removeEventListener("abort", off);
+            this.stream = null;
+          }
+        } catch (e) {
+          if (e instanceof SocialError && (e.code === "KEY_EXPIRED" || e.code === "SIGN_IN")) {
+            const why = e.message;
+            await this.forget();
+            last = undefined;
+            h.onEvent({ type: "signed_out", why });
+          }
+        }
+        wait = Math.min(30_000, wait ? wait * 2 : 1_000);
+      }
+    };
+    void loop();
+    return () => stop.abort();
+  }
+
+  /* ---- requests ---- */
+
+  private bearer(): Record<string, string> {
+    return this.session ? { Authorization: `Bearer ${this.session.token}` } : {};
+  }
+
+  /** A token that is good for at least another half minute. */
+  private async fresh(force = false): Promise<void> {
+    const s = this.session;
+    if (!s || (!force && s.tokenExpiresAt - (Date.now() + this.skew) > 30_000)) return;
+    this.renewing ??= (async () => {
+      const t = await this.send<Out<"session.renew">>("POST", "/auth/renew", await this.signed("session.renew", {})).catch(async (e) => {
+        if (e instanceof SocialError && (e.code === "KEY_EXPIRED" || e.code === "SIGN_IN")) await this.forget();
+        throw e;
+      });
+      this.session = { ...s, ...t };
+      await this.sessions.save(s.account, { session: this.session, kept: this.kept }).catch(() => undefined);
+    })().finally(() => (this.renewing = null));
+    await this.renewing;
+  }
+
+  private async request<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    if (!path.startsWith("/auth")) await this.fresh();
+    try {
+      return await this.send<T>(method, path, body);
+    } catch (e) {
+      if (!(e instanceof SocialError) || e.code !== "TOKEN_EXPIRED") throw e;
+      await this.fresh(true);
+      return this.send<T>(method, path, body);
+    }
+  }
+
+  private async send<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+    let res: Response;
+    try {
+      res = await this.fetcher(this.base + path, {
+        method,
+        headers: { ...this.bearer(), ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...(this.o.origin && typeof window === "undefined" ? { Origin: this.o.origin } : {}) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        cache: "no-store",
+      });
+    } catch {
+      throw new SocialError("The game server isn't answering. Check your connection and try again.", "OFFLINE");
+    }
+    if (!res.ok) throw await problem(res);
+    return (await res.json()) as T;
+  }
+}
+
+const query = (q: Record<string, string | number | boolean | undefined>) => {
+  const p = new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === false ? [] : [[k, String(v)]])));
+  return p.size ? `?${p}` : "";
+};
+
+async function problem(res: Response): Promise<SocialError> {
+  const b = (await res.json().catch(() => null)) as { error?: string; code?: SocialErrorCode; retryAfter?: number; result?: unknown } | null;
+  return new SocialError(b?.error ?? `The game server answered ${res.status}.`, b?.code ?? "INTERNAL", res.status, b?.retryAfter, b?.result);
+}
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((ok) => {
+    const done = () => (clearTimeout(t), signal.removeEventListener("abort", done), ok());
+    const t = setTimeout(done, ms);
+    signal.addEventListener("abort", done, { once: true });
+  });
+
+/** Server-sent events out of a response body. `alive` is told about every chunk, pings included. */
+export async function* frames(body: ReadableStream<Uint8Array>, alive: () => void = () => undefined): AsyncGenerator<{ id?: string; data: string }> {
+  const reader = body.getReader();
+  const text = new TextDecoder();
+  let rest = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      alive();
+      rest += text.decode(value, { stream: true });
+      const parts = rest.split("\n\n");
+      rest = parts.pop()!;
+      for (const p of parts) {
+        let id: string | undefined;
+        const data: string[] = [];
+        for (const line of p.split("\n")) {
+          if (line.startsWith("id: ")) id = line.slice(4);
+          else if (line.startsWith("data: ")) data.push(line.slice(6));
+        }
+        if (data.length) yield { id, data: data.join("\n") };
+      }
+    }
+  } finally {
+    void reader.cancel().catch(() => undefined);
+  }
+}
