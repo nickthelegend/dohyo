@@ -20,6 +20,7 @@ import { Chat } from "../chat/Chat";
 import { usePlus } from "../chat/Plus";
 import { Icon, Key } from "../chat/Message";
 import { Banner, Crest } from "../chat/crest";
+import { LeaveSquad, SquadSettings } from "./SquadSettings";
 import SquadVault from "./SquadVault";
 import Squads from "./Squads";
 
@@ -148,6 +149,7 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
   const st = useStore();
   const w = useWallet();
   const [invite, setInvite] = useState(false);
+  const [more, setMore] = useState(false);
   const rec = usePoll(() => (chain?.vault ? agon.squads.record(BigInt(chain.id)) : Promise.resolve(null)), [chain?.vault, w.activity.length], 20_000);
   const on = list.filter((p) => presenceOf(st, p) !== "offline").length;
   const fighting = list.filter((p) => presenceOf(st, p) === "fighting").length;
@@ -156,6 +158,11 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
   return (
     <header className="srv-head">
       <Banner s={brief} />
+      {s && (role === "captain" || role === "friend") && (
+        <button className="srv-more" aria-label={role === "captain" ? "Squad settings" : "More"} onClick={() => setMore(true)}>
+          <Icon d="M5 12h.01M12 12h.01M19 12h.01" w={3.6} size={24} />
+        </button>
+      )}
       <div className="srv-id">
         <Crest s={brief} size={68} />
       </div>
@@ -180,6 +187,11 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
       <Sheet small open={invite} onClose={() => setInvite(false)} title="Invite a friend">
         <InviteLink squad={brief.id} />
       </Sheet>
+      {s && (
+        <Sheet small={role === "friend"} open={more} onClose={() => setMore(false)} title={s.name}>
+          {role === "captain" ? <SquadSettings s={s} /> : <LeaveSquad s={s} onDone={() => setMore(false)} />}
+        </Sheet>
+      )}
     </header>
   );
 }

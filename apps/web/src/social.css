@@ -57,6 +57,27 @@
 .chan.on { background: var(--s2); color: var(--ink); font-weight: 600; }
 .chan.muted { opacity: 0.5; }
 
+.srv-more { position: absolute; z-index: 1; right: 12px; top: 12px; width: 44px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgba(0, 5, 7, 0.72); }
+.srv-more:hover { background: var(--s4); }
+
+/* ---------- a captain's settings ---------- */
+.set { display: grid; gap: 26px; }
+.set section { display: grid; gap: 10px; }
+.set h3 { font-size: 19px; font-weight: 650; }
+.set-crests { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.set-crests button { display: grid; place-items: center; height: 68px; border-radius: 20px; }
+.set-banners { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 8px; }
+.set-banners button { height: 76px; border-radius: 14px; overflow: hidden; }
+.set-banners img { width: 100%; height: 100%; object-fit: cover; }
+.set button[aria-pressed="true"]:not(.seg *) { box-shadow: 0 0 0 3px var(--brand); }
+.set-line { display: flex; gap: 8px; }
+.set-line .input { flex: 1; min-width: 0; }
+.set-chan { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; text-align: left; font-size: 17px; }
+.set-chan i { color: var(--dim); font-size: 20px; }
+.set-chan .num { color: var(--muted); font-size: 16px; }
+.set-more { display: grid; justify-items: start; gap: 8px; padding: 2px 0 14px; }
+.set-more .seg { width: 100%; }
+
 /* ---------- who is around ---------- */
 .lobby { padding: 0 8px 24px; }
 .lobby ul { list-style: none; margin: 0; padding: 0; }
