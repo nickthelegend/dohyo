@@ -1,0 +1,103 @@
+"""Everybody who stands in the ring, from the drawings: cut to the drawing, so the lower edge is where the feet are; every
+pose of one fighter at one scale, by the size of the head; and in three belts, like a fighting game's player 2: as drawn
+(cyan cloth, straw rope), gold and white. Skin, hair and line work stay as drawn. The head gives the round picture, on the
+three grounds a profile can have. All face right.
+
+    python3 scripts/fighter-belts.py <folder with <name>-<pose>.png>      (needs Pillow and numpy)
+
+Writes apps/web/public/art/fighters/<name>-<pose><belt>.webp and <name>-face<belt><ground>.webp for the drawings it finds.
+"""
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+RAW = Path(sys.argv[1])
+OUT = Path(__file__).resolve().parent.parent / "apps/web/public/art/fighters"
+SCALE = 0.56
+POSES = ["ready", "push", "win", "lost"]
+BELTS = ["", "-gold", "-white"]
+# The ground takes the belt's colour: a round picture shows the head, and most heads look the same in every belt.
+GROUNDS = {
+    "": {"": (9, 28, 34), "-sea": (13, 91, 105), "-stone": (72, 84, 88)},
+    "-gold": {"": (42, 31, 10), "-sea": (156, 112, 28), "-stone": (102, 68, 36)},
+    "-white": {"": (26, 29, 31), "-sea": (208, 200, 182), "-stone": (124, 130, 132)},
+}
+# Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
+CAST = {
+    "hana": ({"ready": 407, "push": 348}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 278}, (625, 400, 215)),
+    "mimi": ({"ready": 347, "push": 340}, (835, 400, 235)),
+    "sen": ({"ready": 1, "push": 1}, (640, 185, 205)),
+    "leo": ({"ready": 1, "push": 1}, (600, 215, 235)),
+    "taku": ({"ready": 230, "push": 225}, (645, 165, 175)),
+    "kaji": ({"ready": 462, "push": 346}, (850, 240, 255)),
+    "iwao": ({"ready": 427, "push": 353}, (825, 235, 245)),
+}
+# The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
+WOOD = {"iwao": {"ready": 440, "push": 500}}
+
+
+def ramp(x, lo, hi, soft):
+    """1 inside [lo, hi], falling to 0 over `soft` on both sides, so edges don't fringe."""
+    return np.clip(np.minimum((x - lo) / soft + 1, (hi - x) / soft + 1), 0, 1)
+
+
+def rgb_of(h, s, v):
+    k = (np.stack([h + 0, h + 240, h + 120], -1) / 60) % 6
+    return v[..., None] * (1 - s[..., None] * (1 - np.clip(np.abs(k - 3) - 1, 0, 1)))
+
+
+def belt(rgb, look, wood=0):
+    """`rgb` in 0..1. The cloth is every cyan in the drawing; the rope is its gold, below the hair only."""
+    v, low = rgb.max(-1), rgb.min(-1)
+    d = v - low
+    s = np.where(v > 0, d / np.maximum(v, 1e-6), 0)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    e = np.maximum(d, 1e-6)
+    h = np.where(v == r, ((g - b) / e) % 6, np.where(v == g, (b - r) / e + 2, (r - g) / e + 4)) * 60
+    cloth = ramp(h, 168, 204, 10) * ramp(s, 0.22, 1, 0.12) * ramp(v, 0.2, 1, 0.06)
+    cloth[:wood] = 0
+    if look == "-white":
+        light = np.clip(0.35 + v * 0.68, 0, 1)
+        return rgb + cloth[..., None] * (np.stack([light * 0.97, light * 0.96, light * 0.92], -1) - rgb)
+    # Deep aqua turned straight into gold is olive, so the darker cloth is lifted.
+    lift = np.clip(0.34 + v * 0.62, 0, 1)
+    out = rgb + cloth[..., None] * (rgb_of(np.full_like(h, 42), np.clip(s * 0.9, 0, 0.84), lift) - rgb)
+    if wood:
+        return out
+    rope = ramp(h, 40, 54, 4) * ramp(s, 0.55, 1, 0.12) * ramp(v, 0.3, 1, 0.1)
+    rope[: rope.shape[0] // 3] = 0
+    return out + rope[..., None] * (rgb_of(np.full_like(h, 185), np.clip(s, 0, 0.9), v) - out)
+
+
+def save(im, name):
+    im.save(OUT / f"{name}.webp", quality=82, alpha_quality=90, method=6)
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+for name, (heads, (cx, cy, r)) in CAST.items():
+    for pose in POSES:
+        src = RAW / f"{name}-{pose}.png"
+        if not src.exists():
+            continue
+        if pose not in heads:
+            print(f"{src.name}: no head height in CAST yet, left out")
+            continue
+        drawn = Image.open(src).convert("RGBA")
+        px = np.asarray(drawn, dtype=np.float64) / 255
+        box = drawn.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+        k = SCALE * heads["ready"] / heads[pose]
+        for look in BELTS:
+            rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0)) if look else px[..., :3]
+            full = Image.fromarray((np.clip(np.dstack([rgb, px[..., 3]]), 0, 1) * 255).round().astype("uint8"), "RGBA")
+            cut = full.crop(box)
+            save(cut.resize((round(cut.width * k), round(cut.height * k)), Image.LANCZOS), f"{name}-{pose}{look}")
+            if pose != "ready":
+                continue
+            head = full.crop((cx - r, cy - r, cx + r, cy + r)).resize((168, 168), Image.LANCZOS)
+            for ground, colour in GROUNDS[look].items():
+                back = Image.new("RGBA", head.size, (*colour, 255))
+                back.alpha_composite(head)
+                save(back.convert("RGB"), f"{name}-face{look}{ground}")
