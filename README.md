@@ -75,7 +75,7 @@ Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are
 
 | Landing | Home |
 |---|---|
-| ![Landing page with a live fight in the hero](docs/screens/landing.jpg) | ![Home: the newest fight, one row of controls and the last results](docs/screens/home.jpg) |
+| ![Landing page with the newest fight in the hero](docs/screens/landing.jpg) | ![Home: the newest fight, one row of controls and the last results](docs/screens/home.jpg) |
 | **A decided clash** (the prices the contract stored) | **A squad and its vault** |
 | ![A decided clash: the winner, both coins' moves and the race between the bells](docs/screens/clash-result.jpg) | ![A squad page: its three key holders, the vault balance and the votes](docs/screens/squad.jpg) |
 | **This week's season** | **Play** |
