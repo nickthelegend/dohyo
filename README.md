@@ -18,7 +18,7 @@ pnpm start
 3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The two lines race until the bell.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
-A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen, so you can watch a bell within five minutes of starting, and every settled clash stays open to read.
+A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen and every settled clash stays open to read. If nobody is fighting, that is the last real result.
 
 Ctrl-C stops everything. The first start takes longer (it builds the web app and funds its own testnet accounts).
 
@@ -89,7 +89,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 |---|---|
 | Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
 | Your account | A real OpenZeppelin smart account behind a passkey. Agon's server pays the network fee, shows the most it can be while you sign, and pays only for Agon's contracts, XLM transfers and setting up accounts |
-| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition so there is always a fight to watch |
+| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition fight. They stop while testnet storage is so dear that opening one costs more than 1 XLM, as it has since Dec 22; Home then shows the last real result |
 | **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Agon has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
