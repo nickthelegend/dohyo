@@ -9,8 +9,8 @@
  * smart accounts calling themselves (session-key rules), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
-import { Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, credentialAddress, patient, pay } from "@agon/sdk";
+import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -77,6 +77,7 @@ export class Relay {
   /** True while the relay is getting itself more test XLM, so the app can say so. */
   toppingUp = false;
   readonly allowance = new Allowance();
+  private readonly welcomed = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
   /** Told about every account whose call passes through here. */
   onPlayer?: (address: string) => void;
@@ -112,6 +113,26 @@ export class Relay {
       if (who) this.onPlayer?.(who);
     }
     return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor);
+  }
+
+  /** A few test XLM for a new account, once, when Friendbot can't give it any. They come out of the visitor's allowance too. */
+  async welcome(address: string, visitor: string): Promise<RelayResult> {
+    const no = (error: string): RelayResult => ({ success: false, error, code: "NO_WELCOME" });
+    if (!StrKey.isValidContract(address)) return no("Only a player's account can ask for test XLM.");
+    if (this.welcomed.has(address)) return no("This account already had its test XLM from us.");
+    const amount = xlmToStroops(WELCOME);
+    if (this.allowance.left(visitor) < amount) return no(SPENT);
+    this.welcomed.add(address);
+    try {
+      if ((await xlmBalance(address)) > 0n) return no("This account has test XLM already.");
+      const r = await this.sponsor(new Contract(TESTNET.xlm).call("transfer", new Address(this.kp.publicKey()).toScVal(), new Address(address).toScVal(), nativeToScVal(amount, { type: "i128" })), visitor);
+      if (r.success) this.allowance.add(visitor, amount);
+      else if (r.code !== "UNCONFIRMED") this.welcomed.delete(address);
+      return r;
+    } catch (e) {
+      this.welcomed.delete(address);
+      return no((e as Error).message.slice(0, 200));
+    }
   }
 
   /** Pays for one contract call out of a visitor's allowance. */

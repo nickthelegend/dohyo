@@ -397,6 +397,8 @@ i, em { font-style: normal; }
 .rung span { color: var(--muted); }
 
 /* ---------- states ---------- */
+.out { display: grid; gap: 10px; background: #1d0b0c; border-radius: 14px; padding: 16px; font-size: 17px; }
+.out .past { font-size: 16px; color: var(--muted); }
 .err { display: flex; gap: 12px; align-items: flex-start; background: #1d0b0c; color: #ffb1ab; border-radius: 14px; padding: 14px 16px; font-size: 16px; overflow-wrap: anywhere; }
 .err .x { font-weight: 800; color: var(--down); }
 .err .btn { margin-top: 10px; }

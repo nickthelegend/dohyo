@@ -5,7 +5,7 @@ import { useWallet } from "../lib/wallet";
 import { sideOf, useOpenClash } from "../lib/fight";
 import { useHouse } from "./common";
 import { useJoin } from "./join";
-import { CoinToken, DirPick, Seg } from "./ui";
+import { CoinToken, DirPick, OutOfXlm, Seg } from "./ui";
 
 const COINS = ["XLM", "BTC", "ETH", "SOL"];
 
@@ -22,6 +22,7 @@ export function QuickFight() {
     const who = await join();
     if (who) await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, invited: talos?.address }, who);
   };
+  if (house?.out) return <OutOfXlm why={house.out} />;
   return (
     <section className="dock quick" aria-label="Start a fight">
       <div className="coins" role="group" aria-label="Your coin">
