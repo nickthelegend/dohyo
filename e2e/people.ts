@@ -41,6 +41,7 @@ async function main() {
     await tom.page.locator(".edit textarea").fill("Up on XLM since Monday.");
     await shot(tom, "edit");
     await tap(tom, "Save");
+    await tom.page.locator(".edit").waitFor({ state: "detached", timeout: 40_000 }).catch((e) => fail(tom, "saving the profile", e));
     await see(tom, "has a few words on the profile", "Up on XLM since Monday.");
     await shot(tom, "me");
     await tom.page.goto(`${WEB}/settings`);
