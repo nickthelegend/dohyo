@@ -4,7 +4,7 @@
  */
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
@@ -56,7 +56,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const alive = r.entries.filter((e) => e.out_round === 0);
   const mine = r.entries.find((e) => e.player === w.address);
   const kind = kindOfAll(r.entries.map((e) => e.player));
-  const joining = st === "Open" && now < start;
+  const joining = st === "Open" && now < closesAt(start);
   const seats: (Entry | null)[] = joining ? [...r.entries, ...Array<null>(Math.max(0, r.max_players - r.entries.length)).fill(null)] : byPlace(r);
   const run = (what: "start" | "advance") =>
     act(async () => {
@@ -70,7 +70,11 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
     <>
-      Joining closes in <b className="num">{clock(start - now)}</b>
+      Joining closes in <b className="num">{clock(closesAt(start) - now)}</b>
+    </>
+  ) : st === "Open" && now < start ? (
+    <>
+      The deal in <b className="num">{clock(start - now)}</b>
     </>
   ) : st === "Open" ? (
     "Dealing the coins"

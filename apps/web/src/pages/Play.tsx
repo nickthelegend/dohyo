@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, canFight, formatUsd, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
+import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, useWidth, utc, clock } from "../lib/hooks";
@@ -18,7 +18,7 @@ import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
 import { houseName } from "../lib/demo";
-import { LEAD, sideOf, useOpenClash } from "../lib/fight";
+import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { useTick } from "../lib/live";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
@@ -49,7 +49,7 @@ function Arena() {
   const all = list.data ?? [];
   const live = all.filter((c) => phaseOf(c, now) === "live").length;
   const waiting = all.filter((c) => phaseOf(c, now) === "open").length;
-  const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < Number(r.start_ts)).length;
+  const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts)).length;
   const modes = [
     { to: "/play/clash", art: ART.clashScene, at: "50% 50%", t: "Clash", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
     { to: "/play/rooms", art: ART.arena, at: "12% 60%", t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
@@ -287,7 +287,8 @@ function ClashLobby() {
         <Seg sm label="Fight length" value={rounds} onChange={setRounds} items={LENGTHS.map((r) => ({ key: r, label: `${r * 5} min` }))} />
         <details className="fold">
           <summary>Why not one minute?</summary>
-          <p>Reflector publishes a price every five minutes. A fair fight starts and ends on prices nobody knew.</p>
+          <p>Reflector publishes one price every five minutes, the average of those five minutes.</p>
+          <p>That is also why corners close four minutes before the bell: later than that, the opening price starts to show.</p>
         </details>
 
         <dl className="kv big">
@@ -331,9 +332,9 @@ function RoomsLobby() {
         <Bar title="Rooms" />
         <div className="sky-in">
           <p className="sky-clock num" role="timer">
-            {clock(300 - (now % 300))}
+            {clock(openRound(RESOLUTION, now, BET_LEAD) - BET_LEAD - now)}
           </p>
-          <p>to the next lock</p>
+          <p>until bets close</p>
         </div>
       </section>
       <div className="wrap">
@@ -392,7 +393,7 @@ function RoomsLobby() {
 function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
   const now = useNow();
   const period = Number(room.period);
-  const lock = Math.ceil((now + 1) / period) * period;
+  const lock = openRound(period, now, BET_LEAD);
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
   const hour = usePoll(() => lastHour(room.market), [room.market.symbol, Math.floor(now / 60)], 0);
   const h = hour.data;
@@ -406,7 +407,7 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
         <CoinToken sym={room.market.symbol} size={48} />
         <span className="rr-name">
           <b className="lines-1">{room.name}</b>
-          <span className="num">{clock(lock - now)}</span>
+          <span className="num">{clock(lock - BET_LEAD - now)}</span>
         </span>
         <Spark values={h?.vals ?? []} up={(h?.move ?? 0) >= 0} />
         <span className="rr-price">
@@ -496,8 +497,8 @@ function RoyaleHost() {
   const [more, setMore] = useState(false);
   const [every, setEvery] = useState(false);
   const friends = fill === "friends";
-  const start = nextBoundary(60, now) + (lead - 1) * RESOLUTION;
-  const openTable = (list.data ?? []).find((r) => statusOf(r.status) === "Open" && Number(r.start_ts) > now + 15 && r.entries.length < r.max_players);
+  const start = nextBoundary(LEAD + 15, now) + (lead - 1) * RESOLUTION;
+  const openTable = (list.data ?? []).find((r) => statusOf(r.status) === "Open" && closesAt(r.start_ts) > now + 15 && r.entries.length < r.max_players);
   const seats = Math.min(max, pool.length);
   const toggle = (s: string) => {
     setPool((p) => (p.includes(s) ? p.filter((x) => x !== s) : p.length >= 16 ? p : [...p, s]));
@@ -537,7 +538,7 @@ function RoyaleHost() {
           </div>
           {openTable && (
             <Link className="link join-table" to={`/royale/${openTable.id}`}>
-              Or join #{String(openTable.id)} · {stroopsToXlm(openTable.stake, 0)} XLM · {clock(Number(openTable.start_ts) - now)}
+              Or join #{String(openTable.id)} · {stroopsToXlm(openTable.stake, 0)} XLM · {clock(closesAt(openTable.start_ts) - now)}
             </Link>
           )}
         </div>
@@ -572,11 +573,11 @@ function RoyaleHost() {
           <>
             <h3>Empty seats</h3>
             <Seg sm label="Empty seats" value={fill} onChange={setFill} items={[{ key: "house" as const, label: "House bots, now" }, { key: "friends" as const, label: "Friends first" }]} />
-            {friends && <p className="hint">Bots take what's left before the bell.</p>}
+            {friends && <p className="hint">Bots take what's left before it closes.</p>}
           </>
         )}
         <h3>Joining closes</h3>
-        <Seg sm label="Joining closes" value={lead} onChange={setLead} items={[1, 2, 3, 6].map((n) => ({ key: n, label: n === 1 ? "Next bell" : `~${n * 5} min` }))} />
+        <Seg sm label="Joining closes" value={lead} onChange={setLead} items={[1, 2, 3, 6].map((n) => ({ key: n, label: n === 1 ? "Soonest" : `+${(n - 1) * 5} min` }))} />
         <h3>
           Coin pool <span className="r num">{pool.length}</span>
         </h3>

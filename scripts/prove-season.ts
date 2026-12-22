@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { randomBytes } from "node:crypto";
 import { Address, Keypair, Operation, nativeToScVal } from "@stellar/stellar-sdk";
 import {
-  Agon, Handle, TESTNET, market, nextBoundary, resultOf, sendWithKeypair, statusOf, stroopsToXlm,
+  Agon, Handle, JOIN_LEAD, TESTNET, market, nextBoundary, resultOf, sendWithKeypair, statusOf, stroopsToXlm,
   type SeasonStanding, type Side, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount, readDeployments, submit } from "./lib.ts";
@@ -86,10 +86,10 @@ async function play(): Promise<Proof> {
   const sh = seasonOf(p, sponsor);
   await send(`Sponsored season ${season} with 100 XLM`, sh, sh.build("sponsor", { from: sponsor.publicKey(), season: BigInt(season), amount: 100n * XLM }), sponsor);
 
-  const start = Math.max(nextBoundary(90), season * LENGTH);
-  if (start - now() > 280) {
-    console.log(`waiting for ${at(start - 240)}`);
-    await sleep(Math.max(0, start - now() - 240));
+  const start = Math.max(nextBoundary(JOIN_LEAD + 90), season * LENGTH);
+  if (start - now() > JOIN_LEAD + 280) {
+    console.log(`waiting for ${at(start - JOIN_LEAD - 240)}`);
+    await sleep(Math.max(0, start - now() - JOIN_LEAD - 240));
   }
   const side = (symbol: string, up: boolean): Side => ({ market: { feed: market(symbol).feed as number, symbol }, up }) as Side;
   const ids: bigint[] = [];

@@ -1,26 +1,35 @@
 /**
- * One clash. The arena and its race are one picture from edge to edge; the row under it holds the one thing you can
- * do right now, and Share. Prices, steps, scoring and the coach wait in the Details sheet.
+ * One clash. The two real lines are the picture, with the ring as a strip above them; before the bell it is the coin's
+ * chart with your line on it. The row under it holds the one thing you can do right now, and Share. Prices, steps,
+ * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useNow, useWidth, utc, clock, short } from "../lib/hooks";
+import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
-import { useRace } from "../lib/live";
-import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, CoinToken, DirPick } from "../components/ui";
+import { settleLine, useRace } from "../lib/live";
+import { useQuote } from "../lib/prices";
+import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
+import { ART, AreaChart, Avatar, CoinToken, DirPick, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
-import { Stage } from "../components/Stage";
+import { BellStrike, Stage } from "../components/Stage";
+import { Taunts } from "../components/Push";
+import { PriceChart, Quote } from "../components/PriceChart";
 import { useAct } from "../components/join";
+import { AcceptWar, useMyVaults } from "../components/war";
+import { Chat } from "../chat/Chat";
+import { Icon } from "../chat/Message";
+import { stickerById } from "../chat/stickers";
+import { social, store, useStore, useTalk } from "../lib/social";
 import { AnimatePresence, m } from "../components/motion";
 
 export default function ClashPage() {
@@ -70,51 +79,73 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const names = useNames();
   const race = useRace(c, now);
   const bells = useBells(c, now);
-  const [sheet, setSheet] = useState<"details" | "share" | "join" | null>(null);
-  const [ref, width] = useWidth(390);
+  const [sheet, setSheet] = useState<"details" | "share" | "join" | "chat" | null>(null);
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const done = ph === "won" || ph === "draw" || ph === "void";
   const bSide = c.b_open && !c.joiner ? undefined : c.b;
   const am = move(c.a, bells.a);
   const bm = bSide ? move(bSide, bells.b) : null;
-  const oracle = ph === "settling" && am !== null && bm !== null ? { a: am, b: bm } : null;
-  const drawn = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const off = ph === "expired" || ph === "cancelled" || ph === "void";
-  // The oracle's verdict closes the line the moment it is published, a few seconds before the contract pays.
-  const shown = oracle && !race.final ? { ...race, final: true, a: [...race.a.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.a }], b: [...race.b.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.b }] } : race;
+  // The oracle's verdict closes the lines the moment it is published, a few seconds before the contract pays.
+  const oracle = ph === "settling" && !race.final && am !== null && bm !== null;
+  const shown = oracle ? { ...race, final: true, a: settleLine(race.a, race.span, am), b: settleLine(race.b, race.span, bm), aNow: am, bNow: bm } : race;
+  const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
-  const h = width < 700 ? 200 : 260;
+  const beside = useMedia("(min-width: 1240px)");
+  const s = useStore();
+  const id = String(c.id);
+  useEffect(() => store.watch(id), [id]);
+  // Squad against squad: the server knows both crests. The names and the vaults are on chain either way.
+  const isWar = [c.creator, c.joiner ?? c.invited].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
+  const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
+  const sides = war.data?.kind === "clash" ? war.data.war : undefined;
+  const blocked = useQuote(c.a.market.symbol).down;
+  const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
 
   return (
     <div className="screen clash">
-      <Bar back="/play/clash" title={`Clash #${c.id}`} />
+      <div className="room-cols">
+      <div className="clash-main">
+      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Clash"} #${c.id}`} />
       {off ? (
         <CalledOff c={c} ph={ph}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
         </CalledOff>
       ) : (
         <>
-          <Stage c={c} now={now} race={race} oracle={oracle} you={w.address} />
-          <section className="track" ref={ref} aria-label={drawn ? "The race" : "The price"}>
-            {drawn && (race.line || race.final || oracle) ? (
-              <>
-                <Race race={shown} elapsed={Math.max(0, now - start)} live={ph === "live"} aName={label(c.creator, "Corner A")} bName={label(c.joiner, "Corner B")} h={h} />
-                <div className="track-foot">
-                  {race.line && <span className="src">Coinbase</span>}
-                  <span className="src ring">Reflector decides</span>
-                  <Watching c={c} live={ph === "live"} names={names} />
-                </div>
-              </>
-            ) : drawn ? (
-              <p className="quiet-line">No live line for {c.a.market.symbol}. Reflector's price decides.</p>
-            ) : (
-              <PriceCard side={c.a} start={start} end={end} now={now} stored={false} h={h - 40} />
-            )}
-          </section>
+          <div className="fight-pic">
+            <Stage c={c} now={now} race={shown} you={w.address} sure={oracle} war={sides} />
+            <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
+              {begun && (shown.a.length > 0 || (race.line && !blocked)) ? (
+                <>
+                  <Race race={shown} start={start} live={ph === "live"} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
+                  <div className="track-foot">
+                    <span className="pc-src">Reflector decides</span>
+                    <Watching c={c} live={ph === "live"} names={names} />
+                  </div>
+                </>
+              ) : (
+                <Coin c={c} now={now} you={w.address} />
+              )}
+            </section>
+            <Taunts list={s.taunts} />
+            <BellStrike ph={ph} />
+          </div>
+          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : null}
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}
+      </div>
+      {beside && (
+        <aside className="room-chat" aria-label="Ringside chat">
+          {talk}
+        </aside>
+      )}
+      </div>
+      <Sheet open={sheet === "chat" && !beside} onClose={() => setSheet(null)} title="Ringside">
+        {talk}
+      </Sheet>
 
       <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Clash #${c.id}`}>
         <Steps c={c} ph={ph} now={now} />
@@ -147,6 +178,67 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       <Sheet open={sheet === "join" && ph === "open"} onClose={() => setSheet(null)} title="Take the corner">
         <JoinPick c={c} onDone={() => (setSheet(null), reload())} />
       </Sheet>
+    </div>
+  );
+}
+
+/** Before the bell, and for a coin without a live line: its own chart, with what has to happen for this corner to win. */
+function Coin({ c, now, you }: { c: Clash; now: number; you?: string | null }) {
+  const start = Number(c.start_ts);
+  const mine = you && you === c.joiner ? c.b : !you || you === c.creator || c.b_open ? c.a : c.joiner ? c.a : c.b;
+  const [k, setK] = useState<Side>(mine);
+  const other = c.b_open && !c.joiner ? undefined : c.b;
+  const against = !!other && other.market.symbol !== c.a.market.symbol;
+  const side = against ? k : mine;
+  return (
+    <>
+      <div className="track-coin">
+        {against ? (
+          <Seg sm label="Which coin" value={side.market.symbol} onChange={(s) => setK(s === c.a.market.symbol ? c.a : c.b)} items={[c.a, c.b].map((s) => ({ key: s.market.symbol, label: s.market.symbol }))} />
+        ) : null}
+        <Quote symbol={side.market.symbol} />
+      </div>
+      <PriceChart key={side.market.symbol} symbol={side.market.symbol} bet={now < clashEnd(c) ? { up: side.up, start, end: clashEnd(c), word: against ? "Score" : undefined } : undefined} />
+    </>
+  );
+}
+
+/** Minutes to go: a fight that is already on, one tap away. The clock in the top bar leads back. */
+function Meanwhile({ c, now }: { c: Clash; now: number }) {
+  const names = useNames();
+  const list = useClashes();
+  const on = (list.data ?? []).find((x) => x.id !== c.id && phaseOf(x, now) === "live" && clashEnd(x) - now > 20);
+  if (!on) return null;
+  return (
+    <Link className="meanwhile" to={`/clash/${on.id}`}>
+      <Avatar address={on.creator} size={36} />
+      <Avatar address={on.joiner} size={36} />
+      <b className="lines-1">
+        {bare(nameOf(names, on.creator))} vs {bare(nameOf(names, on.joiner))}
+      </b>
+      <span className="num">
+        <LiveDot /> {clock(clashEnd(on) - now)}
+      </span>
+    </Link>
+  );
+}
+
+/** A sticker over the ring: one tap throws it, and both fighters and everybody watching see it. */
+const QUICK = ["glaux/come-on", "glaux/charge", "glaux/knocked-out", "glaux/we-won", "glaux/oh-no", "glaux/watching"];
+function Throw({ clash }: { clash: string }) {
+  const w = useWallet();
+  const act = useAct();
+  const talk = useTalk();
+  return (
+    <div className="throw" role="group" aria-label="Throw a sticker over the ring">
+      {QUICK.map((id) => {
+        const s = stickerById(id)!;
+        return (
+          <button key={id} aria-label={`Throw ${s.name}`} onClick={act(async (who) => void (await talk(who, () => social.act("taunt.throw", { clash, sticker: id }).catch(w.report))))}>
+            <img src={s.src} alt="" width={48} height={48} />
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -196,7 +288,9 @@ function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<s
             </AnimatePresence>
           </button>
         ))}
-      <span className="num">{crowd.watching} watching</span>
+      <span className="num eyes" aria-label={`${crowd.watching} watching`}>
+        <Icon d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" size={20} /> {crowd.watching}
+      </span>
     </span>
   );
 }
@@ -248,11 +342,11 @@ function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
   const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought
     ? [
         { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
-        { t: "No rival", s: `Closed at ${utc(start)}`, on: "done" },
-        { t: "Stake returned", s: ph === "expired" ? "The keeper sends it back" : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
+        { t: "No rival", s: `Closed at ${utc(closesAt(start))}`, on: "done" },
+        { t: "Stake returned", s: ph === "expired" ? `The keeper sends it back after ${utc(start)}` : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
       ]
     : [
-        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(start)}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
+        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(closesAt(start))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
         { t: "Opening bell", s: utc(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
         { t: "Final bell", s: `${utc(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
         { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector missed a price" : ph === "draw" ? "Dead heat" : "By the contract", on: decided ? "done" : ph === "settling" ? "now" : "next" },
@@ -288,7 +382,7 @@ function OnChain({ c }: { c: Clash }) {
 }
 
 /** One row: the action that fits this phase and this visitor, then Share and Details. */
-function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join") => void; reload: () => void }) {
+function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();
@@ -299,6 +393,7 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const reserved = !!c.invited && c.invited !== w.address;
+  const invitedMine = useMyVaults().some((s) => s.vault === c.invited);
   const canSettle = st === "Matched" && now >= end + 60;
   const canCancel = (st === "Open" && (youA || now >= start)) || (st === "Matched" && now >= end + 86400);
   const settle = act(async () => {
@@ -322,6 +417,7 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
       </button>
     );
   else if (ph === "won" || ph === "draw" || ph === "void") main = <Rematch c={c} playing={playing} />;
+  else if (ph === "expired" && !canCancel) main = null;
   else if (ph === "expired")
     main = (
       <button className="btn lg" disabled={!!w.busy} onClick={cancel}>
@@ -338,9 +434,10 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
     main = (
       <>
         <CopyLink label="Copy challenge link" main />
-        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in before the bell" : "Waiting for a rival"}</span>
+        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in if nobody comes" : "Waiting for a rival"}</span>
       </>
     );
+  else if (ph === "open" && reserved && invitedMine) main = <AcceptWar c={c} />;
   else if (ph === "open" && reserved) main = <span className="dock-note">Reserved for {names[c.invited!] ? nameOf(names, c.invited) : short(c.invited!)}</span>;
   else if (ph === "open")
     main = c.b_open ? (
@@ -357,7 +454,7 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? "Fight Talos yourself" : "Open your own clash"}
+        {house?.ready ? "Fight Talos" : "Your own fight"}
       </Link>
     );
   return (
@@ -369,16 +466,21 @@ function Dock({ c, ph, now, open, reload }: { c: Clash; ph: Phase; now: number; 
         </button>
       )}
       <span className="dock-end">
-        <button className="btn ghost" onClick={() => open("share")}>
-          Share
-        </button>
-        <button className="btn ghost" onClick={() => open("details")}>
-          Details
-        </button>
+        {chat && <More label="Chat" d="M4 5h16v11H9l-5 4z" onClick={() => open("chat")} />}
+        <More label="Share" d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" onClick={() => open("share")} />
+        <More label="Details" d="M5 7h14M5 12h14M5 17h9" onClick={() => open("details")} />
       </span>
     </section>
   );
 }
+
+/** A second action: its word on a desk, its picture on a phone. */
+const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
+  <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>
+    <Icon d={d} size={22} />
+    <span>{label}</span>
+  </button>
+);
 
 /** Same coin, same stake, same rival, one tap. */
 function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
@@ -392,7 +494,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   if (next)
     return (
       <Link className="btn lg" to={`/clash/${next.id}`}>
-        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(Number(next.start_ts) - now)}` : "Go to the rematch"}
+        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(closesAt(next.start_ts) - now)}` : "Go to the rematch"}
       </Link>
     );
   if (terms)
@@ -502,8 +604,9 @@ function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {
     <details className="fold">
       <summary>How it is scored</summary>
       <p>
-        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. The contract reads both prices from Reflector itself.
+        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. Both prices are Reflector's, read by the contract itself, and each is the average of the five minutes before its bell.
       </p>
+      <p>Nobody can join later than four minutes before the opening bell. After that, its price starts to show.</p>
       <p>The higher score takes both stakes. A tie or a missing price returns them.</p>
       <p>Reflector publishes every five minutes, so that is the shortest fight.</p>
       {c.stale && <ErrorBox error="Reflector missed a price, so both stakes went back." />}

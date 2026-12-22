@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { roundAt, roundTime, roundMessage, drawRound, QUICKNET, DRAW_LEAD_ROUNDS } from "../../src/drand.js";
 import { FIGHT_MARKETS, formatUsd, market, priceToNumber, scorePct } from "../../src/markets.js";
 import { stroopsToXlm, xlmToStroops } from "../../src/network.js";
+import { unmask } from "../../src/agon.js";
 
 describe("drand quicknet timing", () => {
   it("roundTime and roundAt invert each other", () => {
@@ -59,5 +60,18 @@ describe("the coins on offer", () => {
   it("leave out Polygon, which still has its name for old prices", () => {
     expect(FIGHT_MARKETS.some((m) => m.symbol === "MATIC")).toBe(false);
     expect(market("MATIC").name).toBe("Polygon");
+  });
+});
+
+describe("one of Reflector's stored publishes", () => {
+  const at = (hex: string) => Uint8Array.from(Buffer.from(hex.padEnd(64, "0"), "hex"));
+  it("puts each price with its asset when some have none", () => {
+    // Recorded from the crypto feed at 1797935400: assets 9 and 11 had no price.
+    const got = unmask({ mask: at("fff5"), prices: Array.from({ length: 14 }, (_, i) => BigInt(i + 1)) });
+    expect(got.map(([i]) => i)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 13, 14, 15]);
+    expect(got.find(([i]) => i === 13)).toEqual([13, 12n]);
+  });
+  it("reads the ninth asset from the second byte", () => {
+    expect(unmask({ mask: at("ff01"), prices: Array.from({ length: 9 }, (_, i) => BigInt(i + 1)) }).at(-1)).toEqual([8, 9n]);
   });
 });
