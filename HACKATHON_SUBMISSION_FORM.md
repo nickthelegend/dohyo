@@ -7,7 +7,7 @@ Due **Dec 29 2026 20:00 UTC**. Prize amounts and tracks: copy them from the even
 | Project name | Dohyo |
 | Tagline | Bet a friend, or a house bot, that your coin will beat theirs in five minutes. A Stellar contract reads the oracle and pays the winner. |
 | Network | Stellar testnet |
-| Repository | https://github.com/nickthelegend/agon _(private until submission)_ |
+| Repository | https://github.com/nickthelegend/dohyo _(private until submission)_ |
 | Demo video | _to record_ |
 | Live app | _not hosted yet; `pnpm start` runs all of it, and the Dockerfile and vercel.json are ready_ |
 | Team | Nivesh Gajengi |
