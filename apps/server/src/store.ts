@@ -30,6 +30,9 @@ export interface Squad {
   createdAt: number;
 }
 
+/** What a squad votes on: one call by its vault. */
+export type Vote = Pick<Proposal, "summary" | "func" | "auth" | "otherAuth" | "contextRuleIds" | "createdBy">;
+
 export interface Proposal {
   id: string;
   squad: string;

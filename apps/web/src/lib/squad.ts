@@ -10,9 +10,9 @@
  */
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { rpc, xdr } from "@stellar/stellar-sdk";
+import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, credentialAddress, inviteMessage, ruleIdsFor, hostCall, type SquadOnChain, type Tx } from "@agon/sdk";
+import { TESTNET, inviteMessage, vaultCall, type SquadOnChain, type Tx } from "@agon/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { api } from "./server";
@@ -53,10 +53,7 @@ export interface Proposal {
   createdAt: number;
 }
 
-/** The vault's default context rule (created by the constructor). */
-export const DEFAULT_RULE = 0;
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
-const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
 const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
@@ -192,28 +189,9 @@ export function passkeySigner(m: SquadMember): AuthDigestSigner {
   };
 }
 
-/** Turns a built call into a squad proposal: the vault's entry (unsigned) plus any other entries. */
+/** Puts a built call to the squad's vote: the vault's entry (unsigned) plus any other entries. */
 export async function propose(squad: Squad, tx: Tx<unknown>, summary: string, createdBy: string): Promise<Proposal> {
-  const call = hostCall(tx.built!);
-  let auth = "";
-  const otherAuth: string[] = [];
-  for (const a of call.auth) {
-    const e = xdr.SorobanAuthorizationEntry.fromXDR(a, "base64");
-    if (credentialAddress(e) === squad.vault) auth = a;
-    else otherAuth.push(a);
-  }
-  if (!auth) throw new Error("This call doesn't need the squad vault's authorisation.");
-  const latest = await rpcServer.getLatestLedger();
-  return api.post<Proposal>(`/squads/${squad.id}/proposals`, {
-    summary,
-    func: call.func,
-    auth,
-    otherAuth,
-    contextRuleIds: ruleIdsFor(xdr.SorobanAuthorizationEntry.fromXDR(auth, "base64"), DEFAULT_RULE),
-    expiration: latest.sequence + 720, // ~1 hour for the other members to sign
-    signers: [],
-    createdBy,
-  });
+  return api.post<Proposal>(`/squads/${squad.id}/proposals`, { summary, ...vaultCall(tx, squad.vault), createdBy });
 }
 
 /** Adds this member's passkey signature to a proposal; the server relays at the threshold. */

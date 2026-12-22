@@ -8,10 +8,11 @@ import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { StrKey, xdr } from "@stellar/stellar-sdk";
-import { credentialAddress } from "@agon/sdk";
+import { credentialAddress, server as testnet } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
-import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember } from "./store.ts";
+import { Matches } from "./matches.ts";
+import { Store, type ChatMessage, type Proposal, type Squad, type SquadMember, type Vote } from "./store.ts";
 import { coach, coachAvailable } from "./coach.ts";
 import { clashCard } from "./cards.ts";
 import { checkSigned, deployVault, findSquad, houseSign } from "./squads.ts";
@@ -41,6 +42,37 @@ const relay = new Relay(relayKp);
 const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
+
+/** Puts a vote in a squad's inbox. Its members have about an hour to sign. */
+async function addVote(squad: string, v: Vote): Promise<Proposal> {
+  const pr: Proposal = {
+    id: randomUUID().slice(0, 8),
+    squad,
+    summary: clean(v.summary, 160),
+    func: String(v.func),
+    auth: String(v.auth),
+    otherAuth: Array.isArray(v.otherAuth) ? v.otherAuth.map(String) : [],
+    contextRuleIds: v.contextRuleIds,
+    expiration: (await testnet.getLatestLedger()).sequence + 720,
+    signers: [],
+    status: "collecting",
+    createdBy: String(v.createdBy),
+    createdAt: Date.now(),
+  };
+  store.data.proposals.push(pr);
+  store.save();
+  return pr;
+}
+const matches = new Matches(
+  (a) => house?.has(a) ?? false,
+  addVote,
+  (id, why) => {
+    const pr = store.data.proposals.find((x) => x.id === id);
+    if (pr?.status !== "collecting") return;
+    Object.assign(pr, { status: "failed", error: why });
+    store.save();
+  },
+);
 
 /** What the relay and keeper keep ready, so most calls never wait. A dearer one gets its own top-up before it is sent. */
 const FLOAT = 5_000;
@@ -242,6 +274,19 @@ const server = createServer(async (req, res) => {
       console.log(`squad ${squad.id} vault ${d.vault} ${d.hash}`);
       return send(res, 200, squad);
     }
+    // --- squad against squad ---
+    if (p === "/squads/waiting") return send(res, 200, matches.list());
+    const sm = /^\/squads\/([\w-]+)\/match$/.exec(p);
+    if (sm) {
+      if (req.method === "GET") return send(res, 200, matches.state(sm[1], url.searchParams.get("by") ?? undefined));
+      const b = await body<{ by: string; leave?: boolean; symbol?: string; up?: boolean; stake?: number }>(req);
+      const squad = await findSquad(sm[1], store.data.squads);
+      if (!squad?.vault) return send(res, 404, { error: "no such squad, or it has no vault yet" });
+      if (!squad.members.includes(String(b.by))) return send(res, 403, { error: "only this squad's members can do that" });
+      if (b.leave) matches.leave(squad.id);
+      else await matches.wait(squad, String(b.by), String(b.symbol), !!b.up, Number(b.stake));
+      return send(res, 200, matches.state(squad.id, String(b.by)));
+    }
     const sq = /^\/squads\/([\w-]+)(?:\/proposals(?:\/([\w-]+))?)?$/.exec(p);
     if (sq) {
       if (!p.includes("/proposals")) {
@@ -253,27 +298,11 @@ const server = createServer(async (req, res) => {
       if (!squad) return send(res, 404, { error: "no such squad" });
       if (!sq[2] && req.method === "GET") return send(res, 200, store.data.proposals.filter((x) => x.squad === squad.id).slice(-30).reverse());
       if (!sq[2] && req.method === "POST") {
-        const b = await body<Proposal>(req);
+        const b = await body<Vote>(req);
         if (!squad.vault) return send(res, 400, { error: "this squad has no vault yet" });
         if (!squad.members.includes(String(b.createdBy))) return send(res, 403, { error: "only this squad's members can propose" });
         if (credentialAddress(xdr.SorobanAuthorizationEntry.fromXDR(String(b.auth), "base64")) !== squad.vault) return send(res, 400, { error: "that call isn't for this squad's vault" });
-        const pr: Proposal = {
-          id: randomUUID().slice(0, 8),
-          squad: squad.id,
-          summary: clean(b.summary, 160),
-          func: String(b.func),
-          auth: String(b.auth),
-          otherAuth: Array.isArray(b.otherAuth) ? b.otherAuth.map(String) : [],
-          contextRuleIds: b.contextRuleIds,
-          expiration: Number(b.expiration),
-          signers: [],
-          status: "collecting",
-          createdBy: String(b.createdBy),
-          createdAt: Date.now(),
-        };
-        store.data.proposals.push(pr);
-        store.save();
-        return send(res, 200, pr);
+        return send(res, 200, await addVote(squad.id, b));
       }
       const pr = store.data.proposals.find((x) => x.id === sq[2] && x.squad === squad.id);
       if (!pr) return send(res, 404, { error: "no such proposal" });
@@ -299,6 +328,7 @@ const server = createServer(async (req, res) => {
           pr.status = r.success ? "submitted" : "failed";
           pr.hash = r.data?.hash;
           pr.error = r.error;
+          void matches.sent(pr);
         }
         store.save();
         return send(res, 200, pr);

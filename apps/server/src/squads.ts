@@ -18,6 +18,7 @@ const reads = new Agon();
 /** What the signing inbox needs to know about a squad, whichever registry it is in. */
 export interface VaultSquad {
   id: string;
+  name: string;
   vault: string;
   members: string[];
   threshold: number;
@@ -26,11 +27,11 @@ export interface VaultSquad {
 /** A squad by its on-chain id, or by its v1 id from the server's file. */
 export async function findSquad(id: string, v1: Squad[]): Promise<VaultSquad | null> {
   const old = v1.find((s) => s.id === id);
-  if (old) return { id, vault: old.vault, members: old.members.map((m) => m.address), threshold: old.threshold };
+  if (old) return { id, name: old.name, vault: old.vault, members: old.members.map((m) => m.address), threshold: old.threshold };
   if (!/^\d{1,9}$/.test(id)) return null;
   try {
     const s = await reads.squads.get(BigInt(id));
-    return { id, vault: s.vault ?? "", members: s.members.map((m) => m.address), threshold: 2 };
+    return { id, name: s.name, vault: s.vault ?? "", members: s.members.map((m) => m.address), threshold: 2 };
   } catch (e) {
     if (/NoSuchSquad/.test((e as Error).message)) return null;
     throw e;

@@ -54,6 +54,16 @@ export function ruleIdsFor(a: xdr.SorobanAuthorizationEntry, ruleId: number): nu
   return Array.from({ length: count(a.rootInvocation) }, () => ruleId);
 }
 
+/** A built call as a squad's vote: the vault's own auth entry for two members to sign, and whatever else the call needs. */
+export function vaultCall(tx: contract.AssembledTransaction<unknown>, vault: string) {
+  const { func, auth: all } = hostCall(tx.built!);
+  const entries = all.map((x) => xdr.SorobanAuthorizationEntry.fromXDR(x, "base64"));
+  const i = entries.findIndex((e) => credentialAddress(e) === vault);
+  if (i < 0) throw new AgonError("This call doesn't need the squad vault's authorisation.");
+  // The vault's default rule, made with it: any two of its three signers.
+  return { func, auth: all[i], otherAuth: all.filter((_, k) => k !== i), contextRuleIds: ruleIdsFor(entries[i], 0) };
+}
+
 export async function relay(url: string, call: HostCall): Promise<RelayResponse & { data: NonNullable<RelayResponse["data"]> }> {
   let res: Response;
   try {
