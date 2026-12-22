@@ -1,7 +1,7 @@
 """The app's pictures from the drawings: scenes edge to edge, figures and things cut to the drawing on a clear square.
 The fighters in the ring have their own script, fighter-belts.py.
 
-    python3 scripts/web-art.py <folder with <name>.png>      (needs Pillow)
+    python3 scripts/web-art.py <folder with <name>.png> [name ...]      (needs Pillow; with names, only those objects)
 
 Writes apps/web/public/art/<name>.webp for the drawings it finds, and says which are missing.
 """
@@ -18,6 +18,28 @@ SCENES = {"ring-night": 1536, "ring-tall": 1024, "push-wide": 1536, "push-tall":
 # so they have a second file for that.
 KAJI = ["ready", "win", "lost", "sit", "waving", "thinking", "waiting", "searching", "cheering", "shrugging", "asleep", "sad", "storm", "refund", "setup", "rankup"]
 LARGE = {"searching", "cheering", "refund"}
+# Things on a clear ground, and the files they become: those keep the names and sizes of the first set, so a new drawing
+# changes nothing else. The largest place shows one 150 px wide, a tab 34.
+OBJECTS = {
+    "hands": [("tile-clash", 640)],
+    "belts": [("tile-squads", 640), ("tab-squads", 160)],
+    "ring": [("tab-play", 160), ("tab-rooms", 160)],
+    "fan": [("scroll-quill", 640)],
+    "house": [("tab-home", 160), ("crest", 640)],
+    "cup": [("trophy", 640)],
+    "steps": [("podium", 640)],
+    "bell": [("bell", 640)],
+    "chest": [("escrow-chest", 640)],
+    "lots": [("amphora-lots", 640)],
+    "clappers": [("radar", 640)],
+    "lock": [("reflector-shield", 640)],
+    "lantern": [("oracle-lighthouse", 640)],
+    "tea": [("empty", 640)],
+    "cushion": [("empty-ring", 640)],
+    "stand": [("laurel-empty", 640)],
+    "hourglass": [("sundial", 640)],
+    **{f"rank-{i + 1}": [(f"rank-{r}", 512)] for i, r in enumerate(["bronze", "silver", "gold", "platinum", "obsidian", "diamond"])},
+}
 MOST = 400_000
 
 
@@ -28,6 +50,23 @@ def write(im, name):
             return
     sys.exit(f"{name} stays over {MOST} bytes")
 
+
+def thing(name):
+    """An object in the middle of its square, as large as it goes."""
+    im = Image.open(RAW / f"{name}.png").convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+    for file, side in OBJECTS[name]:
+        k = side * 0.96 / max(im.size)
+        small = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        square = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+        square.alpha_composite(small, ((side - small.width) // 2, (side - small.height) // 2))
+        write(square, file)
+
+
+if sys.argv[2:]:
+    for name in sys.argv[2:]:
+        thing(name)
+    sys.exit()
 
 missing = []
 for name, side in SCENES.items():
