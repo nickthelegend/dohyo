@@ -10,8 +10,9 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
-import { clock, entryOf, startOf, tooClose } from "./bells.ts";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
+import type { Answer } from "./social/play.ts";
 
 export interface RelayResult {
   success: boolean;
@@ -21,7 +22,7 @@ export interface RelayResult {
 }
 
 export function allowedTargets(): Set<string> {
-  return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
+  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, TESTNET.xlm]);
 }
 
 interface Bells {
@@ -90,6 +91,8 @@ export class Relay {
   private queue: Promise<unknown> = Promise.resolve();
   /** Told about every account whose call passes through here. */
   onPlayer?: (address: string) => void;
+  /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
+  plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
   constructor(
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
@@ -126,6 +129,7 @@ export class Relay {
     }
     let entry: { bell: number; forBot?: boolean } | null = null;
     try {
+      if (outdated(func)) return { success: false, error: OUTDATED, code: "OLD_CONTRACT" };
       const into = entryOf(func, this.isBot);
       const start = into && !("bell" in into) ? await this.bells.start(into.kind, into.id) : null;
       entry = into && "bell" in into ? into : start === null ? null : { bell: start };
@@ -135,7 +139,13 @@ export class Relay {
       if (e instanceof AgonError && e.name_ === "BadCall") return { success: false, error: e.message, code: "INVALID_PARAMS" };
       return { success: false, error: "Stellar testnet isn't answering, so the bell couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
     }
-    return this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
+    // Last, because it counts: from here on the call is sent, or its count is given back.
+    const play = this.plays?.(func, auth);
+    if (play && "no" in play) return { success: false, error: play.no, code: "PLAY_LIMIT" };
+    const r = await this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
+    if (r.code === "UNCONFIRMED") play?.unsure(r.data!.hash);
+    else if (!r.success) play?.undo();
+    return r;
   }
 
   /** A few test XLM for a new account, once, when Friendbot can't give it any. They come out of the visitor's allowance too. */

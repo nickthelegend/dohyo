@@ -16,7 +16,9 @@ const proofPath = new URL("../deployments/proof.json", import.meta.url);
 const proof: { label: string; hash: string }[] = existsSync(proofPath) ? JSON.parse(readFileSync(proofPath, "utf8")).transactions : [];
 
 const claims: { label: string; hash: string }[] = [];
-for (const [name, c] of Object.entries(dep.contracts as Record<string, { uploadTx: string; deployTx: string }>)) {
+type Deployed = { uploadTx: string; deployTx: string };
+const contracts = Object.entries(dep.sets as Record<string, Record<string, Deployed | number>>).flatMap(([set, s]) => Object.entries(s).filter(([, c]) => typeof c === "object").map(([name, c]) => [`${name}, set ${set}`, c as Deployed] as const));
+for (const [name, c] of [...contracts, ["squads", dep.squads as Deployed] as const]) {
   claims.push({ label: `${name}: wasm upload`, hash: c.uploadTx }, { label: `${name}: deploy`, hash: c.deployTx });
 }
 claims.push(...proof);

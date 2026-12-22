@@ -7,7 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "tsx scripts/start.ts",
+    "start": "pnpm install --frozen-lockfile && tsx scripts/start.ts",
     "build": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm --filter @agon/sdk run test && pnpm --filter @agon/server run test && pnpm --filter @agon/web run test",
@@ -28,7 +28,12 @@
     "close:season": "tsx scripts/close-season.ts",
     "test:browser": "tsx e2e/alone.ts",
     "extend:storage": "tsx scripts/extend-storage.ts",
-    "late-pick": "tsx scripts/late-pick.ts"
+    "late-pick": "tsx scripts/late-pick.ts",
+    "write:deployment": "tsx scripts/write-deployment.ts",
+    "switch:contracts": "tsx scripts/switch-contracts.ts",
+    "rehearse:deploy": "AGON_DEPLOYMENT=rehearsal tsx scripts/deploy-rehearsal.ts",
+    "rehearse": "pnpm --filter @agon/sdk run build && AGON_DEPLOYMENT=rehearsal tsx e2e/rehearsal.ts",
+    "rehearse:check": "node --import tsx e2e/rehearsal-check.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",

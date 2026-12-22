@@ -1,7 +1,7 @@
 //! Agon Rooms: a trading room is a parimutuel up/down market on one asset.
 //!
 //! Every `period` seconds (5, 15 or 60 minutes) a new round locks on an oracle
-//! boundary. Players back Up or Down before the lock; after the round the
+//! boundary. Players back Up or Down until four minutes before the lock; after the round the
 //! contract reads `price(asset, lock)` and `price(asset, lock + period)` from
 //! Reflector and splits the whole pool among the winning side, pro rata. No
 //! market maker, no house edge. A flat price, a one-sided pool or a stale
@@ -47,7 +47,7 @@ pub enum Error {
     BetTooSmall = 5,
     /// The lock time is not one of this room's boundaries.
     BadLock = 6,
-    /// The round has locked: bets close at the lock boundary.
+    /// The round has locked.
     RoundLocked = 7,
     /// Bets open at most MAX_ROUNDS_AHEAD rounds before the lock.
     TooFarAhead = 8,
@@ -62,6 +62,8 @@ pub enum Error {
     OraclePending = 14,
     NoBets = 15,
     BadAmount = 16,
+    /// Bets close JOIN_LEAD before the lock boundary.
+    BellTooClose = 17,
 }
 
 #[contracttype]
@@ -308,7 +310,7 @@ impl RoomsContract {
         Ok(b - amount)
     }
 
-    /// Backs Up or Down for the round that locks at `lock_ts`, from the room wallet.
+    /// Backs Up or Down for the round that locks at `lock_ts`, from the room wallet, until `JOIN_LEAD` before it.
     pub fn bet(env: Env, player: Address, room_id: u32, lock_ts: u64, up: bool, amount: i128) -> Result<Round, Error> {
         player.require_auth();
         let r = room(&env, room_id)?;
@@ -321,6 +323,9 @@ impl RoomsContract {
         let now = env.ledger().timestamp();
         if now >= lock_ts {
             return Err(Error::RoundLocked);
+        }
+        if !in_time(&env, lock_ts) {
+            return Err(Error::BellTooClose);
         }
         if lock_ts > now + MAX_ROUNDS_AHEAD * r.period {
             return Err(Error::TooFarAhead);

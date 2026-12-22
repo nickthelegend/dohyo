@@ -47,7 +47,7 @@ struct T {
 
 fn setup_with(feeds: soroban_sdk::Vec<Address>, k: Kit) -> T {
     let beacon_id = k.env.register(lathra::WASM, ());
-    let id = k.env.register(RoyaleContract, (k.xlm.clone(), feeds, beacon_id.clone()));
+    let id = k.env.register(RoyaleContract, (k.xlm.clone(), feeds, beacon_id.clone(), 1u64));
     let c = RoyaleContractClient::new(&k.env, &id);
     let beacon = lathra::Client::new(&k.env, &beacon_id);
     T { k, c, id, beacon }
@@ -173,17 +173,57 @@ fn the_draw_round_is_always_unpublished_when_the_royale_is_created() {
     let t = setup();
     let d = &draws()[2];
     let a = t.k.player(5);
-    t.k.at(d.start_ts - MIN_LEAD + 1);
-    assert_eq!(t.c.try_create(&a, &XLM, &d.start_ts, &2, &pool(&t), &None), Err(Ok(Error::BadStart)));
-    t.k.at(d.start_ts - MIN_LEAD);
+    t.k.at(d.start_ts - JOIN_LEAD);
     let id = t.c.create(&a, &XLM, &d.start_ts, &2, &pool(&t), &None);
     let r = t.c.get(&id);
     let published_at = DRAND_GENESIS + (r.draw_round - 1) * DRAND_PERIOD;
     assert_eq!(published_at, d.start_ts + 6);
-    assert!(published_at > t.k.env.ledger().timestamp() + MIN_LEAD);
-    // And joining closes at the start boundary, 6 s before drand publishes it.
+    assert!(published_at > t.k.env.ledger().timestamp() + JOIN_LEAD);
+    // And nobody joins after the start boundary, 6 s before drand publishes it.
     t.k.at(d.start_ts);
     assert_eq!(t.c.try_join(&id, &t.k.player(5), &None), Err(Ok(Error::LateJoin)));
+}
+
+#[test]
+fn nobody_hosts_or_picks_later_than_four_minutes_before_the_bell() {
+    let t = setup();
+    let start = draws()[2].start_ts;
+    let a = t.k.player(10);
+    let host = |max: u32| t.c.create(&a, &XLM, &start, &max, &pool(&t), &Some(0));
+    let (open, alone) = (host(4), host(4));
+    for (left, pick) in [(241, 1), (240, 2)] {
+        t.k.at(start - left);
+        host(2);
+        t.c.join(&open, &t.k.player(5), &Some(pick));
+    }
+    let late = t.k.player(5);
+    for left in [239, 60, 1] {
+        t.k.at(start - left);
+        assert_eq!(t.c.try_create(&a, &XLM, &start, &2, &pool(&t), &None), Err(Ok(Error::BellTooClose)));
+        assert_eq!(t.c.try_join(&open, &late, &Some(3)), Err(Ok(Error::BellTooClose)));
+        assert_eq!(t.c.try_join(&open, &late, &None), Err(Ok(Error::BellTooClose)));
+    }
+    assert_eq!((t.k.balance(&a), t.k.balance(&late)), (6 * XLM, 5 * XLM));
+    // Nobody came, and the host still gets the stake back before the bell.
+    t.c.cancel(&alone);
+    assert_eq!(t.k.balance(&a), 7 * XLM);
+}
+
+#[test]
+fn a_new_contract_carries_on_above_the_numbers_of_the_one_before() {
+    let k = Kit::new();
+    let beacon_id = k.env.register(lathra::WASM, ());
+    let id = k.env.register(RoyaleContract, (k.xlm.clone(), k.feeds(), beacon_id.clone(), 1_000u64));
+    let t = T { c: RoyaleContractClient::new(&k.env, &id), beacon: lathra::Client::new(&k.env, &beacon_id), id, k };
+    assert_eq!((t.c.first_id(), t.c.list(&0, &20).len()), (1_000, 0));
+    let a = t.k.player(5);
+    let start = draws()[0].start_ts;
+    for n in 1_000..1_002u64 {
+        assert_eq!(t.c.create(&a, &XLM, &start, &2, &pool(&t), &None), n);
+    }
+    let ids: StdVec<u64> = t.c.list(&0, &20).iter().map(|r| r.id).collect();
+    assert_eq!(ids, [1_001, 1_000]);
+    assert_eq!(t.c.try_get(&999), Err(Ok(Error::NotFound)));
 }
 
 #[test]

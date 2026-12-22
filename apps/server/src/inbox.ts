@@ -4,6 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { xdr, type Keypair } from "@stellar/stellar-sdk";
+import { OUTDATED, outdated } from "./bells.ts";
 import type { RelayResult } from "./relay.ts";
 import { refuse } from "./social/errors.ts";
 import { botSpent } from "@agon/sdk";
@@ -39,6 +40,8 @@ export class Inbox {
   constructor(private readonly o: InboxSetup) {
     // Until Dec 23 2026 a signature was counted without looking at it, so what those votes carry means nothing.
     for (const v of this.all()) if (v.status === "collecting" && !v.checked) Object.assign(v, { status: "failed", error: "This vote is from before signatures were checked. Propose it again." });
+    // A vote from before a change of contracts that would begin a fight on the earlier one: nobody sends that any more.
+    for (const v of this.all()) if (v.status === "collecting" && outdated(xdr.HostFunction.fromXDR(v.func, "base64"))) Object.assign(v, { status: "failed", error: "Dohyo moved to new contracts after this vote was made. Propose it again." });
   }
   private all() {
     return this.o.store.data.proposals;
@@ -102,6 +105,7 @@ export class Inbox {
     }
     const kind = voteKind(String(vote.func), entry, squad.vault);
     if (vote.otherAuth?.length || !kind) refuse("BAD_INPUT", "A squad can vote here on fights and on sending XLM from its vault. This is something else.");
+    if (outdated(xdr.HostFunction.fromXDR(String(vote.func), "base64"))) refuse("BAD_INPUT", OUTDATED);
     const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
     const auth = unsigned(entry);
     const pr: Proposal = {

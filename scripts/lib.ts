@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { INCLUSION_FEE, TESTNET, pay } from "../packages/sdk/src/index.ts";
+import { DEPLOYMENTS } from "./write-deployment.ts";
 
 export const server = new rpc.Server(TESTNET.rpcUrl);
 
@@ -39,7 +40,9 @@ export async function submit(kp: Keypair, op: xdr.Operation, label: string): Pro
   return { hash, ledger: got.ledger, returnValue: got.returnValue };
 }
 
-export const DEPLOYMENTS = fileURLToPath(new URL("../deployments/testnet.json", import.meta.url));
+/** A built contract, wherever Cargo was told to put it. */
+export const wasmFile = (name: string) => `${process.env.CARGO_TARGET_DIR ?? fileURLToPath(new URL("../contracts/target", import.meta.url))}/wasm32v1-none/release/agon_${name}.wasm`;
+
 
 export function readDeployments(): Record<string, unknown> {
   return existsSync(DEPLOYMENTS) ? JSON.parse(readFileSync(DEPLOYMENTS, "utf8")) : {};

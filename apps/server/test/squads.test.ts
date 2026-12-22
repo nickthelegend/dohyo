@@ -5,10 +5,10 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Address, Keypair, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
-import { beforeEach, describe, expect, it } from "vitest";
-import { DEPLOYMENT, TESTNET, accountDigest, signedDigest } from "@agon/sdk";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DEPLOYED, DEPLOYMENT, TESTNET, accountDigest, signedDigest } from "@agon/sdk";
 import { Inbox, type InboxSetup } from "../src/inbox.ts";
 import { addedSignature, botFollows, seatKey, signWithKey, signatures, voteKind, type VaultSquad } from "../src/squads.ts";
 import { Store, type Proposal, type Vote } from "../src/store.ts";
@@ -190,6 +190,51 @@ describe("a squad's vote under attack", () => {
     inbox = open();
     expect(inbox.list("1").map((v) => v.status)).toEqual(["submitted", "failed"]);
     await expect(inbox.sign("1", "old", ADA, FIGHT.auth, "ip")).rejects.toEqual(expect.objectContaining({ message: "This vote is over: This vote is from before signatures were checked. Propose it again." }));
+  });
+});
+
+describe("a vote from before a change of contracts", () => {
+  const { sets, timeline } = structuredClone(DEPLOYED);
+  const fresh = (name: string) => StrKey.encodeContract(hash(Buffer.from(name)));
+  const change = () => {
+    DEPLOYED.sets.two = { clash: fresh("clash"), rooms: fresh("rooms"), royale: fresh("royale"), season: fresh("season"), firstClash: 1000, firstRoyale: 1000 };
+    DEPLOYED.timeline = [...timeline, { from: 1, set: "two" }];
+    store.save();
+    store = new Store(store.file);
+    inbox = open();
+  };
+  afterEach(() => void Object.assign(DEPLOYED, structuredClone({ sets, timeline })));
+  const join = () => {
+    const stake = inv(transfer(sets.one.clash, 2));
+    return vote(by(VAULT, inv(args(sets.one.clash, "join", [nativeToScVal(83n, { type: "u64" }), at(VAULT), xdr.ScVal.scvVoid()]), [stake])));
+  };
+
+  it("ends with a clear word if it would open a fight there, and the bot doesn't sign it", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    const v = await inbox.propose("1", ADA, FIGHT);
+    const mine = await passkey(v, keys.ada);
+    change();
+    expect(inbox.list("1")).toMatchObject([{ id: v.id, status: "failed", signers: [], error: "Dohyo moved to new contracts after this vote was made. Propose it again." }]);
+    await expect(inbox.sign("1", v.id, ADA, mine, "ip")).rejects.toEqual(expect.objectContaining({ code: "NOT_ALLOWED", message: expect.stringContaining("Propose it again") }));
+    // A page from before the change can't put one to the vote either.
+    await expect(inbox.propose("1", ADA, FIGHT)).rejects.toEqual(expect.objectContaining({ code: "BAD_INPUT", message: expect.stringContaining("Reload it") }));
+    expect(sent).toEqual([]);
+  });
+
+  it("goes through if it joins a fight that is waiting there, or pays somebody", async () => {
+    of = squad(PEOPLE[0], PEOPLE[1], BOT);
+    const [into, pay] = [await inbox.propose("1", ADA, join()), await inbox.propose("1", ADA, PAYMENT)];
+    change();
+    await expect(inbox.sign("1", into.id, ADA, await passkey(into, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
+    await inbox.sign("1", pay.id, ADA, await passkey(pay, keys.ada), "ip");
+    await expect(inbox.sign("1", pay.id, BO, await passkey(pay, keys.bo), "ip")).resolves.toMatchObject({ status: "submitted" });
+    expect(sent).toHaveLength(2);
+  });
+
+  it("takes no stake for a contract that isn't the fight's", async () => {
+    change();
+    const wrong = vote(by(VAULT, inv(args(DEPLOYMENT.clash, "join", [nativeToScVal(1000n, { type: "u64" }), at(VAULT), xdr.ScVal.scvVoid()]), [inv(transfer(sets.one.clash, 2))])));
+    await expect(inbox.propose("1", ADA, wrong)).rejects.toEqual(code("BAD_INPUT"));
   });
 });
 

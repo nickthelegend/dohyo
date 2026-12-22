@@ -52,7 +52,7 @@ fn registry(k: &Kit, clash: &Address, parts: &Parts, older: Vec<Older>) -> Squad
 
 fn setup() -> T {
     let k = Kit::new();
-    let clash = k.env.register(ClashContract, (k.xlm.clone(), k.feeds()));
+    let clash = k.env.register(ClashContract, (k.xlm.clone(), k.feeds(), 1u64));
     let parts = parts(&k);
     let s = registry(&k, &clash, &parts, Vec::new(&k.env));
     T { clash: ClashContractClient::new(&k.env, &clash), s, parts, k }

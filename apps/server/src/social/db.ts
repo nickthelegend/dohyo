@@ -88,6 +88,18 @@ CREATE TABLE events (seq INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL,
 CREATE TABLE coach_use (day TEXT NOT NULL, who TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (day, who)) WITHOUT ROWID;
 `;
 
+/** Added later. A server without these tables can still open the file, so its version stays the same. */
+const LATER = `
+CREATE TABLE IF NOT EXISTS play_limits (
+  who TEXT PRIMARY KEY, fights INTEGER, xlm INTEGER, next_fights INTEGER, next_fights_at INTEGER, next_xlm INTEGER, next_xlm_at INTEGER, break_until INTEGER
+) WITHOUT ROWID;
+-- what the relay was asked to start, two days' worth. With a hash: nobody could say yet whether it landed
+CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY, who TEXT NOT NULL, at INTEGER NOT NULL, stake INTEGER NOT NULL, hash TEXT, asked_at INTEGER);
+CREATE INDEX IF NOT EXISTS plays_who ON plays (who, at);
+-- a party game as it was last told, for its card
+CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, party TEXT NOT NULL);
+`;
+
 export class Db {
   readonly raw: DatabaseSync;
   private readonly prepared = new Map<string, StatementSync>();
@@ -99,6 +111,7 @@ export class Db {
     const { user_version } = this.raw.prepare("PRAGMA user_version").get() as { user_version: number };
     if (user_version === 0) this.tx(() => this.raw.exec(`${SCHEMA} PRAGMA user_version = 1;`));
     else if (user_version !== 1) throw new Error(`${file} was written by a newer version of this server (schema ${user_version}).`);
+    this.raw.exec(LATER);
   }
 
   private stmt(sql: string): StatementSync {

@@ -1,11 +1,9 @@
 /**
  * The whole way, on the real testnet: main.ts as it runs in production, a real smart account made by a script, its
- * passkey, SDF's web-auth contract, and the app's own client over HTTP. The house bots and the keeper are off, because
- * another server may be running them.
+ * passkey, SDF's web-auth contract, and the app's own client over HTTP.
  */
-import { spawn, spawnSync, type ChildProcess } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,62 +11,37 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
-  Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, sendWithKeypair, server, squadChannel, stroopsToXlm, vaultCall, verifyProof, webAuthArgs,
-  webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
+  Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, fundFromFriendbot, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, returnOf, ruleIdsFor, sendWithKeypair, server, squadChannel,
+  statusOf, stroopsToXlm, vaultCall, verifyProof, webAuthArgs, webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
 } from "@agon/sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
 import { Inbox } from "../../src/inbox.ts";
 import { Relay, type RelayResult } from "../../src/relay.ts";
+import { Db } from "../../src/social/db.ts";
+import { Facts, Feed } from "../../src/social/facts.ts";
 import { describeVote } from "../../src/social/votes.ts";
 import { chainAccepts, findSquad } from "../../src/squads.ts";
 import { Store, type Proposal } from "../../src/store.ts";
+import { App, SITE } from "./app.ts";
 import { ScriptPasskey, makeAccount } from "./script-account.ts";
 
-const SITE = "http://localhost:5190";
 const BOTH = 180_000;
-/** Something in the key's place, no amount to spend, and an address where nothing listens. */
-const COACH = { ANTHROPIC_API_KEY: "not-a-key", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" };
 const passkey = new ScriptPasskey();
+const app = new App();
 let ada = "";
-let main: ChildProcess;
 let base = "";
-let log = "";
-
-const free = () =>
-  new Promise<number>((ok) => {
-    const s = createServer().listen(0, "127.0.0.1", () => {
-      const { port } = s.address() as { port: number };
-      s.close(() => ok(port));
-    });
-  });
-const until = async <T>(what: string, fn: () => Promise<T | undefined | false> | T | undefined | false, ms = 60_000): Promise<T> => {
-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 300))) {
-    const v = await fn();
-    if (v) return v;
-  }
-  throw new Error(`waited ${ms / 1000} s for ${what}. The server said:\n${log.slice(-2_000)}`);
-};
-const client = () => new SocialClient({ server: base, sessions: memorySessions(), origin: SITE });
+const until: App["until"] = (what, fn, ms) => app.until(what, fn, ms);
+const client = () => app.client();
 
 beforeAll(async () => {
-  const dir = mkdtempSync(join(tmpdir(), "agon-main-"));
   // The old file, with a name and a line nobody signed.
-  writeFileSync(join(dir, "agon.json"), JSON.stringify({ chat: [{ id: 1, room: 1, author: "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6", name: "Ada", text: "from before", at: 1_000 }], squads: [], proposals: [], names: {}, nextChat: 2 }));
-  const port = await free();
-  base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: join(dir, "agon.json"), AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "", ...COACH };
-  main = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("../..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
-  for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (log += d));
-  const [made] = await Promise.all([makeAccount(passkey), until("sign-in to be ready", () => /sign-in ready/.test(log), 120_000)]);
+  await app.start({ chat: [{ id: 1, room: 1, author: "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6", name: "Ada", text: "from before", at: 1_000 }], squads: [], proposals: [], names: {}, nextChat: 2 });
+  base = app.base;
+  const [made] = await Promise.all([makeAccount(passkey), until("sign-in to be ready", () => /sign-in ready/.test(app.log), 120_000)]);
   ada = made.address;
   console.log(`smart account ${ada}\nmade in ${made.hash} for ${stroopsToXlm(made.fee)} XLM`);
 }, BOTH);
-afterAll(async () => {
-  if (!main || main.exitCode !== null) return;
-  const gone = new Promise((ok) => main.once("exit", ok));
-  main.kill("SIGTERM");
-  await gone;
-});
+afterAll(() => app.stop());
 
 it("signs in with the passkey over HTTP, talks in a room, and is heard live", async () => {
   const me = client();
@@ -120,6 +93,36 @@ it("a card can only show a fight that is on testnet", async () => {
   await expect(me.say("room:1", { text: "I won", card: { kind: "clash", id: "86", winner: ada } as never })).rejects.toMatchObject({ code: "BAD_INPUT" });
 }, BOTH);
 
+it("a player's own limit stops the relay before it pays, in a second browser too, and never stops them calling a fight off", async () => {
+  const [me, again] = [client(), client()];
+  await me.signIn(ada, passkey.signEntry(SITE));
+  await again.signIn(ada, passkey.signEntry(SITE));
+  await Promise.all([fundFromFriendbot(ada), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
+  const agon = new Agon();
+  const relay = (tx: Parameters<App["relay"]>[1]) => app.relay(passkey, tx);
+  // Only an account nobody has may join, so that no bot takes it.
+  const open = async () => agon.clash.open({ creator: ada, a: { market: { feed: market("ETH").feed, symbol: "ETH" }, up: true }, stake: xlmToStroops(1), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: Keypair.random().publicKey() });
+
+  expect(await me.act("play.limits", { fights: 1 })).toMatchObject({ fights: { most: 1, today: 0 } });
+  const first = await relay(await open());
+  expect(first).toMatchObject({ success: true });
+  const hash = first.data!.hash;
+  expect(await again.limits()).toMatchObject({ fights: { most: 1, today: 1 }, xlm: { today: String(xlmToStroops(1)) } });
+  expect(await relay(await open())).toEqual({ success: false, code: "PLAY_LIMIT", error: "This app won't start more fights today. You set 1 a day as your most. It resets at 00:00 UTC." });
+  await again.act("play.break", { days: 30 });
+  const id = await returnOf<bigint>(hash);
+  const off = await relay(await agon.clash.cancel(id));
+  expect(off).toMatchObject({ success: true });
+  expect(statusOf((await agon.clash.get(id)).status)).toBe("Cancelled");
+  console.log(`clash ${id} opened in ${hash}, called off on a break in ${off.data!.hash}`);
+
+  // How a call's fate is looked up when the relay couldn't tell.
+  const db = new Db(":memory:");
+  const feed = new Feed(db, new Facts(db));
+  const never = Buffer.from(ed25519.utils.randomSecretKey()).toString("hex");
+  expect(await Promise.all([feed.fate(hash, Date.now()), feed.fate(never, Date.now()), feed.fate(never, Date.now() - 600_000)])).toEqual(["landed", "unknown", "failed"]);
+}, BOTH);
+
 it("the podium, a profile and Discover say what the contracts say", async () => {
   const out = client();
   const agon = new Agon();
@@ -166,7 +169,7 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
 
   // Two more take their seats, which opens the vault: Ada with a passkey, and a plain key. It gets 5 XLM.
   const third = Keypair.random();
-  await Promise.all([fund(server, TESTNET.friendbot, third.publicKey()), until("the relay's account", () => /relay and keeper funded/.test(log), 120_000)]);
+  await Promise.all([fund(server, TESTNET.friendbot, third.publicKey()), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
   const pass = (who: string) => ed25519.sign(inviteMessage(id, who), invite);
   const seat = hostCall((await agon.squads.join({ id, who: ada, name: "Ada", key: Buffer.concat([passkey.publicKey, passkey.credential]), pass: pass(ada) })).built!);
   const signed = await passkey.signEntry(SITE)(seat.auth[0], (await server.getLatestLedger()).sequence + 60);

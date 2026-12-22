@@ -13,7 +13,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@agon/sdk";
+import { REHEARSAL_SQUADS, TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@agon/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { api } from "./server";
@@ -89,7 +89,7 @@ export async function allSquads(): Promise<Squad[]> {
     if (page.length < 25) break;
     before = BigInt(page[page.length - 1].id);
   }
-  return out.map(fromChain);
+  return out.filter((s) => !REHEARSAL_SQUADS.has(String(s.id))).map(fromChain);
 }
 
 /** A squad by its number, or by an old v1 link, which leads to the same vault. */

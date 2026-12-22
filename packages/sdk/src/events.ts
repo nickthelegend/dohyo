@@ -1,6 +1,7 @@
 /** Recent on-chain activity: every Agon contract's events from Soroban RPC. */
 import { rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { contractId, server } from "./chain.js";
+import { server } from "./chain.js";
+import { DEPLOYMENT, allSets, type Game } from "./sets.js";
 import { stroopsToXlm } from "./network.js";
 
 export interface ArenaEvent {
@@ -73,6 +74,12 @@ function describe(kind: string, action: string, d: Record<string, unknown>): { t
   return { text: `${kind} ${action}` };
 }
 
+/** Filters for the events of these games on every contract they were ever on. A filter takes five contracts. */
+export function eventFilters(games: Game[], squads = false): rpc.Api.EventFilter[] {
+  const ids = [...new Set([...allSets().flatMap((s) => games.map((g) => s[g])), ...(squads ? [DEPLOYMENT.squads] : [])])];
+  return Array.from({ length: Math.ceil(ids.length / 5) }, (_, i) => ({ type: "contract", contractIds: ids.slice(5 * i, 5 * i + 5) }));
+}
+
 /** The ledger a getEvents cursor points at (the top 32 bits of its event id). */
 export const cursorLedger = (cursor: string) => Number(BigInt(cursor.split("-")[0]) >> 32n);
 
@@ -85,7 +92,7 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
   // A start ledger before the RPC's retention window returns nothing, so clamp it.
   // RPC also scans a bounded ledger range per call, so never start before the contracts existed.
   const start = Math.max(health.oldestLedger + 1, FIRST_DEPLOY_LEDGER, latest.sequence - ledgers);
-  const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "season", "squads"] as const).map(contractId) }];
+  const filters = eventFilters(["clash", "rooms", "royale", "season"], true);
   // getEvents pages forward and scans a bounded stretch of ledgers per call, so a quiet stretch comes back
   // empty with more to read behind it. Walk until the cursor reaches the newest ledger, and keep the tail.
   let page = await server.getEvents({ startLedger: start, filters, limit: 200 });

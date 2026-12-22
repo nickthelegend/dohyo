@@ -69,7 +69,9 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `message.send` | whoever may read the channel, signed in | text up to 1,000 characters, a sticker, a card, a reply, up to 10 mentions |
 | `message.delete` | its author, or the captain | |
 | `message.react` | readers | one emoji, up to 20 different ones on a message |
-| `profile.edit`, `settings.edit` | yourself | a name belongs to whoever signs for it first |
+| `profile.edit`, `settings.edit` | yourself | a name belongs to whoever signs for it first, keeps to one alphabet, and can't look like a house bot, the app or a captain |
+| `play.limits {fights?, xlm?}` | yourself | the most fights and test XLM (in stroops) this app starts for you a day; `null` for none |
+| `play.break {days}` | yourself | 1, 7 or 30 days without new fights; 0 ends it 24 hours later |
 | `person.follow`, `follow.answer` | | a private profile is asked |
 | `person.block`, `person.mute`, `channel.mute` | | a block also ends follows both ways |
 | `dm.answer` | who got the request | somebody you don't follow can write three messages until you answer |
@@ -79,6 +81,7 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
 | `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
 | `squad.join`, `squad.leave` | friends | |
+| `party.open {channel}` | a squad's people | sets up a table of [Closest](#a-game-from-the-channel); one at a time in each channel |
 | `session.end` | yourself | this chat key, or all of them |
 
 If a connection breaks, send the same signed action again. The second one gets `REPLAYED` with what the first one did.
@@ -88,6 +91,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 | Path | What |
 |---|---|
 | `GET /me` | yourself, your squads, DMs, requests, and `seq`, where the stream goes on |
+| `GET /limits` | your own play limits, and what you have used of them today |
 | `GET /channels/:id/messages?before=&around=&limit=` | one page, oldest first |
 | `GET /messages/:id/proof` | what its author signed, for `verifyProof` |
 | `GET /squads/:id`, `/members`, `/invites` | channels only for members, invites only for the captain |
@@ -96,12 +100,37 @@ If a connection breaks, send the same signed action again. The second one gets `
 | `GET /search?q=` | players, squads, coins, and fights that are on |
 | `GET /people/:address`, `/followers`, `/following`; `POST /people` | |
 | `GET /requests`, `GET /notices?before=` | |
+| `GET /party/:id` | a party game's table, for whoever reads its channel |
+| `POST /party/:id {join \| leave \| ready \| start \| price}` | one move at the table; it needs a token but no signature |
 | `POST /invited {code}` | the squad behind an invite |
 | `POST /coach {question, context}` | the coach's answer about a fight or a room, for signed-in players |
 | `POST /card {ref}` | a card's facts, before sending it |
 | `POST /look`, `/typing`, `/read`, `/notices/read` | small things nobody could quote you on, so they need a token but no signature |
 
 Channel ids: `squad:3:general`, `dm:<address>~<address>`, `room:1`, `clash:86`, `royale:4`. Rooms, clashes and royales are open to read. Writing always needs a sign-in.
+
+## Play limits
+
+A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.
+
+- A stricter limit counts at once. A looser one, or the end of a break, counts 24 hours after it was asked for.
+- The limits belong to the account, so a second browser meets the same ones. They outlast a restart.
+- The relay counts first and sends then, in one step of the database, so two requests at the same moment can't both be the last. It takes the count back only if the call surely failed. If nobody knows, it asks Stellar for the transaction, and the count stays until there is an answer.
+- If the database can't be read, whoever set a limit or a break is refused, and everybody else plays on. Who that is stands in `play-limits.json` next to the database, addresses only. Without that file too, nobody is refused and the log says `PLAY LIMITS ARE OFF`.
+- It isn't a lock on the account. See [SECURITY.md](../SECURITY.md).
+
+`playRefusal(limits, stake, timeZone)` in the SDK gives the sentence before the passkey prompt, with the player's own time.
+
+## A game from the channel
+
+"Closest" is for 2 to 8 people of a squad: five rounds, points only, never XLM, and nothing of it touches a contract.
+
+1. Somebody opens a table. The bot's message carries its card, which stays live and ends as the result.
+2. It starts five seconds after everybody at the table is ready, or when the host starts with those who are.
+3. Each round has another coin. Everybody sees the same chart and draws a line where they think the price will be. After 12 seconds the lines lock, and only then does anybody learn where the others' are.
+4. 15 seconds later the last trade on Coinbase at or before that moment decides, read by the server, so it is one price for all. The closest line gets 3 points, the second 2, the third 1. Equally close lines share the better points: 3, 3, 1.
+
+If Coinbase doesn't answer, the round doesn't count and says so. A table lives in memory: when the server starts again, its game is called off. The times are in `PARTY` in the SDK. The `party` event brings the whole table after every change and isn't kept, so read it again after a break.
 
 ## A squad's votes
 

@@ -1,6 +1,6 @@
 /** Profiles, follows, blocks, mutes, reports, and who may write to whom. */
 import {
-  NOTICE_KINDS, PRODUCT, SOCIAL_LIMITS, cleanName, dmChannel,
+  NOTICE_KINDS, SOCIAL_LIMITS, cleanName, dmChannel,
   type Dm, type FollowState, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
 } from "@agon/sdk";
 import { brief, clashCard } from "./cards.ts";
@@ -8,6 +8,7 @@ import { mayRead, parseChannel, writeChannel } from "./chat.ts";
 import { account, apart, art, blocks, count, follows, knows, mutes, nameOf, only, person, squadsOf, text, yes, type Commit, type Context } from "./context.ts";
 import { nameKey } from "./db.ts";
 import { refuse } from "./errors.ts";
+import { captainLike, imitates, oneAlphabet } from "./names.ts";
 import { notify } from "./notices.ts";
 
 type In<K extends keyof SocialActions> = SocialActions[K]["in"];
@@ -51,14 +52,12 @@ export const settingsOf = (p: Row): Settings => {
   return { private: !!p.private, dms: p.dms, notify: Object.fromEntries(NOTICE_KINDS.map((k) => [k, set[k] !== false])) as Settings["notify"] };
 };
 
-/** Names nobody can take: they would look like the app speaking. */
-const RESERVED = ["bot", "coach", "claude", "captain", "house", "admin", "moderator", "mod", "support", "system", "server", "official", "everyone", "here", PRODUCT, `${PRODUCT} team`, `${PRODUCT} bot`].map(nameKey);
-
 export async function editProfile(x: Context, viewer: string, b: In<"profile.edit">): Promise<Commit<Profile>> {
   only(b, ["name", "bio", "picture"]);
   const set: [string, string][] = [];
   if (b.name !== undefined) {
     if (typeof b.name !== "string" || !b.name || cleanName(b.name) !== b.name) refuse("BAD_INPUT", `A name is up to ${SOCIAL_LIMITS.name} letters, numbers, spaces and . _ - '.`);
+    if (!oneAlphabet(b.name)) refuse("BAD_INPUT", "Keep to one alphabet in a name. Letters of two look alike, and somebody could pass for somebody else.");
     set.push(["name", b.name], ["name_key", nameKey(b.name)]);
   }
   if (b.bio !== undefined) set.push(["bio", text(b.bio, SOCIAL_LIMITS.bio, "A bio")]);
@@ -67,7 +66,8 @@ export async function editProfile(x: Context, viewer: string, b: In<"profile.edi
   return () => {
     if (b.name !== undefined) {
       const key = nameKey(b.name);
-      if (RESERVED.includes(key) || [...x.house().values()].some((n) => nameKey(n) === key)) refuse("BAD_INPUT", "That name is taken.");
+      const like = imitates(x, b.name) ?? (b.name === nameOf(x, viewer) ? null : captainLike(x, b.name, viewer)); // what they're called already stays theirs
+      if (like) refuse("BAD_INPUT", like);
       // Names from before sign-in were never proven, so they give way to somebody who signs for one.
       const proven = "EXISTS (SELECT 1 FROM keys WHERE account = people.address)";
       if (x.db.get(`SELECT 1 FROM people WHERE name_key = ? AND address != ? AND ${proven}`, key, viewer)) refuse("BAD_INPUT", "That name is taken.");

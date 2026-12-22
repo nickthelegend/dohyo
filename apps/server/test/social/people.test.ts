@@ -210,11 +210,11 @@ test("squadmates see each other come, go and watch a fight; strangers don't", as
 
 test("a name belongs to whoever signed for it first, and gives way if nobody did", async () => {
   const [ada, nia] = [await w.enter(ADA), await w.enter(NIA)];
-  w.db.run("INSERT INTO people (address, name, name_key, joined_at) VALUES (?, 'Kestrel', 'kestrel', 0)", JUNI); // from the old file, unsigned
-  expect((await ada.client.act("profile.edit", { name: "kestrel", bio: "Fights at noon" })).name).toBe("kestrel");
+  w.db.run("INSERT INTO people (address, name, name_key, joined_at) VALUES (?, 'Harrier', 'harrier', 0)", JUNI); // from the old file, unsigned
+  expect((await ada.client.act("profile.edit", { name: "harrier", bio: "Fights at noon" })).name).toBe("harrier");
   expect((await ada.client.people([JUNI]))[0].name).toBe("Juni"); // back to the name on chain
-  await expect(nia.client.act("profile.edit", { name: "KESTREL" })).rejects.toThrow("taken");
-  expect([ADA, JUNI, NIA].map((a) => w.social.nameOf(a))).toEqual(["kestrel", "Juni", "Nia"]); // for share cards
+  await expect(nia.client.act("profile.edit", { name: "HARRIER" })).rejects.toThrow("That name looks like harrier, the captain of Iron Lotus.");
+  expect([ADA, JUNI, NIA].map((a) => w.social.nameOf(a))).toEqual(["harrier", "Juni", "Nia"]); // for share cards
 });
 
 test("a report reaches whoever runs the server, and must be about something they did", async () => {
@@ -223,4 +223,15 @@ test("a report reaches whoever runs the server, and must be about something they
   await ada.client.act("report", { who: NIA, why: "Rude", message: m.id });
   await expect(ada.client.act("report", { who: BO, why: "Rude", message: m.id })).rejects.toEqual(code("NOT_FOUND"));
   expect(w.db.all("SELECT by, who, why, message FROM reports")).toEqual([{ by: ADA, who: NIA, why: "Rude", message: m.id }]);
+});
+
+test("in a fight from the opening bell to the closing one, and not while it waits to be settled", () => {
+  const { facts } = w.social.x;
+  const now = Math.floor(Date.now() / 1000);
+  const c = [...facts.clashes.values()].find((f) => f.joiner)!;
+  const at = (startTs: number, status: "Open" | "Matched") => {
+    facts.putClash({ ...c, id: "900", creator: ADA, joiner: status === "Open" ? null : BO, status, startTs, rounds: 1 });
+    return facts.fightOf(ADA)?.id;
+  };
+  expect([at(now - 10, "Matched"), at(now + 60, "Matched"), at(now - 10, "Open"), at(now - 299, "Matched"), at(now - 301, "Matched")]).toEqual(["900", undefined, undefined, "900", undefined]);
 });

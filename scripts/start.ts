@@ -1,8 +1,9 @@
 /**
- * pnpm start: the whole of Agon from a fresh clone, with no .env and no keys.
+ * pnpm start: the whole of Dohyo from a fresh clone, with no .env and no keys.
  *
- * Builds what changed, then runs one process that serves the app, sponsors fees, settles fights and plays the
- * house bots. On the first start the server makes its own testnet accounts and funds them from friendbot.
+ * package.json installs the packages first. This builds what changed, then runs one process that serves the app,
+ * sponsors fees, settles fights and plays the house bots. On the first start the server makes its own testnet accounts
+ * and funds them from friendbot.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";

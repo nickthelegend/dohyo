@@ -7,7 +7,7 @@
  */
 import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, FIRST_DEPLOY_LEDGER, STROOPS, TESTNET, contractId, cursorLedger, patient, server as testnet, statusOf, stroopsToXlm,
+  Agon, FIRST_DEPLOY_LEDGER, RESOLUTION, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
 } from "@agon/sdk";
 import type { Db } from "./db.ts";
@@ -197,7 +197,8 @@ export class Facts {
     return [...this.running.values()].filter((c) => c.status === "Matched" && now >= c.startTs);
   }
   fightOf(address: string): ClashFact | undefined {
-    return this.live().find((c) => c.creator === address || c.joiner === address);
+    // Over is over, also while it waits for somebody to settle it.
+    return this.live().find((c) => (c.creator === address || c.joiner === address) && Date.now() / 1000 < c.startTs + c.rounds * RESOLUTION);
   }
 
   putRoyale(now: RoyaleFact, hash?: string) {
@@ -255,7 +256,7 @@ export function movesOf(events: xdr.ContractEvent[], account: string): Moves {
     if (!e.contractId) continue;
     const contract = StrKey.encodeContract(e.contractId.value);
     const [what, a, b] = e.body.v0.topics.map(native);
-    if (contract === contractId("clash") && what === "clash") out.clash = String(b);
+    if (what === "clash" && gameAt(contract)?.game === "clash") out.clash = String(b);
     if (contract !== TESTNET.xlm || what !== "transfer" || (a !== account && b !== account)) continue;
     const data = native(e.body.v0.data) as bigint | { amount: bigint };
     out.moves.push({ out: a === account, other: String(a === account ? b : a), amount: String(typeof data === "bigint" ? data : data.amount) });
@@ -280,6 +281,9 @@ const native = (v: xdr.ScVal): unknown => {
 
 /** How long to wait for a transaction that testnet doesn't know yet. */
 const PATIENCE = 10 * 60_000;
+
+/** What became of a transaction. */
+export type Fate = "landed" | "failed" | "unknown";
 
 /** A squad's vote that the relay has sent. */
 export interface Sent {
@@ -353,13 +357,15 @@ export class Feed {
       if (page.length < 25) break;
       before = page.at(-1)!.id;
     }
-    for (let before = 0n; ; ) {
-      const page = await this.agon.clash.list(before, 25);
-      const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
-      for (const c of page) this.facts.putClash(clashFact(c));
-      if (page.length < 25 || old) break;
-      before = BigInt(page.at(-1)!.id);
-    }
+    // Every contract on its own: a page of fights that are all known and over ends the search there.
+    for (const { clash } of this.agon.each())
+      for (let before = 0n; ; ) {
+        const page = await clash.list(before, 25);
+        const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
+        for (const c of page) this.facts.putClash(clashFact(c));
+        if (page.length < 25 || old) break;
+        before = BigInt(page.at(-1)!.id);
+      }
     for (const c of [...this.facts.running.values()]) await this.clash(c.id);
     for (const b of this.facts.openBets()) await this.bet(b.room, b.lockTs, b.player);
     for (const r of await this.agon.royale.list(0n, 20)) this.facts.putRoyale(royaleFact(r));
@@ -372,7 +378,7 @@ export class Feed {
     this.recordsAt = Date.now();
   }
   async record(squad: string) {
-    const r = await this.agon.squads.record(BigInt(squad));
+    const r = await this.agon.squads.record(BigInt(squad), this.facts.squads.get(squad)?.vault);
     this.facts.putRecord(squad, { balance: String(r.balance), fights: r.stats.fights, wins: r.stats.wins, losses: r.stats.losses, draws: r.stats.draws });
   }
 
@@ -402,6 +408,14 @@ export class Feed {
     const since = Math.max(Number(this.db.meta("moves_since")), Date.now() - 7 * 24 * 3_600_000);
     const all = new Map<string, { squad: string; hash: string }>([...this.waiting, ...this.sent().filter((v) => v.at > since).map((v) => [`${v.squad}/${v.hash}`, v] as const)]);
     for (const v of all.values()) await this.vault(v);
+  }
+
+  /** Asks for a transaction nobody could tell about at `since`. One that testnet still doesn't have when its minute to land is long over never will. */
+  async fate(hash: string, since: number): Promise<Fate> {
+    const tx = await patient(() => this.chain.getTransaction(hash));
+    if (tx.status === rpc.Api.GetTransactionStatus.SUCCESS) return "landed";
+    if (tx.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
+    return tx.latestLedgerCloseTime * 1000 > since + 3 * 60_000 ? "failed" : "unknown";
   }
 
   /** Reads one clash. Null if the contract has no such number. */
@@ -483,7 +497,7 @@ export class Feed {
 
   /** Reads the events since last time, and then whatever they name. */
   async follow() {
-    const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: (["clash", "rooms", "royale", "squads"] as const).map(contractId) }];
+    const filters = eventFilters(["clash", "rooms", "royale"], true);
     const latest = (await patient(() => this.chain.getLatestLedger())).sequence;
     let cursor = this.db.meta("feed_cursor");
     const first = async () => {
@@ -549,6 +563,4 @@ async function asked<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** To the last stroop, for what really moved. */
-export const exactly = (stroops: string) => stroopsToXlm(BigInt(stroops), 7).replace(/\.?0+$/, "");
 export const xlm = (stroops: string) => Number(BigInt(stroops) / (STROOPS / 100n)) / 100;

@@ -1,11 +1,16 @@
-/** A call whose price goes up between simulation and the ledger, on testnet. The account is a throwaway. */
+/**
+ * A call whose price goes up between simulation and the ledger, on testnet. The account is a throwaway. On a day when
+ * storage is cheap there is nothing to see here, so both tests skip and say the price. The dear day, at a fixed price, is in
+ * test/unit/fees.test.ts.
+ */
 import { beforeAll, describe, expect, it } from "vitest";
 import { Address, Contract, Keypair, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, type xdr } from "@stellar/stellar-sdk";
-import { Agon, DEPLOYMENT, INCLUSION_FEE, TESTNET, fund, patient, pay, payWith, rentWentUp, sendOnce, server, withMargin } from "../../src/index.js";
+import { DEPLOYMENT, INCLUSION_FEE, TESTNET, fund, patient, pay, payWith, rentWentUp, sendOnce, server, storagePrice, withMargin } from "../../src/index.js";
 
 const kp = Keypair.random();
 const me = kp.publicKey();
 const xlm = (stroops: bigint) => Number(stroops) / 1e7;
+const cheap = async () => `storage is cheap right now (${(await storagePrice()).toFixed(2)} XLM per KB for 30 days)`;
 const amount = (stroops: bigint) => nativeToScVal(stroops, { type: "i128" });
 
 async function quote(op: xdr.Operation) {
@@ -18,13 +23,12 @@ async function quote(op: xdr.Operation) {
 describe("a price that moves before the call lands", () => {
   beforeAll(async () => void (await fund(server, TESTNET.friendbot, me)), 60_000);
 
-  it("lands on the spare fee eight ledgers after simulation, where 5% alone was turned away", async () => {
-    const season = await new Agon(me).season.season();
-    const sponsor = () => new Contract(DEPLOYMENT.season).call("sponsor", new Address(me).toScVal(), nativeToScVal(season, { type: "u64" }), amount(10_000_000n)); // 1 XLM is the least
+  it("lands on the spare fee eight ledgers after simulation, where 5% alone was turned away", async ({ skip }) => {
+    const put = () => new Contract(DEPLOYMENT.rooms).call("deposit", new Address(me).toScVal(), amount(1n)); // into its own room wallet
     const later = async (fee: (asked: bigint) => bigint) => {
       // The call before it has just extended the storage, so the quote has nothing in it for that.
-      const last = await pay(server, kp, () => quote(sponsor()));
-      const { tx, sim } = await quote(sponsor());
+      const last = await pay(server, kp, () => quote(put()));
+      const { tx, sim } = await quote(put());
       const asked = BigInt(sim.minResourceFee);
       const signed = payWith(kp, tx, sim, Number(fee(asked)));
       while ((await server.getLatestLedger()).sequence < last.got.ledger + 8) await new Promise((r) => setTimeout(r, 700));
@@ -32,13 +36,17 @@ describe("a price that moves before the call lands", () => {
       console.info(`asked ${xlm(asked)} XLM, offered ${xlm(fee(asked))}: ${got.status} ${hash}`);
       return got;
     };
-    expect(rentWentUp(await later((asked) => asked + asked / 20n))).toBe(true);
+    const plain = await later((asked) => asked + asked / 20n);
+    skip(plain.status === "SUCCESS", `5% was enough: ${await cheap()}`);
+    expect(rentWentUp(plain)).toBe(true);
     expect((await later(withMargin)).status).toBe("SUCCESS");
   }, 180_000);
 
-  it("is simulated again and sent once more, with the growth on top, when the first offer is too low", async () => {
+  it("is simulated again and sent once more, with the growth on top, when the first offer is too low", async ({ skip }) => {
     const to = StrKey.encodeContract(Keypair.random().rawPublicKey()); // nobody's address, so its balance is a new entry
     const transfer = Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "transfer", args: [new Address(me).toScVal(), new Address(to).toScVal(), amount(1n)] });
+    const whole = BigInt((await quote(transfer)).sim.minResourceFee);
+    skip(whole <= withMargin(whole / 2n), `the spare fee is more than the whole call: ${await cheap()}`);
     const asked: bigint[] = [];
     const charged: bigint[] = [];
     const { hash, got, resent } = await pay(

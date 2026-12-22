@@ -6,6 +6,9 @@ import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
 import type { Facts, Feed } from "./facts.ts";
 import type { Limits } from "./limits.ts";
+import { imitates, oneAlphabet } from "./names.ts";
+import type { Parties } from "./party.ts";
+import type { PlayBook } from "./play.ts";
 import type { SignIn } from "./sign-in.ts";
 import type { Proposal } from "../store.ts";
 
@@ -17,6 +20,10 @@ export interface Context {
   sign: SignIn;
   bus: Bus;
   limits: Limits;
+  /** What players set as their own most. */
+  play: PlayBook;
+  /** The games squads play from their channels. */
+  parties: Parties;
   /** The house's own fighters, by address. */
   house: () => Map<string, string>;
   /** The squads' signing inbox. It lives in the server's other store. */
@@ -66,7 +73,8 @@ export function nameOf(x: Context, address: string): string {
   // The name they signed when they took a seat in a squad.
   for (const id of x.facts.keysOf(address)) {
     const m = x.facts.squads.get(id)?.members.find((y) => y.address === address);
-    if (m?.name) return m.name.replace(/ \(house bot\)$/, "");
+    // Anybody can sign "Talos (house bot)" there. Only the house's own accounts, above, may be called that.
+    if (m?.name) return oneAlphabet(m.name) && !imitates(x, m.name.replace(/ \(house bot\)$/, "")) ? m.name : "";
   }
   return x.facts.squadOfVault(address)?.name ?? "";
 }

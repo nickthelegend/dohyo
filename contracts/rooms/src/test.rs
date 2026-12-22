@@ -115,13 +115,20 @@ fn a_one_sided_pool_refunds_everyone() {
 }
 
 #[test]
-fn bets_close_at_the_lock_boundary() {
+fn bets_close_four_minutes_before_the_lock_boundary() {
     let t = setup();
     let room = t.c.create_room(&t.k.player(1), &name(&t, "late"), &t.k.market("XLM"), &300);
     let a = funded(&t, 5);
     t.k.at(LOCK);
     assert_eq!(t.c.try_bet(&a, &room, &LOCK, &true, &XLM), Err(Ok(Error::RoundLocked)));
-    t.k.at(LOCK - 1);
+    for left in [239, 60, 1] {
+        t.k.at(LOCK - left);
+        assert_eq!(t.c.try_bet(&a, &room, &LOCK, &true, &XLM), Err(Ok(Error::BellTooClose)));
+    }
+    assert_eq!(t.c.balance(&a), 5 * XLM);
+    t.k.at(LOCK - 241);
+    t.c.bet(&a, &room, &LOCK, &true, &XLM);
+    t.k.at(LOCK - 240);
     t.c.bet(&a, &room, &LOCK, &true, &XLM);
     assert_eq!(t.c.try_bet(&a, &room, &(LOCK + 1), &true, &XLM), Err(Ok(Error::BadLock)));
     assert_eq!(t.c.try_bet(&a, &room, &(LOCK + 300 * 4), &true, &XLM), Err(Ok(Error::TooFarAhead)));

@@ -29,6 +29,7 @@ name = "agon-season"
 version = "0.1.0"
 dependencies = [
  "agon-clash",
+ "agon-rooms",
  "agon-royale",
  "serde_json",
  "soroban-sdk",

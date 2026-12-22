@@ -42,7 +42,7 @@ const only = arg("--only")?.split(",");
 const until = new Date(arg("--until") ?? "2027-05-20T18:00:00Z");
 if (Number.isNaN(until.getTime())) throw new Error("--until needs a date, like 2027-05-20T18:00Z");
 
-const d = readDeployments() as { deployer: string; beacon: string; contracts: Record<string, { contract: string }> };
+const d = readDeployments() as { deployer: string; beacon: string; squads: { contract: string }; sets: Record<string, Record<"clash" | "rooms" | "royale" | "season", { contract: string }>> };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const day = (t: Date) => t.toISOString().slice(0, 16).replace("T", " ");
 const at = (ledger: number, now: number) => new Date(Date.now() + (ledger - now) * 5000);
@@ -55,7 +55,7 @@ const u = (n: number, type: "u32" | "u64") => nativeToScVal(n, { type });
 const xlmOf = (id: string): Call => [TESTNET.xlm, "balance", addr(id)];
 const { talos, milon, atalanta } = JSON.parse(readFileSync(new URL("../deployments/server-accounts.json", import.meta.url), "utf8")) as Record<string, string>;
 const bots = [talos, milon, atalanta];
-const c = Object.fromEntries(Object.entries(d.contracts).map(([k, v]) => [k, v.contract]));
+const squads = d.squads.contract;
 
 const ACCOUNTS: [name: string, id: string, squad?: number][] = [
   ["Iron Lotus #1", "CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE", 1], // the 2-of-3 vault in the README
@@ -69,12 +69,19 @@ const ACCOUNTS: [name: string, id: string, squad?: number][] = [
   ["Nia (script)", "CDRHF6CNLPQFVPOGCCN2QWZIG7TNSXKJN2IOSDUD5F2CG2EPCG2JFBVH"],
 ];
 const all: Target[] = [
-  ...ACCOUNTS.map(([name, id, squad]): Target => ({ name, id, calls: [xlmOf(id), [id, "get_context_rule", u(0, "u32")], ...(squad ? [[c.squads, "get", u(squad, "u64")], [TESTNET.oz.thresholdPolicy, "get_threshold", u(0, "u32"), addr(id)]] as Call[] : [])] })),
-  { name: "clash", id: c.clash, keep: 30, calls: [xlmOf(c.clash), ...bots.map((b): Call => [c.clash, "stats", addr(b)])] },
-  { name: "season", id: c.season, keep: 60, calls: [xlmOf(c.season), [c.season, "house_names", xdr.ScVal.scvVec(bots.map(addr))]] },
-  { name: "rooms", id: c.rooms, keep: 30, calls: [xlmOf(c.rooms), [c.rooms, "rooms", u(0, "u32"), u(25, "u32")], ...bots.map((b): Call => [c.rooms, "balance", addr(b)])] },
-  { name: "royale", id: c.royale, keep: 30, calls: [xlmOf(c.royale), ...bots.map((b): Call => [c.royale, "stats", addr(b)])] },
-  { name: "squads", id: c.squads, keep: 60, calls: [] },
+  ...ACCOUNTS.map(([name, id, squad]): Target => ({ name, id, calls: [xlmOf(id), [id, "get_context_rule", u(0, "u32")], ...(squad ? [[squads, "get", u(squad, "u64")], [TESTNET.oz.thresholdPolicy, "get_threshold", u(0, "u32"), addr(id)]] as Call[] : [])] })),
+  // Every set: fights and wallets on the earlier contracts have to stay readable, and their XLM has to come back.
+  ...Object.entries(d.sets).flatMap(([set, s]): Target[] => {
+    const c = { clash: s.clash.contract, rooms: s.rooms.contract, royale: s.royale.contract, season: s.season.contract };
+    const name = (game: string) => (Object.keys(d.sets).length > 1 ? `${game}, set ${set}` : game);
+    return [
+      { name: name("clash"), id: c.clash, keep: 30, calls: [xlmOf(c.clash), ...bots.map((b): Call => [c.clash, "stats", addr(b)])] },
+      { name: name("season"), id: c.season, keep: 60, calls: [xlmOf(c.season), [c.season, "house_names", xdr.ScVal.scvVec(bots.map(addr))]] },
+      { name: name("rooms"), id: c.rooms, keep: 30, calls: [xlmOf(c.rooms), [c.rooms, "rooms", u(0, "u32"), u(25, "u32")], ...bots.map((b): Call => [c.rooms, "balance", addr(b)])] },
+      { name: name("royale"), id: c.royale, keep: 30, calls: [xlmOf(c.royale), ...bots.map((b): Call => [c.royale, "stats", addr(b)])] },
+    ];
+  }),
+  { name: "squads", id: squads, keep: 60, calls: [] },
   { name: "passkey verifier", id: TESTNET.oz.webauthnVerifier, calls: [] },
   { name: "plain verifier", id: TESTNET.oz.ed25519Verifier, calls: [] },
   { name: "threshold policy", id: TESTNET.oz.thresholdPolicy, calls: [] },

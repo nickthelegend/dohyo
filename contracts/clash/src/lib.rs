@@ -20,9 +20,7 @@ include!("../../shared/oracle.rs");
 pub const MIN_STAKE: i128 = 1_000_000;
 /// 12 boundaries = 60 minutes.
 pub const MAX_ROUNDS: u32 = 12;
-/// A clash must be opened at least this long before its start boundary.
-pub const MIN_LEAD: u64 = 20;
-/// ... and at most a day ahead (Reflector keeps 24 h of history).
+/// A clash is opened at most a day ahead (Reflector keeps 24 h of history).
 pub const MAX_LEAD: u64 = 86_400 - RESOLUTION * MAX_ROUNDS as u64 - STALE_GRACE;
 
 const DAY_LEDGERS: u32 = 17_280;
@@ -57,6 +55,8 @@ pub enum Error {
     NotCreator = 15,
     /// The joiner must take the corner the creator offered.
     WrongSide = 16,
+    /// Opening or joining later than JOIN_LEAD before the start boundary is refused.
+    BellTooClose = 17,
 }
 
 #[contracttype]
@@ -131,6 +131,7 @@ pub struct Stats {
 enum Key {
     Token,
     Feeds,
+    FirstId,
     NextId,
     Clash(u64),
     Stats(Address),
@@ -172,6 +173,10 @@ pub struct Cancelled {
 #[contract]
 pub struct ClashContract;
 
+fn first(env: &Env) -> u64 {
+    env.storage().instance().get(&Key::FirstId).unwrap()
+}
+
 fn token(env: &Env) -> token::TokenClient<'_> {
     let id: Address = env.storage().instance().get(&Key::Token).unwrap();
     token::TokenClient::new(env, &id)
@@ -210,17 +215,19 @@ fn bump_stats(env: &Env, who: &Address, staked: i128, returned: i128, win: Optio
 #[contractimpl]
 impl ClashContract {
     /// `token`: the stake token (the native XLM SAC). `feeds`: the SEP-40 feeds
-    /// fighters may pick from, pinned for the life of the contract.
-    pub fn __constructor(env: Env, token: Address, feeds: Vec<Address>) {
+    /// fighters may pick from, pinned for the life of the contract. `first_id`: the number of the first clash, so
+    /// that a new contract can carry on above an older one's numbers.
+    pub fn __constructor(env: Env, token: Address, feeds: Vec<Address>, first_id: u64) {
         env.storage().instance().set(&Key::Token, &token);
         env.storage().instance().set(&Key::Feeds, &feeds);
-        env.storage().instance().set(&Key::NextId, &1u64);
+        env.storage().instance().set(&Key::FirstId, &first_id.max(1));
+        env.storage().instance().set(&Key::NextId, &first_id.max(1));
         env.storage().instance().extend_ttl(KEEP, KEEP);
     }
 
     /// Opens a clash and escrows the creator's stake. `a` is the creator's
     /// corner; `b` is the corner offered to the opponent, or any side the
-    /// joiner picks when `b` is None.
+    /// joiner picks when `b` is None. Refused later than `JOIN_LEAD` before the start boundary.
     pub fn open(
         env: Env,
         creator: Address,
@@ -236,8 +243,11 @@ impl ClashContract {
             return Err(Error::StakeTooSmall);
         }
         let now = env.ledger().timestamp();
-        if start_ts % RESOLUTION != 0 || start_ts < now + MIN_LEAD || start_ts > now + MAX_LEAD {
+        if start_ts % RESOLUTION != 0 || start_ts <= now || start_ts > now + MAX_LEAD {
             return Err(Error::BadStart);
+        }
+        if !in_time(&env, start_ts) {
+            return Err(Error::BellTooClose);
         }
         if rounds == 0 || rounds > MAX_ROUNDS {
             return Err(Error::BadRounds);
@@ -290,7 +300,7 @@ impl ClashContract {
 
     /// Takes corner b and escrows an equal stake. `side` must equal the offered
     /// corner, or (on an open challenge) any side other than the creator's.
-    /// Refused at or after the start boundary.
+    /// Refused later than `JOIN_LEAD` before the start boundary.
     pub fn join(env: Env, id: u64, joiner: Address, side: Side) -> Result<(), Error> {
         joiner.require_auth();
         let mut c = load(&env, id)?;
@@ -299,6 +309,9 @@ impl ClashContract {
         }
         if env.ledger().timestamp() >= c.start_ts {
             return Err(Error::LateJoin);
+        }
+        if !in_time(&env, c.start_ts) {
+            return Err(Error::BellTooClose);
         }
         if joiner == c.creator {
             return Err(Error::CannotFightYourself);
@@ -415,11 +428,12 @@ impl ClashContract {
 
     /// Up to `limit` (max 25) clashes, newest first, starting below `before` (0 = from the newest).
     pub fn list(env: Env, before: u64, limit: u32) -> Vec<Clash> {
-        let next: u64 = env.storage().instance().get(&Key::NextId).unwrap_or(1);
+        let first = first(&env);
+        let next: u64 = env.storage().instance().get(&Key::NextId).unwrap();
         let mut id = if before == 0 || before > next { next } else { before };
         let mut out = Vec::new(&env);
         let limit = limit.min(25);
-        while id > 1 && out.len() < limit {
+        while id > first && out.len() < limit {
             id -= 1;
             if let Some(c) = env.storage().persistent().get::<_, Clash>(&Key::Clash(id)) {
                 out.push_back(c);
@@ -428,8 +442,13 @@ impl ClashContract {
         out
     }
 
+    /// How many clashes were opened here. The newest one is number `first_id() + count() - 1`.
     pub fn count(env: Env) -> u64 {
-        env.storage().instance().get::<_, u64>(&Key::NextId).unwrap_or(1) - 1
+        env.storage().instance().get::<_, u64>(&Key::NextId).unwrap() - first(&env)
+    }
+
+    pub fn first_id(env: Env) -> u64 {
+        first(&env)
     }
 
     pub fn stats(env: Env, who: Address) -> Stats {

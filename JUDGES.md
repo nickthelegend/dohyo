@@ -2,10 +2,9 @@
 
 ## 1. Play it (3 minutes, alone, no keys)
 ```bash
-pnpm install
 pnpm start
 ```
-Open the address it prints and press **Fight Talos now**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a clash and stakes 2 testnet XLM. Talos, a house bot, takes the other corner within about fifteen seconds.
+One command from a fresh clone, with Node 22.13 or newer, pnpm 10 and Chrome. The first start takes a minute or two. Open the address it prints and press **Fight Talos now**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a clash and stakes 2 testnet XLM. Talos, a house bot, takes the other corner within about fifteen seconds.
 
 Your own verdict comes with Reflector's next prices, five to ten minutes after you press. While you wait:
 - Home shows the newest clash and the last results. The house bots fight each other there while network fees are normal; when testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
