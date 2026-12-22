@@ -63,10 +63,11 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   // "Fight" beside the channels leads straight to the form.
   const nav = useNavigate();
   useEffect(() => {
-    if (hash !== "#fight") return;
+    // On a fresh page your account comes back a moment later. Until then nobody knows whether you hold a key.
+    if (hash !== "#fight" || w.restoring) return;
     if (s.vault && member) setSheet("fight");
     nav({ hash: "" }, { replace: true });
-  }, [hash, s.vault, member, nav]);
+  }, [hash, s.vault, member, nav, w.restoring]);
   return (
     <div className="screen squad">
       <Bar back={back} title={back ? s.name : "The vault"} />
