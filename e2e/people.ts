@@ -52,7 +52,7 @@ async function meet(tom: Player, aya: Player, n: number) {
   // --- Tom: a face, a few words, and nobody looks in without asking ---
   await tom.page.goto(`${WEB}/me`);
   await tap(tom, "Edit profile");
-  await tap(tom, "Face 3");
+  await tap(tom, "Mimi");
   await tap(tom, "Colours 4");
   await tom.page.locator(".edit textarea").fill("Up on XLM since Monday.");
   await shot(tom, "edit");
