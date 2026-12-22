@@ -35,7 +35,7 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
       )}
       <span className="st-id">
         <span className="st-who">
-          <b className="lines-1">{squad ? squad.name : who ? (you ? "You" : bare(nameOf(names, who))) : "Open corner"}</b>
+          <b className="lines-1">{squad ? squad.name : who ? (you ? "You" : bare(nameOf(names, who))) : <>Open<span className="on-desk"> corner</span></>}</b>
           {tag && <KindTag a={who} />}
         </span>
         {side && (
