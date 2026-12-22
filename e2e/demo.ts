@@ -3,28 +3,31 @@
  * passkey account (Chrome's CDP virtual authenticator: real P-256 keys and real
  * WebAuthn ceremonies, verified on chain by the OZ WebAuthn verifier).
  *
- *   1. Clash: Ada opens XLM up vs XLM down, Bo takes the other corner, 5 minutes.
+ *   1. Clash: Ada opens XLM up vs XLM down for a friend, Bo takes the other corner, 5 minutes.
  *   2. Room: both fund room wallets; Ada plays on a session key (no passkey
  *      prompt), Bo with his passkey; the keeper settles the round.
  *   3. Royale: Ada, Bo and Cy, assets dealt by drand, one knockout per boundary.
- *   4. Squad: the three form a 2-of-3 vault; Ada proposes a clash, Ada and Bo
- *      sign in their own browsers, the relay submits.
+ *   4. Squad: Ada starts it on chain and shares the invite link, Bo and Cy join, the
+ *      contract deploys the 2-of-3 vault; Ada proposes a clash, Ada and Bo sign in
+ *      their own browsers, the relay submits. House bots stay out of all of it.
  *
  * Every tx hash the app records goes to scripts/.live/demo-<stamp>.json. No step
  * is simulated; a failure stops the run with the page's own error.
  *
- *   AGON_WEB=http://localhost:5190 pnpm tsx e2e/demo.ts [--headed] [--only clash,room,royale,squad]
+ *   pnpm start                   (in another terminal)
+ *   pnpm demo [--headed] [--only=clash,room,royale,squad]
  *
- * AGON_SERVER is the Agon server the web app talks to (default http://localhost:8787,
- * or http://localhost:$AGON_SERVER_PORT); keep it equal to the web build's VITE_AGON_SERVER.
+ * AGON_WEB is where the app runs (default http://localhost:5190). AGON_SERVER is its API, if that isn't
+ * AGON_WEB/api.
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
+import { noteScriptAccount } from "../scripts/lib.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
-const SERVER = (process.env.AGON_SERVER ?? `http://localhost:${process.env.AGON_SERVER_PORT ?? 8787}`).replace(/\/$/, "");
+const SERVER = (process.env.AGON_SERVER ?? `${WEB}/api`).replace(/\/$/, "");
 const headed = process.argv.includes("--headed");
 const onlyArg = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const only = new Set((onlyArg ?? "clash,room,royale,squad").split(","));
@@ -51,20 +54,21 @@ interface Player {
 }
 
 async function player(browser: Browser, name: string, x: number): Promise<Player> {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 }, permissions: ["clipboard-read", "clipboard-write"] });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log(`[${name}] pageerror ${e.message}`));
   await virtualAuthenticator(page);
   if (headed) await page.evaluate(`window.moveTo(${x}, 0)`).catch(() => undefined);
   await page.goto(`${WEB}/me`);
-  await page.getByLabel("Fighter name").fill(name);
-  await page.getByRole("button", { name: "Create my passkey account" }).click();
+  await page.getByLabel("Fighter name").first().fill(name);
+  await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   // The profile links the account on stellar.expert; the wallet tab lists its transactions.
   const href = (await page.locator('a[href*="/contract/C"]').first().getAttribute("href")) ?? "";
   const address = href.split("/").pop() ?? "";
   await page.getByRole("tab", { name: "Wallet & keys" }).click();
   await waitText(page, "Funded from testnet friendbot", 120_000);
+  noteScriptAccount(address, "pnpm demo");
   log(name, "passkey account created and funded", address);
   return { name, page, address };
 }
@@ -79,13 +83,20 @@ async function errorShown(p: Player): Promise<string | null> {
   return t || null;
 }
 
-async function clickAndWait(p: Player, name: string | RegExp, until: string | RegExp, ms = 150_000) {
+async function clickAndWait(p: Player, name: string | RegExp, until: string | RegExp, ms = 150_000, root = "body") {
   await p.page.getByRole("button", { name }).first().click();
   try {
-    return await waitText(p.page, until, ms);
+    return await waitText(p.page, until, ms, root);
   } catch (e) {
     throw new Error(`[${p.name}] after "${name}": ${(await errorShown(p)) ?? (e as Error).message.slice(0, 800)}`);
   }
+}
+
+/** Waits for the page that shows what a player just made. */
+async function opened(p: Player, url: RegExp) {
+  await p.page.waitForURL(url, { timeout: 150_000 }).catch(async () => {
+    throw new Error(`[${p.name}] ${url} did not open: ${(await errorShown(p)) ?? "no page error"}`);
+  });
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -113,11 +124,16 @@ async function main() {
   if (only.has("clash")) {
     await ada.page.goto(`${WEB}/play/clash`);
     await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM", exact: true }).click();
-    await clickAndWait(ada, /Find a rival · 2 XLM/, /Waiting for a rival/);
+    await ada.page.getByRole("group", { name: "Your rival" }).getByRole("button", { name: "A friend" }).click();
+    await ada.page.getByRole("button", { name: /Find a rival · 2 XLM/ }).first().click();
+    await opened(ada, /\/clash\/\d+/);
     clashPath = new URL(ada.page.url()).pathname;
     log("Ada", "opened clash", clashPath);
     await bo.page.goto(`${WEB}${clashPath}`);
-    await clickAndWait(bo, /Lock 2.00 XLM and fight/, /Bell in|Matched|Live/);
+    await bo.page.getByRole("button", { name: /Lock 2.00 XLM and fight/ }).click();
+    await bo.page.waitForFunction("!document.querySelector('.stage')?.innerText.includes('Open corner')", undefined, { timeout: 120_000 }).catch(async () => {
+      throw new Error(`[Bo] joining: ${(await errorShown(bo)) ?? "no page error"}`);
+    });
     log("Bo", "joined clash", clashPath);
   }
 
@@ -149,10 +165,11 @@ async function main() {
   if (only.has("royale") && cy) {
     await ada.page.goto(`${WEB}/play/royale`);
     await ada.page.getByRole("group", { name: "Seats" }).getByRole("button", { name: "3", exact: true }).click();
+    await ada.page.getByRole("group", { name: "Empty seats" }).getByRole("button", { name: "Friends first" }).click();
+    // Two friends still have to sit down, so leave them a full window.
+    await ada.page.getByRole("group", { name: "Joining closes" }).getByRole("button", { name: "~10 min" }).click();
     await ada.page.getByRole("button", { name: /Host · 1 XLM/ }).first().click();
-    await ada.page.waitForURL(/\/royale\/\d+/, { timeout: 150_000 }).catch(async () => {
-      throw new Error(`[Ada] royale did not open: ${(await errorShown(ada)) ?? "no page error"}`);
-    });
+    await opened(ada, /\/royale\/\d+/);
     royalePath = new URL(ada.page.url()).pathname;
     log("Ada", "started royale", royalePath);
     for (const p of [bo, cy]) {
@@ -167,29 +184,33 @@ async function main() {
   if (only.has("squad") && cy) {
     await ada.page.goto(`${WEB}/play/squads`);
     await ada.page.getByLabel("Squad name").fill("Iron Lotus");
-    await clickAndWait(ada, "Start squad", /open slot/);
+    await ada.page.getByRole("button", { name: "Start squad" }).click();
+    await opened(ada, /\/squads\/\d+/);
     squadPath = new URL(ada.page.url()).pathname;
-    log("Ada", "formed squad", squadPath);
+    await ada.page.getByRole("button", { name: "Copy the invite link" }).click();
+    const invite = String(await ada.page.evaluate("navigator.clipboard.readText()"));
+    log("Ada", "started squad and copied its invite link", squadPath);
     for (const p of [bo, cy]) {
-      await p.page.goto(`${WEB}${squadPath}`);
-      await clickAndWait(p, "Join this squad", new RegExp(p.name));
-      log(p.name, "joined squad");
+      await p.page.goto(invite);
+      await p.page.getByRole("button", { name: "Join this squad" }).click({ timeout: 60_000 });
+      await p.page.waitForFunction(`document.querySelector(".members")?.innerText.includes(${JSON.stringify(p.name)})`, undefined, { timeout: 120_000 }).catch(async () => {
+        throw new Error(`[${p.name}] joining the squad: ${(await errorShown(p)) ?? "no page error"}`);
+      });
+      log(p.name, "took a seat with the link");
     }
-    await ada.page.goto(`${WEB}${squadPath}`);
-    await clickAndWait(ada, "Deploy the vault", /Fund vault/, 120_000);
-    log("Ada", "deployed the 2-of-3 vault");
+    await waitText(ada.page, "Fund vault", 60_000);
+    log("Cy", "third seat: the contract deployed the 2-of-3 vault");
     await ada.page.getByLabel("XLM to send to the vault").fill("5");
-    await clickAndWait(ada, "Fund vault", /Sent 5 XLM to squad/i, 120_000).catch(async () => {
-      await waitText(ada.page, /5\.00\s*XLM/, 60_000);
-    });
+    await ada.page.getByRole("button", { name: "Fund vault" }).click();
+    await ada.page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 120_000 });
     log("Ada", "funded the vault with 5 XLM");
-    await ada.page.getByRole("button", { name: "Propose" }).click();
-    await waitText(ada.page, /Proposal \w+ created/i, 60_000);
+    await ada.page.getByRole("button", { name: "Propose", exact: true }).click();
+    await waitText(ada.page, /is up for a vote/i, 60_000);
     log("Ada", "proposed: open a clash from the vault");
     await clickAndWait(ada, "Sign with my passkey", /1\/2 signed/, 120_000);
     log("Ada", "signed the proposal (1 of 2)");
     await bo.page.goto(`${WEB}${squadPath}`);
-    await clickAndWait(bo, "Sign with my passkey", /\bsent\b/i, 180_000);
+    await clickAndWait(bo, "Sign with my passkey", /\bsent\b/i, 180_000, ".a-top");
     log("Bo", "signed the proposal (2 of 2); relay submitted");
     const props = (await bo.page.evaluate(`fetch(${JSON.stringify(SERVER + squadPath + "/proposals")}).then(r => r.json())`)) as { hash?: string; status: string }[];
     record.squadProposal = props[0];
@@ -198,8 +219,8 @@ async function main() {
   // ---------------- Outcomes ----------------
   if (clashPath) {
     await ada.page.goto(`${WEB}${clashPath}`);
-    await waitText(ada.page, /You won|You lost|Draw|Dead heat|Void/, 15 * 60_000);
-    log("Ada", "clash settled", (await ada.page.locator(".duel").innerText()).replace(/\s+/g, " ").slice(0, 200));
+    await waitText(ada.page, /The contract paid|Dead heat|Draw|Void/, 15 * 60_000, ".stage");
+    log("Ada", "clash settled", (await ada.page.locator(".stage").innerText()).replace(/\s+/g, " ").slice(0, 200));
   }
   if (only.has("room")) {
     await ada.page.goto(`${WEB}/rooms/1`);
