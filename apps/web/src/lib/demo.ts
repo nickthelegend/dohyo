@@ -37,9 +37,9 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
     "CCKIXUYQ3BBY3SUA3DOC646J5LN4KOOMAGSUWR4YZBDTRYIPRIWAI7ZB",
     "CCK2QEC45KPDWFUC62FIGJHEJWCCTYYADBERBI5ONL6EBMQTUAGW63HA",
     "CARR7YNK3RX5F4KRJVOYTQUB52TIQOY5SP7G55EUQBM3TWXKSDDC6T2B",
-    // accounts our own scripts made, noted by the scripts themselves
-    ...Object.keys(scriptAccounts),
   ].map((a) => [a, "probe" as const]),
+  // Everything since Dec 21, noted by the scripts themselves as they run.
+  ...Object.entries(scriptAccounts).map(([a, by]) => [a, by.startsWith("pnpm demo") ? ("demo" as const) : ("probe" as const)]),
 ]);
 
 /** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
@@ -52,11 +52,18 @@ export function houseName(address?: string | null) {
   return address ? HOUSE.get(address) : undefined;
 }
 
+/** Vaults of squads that a scripted account started: the squad is that script's, not a team of people. */
+const VAULTS = new Map<string, "demo" | "probe">();
+export function noteSquad(vault: string, founder: string) {
+  const kind = DEMO[founder];
+  if (kind) VAULTS.set(vault, kind);
+}
+
 export type Scripted = "house" | "demo" | "probe";
 /** "house" for house bots, "demo" for the pnpm demo browser players, "probe" for script accounts, else null. */
 export function scriptedKind(address?: string | null): Scripted | null {
   if (!address) return null;
-  return HOUSE.has(address) ? "house" : (DEMO[address] ?? null);
+  return HOUSE.has(address) ? "house" : (DEMO[address] ?? VAULTS.get(address) ?? null);
 }
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   house: { tag: "house bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },

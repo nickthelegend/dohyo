@@ -4,7 +4,7 @@ import { useWallet } from "../lib/wallet";
 import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { SCRIPTED, houseName, noteHouse, scriptedKind } from "../lib/demo";
+import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
 import { AVATARS, Avatar, CoinToken, ErrorLine, Pending, SkeletonRows, ART } from "./ui";
 
 export function Loading({ label = "Loading from testnet" }: { label?: string }) {
@@ -80,7 +80,11 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     ]);
     // A squad's vault plays as one corner; show it under the squad's name.
     for (const s of old) if (s.vault) n[s.vault] = `${s.name} (squad)`;
-    for (const s of squads) if (s.vault) n[s.vault] = `${s.name} (squad)`;
+    for (const s of squads) {
+      if (!s.vault) continue;
+      n[s.vault] = `${s.name} (squad)`;
+      noteSquad(s.vault, s.founder);
+    }
     return n;
   }, [], 30_000);
   const house = usePoll(async () => {
