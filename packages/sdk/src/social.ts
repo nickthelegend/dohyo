@@ -40,6 +40,9 @@ export const SOCIAL_LIMITS = {
   inviteHours: [1, 24, 168],
 } as const;
 
+/** Say this where a DM starts. They are kept as text on the server, so never call them private or encrypted. */
+export const DM_NOTE = "Our server can read these messages.";
+
 /** The six reactions one tap away. Any other emoji works too. */
 export const QUICK_REACTIONS = ["🔥", "👏", "😂", "😮", "💪", "👀"] as const;
 
