@@ -6,7 +6,7 @@
 import { ART, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
+import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
@@ -168,7 +168,7 @@ export default function Leaderboard() {
         <Ladder tier={w.address && ever.data ? tierOf(mine ? mine.wins + mine.royales : 0) : undefined} />
         <p className="links">
           <span>
-            Contract <ContractLink id={DEPLOYMENT.season!} />
+            Contract <ContractLink id={season === undefined ? DEPLOYMENT.season : seasonFor(season)} />
           </span>
         </p>
       </Sheet>

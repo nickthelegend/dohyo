@@ -5,7 +5,7 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
+import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
@@ -293,7 +293,7 @@ function Draw({ r }: { r: Royale }) {
         </dd>
         <dt>Royale contract</dt>
         <dd>
-          <ContractLink id={DEPLOYMENT.royale!} />
+          <ContractLink id={contractFor("royale", r.id)} />
         </dd>
         <dt>Referee</dt>
         <dd>{keeper.data?.keeper ? `${PRODUCT}'s keeper, on` : "Anyone"}</dd>

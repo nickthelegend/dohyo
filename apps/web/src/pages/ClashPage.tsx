@@ -7,7 +7,7 @@
 import { ART, CAST, TAUNTS } from "../art";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
+import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";
@@ -432,7 +432,7 @@ function OnChain({ c }: { c: Clash }) {
         </a>
       )}
       <span>
-        Contract <ContractLink id={DEPLOYMENT.clash!} />
+        Contract <ContractLink id={contractFor("clash", c.id)} />
       </span>
     </p>
   );

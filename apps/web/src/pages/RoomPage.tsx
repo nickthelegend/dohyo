@@ -6,8 +6,9 @@
 import { ART, CAST } from "../art";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { OldWallet } from "../components/OldWallet";
 import { mayPlay } from "../lib/limits";
 import { BET_LEAD } from "../lib/fight";
 import { Chat } from "../chat/Chat";
@@ -117,7 +118,7 @@ function RoomView({ room }: { room: Room }) {
         </div>
         <p className="links">
           <span>
-            Contract <ContractLink id={DEPLOYMENT.rooms!} />
+            Contract <ContractLink id={roomsFor(lockTs)} />
           </span>
         </p>
       </Sheet>
@@ -211,7 +212,7 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
           )}
           {w.address && bal.data && !useSession && taking ? (
             <Link className="link" to="/me#session">
-              Skip the passkey
+              {w.sessionMoved ? "Rooms moved: get a new key" : "Skip the passkey"}
             </Link>
           ) : null}
           {w.address && bal.data !== null && bal.data !== undefined && (
@@ -221,6 +222,7 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
           )}
         </p>
       )}
+      <OldWallet />
     </>
   );
 }

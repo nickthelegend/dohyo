@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { OldWallet } from "../components/OldWallet";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
 import { useStore } from "../lib/social";
 import { agon, allClashes, useRoyales } from "../lib/arena";
@@ -290,6 +291,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         <>
           <Sheet open={panel === "wallet"} onClose={close} title="Room wallet">
             <RoomWallet address={address} />
+            <OldWallet />
           </Sheet>
           <Sheet open={panel === "session"} onClose={close} title="Rooms session key">
             <SessionKey />
@@ -373,9 +375,12 @@ function SessionKey() {
           </button>
         </>
       ) : (
-        <button className="btn lg block" disabled={!!w.busy} onClick={() => w.startSession(2).catch(w.report)}>
-          {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
-        </button>
+        <>
+          {w.sessionMoved && <p className="hint">Rooms moved to a new contract, so your old key ended.</p>}
+          <button className="btn lg block" disabled={!!w.busy} onClick={() => w.startSession(2).catch(w.report)}>
+            {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
+          </button>
+        </>
       )}
     </>
   );

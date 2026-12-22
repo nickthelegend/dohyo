@@ -229,3 +229,8 @@
   .pt-seats { display: flex; justify-content: center; gap: 36px; padding: 16px 28px 20px; }
   .pt-coin { padding: 0 28px 12px; font-size: 24px; }
 }
+
+/* XLM that stayed behind in an earlier contract */
+.old-wallet { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 14px 14px 14px 18px; border-radius: 18px; background: var(--s2); }
+.old-wallet b { display: block; font-size: 20px; font-weight: 700; }
+.old-wallet span > span { font-size: 15px; color: var(--muted); }
