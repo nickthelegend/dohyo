@@ -37,6 +37,12 @@ beforeAll(async () => {
   // The old file, with a name and a line nobody signed.
   await app.start({ chat: [{ id: 1, room: 1, author: "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6", name: "Ada", text: "from before", at: 1_000 }], squads: [], proposals: [], names: {}, nextChat: 2 });
   base = app.base;
+  // Somebody who signs while a new server's accounts are still being funded waits for it, and isn't turned away.
+  await until("the server to answer", () => / server on :/.test(app.log), 30_000);
+  const early = fetch(`${base}/relay`, { method: "POST", body: "{}" }).then((r) => r.json());
+  expect(app.log).not.toContain("relay and keeper funded");
+  expect(await early).toMatchObject({ code: "INVALID_PARAMS" });
+  expect(app.log).toContain("relay and keeper funded");
   const [made] = await Promise.all([makeAccount(passkey), until("sign-in to be ready", () => /sign-in ready/.test(app.log), 120_000)]);
   ada = made.address;
   console.log(`smart account ${ada}\nmade in ${made.hash} for ${stroopsToXlm(made.fee)} XLM`);

@@ -99,6 +99,9 @@ connection and waits for each answer before the next request.
 
 So `import "./http.ts"` has to stay the first line of the server's `main.ts`, although nothing there seems to use it.
 
+A new server also has to get its own accounts from Friendbot before it can pay for anybody. Whoever makes an account in those seconds
+waits for that. It used to be an error, which the first try of a fresh clone found.
+
 ## End-to-end on testnet
 
 | Check | Command | Result |
