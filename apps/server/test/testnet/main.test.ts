@@ -23,7 +23,7 @@ import { describeVote } from "../../src/social/votes.ts";
 import { chainAccepts, findSquad } from "../../src/squads.ts";
 import { Store, type Proposal } from "../../src/store.ts";
 import { App, SITE } from "./app.ts";
-import { ScriptPasskey, makeAccount } from "./script-account.ts";
+import { ScriptPasskey, makeAccount, ours } from "./script-account.ts";
 
 const BOTH = 180_000;
 const passkey = new ScriptPasskey();
@@ -146,7 +146,7 @@ it("the podium, a profile and Discover say what the contracts say", async () => 
 // It leaves a squad on testnet for good, so it runs when asked: AGON_FOUND_SQUAD=1.
 it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, only its members' own signatures count on a vote, and the bot tells what the vault paid", async () => {
   const kp = Keypair.random();
-  await fund(server, TESTNET.friendbot, kp.publicKey());
+  await fund(server, TESTNET.friendbot, ours(kp.publicKey()));
   const agon = new Agon(kp.publicKey());
   const invite = ed25519.utils.randomSecretKey();
   const tx = await agon.squads.create({ founder: kp.publicKey(), name: "Demo Chat Check", memberName: "Script", key: kp.rawPublicKey(), invite: ed25519.getPublicKey(invite) });
@@ -171,7 +171,7 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
 
   // Two more take their seats, which opens the vault: Ada with a passkey, and a plain key. It gets 5 XLM.
   const third = Keypair.random();
-  await Promise.all([fund(server, TESTNET.friendbot, third.publicKey()), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
+  await Promise.all([fund(server, TESTNET.friendbot, ours(third.publicKey())), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
   const pass = (who: string) => ed25519.sign(inviteMessage(id, who), invite);
   const seat = hostCall((await agon.squads.join({ id, who: ada, name: "Ada", key: Buffer.concat([passkey.publicKey, passkey.credential]), pass: pass(ada) })).built!);
   const signed = await passkey.signEntry(SITE)(seat.auth[0], (await server.getLatestLedger()).sequence + 60);
@@ -179,7 +179,7 @@ it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #gene
   expect(seated).toMatchObject({ success: true });
   const theirs = new Agon(third.publicKey());
   await sendWithKeypair(theirs.squads.h, await theirs.squads.join({ id, who: third.publicKey(), name: "Script 3", key: third.rawPublicKey(), pass: pass(third.publicKey()) }), third);
-  const vault = (await agon.squads.get(id)).vault!;
+  const vault = ours((await agon.squads.get(id)).vault!);
   const move = (from: string, to: string, xlm: string) => Operation.invokeContractFunction({ contract: TESTNET.xlm, function: "transfer", args: [new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(xlmToStroops(xlm), { type: "i128" })] });
   const build = async (op: xdr.Operation) => {
     const t = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
