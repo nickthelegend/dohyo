@@ -1,3 +1,4 @@
+import { pic } from "./art";
 import { BrowserRouter, Link, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
@@ -5,7 +6,7 @@ import { NamesProvider } from "./components/common";
 import { Bar, Sidebar, TabBar } from "./components/shell";
 import { Tips } from "./components/tip";
 import { JoinProvider } from "./components/join";
-import { ART, ErrorLine, FeeLine, MoreLine } from "./components/ui";
+import { ErrorLine, FeeLine, MoreLine } from "./components/ui";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
@@ -53,7 +54,7 @@ function Notice() {
 function NotFound() {
   return (
     <div className="screen lost">
-      <img src={ART.tunnel} alt="Glaux holding a lantern in a dark tunnel under the arena" width={1536} height={1024} />
+      <img {...pic("tunnel")} />
       <Bar />
       <div>
         <h1>Wrong tunnel</h1>

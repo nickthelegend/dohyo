@@ -4,6 +4,7 @@
  * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
+import { ART, CAST, TAUNTS } from "../art";
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
@@ -16,7 +17,7 @@ import { rematchTerms, useOpenClash } from "../lib/fight";
 import { settleLine, useRace } from "../lib/live";
 import { useQuote } from "../lib/prices";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
+import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Race } from "../components/Race";
@@ -259,14 +260,13 @@ function OtherFight({ on, same, now }: { on: Clash; /** The same two as on this 
 }
 
 /** A sticker over the ring: one tap throws it, and both fighters and everybody watching see it. */
-const QUICK = ["glaux/come-on", "glaux/charge", "glaux/knocked-out", "glaux/we-won", "glaux/oh-no", "glaux/watching"];
 function Throw({ clash }: { clash: string }) {
   const w = useWallet();
   const act = useAct();
   const talk = useTalk();
   return (
     <div className="throw" role="group" aria-label="Throw a sticker over the ring">
-      {QUICK.map((id) => {
+      {TAUNTS.map((id) => {
         const s = stickerById(id)!;
         return (
           <button key={id} aria-label={`Throw ${s.name}`} onClick={act(async (who) => void (await talk(who, () => social.act("taunt.throw", { clash, sticker: id }).catch(w.report))))}>
@@ -469,7 +469,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
     main = (
       <>
         <CopyLink label={<Fit desk="Copy challenge link" phone="Copy link" />} main />
-        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in if nobody comes" : "Waiting for a rival"}</span>
+        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? `${CAST.rival} steps in if nobody comes` : "Waiting for a rival"}</span>
       </>
     );
   else if (ph === "open" && reserved && invitedMine) main = <AcceptWar c={c} />;
@@ -489,7 +489,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? "Fight Talos" : "Your own fight"}
+        {house?.ready ? `Fight ${CAST.rival}` : "Your own fight"}
       </Link>
     );
   return (

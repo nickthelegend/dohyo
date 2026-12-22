@@ -3,6 +3,7 @@
  * payout are kept by the Season contract; "All time" is worked out from settled results on the Clash and Royale
  * contracts. Points, ranks and the contract are in one sheet.
  */
+import { ART, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
@@ -10,7 +11,7 @@ import { useWallet } from "../lib/wallet";
 import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
-import { ART, Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
+import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -160,7 +161,7 @@ export function Ladder({ tier }: { tier?: string }) {
     <div className="ladder" role="list" aria-label="Ranks by on-chain wins">
       {RANKS.map((r) => (
         <div key={r.t} role="listitem" className={`rung ${r.t === tier ? "on" : ""}`} aria-current={r.t === tier ? "true" : undefined}>
-          <img src={`/art/rank-${r.t}.webp`} alt="" />
+          <img src={ART[r.t]} alt="" />
           <b>{r.label}</b>
           <span className="num">{r.at}+</span>
         </div>
@@ -180,7 +181,7 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
   });
   return (
     <>
-      <img className="sheet-art" src={ART.pot} alt="" width={1536} height={1024} />
+      <img className="sheet-art" {...pic("pot")} />
       <Seg label="Amount" value={xlm} onChange={setXlm} unit="XLM" items={[1, 5, 25].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg block" disabled={!!w.busy} onClick={add}>
         {w.busy ? <span className="spinner" /> : null} Add {xlm} XLM
@@ -216,7 +217,7 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
   if (!rows.length)
     return (
       <div className="podium-0">
-        <img src={ART.podium} alt="" width={640} height={640} />
+        <img {...pic("podium")} />
         <h2>{old ? "Nobody fought that week" : "The top step is free"}</h2>
         <Link className="btn lg" to="/play/clash">
           Take the lead

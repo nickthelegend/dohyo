@@ -57,8 +57,8 @@
 .your-fight { gap: 6px; padding-left: 8px; background: var(--brand); color: var(--on-brand); font-weight: 700; }
 .your-fight:hover { background: var(--brand); filter: brightness(1.08); }
 
-.ring-face { display: block; border-radius: 50%; background: var(--s3) url(/art/face-a.webp) 50% / cover no-repeat; }
-.ring-face.b { background-image: url(/art/face-b.webp); scale: -1 1; }
+.ring-face { display: block; border-radius: 50%; background: var(--s3); object-fit: cover; }
+.ring-face.b { scale: -1 1; }
 
 .push { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
 .push-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 74%; filter: brightness(0.4) saturate(0.8); }
@@ -71,8 +71,8 @@
 .push-man { position: absolute; left: 50%; bottom: 14.5cqw; width: 27cqw; margin-left: -13.5cqw; transform-origin: 50% 94%; will-change: transform; }
 .push-man img { position: relative; width: 100%; height: auto; display: block; }
 .push-man::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: -1.4%; height: 11%; border-radius: 50%; background: rgba(4, 16, 20, 0.45); }
-.push-man.b:not(.talos) img { scale: -1 1; }
-.push-man.talos { width: 33cqw; margin-left: -16.5cqw; }
+.push-man.b:not(.bot) img { scale: -1 1; }
+.push-man.bot { width: 33cqw; margin-left: -16.5cqw; }
 .push-man.seat { width: 17cqw; height: 5cqw; margin-left: 11cqw; bottom: 14cqw; border: 3px dashed var(--opp); border-radius: 50%; }
 .push-man.seat::before { content: none; }
 /* Braced against each other, never quite still. */

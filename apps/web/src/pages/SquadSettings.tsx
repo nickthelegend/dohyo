@@ -1,4 +1,5 @@
 /** What a captain can change: how the squad looks, who may walk in, its channels, and the links it gave out. */
+import { ART, BANNERS, CRESTS } from "../art";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SOCIAL_LIMITS, type Channel, type SquadServer } from "@agon/sdk";
@@ -6,7 +7,7 @@ import { useWallet } from "../lib/wallet";
 import { social, store } from "../lib/social";
 import { usePoll } from "../lib/hooks";
 import { Seg } from "../components/ui";
-import { BANNERS, CRESTS, Crest } from "../chat/crest";
+import { Crest } from "../chat/crest";
 import { Icon } from "../chat/Message";
 
 const slow = (s: number) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60}m`);
@@ -41,9 +42,9 @@ export function SquadSettings({ s }: { s: SquadServer }) {
       <section>
         <h3>Banner</h3>
         <div className="set-banners">
-          {BANNERS.map(([id, file, at]) => (
+          {BANNERS.map(([id, slot, at]) => (
             <button key={id} aria-label={id} aria-pressed={s.banner === id} onClick={() => void edit({ banner: id })}>
-              <img src={`/art/${file}.webp`} alt="" loading="lazy" style={{ objectPosition: at }} />
+              <img src={ART[slot]} alt="" loading="lazy" style={{ objectPosition: at }} />
             </button>
           ))}
         </div>

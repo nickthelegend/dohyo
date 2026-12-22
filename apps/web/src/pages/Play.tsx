@@ -3,6 +3,7 @@
  * A lobby is one scene with one row of controls. Everything rarer is in its "More" sheet. Every list reads the
  * contracts.
  */
+import { ART, CAST, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
@@ -12,7 +13,7 @@ import { usePoll, useNow, utc, clock } from "../lib/hooks";
 import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
-import { ART, Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
+import { Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { CallPick, Desk } from "../components/Desk";
 import { PriceChart } from "../components/PriceChart";
@@ -114,7 +115,7 @@ function ClashLobby() {
   const [picked, setRival] = useState<Rival | null>(against ? "player" : null);
   const [invite, setInvite] = useState(against ?? "");
   const [more, setMore] = useState(false);
-  const talos = house?.ready ? house.bots.find((b) => b.name === "Talos") : undefined;
+  const talos = house?.ready ? house.bots.find((b) => b.name === CAST.rival) : undefined;
   const rival: Rival = picked ?? (talos ? "house" : "friend");
 
   // A rematch opens with the old fight's coins, stake and length, and the same rival in the other corner.
@@ -151,7 +152,7 @@ function ClashLobby() {
   const all = list.data ?? [];
   const openOnes = all.filter((c) => phaseOf(c, now) === "open");
   const them = mode === "open" ? null : mode === "mirror" ? { sym, up: !up } : { sym: oSym, up: oUp };
-  const foe = rival === "house" ? "Talos" : rival === "player" ? (invite.trim() ? nameOf(names, invite.trim()) : "one address") : "a friend";
+  const foe = rival === "house" ? CAST.rival : rival === "player" ? (invite.trim() ? nameOf(names, invite.trim()) : "one address") : "a friend";
   const stakes = STAKES.includes(stake) ? STAKES : [...STAKES, stake].sort((x, y) => x - y);
   const start = nextBoundary(LEAD, now);
 
@@ -188,7 +189,7 @@ function ClashLobby() {
             <button className="btn lg" disabled={!!w.busy} onClick={submit}>
               {w.busy ? <span className="spinner" /> : null}
               <span className="two">
-                {rival === "house" ? "Fight Talos" : rival === "player" ? "Send it" : "Challenge anyone"}
+                {rival === "house" ? `Fight ${CAST.rival}` : rival === "player" ? "Send it" : "Challenge anyone"}
                 <i className="pays num">Winner gets {stake * 2} XLM</i>
               </span>
             </button>
@@ -219,12 +220,12 @@ function ClashLobby() {
           value={rival}
           onChange={setRival}
           items={[
-            { key: "house" as const, label: "Talos", disabled: !talos },
+            { key: "house" as const, label: CAST.rival, disabled: !talos },
             { key: "friend" as const, label: "A friend" },
             { key: "player" as const, label: "One address" },
           ]}
         />
-        <p className="hint">{rival === "house" ? "Our house bot. He answers in seconds." : rival === "friend" ? (talos ? "You get a link. Talos steps in if nobody comes." : "You get a link to send.") : "Only this account can join."}</p>
+        <p className="hint">{rival === "house" ? "Our house bot. He answers in seconds." : rival === "friend" ? (talos ? `You get a link. ${CAST.rival} steps in if nobody comes.` : "You get a link to send.") : "Only this account can join."}</p>
         {rival === "player" && <input className="input" placeholder="C… or G… address" value={invite} onChange={(e) => setInvite(e.target.value)} aria-label="Invited address" />}
 
         <h3>Their coin</h3>
@@ -284,7 +285,7 @@ function RoomsLobby() {
   return (
     <div className="screen rooms">
       <section className="sky">
-        <img src={ART.arena} alt="" width={1280} height={853} />
+        <img {...pic("arena")} />
         <Bar title="Rooms" />
         <div className="sky-in">
           <p className="sky-clock num" role="timer">
@@ -329,7 +330,7 @@ function RoomsLobby() {
               ))}
             </div>
             <div className="rows-foot">
-              {house?.ready && <span>Talos (Bot) bets against you in empty rooms.</span>}
+              {house?.ready && <span>{CAST.rival} (Bot) bets against you in empty rooms.</span>}
               {shown.length > 6 && (
                 <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
                   {every ? "Fewer" : `All ${shown.length}`}
@@ -478,7 +479,7 @@ function RoyaleHost() {
   return (
     <div className="screen host">
       <section className="ringside">
-        <img src={ART.ring} alt="" width={1536} height={1024} />
+        <img {...pic("ring")} />
         <Bar title="Royale" />
         <div className="ringside-in">
           <p className="big-pot num">

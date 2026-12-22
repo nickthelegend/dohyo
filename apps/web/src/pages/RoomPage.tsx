@@ -3,6 +3,7 @@
  * button. A round you are already in stays on the chart until it is over.
  * The chat sits beside it on a desk and in a sheet on a phone (it is kept on the game's server, not on chain).
  */
+import { ART, CAST } from "../art";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { DEPLOYMENT, openRound, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
@@ -13,7 +14,7 @@ import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { hhmm } from "../lib/prices";
 import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
-import { ART, Avatar, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
+import { Avatar, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -111,7 +112,7 @@ function RoomView({ room }: { room: Room }) {
             Up wins if {room.market.symbol} is higher at {utc(lockTs + period)} than at {utc(lockTs)}. Reflector's prices decide, each the average of the five minutes before.
           </p>
           <p>Winners split the whole pool by what they put in. A flat price, one empty side or a missing price sends every bet back.</p>
-          <p>Bets close a little over four minutes before the first of the two. An empty side gets a bet from Talos, the house bot, when he is on.</p>
+          <p>Bets close a little over four minutes before the first of the two. An empty side gets a bet from {CAST.rival}, the house bot, when he is on.</p>
         </div>
         <p className="links">
           <span>

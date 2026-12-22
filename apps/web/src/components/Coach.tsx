@@ -1,8 +1,8 @@
+import { ART } from "../art";
 import { useState } from "react";
 import { api, type CoachReply } from "../lib/server";
 import { usePoll } from "../lib/hooks";
 import { ErrorBox } from "./common";
-import { ART } from "./ui";
 import { Landed } from "./motion";
 
 /**

@@ -1,10 +1,11 @@
 /** One message. Its body is a bubble, a big emoji, a sticker or a card, and everything you can do to it is one tap away. */
+import { ART } from "../art";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { PRODUCT, QUICK_REACTIONS, type SquadRole } from "@agon/sdk";
 import { social, type Shown } from "../lib/social";
 import { KindTag, TxLink } from "../components/common";
-import { ART, Avatar } from "../components/ui";
+import { Avatar } from "../components/ui";
 import { CardView } from "./Cards";
 import { jumbo, stickerById } from "./stickers";
 import { timeOf } from "./layout";

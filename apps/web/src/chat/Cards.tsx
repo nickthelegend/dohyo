@@ -2,6 +2,7 @@
  * Cards inside a message: a challenge, a fight, a vault's vote, a bet, a royale, a squad. The server reads what they
  * say from the chain; a live fight's lead comes from the same live line as the fight's own page.
  */
+import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
@@ -196,7 +197,7 @@ function Bet({ b }: { b: BetCard }) {
 function Royale({ r }: { r: RoyaleCard }) {
   return (
     <Link className="card line" to={`/royale/${r.id}`}>
-      <img src="/art/tile-royale.webp" alt="" width={52} height={52} />
+      <img src={ART.royale} alt="" width={52} height={52} />
       <span className="grow">
         <b>Royale #{r.id}</b>
         <span className="num">

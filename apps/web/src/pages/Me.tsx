@@ -3,6 +3,7 @@
  * them. Room wallet, session key, name and transactions each open in a sheet. /u/:address shows the public part for
  * any player. Every number is read from testnet.
  */
+import { ART, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { cleanName, contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
@@ -12,7 +13,7 @@ import { store, useStore, useTalk, useUnlock } from "../lib/social";
 import { agon, allClashes, useRoyales } from "../lib/arena";
 import { ErrorBox, KindTag, SignNote, TxLink, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
-import { ART, AreaChart, Avatar, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
+import { AreaChart, Avatar, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useJoin } from "../components/join";
@@ -33,7 +34,7 @@ function SignedOut() {
     <div className="screen signed-out">
       <picture>
         <source media="(max-width: 699px)" srcSet={ART.faceoffTall} />
-        <img src={ART.faceoff} alt="" width={1536} height={1024} />
+        <img {...pic("faceoff")} />
       </picture>
       <Bar title="Profile" />
       <div>
@@ -101,7 +102,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       <section className="shelf">
         <Bar back={back} title={back ? undefined : "Profile"} />
         <div className="shelf-art" aria-hidden="true">
-          <img src={ART.banner} alt="" width={1400} height={587} />
+          <img {...pic("banner")} />
         </div>
         <div className="medallion">
           <Avatar address={address} size={168} ring={own ? "you" : "gold"} />
@@ -130,7 +131,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
 
       {fresh && (
         <section className="corner">
-          <img src={ART.wait} alt="" width={640} height={640} />
+          <img {...pic("wait")} />
           <div>
             <h3>No fights yet</h3>
             <Link className="btn lg" to={own ? "/play/clash" : `/play/clash?against=${address}`}>
@@ -200,7 +201,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       </div>
 
       <Sheet open={panel === "rank"} onClose={close} title={next ? `${next.at - wins} more ${next.at - wins === 1 ? "win" : "wins"} to ${next.label}` : "Top rank"}>
-        <img className="sheet-spot" src={ART.rankUp} alt="" width={640} height={640} />
+        <img className="sheet-spot" {...pic("rankUp")} />
         <Ladder tier={tier} />
         <dl className="kv big">
           <dt>Clashes</dt>
@@ -358,7 +359,7 @@ function Naming({ address }: { address: string }) {
 function Transactions() {
   const w = useWallet();
   const glide = useGlide();
-  if (!w.activity.length) return <Empty art={ART.laurel}>Nothing from this browser yet.</Empty>;
+  if (!w.activity.length) return <Empty art={ART.emptyWins}>Nothing from this browser yet.</Empty>;
   return (
     <div className="standings">
       {w.activity.map((a, i) => (

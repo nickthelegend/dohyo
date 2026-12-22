@@ -1,4 +1,5 @@
 /** Where you write: a field that grows, names after "@", the keyboard, the + menu, and one tap for 🔥 when it is empty. */
+import { ART } from "../art";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SOCIAL_LIMITS, SocialError, type CardRef, type Person } from "@agon/sdk";
 import { social, store, type Shown } from "../lib/social";
@@ -175,7 +176,7 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
       </div>
       {panel === "plus" && (
         <div className="plus" role="menu">
-          {[...plus, { label: "Sticker", art: "/art/glaux-cheer.webp", run: () => setPanel("stickers") }].map((p) => (
+          {[...plus, { label: "Sticker", art: ART.cheer, run: () => setPanel("stickers") }].map((p) => (
             <button key={p.label} role="menuitem" onClick={() => (setPanel(null), p.run())}>
               <img src={p.art} alt="" width={56} height={56} />
               {p.label}

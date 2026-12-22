@@ -2,6 +2,7 @@
  * One royale: the fighters on the ring around the pot, each with their coin and score. The knocked out fade where they
  * stood. One row under the ring holds the thing you can do now; the drand draw and the referee are in Details.
  */
+import { ART } from "../art";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
@@ -10,7 +11,7 @@ import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
-import { ART, Avatar, CoinToken, LiveDot } from "../components/ui";
+import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -127,7 +128,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         )}
         {mine && (
           <span className="mine">
-            {mine.slot === UNDEALT ? <img src={ART.amphora} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
+            {mine.slot === UNDEALT ? <img src={ART.lots} alt="" width={44} height={44} /> : <CoinToken sym={r.pool[mine.slot].symbol} size={44} />}
             <span>
               Your fighter
               <b>{mine.slot === UNDEALT ? "Waiting for the deal" : mine.out_round ? `Out in round ${mine.out_round}` : st === "Finished" ? "Champion" : "Standing"}</b>
@@ -247,7 +248,7 @@ function JoinRoyale({ r, onDone }: { r: Royale; onDone: () => void }) {
     <>
       <div className="coin-grid" role="group" aria-label="Your coin">
         <button aria-pressed={pick < 0} onClick={() => setPick(-1)}>
-          <img src={ART.amphora} alt="" width={32} height={32} />
+          <img src={ART.lots} alt="" width={32} height={32} />
           Deal me
         </button>
         {r.pool.map((c, i) => (

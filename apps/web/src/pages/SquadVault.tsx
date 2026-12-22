@@ -3,6 +3,7 @@
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
  * inbox that passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
+import { ART, CAST } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@agon/sdk";
@@ -13,7 +14,7 @@ import { useTalk } from "../lib/social";
 import { setSquadMatch, squadMatch } from "../lib/social-client";
 import { clock, usePoll, useNow } from "../lib/hooks";
 import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
-import { ART, Avatar, Empty, Money, Seg } from "../components/ui";
+import { Avatar, Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -249,7 +250,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
               {copied ? "Invite link copied" : "Copy the invite link"}
             </button>
             {house?.ready && (
-              <button className="btn ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== "Talos")))}>
+              <button className="btn ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== CAST.rival)))}>
                 {spin} Seat house bots now
               </button>
             )}

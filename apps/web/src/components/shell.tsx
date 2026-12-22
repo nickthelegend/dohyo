@@ -2,22 +2,23 @@
  * The app shell, Clashy's: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
  * the Battle button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
+import { ART } from "../art";
 import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { PRODUCT, stroopsToXlm } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { ART, BackBtn } from "./ui";
+import { BackBtn } from "./ui";
 import { useJoin } from "./join";
 import { clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { clock, useNow } from "../lib/hooks";
 import { Dot, Pill } from "./motion";
 
 const TABS = [
-  { to: "/home", label: "Home", icon: "home" },
-  { to: "/play/rooms", label: "Rooms", icon: "rooms" },
-  { to: "/play", label: "Play", icon: "play" },
-  { to: "/play/squads", label: "Squads", icon: "squads" },
-  { to: "/me", label: "Profile", icon: "you" },
+  { to: "/home", label: "Home", icon: "tabHome" },
+  { to: "/play/rooms", label: "Rooms", icon: "tabRooms" },
+  { to: "/play", label: "Play", icon: "tabPlay" },
+  { to: "/play/squads", label: "Squads", icon: "tabSquads" },
+  { to: "/me", label: "Profile", icon: "tabYou" },
 ] as const;
 
 /** Which tab a path belongs to (Play owns the arena and every game screen). */
@@ -36,14 +37,14 @@ export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) =>
-        t.icon === "play" ? (
+        t.icon === "tabPlay" ? (
           <Link key={t.to} to={t.to} className="tab-play" aria-label="Play a game" aria-current={on === t.to ? "page" : undefined}>
-            <img src="/art/tab-play.webp" alt="" width={34} height={34} />
+            <img src={ART.tabPlay} alt="" width={34} height={34} />
           </Link>
         ) : (
           <Link key={t.to} to={t.to} className={`tab ${on === t.to ? "on" : ""}`} aria-label={t.label} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Dot id="tab-dot" />}
-            <img src={`/art/tab-${t.icon}.webp`} alt="" width={31} height={31} />
+            <img src={ART[t.icon]} alt="" width={31} height={31} />
           </Link>
         ),
       )}
@@ -54,7 +55,7 @@ export function TabBar() {
 export function Wordmark({ size = 26 }: { size?: number }) {
   return (
     <Link to="/" className="wordmark" style={{ fontSize: size }} aria-label={`${PRODUCT} home page`}>
-      <img src="/art/mark.webp" alt="" width={size + 2} height={size + 2} />
+      <img src={ART.mark} alt="" width={size + 2} height={size + 2} />
       {PRODUCT.toLowerCase()}
     </Link>
   );
@@ -99,7 +100,7 @@ function Ticking({ me }: { me: string }) {
   const live = phaseOf(mine, now) === "live";
   return (
     <Link to={`/clash/${mine.id}`} className={`pill your-fight ${live ? "live" : ""}`} aria-label={live ? "Your fight is on" : "Back to your fight"}>
-      <img src="/art/tab-play.webp" alt="" width={24} height={24} />
+      <img src={ART.tabPlay} alt="" width={24} height={24} />
       <span className="num">{clock((live ? clashEnd(mine) : Number(mine.start_ts)) - now)}</span>
     </Link>
   );
@@ -168,7 +169,7 @@ export function Sidebar() {
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
             {on === t.to && <Pill id="side-pill" />}
-            <img src={`/art/tab-${t.icon}.webp`} alt="" width={26} height={26} />
+            <img src={ART[t.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
           </Link>
         ))}
@@ -199,7 +200,7 @@ export function Sidebar() {
       </nav>
       <div style={{ flex: 1 }} />
       <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>
-        <img src="/art/tab-play.webp" alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
+        <img src={ART.tabPlay} alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
         {!collapsed && " Battle"}
       </button>
     </aside>

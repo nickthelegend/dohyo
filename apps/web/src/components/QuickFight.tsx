@@ -1,4 +1,5 @@
 /** The shortest way into a fight: a coin with its chart, a call, a stake, one button. */
+import { CAST } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { RESOLUTION, nextBoundary } from "@agon/sdk";
@@ -19,7 +20,7 @@ export function QuickFight() {
   const [sym, setSym] = useState("XLM");
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState(2);
-  const talos = house?.ready ? house.bots.find((b) => b.name === "Talos") : undefined;
+  const talos = house?.ready ? house.bots.find((b) => b.name === CAST.rival) : undefined;
   const start = nextBoundary(LEAD, now);
   const go = async () => {
     const who = await join();
@@ -39,7 +40,7 @@ export function QuickFight() {
               "One moment"
             ) : (
               <span className="two">
-                {talos ? "Fight Talos" : "Challenge anyone"}
+                {talos ? `Fight ${CAST.rival}` : "Challenge anyone"}
                 <i className="pays num">Winner gets {stake * 2} XLM</i>
               </span>
             )}

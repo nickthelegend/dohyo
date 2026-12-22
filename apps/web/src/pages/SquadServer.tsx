@@ -3,6 +3,7 @@
  * rail and the channels are one screen and the talk is the next. Who holds a key and what the vault has are read from
  * the Squads contract, so they stay on screen even when the social server is away.
  */
+import { ART } from "../art";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@agon/sdk";
@@ -13,7 +14,7 @@ import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { api } from "../lib/server";
 import { ErrorBox, KindTag } from "../components/common";
-import { ART, Avatar, BackBtn, Money, Seg } from "../components/ui";
+import { Avatar, BackBtn, Money, Seg } from "../components/ui";
 import { YourFight } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { CallOutButton } from "../components/war";
@@ -304,7 +305,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
   return (
     <nav className="srv-chans" aria-label="Channels">
       <Link to={`/squads/${id}/vault`} className={`chan ${on === "vault" ? "on" : ""} ${mine ? "unread" : ""}`} aria-current={on === "vault" ? "page" : undefined}>
-        <img src="/art/escrow-chest.webp" alt="" width={24} height={24} />
+        <img src={ART.escrow} alt="" width={24} height={24} />
         <span className="grow">Vault</span>
         {mine > 0 && <span className="badge num">{mine} to sign</span>}
       </Link>
@@ -332,9 +333,9 @@ function Chan({ id, c, on }: { id: string; c: Channel; on: boolean }) {
 }
 
 const TALK: Record<string, { art: string; line: string }> = {
-  general: { art: "/art/glaux-wave.webp", line: "Say hi" },
-  calls: { art: "/art/glaux-think.webp", line: "Who goes up?" },
-  wars: { art: "/art/glaux-cheer.webp", line: "Who do we fight?" },
+  general: { art: ART.wave, line: "Say hi" },
+  calls: { art: ART.think, line: "Who goes up?" },
+  wars: { art: ART.cheer, line: "Who do we fight?" },
 };
 
 /** The talk behind one passkey prompt, or the reason it isn't there. */
@@ -371,7 +372,7 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
 function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, online }: { id: string; slug: string; name?: string; channel?: Channel; list: SquadMate[]; captain: boolean; back: boolean; onPeople?: () => void; online: number }) {
   const cid = squadChannel(id, slug);
   const { plus, sheets } = usePlus(cid);
-  const talk = TALK[slug] ?? { art: "/art/scroll-quill.webp", line: "Start it off" };
+  const talk = TALK[slug] ?? { art: ART.scroll, line: "Start it off" };
   return (
     <>
       <header className="chan-head">

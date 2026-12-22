@@ -2,48 +2,19 @@
  * Stickers and emoji for every chat. A sticker travels as "pack/name", and both packs are the game's own art. The emoji
  * list is emojibase-data (MIT) as Clashy prepared it, and `jumbo` and `backspace` are Clashy's too (projects/clashy).
  */
+import { ART, STICKERS } from "../art";
+
 export interface Sticker {
   id: string;
   name: string;
   src: string;
   tags: string;
 }
-const make = (pack: string, list: [name: string, file: string, tags: string][]): Sticker[] => list.map(([name, file, tags]) => ({ id: `${pack}/${name.toLowerCase().replace(/ /g, "-")}`, name, src: `/art/${file}.webp`, tags: `${name.toLowerCase()} ${tags}` }));
-
-export const PACKS: { key: string; name: string; list: Sticker[] }[] = [
-  {
-    key: "glaux",
-    name: "Glaux",
-    list: make("glaux", [
-      ["Come on", "mascot", "fight ready fists box"],
-      ["We won", "mascot-win", "win gg trophy yes happy"],
-      ["Knocked out", "mascot-ko", "lost ko dizzy rekt stars"],
-      ["Charge", "glaux-cheer", "go flag cheer war"],
-      ["Hello", "glaux-wave", "gm hi wave bye"],
-      ["Hmm", "glaux-think", "think hm wait what"],
-      ["Tick tock", "glaux-wait", "wait slow time bored"],
-      ["No idea", "glaux-draw", "shrug draw tie idk"],
-      ["Oh no", "glaux-lost", "lost torn empty sad"],
-      ["Watching", "glaux-search", "look eyes watch scope"],
-      ["Storm", "glaux-storm", "rain bad down hide"],
-      ["Level up", "rank-up", "rank promotion shield up"],
-    ]),
-  },
-  {
-    key: "ring",
-    name: "The ring",
-    list: make("ring", [
-      ["Talos", "talos", "bot house rival bring it"],
-      ["Clash", "tile-clash", "fists fight bump deal"],
-      ["Final bell", "bell", "bell over ring"],
-      ["Trophy", "trophy", "win cup gg"],
-      ["Crown", "tile-royale", "royale king crown best"],
-      ["The vault", "escrow-chest", "chest money vault bag"],
-      ["Payday", "amphora-lots", "coins money pay"],
-      ["Fair", "stakes-scale", "scale even balance fair"],
-    ]),
-  },
-];
+export const PACKS: { key: string; name: string; list: Sticker[] }[] = STICKERS.map(({ key, name: pack, list }) => ({
+  key,
+  name: pack,
+  list: list.map(([name, slot, tags]) => ({ id: `${key}/${name.toLowerCase().replace(/ /g, "-")}`, name, src: ART[slot], tags: `${name.toLowerCase()} ${tags}` })),
+}));
 const BY_ID = new Map(PACKS.flatMap((p) => p.list.map((s) => [s.id, s] as const)));
 export const stickerById = (id: string) => BY_ID.get(id);
 export const findStickers = (q: string) => PACKS.flatMap((p) => p.list).filter((s) => s.tags.includes(q.trim().toLowerCase()));

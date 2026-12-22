@@ -2,13 +2,14 @@
  * A conversation, the same everywhere: squad channels, DMs, a room, a live fight. It opens at the newest message, keeps
  * its place while you read older ones, and says how many arrived below.
  */
+import { pic } from "../art";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { QUICK_REACTIONS, type Person, type SquadMate } from "@agon/sdk";
 import { social, store, useStore, useThread, useUnlock, type Shown } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "../components/common";
 import { useJoin } from "../components/join";
-import { ART, Avatar } from "../components/ui";
+import { Avatar } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { Composer, type Plus } from "./Composer";
 import { Message } from "./Message";
@@ -223,7 +224,7 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
 /** Nobody has said anything here yet. */
 const Quiet = () => (
   <div className="chat-quiet">
-    <img src={ART.wave} alt="" width={640} height={640} />
+    <img {...pic("wave")} />
     <h3>Say hi</h3>
   </div>
 );

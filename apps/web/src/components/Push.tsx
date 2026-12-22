@@ -3,11 +3,10 @@
  * and by how much; it is a picture, and only the price at the final bell decides. So the ring's edge can't be reached
  * while a fight runs, and the loser leaves the ring once Reflector's two prices have said who that is.
  */
+import { fighterOf, isBot, pic } from "../art";
 import { useEffect, useRef, useState } from "react";
 import { useMotionTemplate, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { AnimatePresence, m } from "./motion";
-import { ART, Avatar } from "./ui";
-import { houseName } from "../lib/demo";
 import { stickerById } from "../chat/stickers";
 import type { Taunt } from "../lib/social";
 
@@ -48,9 +47,7 @@ const Bales = ({ front }: { front: boolean }) => (
 
 /** The face of whoever stands in the ring, for every other place on a fight's page that means the same fighter. */
 export function RingFace({ who, corner, size, ring }: { who?: string | null; corner: "a" | "b"; size: number; ring?: "you" | "opp" | "gold" }) {
-  // Talos is himself in the ring; everybody else fights as the owl of their corner.
-  if (corner === "b" && houseName(who) === "Talos") return <Avatar address={who} size={size} ring={ring} />;
-  const face = <span className={`ring-face ${corner}`} style={{ width: size, height: size }} />;
+  const face = <img className={`ring-face ${corner === "b" && !isBot(who) ? "b" : ""}`} src={fighterOf(who, corner).face} width={size} height={size} alt="" />;
   return ring ? <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{face}</span> : face;
 }
 
@@ -58,8 +55,8 @@ export interface PushProps {
   /** Scores in %, null before the bell. */
   a: number | null;
   b: number | null;
-  /** The house's Talos stands in corner B. */
-  talos: boolean;
+  /** Who stands in them. */
+  who: { a: string; b?: string | null };
   /** Whether anybody has taken corner B. */
   taken: boolean;
   phase: "before" | "live" | "bell" | "over";
@@ -67,7 +64,7 @@ export interface PushProps {
   label: string;
 }
 
-export function Push({ a, b, talos, taken, phase, winner, label }: PushProps) {
+export function Push({ a, b, who, taken, phase, winner, label }: PushProps) {
   const still = useReducedMotion();
   const p = phase === "before" ? 0 : pushOf(a, b);
   const pos = useSpring(p, { stiffness: 46, damping: 13 });
@@ -99,15 +96,15 @@ export function Push({ a, b, talos, taken, phase, winner, label }: PushProps) {
   const ta = useMotionTemplate`translateX(${xa}cqw) rotate(${ra}deg)`;
   const tb = useMotionTemplate`translateX(${xb}cqw) rotate(${rb}deg)`;
   const over = phase === "over" && !!winner;
+  const bot = isBot(who.b);
   const art = (side: "a" | "b") => {
-    if (side === "b" && talos) return ART.talos;
-    const pose = !over ? "" : winner === side ? "-win" : "-ko";
-    return `/art/mascot${pose}${side === "b" ? "-b" : ""}.webp`;
+    const f = fighterOf(who[side], side);
+    return !over ? f.ready : winner === side ? f.win : f.ko;
   };
   const share = Math.round(50 + (over ? (winner === "a" ? 50 : -50) : p * 48));
   return (
     <div className={`push is-${phase} ${over ? `out-${winner === "a" ? "b" : "a"}` : ""}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={share}>
-      <img className="push-bg" src={ART.arena} alt="" width={1280} height={853} fetchPriority="high" />
+      <img className="push-bg" {...pic("arena")} fetchPriority="high" />
       <div className="push-box">
         <svg className="push-ring" viewBox="0 0 1000 330" aria-hidden="true">
           <defs>
@@ -133,7 +130,7 @@ export function Push({ a, b, talos, taken, phase, winner, label }: PushProps) {
             <img src={art("a")} alt="" width={640} height={640} />
           </m.div>
           {taken ? (
-            <m.div className={`push-man b ${talos ? "talos" : ""}`} style={over ? undefined : { transform: tb }} animate={over ? { transform: winner === "b" ? "translateX(-4cqw) rotate(0deg)" : `translateX(41cqw) rotate(${talos ? 16 : 7}deg)` } : undefined} transition={{ type: "spring", stiffness: 120, damping: 16 }}>
+            <m.div className={`push-man b ${bot ? "bot" : ""}`} style={over ? undefined : { transform: tb }} animate={over ? { transform: winner === "b" ? "translateX(-4cqw) rotate(0deg)" : `translateX(41cqw) rotate(${bot ? 16 : 7}deg)` } : undefined} transition={{ type: "spring", stiffness: 120, damping: 16 }}>
               <img src={art("b")} alt="" width={640} height={640} />
             </m.div>
           ) : (

@@ -2,9 +2,9 @@
  * "Pick your name", asked once and only when the player acts. A button calls `join()`: it answers at once with the
  * account's address when there is one, and otherwise opens this sheet and answers when the passkey account exists.
  */
+import { pic } from "../art";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useWallet } from "../lib/wallet";
-import { ART } from "./ui";
 import { Sheet } from "./sheet";
 
 type Ask = (address: string | null) => void;
@@ -41,7 +41,7 @@ export function JoinProvider({ children }: { children: ReactNode }) {
             void run(w.address ? w.topUp() : w.create(name.trim()));
           }}
         >
-          <img className="join-art" src={ART.wave} alt="" width={640} height={640} />
+          <img className="join-art" {...pic("wave")} />
           <label className="input-at">
             <span className="sr-only">Fighter name</span>
             <input className="input" maxLength={24} placeholder="your_name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />

@@ -1,4 +1,5 @@
 /** What the + in a chat can add: a challenge anybody here can take, or a fight of yours that is already on chain. */
+import { ART } from "../art";
 import { useState } from "react";
 import { stroopsToXlm, type CardRef } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
@@ -16,8 +17,8 @@ export function usePlus(channel: string) {
   const [open, setOpen] = useState<"challenge" | "share" | null>(null);
   const w = useWallet();
   const plus: Plus[] = [
-    { label: "Challenge", art: "/art/tile-clash.webp", run: () => setOpen("challenge") },
-    { label: "My fights", art: "/art/tab-play.webp", run: () => setOpen("share") },
+    { label: "Challenge", art: ART.clash, run: () => setOpen("challenge") },
+    { label: "My fights", art: ART.tabPlay, run: () => setOpen("share") },
   ];
   const send = (card: CardRef) => {
     setOpen(null);
@@ -61,7 +62,7 @@ function Mine({ onPick }: { onPick: (c: CardRef) => void }) {
   const list = usePoll(async () => (await allClashes()).filter((c) => c.creator === w.address || c.joiner === w.address).slice(0, 20), [w.address]);
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
   if (!list.data) return <SkeletonRows n={3} />;
-  if (!list.data.length) return <Empty art="/art/glaux-search.webp">No fights yet</Empty>;
+  if (!list.data.length) return <Empty art={ART.search}>No fights yet</Empty>;
   return (
     <div className="mine-list">
       {list.data.map((c) => {

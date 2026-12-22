@@ -1,4 +1,5 @@
 /** Calls: what people put XLM on, newest first, each with its fight. And one call with its answers. */
+import { ART } from "../art";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { SOCIAL_LIMITS, type CardRef, type Post } from "@agon/sdk";
@@ -13,7 +14,7 @@ import { FightList } from "../components/clash-bits";
 import { useAct, useJoin } from "../components/join";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
-import { ART, Avatar, Chips, CoinToken, Empty, SkeletonRows } from "../components/ui";
+import { Avatar, Chips, CoinToken, Empty, SkeletonRows } from "../components/ui";
 import { ErrorBox, nameOf, useNames } from "../components/common";
 
 export default function Calls() {

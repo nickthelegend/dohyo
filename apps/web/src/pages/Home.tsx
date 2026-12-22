@@ -2,6 +2,7 @@
  * Home: a chart and a call. Under it the fight that matters right now (yours, else a live one, else the next bell,
  * else the last result) and three results that lead to the rest.
  */
+import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
@@ -17,7 +18,7 @@ import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { Strip } from "../components/Strip";
 import { QuickFight } from "../components/QuickFight";
-import { ART, Avatar, Empty, SkeletonRows } from "../components/ui";
+import { Avatar, Empty, SkeletonRows } from "../components/ui";
 
 /** The one fight worth the big screen: yours before others', and the closer to a bell the better. */
 function featured(all: Clash[], now: number, me: string | null): Clash | undefined {

@@ -2,6 +2,7 @@
  * Squads: three members, one vault, two signatures to move it. Every squad hangs in the arena as a pennant with its
  * three faces and its vault. Members, invites, vaults and records are read from the Squads contract.
  */
+import { pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { stroopsToXlm, type SquadRecord } from "@agon/sdk";
@@ -12,7 +13,7 @@ import { agon } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
 import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox } from "../components/common";
-import { ART, Avatar, SkeletonRows } from "../components/ui";
+import { Avatar, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { useAct } from "../components/join";
 import { MLink, reveal } from "../components/motion";
@@ -43,7 +44,7 @@ export default function Squads() {
   return (
     <div className="screen squads-page">
       <section className="vault-scene">
-        <img src={ART.vault} alt="" width={1536} height={1024} />
+        <img {...pic("vault")} />
         <Bar title="Squads" />
         <div className="vault-in">
           <h2>Three keys. Two open it.</h2>

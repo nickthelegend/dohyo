@@ -2,17 +2,18 @@
  * The ring over a fight's lines: who stands in which corner, the clock between them, and the two shoving each other by
  * how far ahead they are. The numbers belong to the lines below it. The bell strikes over both.
  */
+import { pic } from "../art";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
 import { useReducedMotion } from "motion/react";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
-import { houseName, kindOfAll } from "../lib/demo";
+import { kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
 import { KindTag, bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
-import { ART, CoinToken, LiveDot } from "./ui";
+import { CoinToken, LiveDot } from "./ui";
 import { AnimatePresence, EASE_OUT, m } from "./motion";
 import { Push, RingFace } from "./Push";
 import { Keys } from "./war";
@@ -77,7 +78,7 @@ export function BellStrike({ ph }: { ph: Phase }) {
     <AnimatePresence>
       {bell && (
         <m.div key={bell} className="st-bell" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.35, ease: EASE_OUT } }} role="status">
-          <m.img src={ART.bellStrike} alt="" width={1536} height={1024} initial={{ scale: still ? 1 : 1.08 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 11 }} />
+          <m.img {...pic("bellStrike")} initial={{ scale: still ? 1 : 1.08 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 260, damping: 11 }} />
           {!still && [0, 1, 2].map((i) => <span key={i} className="st-ring" style={{ animationDelay: `${i * 170}ms` }} />)}
           <m.b initial={{ opacity: 0, y: still ? 0 : 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: EASE_OUT, delay: 0.1 }}>
             {bell === "start" ? "Fight!" : "Final bell"}
@@ -109,7 +110,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
       <Push
         a={started ? a : null}
         b={started ? b : null}
-        talos={houseName(c.joiner) === "Talos"}
+        who={{ a: c.creator, b: c.joiner }}
         taken={!!c.joiner}
         phase={decided || (ph === "draw" && race.final) ? "over" : ph === "live" ? "live" : ph === "settling" ? "bell" : "before"}
         winner={decided ? lead : null}
