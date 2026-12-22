@@ -368,7 +368,7 @@ async function main() {
   });
   check(recorded, "one season has fights of both");
   const board = await fresh.season.board(season);
-  note(`Season ${season} on the new contract has the four fights and the royale of both sets: ${board.map((s) => `${names().get(s.player) ?? "the squad"} ${s.points} points`).join(", ")}`);
+  note(`Season ${season} on the new contract has the four fights and the royale of both sets: ${board.map((s) => `${names().get(s.player) ?? (s.player === vault ? `squad #${sq}` : "an earlier run's account")} ${s.points} points`).join(", ")}`);
 
   // ---------- and back ----------
   const mine = await newRooms.balance(ada.address);

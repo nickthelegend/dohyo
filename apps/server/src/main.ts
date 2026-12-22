@@ -96,16 +96,24 @@ const visitor = (req: IncomingMessage) =>
 
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
 let starting: string | null = "Funding the server's testnet accounts";
+let tried = () => {};
+const firstTry = new Promise<void>((done) => (tried = done));
+/** A new server gets its accounts from Friendbot in some seconds. Whoever signs in that time waits for it, a minute at most. */
+async function cantPay(): Promise<string | null> {
+  if (starting) await Promise.race([firstTry, new Promise((r) => setTimeout(r, 60_000).unref())]);
+  return starting;
+}
 async function boot() {
   for (let attempt = 1; starting; attempt++) {
     try {
-      await ensureFunded(relayKp, FLOAT);
-      await ensureFunded(keeperKp, FLOAT);
+      await Promise.all([ensureFunded(relayKp, FLOAT), ensureFunded(keeperKp, FLOAT)]);
       starting = null;
+      tried();
       console.log("relay and keeper funded");
     } catch (e) {
       starting = "Stellar testnet isn't letting this server make its accounts, so nobody can sign yet. You can still look around. Trying again.";
       console.error(`Couldn't fund the server's testnet accounts yet: ${(e as Error).message.slice(0, 160)}. Trying again.`);
+      tried();
       await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
     }
   }
@@ -179,7 +187,8 @@ const server = createServer(async (req, res) => {
 
     // --- relay (smart-account-kit RelayerClient protocol) ---
     if (p === "/relay" && req.method === "POST") {
-      if (starting) return send(res, 503, { success: false, error: starting, code: "STARTING" });
+      const why = await cantPay();
+      if (why) return send(res, 503, { success: false, error: why, code: "STARTING" });
       const r = await relay.handle(await body(req), visitor(req));
       console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
@@ -187,7 +196,8 @@ const server = createServer(async (req, res) => {
 
     // Test XLM for a new account when Friendbot has none to give.
     if (p === "/relay/welcome" && req.method === "POST") {
-      if (starting) return send(res, 503, { success: false, error: starting, code: "STARTING" });
+      const why = await cantPay();
+      if (why) return send(res, 503, { success: false, error: why, code: "STARTING" });
       const r = await relay.welcome(String((await body<{ address?: string }>(req)).address), visitor(req));
       console.log(`welcome ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 400)}`);
       return send(res, r.success ? 200 : 400, r);

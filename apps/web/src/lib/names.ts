@@ -2,6 +2,7 @@
  * Who is who. The social server gives names in batches: whatever a screen names is asked for once, and again later.
  * A name you picked but haven't signed for yet stays in this browser, and only you see it.
  */
+import type { NameNo } from "@agon/sdk";
 import { useSyncExternalStore } from "react";
 import { social } from "./social-client";
 
@@ -68,6 +69,12 @@ export async function nameFor(a: string): Promise<string> {
   if (p?.name) noteName(a, p.name, p.picture);
   return p?.name || unsigned(a);
 }
+
+/**
+ * Why a new player can't be called that, and a free name like it. Null when they can, and when the server doesn't say
+ * within two seconds: then the first sign-in decides.
+ */
+export const nameNo = (name: string): Promise<NameNo | null> => Promise.race([social.whyNot(name).catch(() => null), new Promise<null>((r) => setTimeout(r, 2_000, null))]);
 
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));
 export const useKnownNames = () => useSyncExternalStore(subscribe, () => all);

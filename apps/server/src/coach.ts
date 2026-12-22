@@ -71,7 +71,7 @@ const tools: Anthropic.Tool[] = [
   },
   {
     name: "get_clash",
-    description: "Reads one Clash from the testnet contract: corners and their players, stake, start, rounds, status and (after settlement) the start and end prices the contract stored and the scores.",
+    description: "Reads one fight from the Clash contract on testnet: corners and their players, stake, start, rounds, status and (after settlement) the start and end prices the contract stored and the scores.",
     input_schema: { type: "object", properties: { id: { type: "integer" } }, required: ["id"], additionalProperties: false },
   },
   {
