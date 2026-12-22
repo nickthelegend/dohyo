@@ -506,6 +506,7 @@
   .bz .bz-pts { grid-column: 4; }
   .bz-prize { grid-area: 2 / 3; }
   .bz-sub { display: none; }
+  .bz-n > span { flex-wrap: wrap; gap: 4px 10px; }
   .z1 > a { min-height: 146px; } .z1 .av { width: 88px; height: 88px; } .z1 b { font-size: 40px; } .z1 i, .z1 .bz-pts { font-size: 32px; } .z1 .bz-prize { font-size: 21px; }
   .z2 > a { min-height: 104px; } .z2 .av { width: 60px; height: 60px; } .z2 b { font-size: 29px; } .z2 i, .z2 .bz-pts { font-size: 24px; } .z2 .bz-prize { font-size: 17px; }
   .z3 > a { min-height: 72px; } .z3 .av { width: 44px; height: 44px; } .z3 b { font-size: 23px; } .z3 i, .z3 .bz-pts { font-size: 21px; }
