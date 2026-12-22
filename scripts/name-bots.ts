@@ -4,7 +4,7 @@
  * closed. The server does the same at its start, but only on the contracts in use, so after the switch.
  *
  *   pnpm name:bots two             print who is registered there, send nothing
- *   pnpm name:bots two --send      register whoever is missing
+ *   pnpm name:bots two --send      register whoever is missing or has another name there
  *
  * It signs with the server's own keys (AGON_KEYS, or apps/server/data/keys.json) and never prints them.
  */
@@ -29,8 +29,8 @@ for (const [name, role] of BOTS) if (keys[role].publicKey() !== accounts[role.to
 const names = await new SeasonApi(undefined, set).houseNames(BOTS.map(([, role]) => keys[role].publicKey()));
 for (const [i, [name, role]] of BOTS.entries()) {
   const who = keys[role].publicKey();
-  if (names[i]) console.log(`${who} is registered as ${names[i]}${names[i] === name ? "" : `, not as ${name}`}`);
-  else if (!process.argv.includes("--send")) console.log(`${who} isn't registered. With --send it becomes ${name}.`);
+  if (names[i] === name) console.log(`${who} is registered as ${name}`);
+  else if (!process.argv.includes("--send")) console.log(`${who} is ${names[i] ? `registered as ${names[i]}` : "not registered"}. With --send it becomes ${name}.`);
   else {
     const api = new SeasonApi(who, set);
     const { hash } = await sendWithKeypair(api.h, await api.declareHouse(who, name), keys[role]);

@@ -16,8 +16,8 @@ OUT = Path(__file__).resolve().parent.parent / "apps/web/public/art"
 SCENES = {"ring-night": 1536, "ring-tall": 1024, "push-wide": 1536, "push-tall": 1024, "nose-to-nose": 1536, "bell-strike": 1536, "pot-night": 1536, "squad-house": 1536, "royale-ring": 1536, "tunnel": 1536, "winner": 1536, "training": 1536, "banner-shelf": 1536}
 # Kaji's moods, twice the size they are shown at: 230 px at most, but these three also stand 480 px wide on a desk,
 # so they have a second file for that.
-KAJI = ["ready", "win", "lost", "sit", "waving", "thinking", "waiting", "searching", "cheering", "shrugging", "asleep", "sad"]
-LARGE = {"searching", "cheering", "shrugging"}
+KAJI = ["ready", "win", "lost", "sit", "waving", "thinking", "waiting", "searching", "cheering", "shrugging", "asleep", "sad", "storm", "refund", "setup", "rankup"]
+LARGE = {"searching", "cheering", "refund"}
 MOST = 400_000
 
 

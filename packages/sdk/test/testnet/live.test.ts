@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { Address, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Agon } from "../../src/agon.js";
-import { contractId } from "../../src/chain.js";
+import { contractFor } from "../../src/sets.js";
 import { recentEvents } from "../../src/events.js";
 import { fetchRound } from "../../src/drand.js";
 import { TESTNET } from "../../src/network.js";
@@ -29,7 +29,7 @@ describe("Stellar testnet", () => {
     const op = ((await res.json()) as { _embedded: { records: { transaction_successful: boolean; parameters: { value: string }[] }[] } })._embedded.records[0];
     expect(op.transaction_successful).toBe(true);
     const [target, fn, id] = op.parameters.map((p) => xdr.ScVal.fromXDR(p.value, "base64"));
-    expect(Address.fromScVal(target).toString()).toBe(contractId("clash"));
+    expect(Address.fromScVal(target).toString()).toBe(contractFor("clash", 4));
     expect(scValToNative(fn)).toBe("settle");
     expect(scValToNative(id)).toBe(4n);
   }, 60_000);

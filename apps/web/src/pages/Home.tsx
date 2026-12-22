@@ -103,7 +103,7 @@ function Events({ now }: { now: number }) {
   const ev = usePoll(() => recentEvents(20), [], 60_000);
   if (ev.loading && !ev.data) return <SkeletonRows n={5} h={56} />;
   if (ev.error) return <ErrorBox error={ev.error} onRetry={ev.reload} />;
-  if (!ev.data!.length) return <Empty art={ART.empty}>No contract events in the last day.</Empty>;
+  if (!ev.data!.length) return <Empty art={ART.asleep}>No contract events in the last day.</Empty>;
   return (
     <ul className="feed">
       {ev.data!.map((e) => (

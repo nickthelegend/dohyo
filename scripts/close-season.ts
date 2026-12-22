@@ -11,6 +11,7 @@
  */
 import { Keypair } from "@stellar/stellar-sdk";
 import { Agon, DEPLOYED, SEASON, TESTNET, fightSet, resultOf, seasonSet, sendWithKeypair, statusOf, stroopsToXlm, type SeasonStanding } from "../packages/sdk/dist/index.js";
+import { SCRIPTED, scriptedKind } from "../apps/web/src/lib/demo.ts";
 import { noteScriptAccount } from "./lib.ts";
 
 const look = process.argv.includes("--look");
@@ -22,6 +23,8 @@ const last = (await all.season.season()) - 1n;
 const week = look && process.argv.includes("--running") ? last + 1n : last;
 const set = named ? DEPLOYED.sets[named] : seasonSet(week);
 const read = new Agon(undefined, set).season;
+/** Our own scripts' accounts are marked here as they are in the app. */
+const who = (a: string) => ((k) => a + (k ? ` (${SCRIPTED[k].tag})` : ""))(scriptedKind(a));
 const at = (ts: bigint) => new Date(Number(ts) * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
 
 /** Fights of the week that aren't on its table yet, and those that aren't even settled. */
@@ -46,12 +49,12 @@ async function missing() {
 }
 const list = (ids: bigint[]) => ids.map((id) => `#${id}`).join(", ") || "none";
 const pays = (pot: bigint, board: SeasonStanding[]) =>
-  [50n, 30n, 20n].flatMap((pct, i) => (board[i] ? [`${board[i].player} ${stroopsToXlm((pot * pct) / 100n)} XLM for ${board[i].points} points`] : [])).join("\n  ") || "nobody: the pot rolls over";
+  [50n, 30n, 20n].flatMap((pct, i) => (board[i] ? [`${who(board[i].player)} ${stroopsToXlm((pot * pct) / 100n)} XLM for ${board[i].points} points`] : [])).join("\n  ") || "nobody: the pot rolls over";
 
 const s = await read.summary(week);
 const now = BigInt(Math.floor(Date.now() / 1000));
 if (s.closed_at) {
-  console.log(`Season ${week} was closed on ${at(s.closed_at)}. Paid:\n  ${s.paid.map((p) => `${p.who} ${stroopsToXlm(p.amount)} XLM`).join("\n  ") || "nobody"}`);
+  console.log(`Season ${week} was closed on ${at(s.closed_at)}. Paid:\n  ${s.paid.map((p) => `${who(p.who)} ${stroopsToXlm(p.amount)} XLM`).join("\n  ") || "nobody"}`);
 } else if (look) {
   const m = await missing();
   console.log(`Season ${week} on ${set.season}\nPot: ${stroopsToXlm(s.pot)} XLM. It can be closed from ${at(s.closes_at)}.\nIf it closed as it is now:\n  ${pays(s.pot, await read.board(week))}`);
@@ -80,5 +83,5 @@ else {
   const tx = await api.close(week);
   const { paid } = resultOf<{ paid: { who: string; amount: bigint }[] }>(tx);
   const { hash } = await sendWithKeypair(api.h, tx, kp);
-  console.log(`Closed season ${week}. Paid:\n  ${paid.map((p) => `${p.who} ${stroopsToXlm(p.amount)} XLM`).join("\n  ") || "nobody, the pot rolls over"}\n    ${hash}`);
+  console.log(`Closed season ${week}. Paid:\n  ${paid.map((p) => `${who(p.who)} ${stroopsToXlm(p.amount)} XLM`).join("\n  ") || "nobody, the pot rolls over"}\n    ${hash}`);
 }

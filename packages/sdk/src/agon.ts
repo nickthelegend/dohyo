@@ -274,6 +274,8 @@ export class SeasonApi extends Routed {
   }
 }
 
+const NO_FIGHTS: FighterStats = { fights: 0, wins: 0, losses: 0, draws: 0, staked: 0n, returned: 0n };
+
 /** The on-chain squad registry: members, invites, and the 2-of-3 vault it deploys on the third join. */
 export class SquadsApi {
   readonly h: Handle;
@@ -300,6 +302,27 @@ export class SquadsApi {
     if (allSets().length === 1) return r;
     const v = vault ?? (await this.get(id)).vault;
     return v ? { ...r, stats: await this.clash.stats(v) } : r;
+  }
+  /**
+   * The same for many vaults at once, by vault. It reads the entries behind those answers straight from the ledger, up
+   * to two hundred in one request, where `record` asks a contract for each squad.
+   */
+  async records(vaults: readonly string[]): Promise<Map<string, SquadRecord>> {
+    const entry = (contract: string, name: string, who: string) =>
+      xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(contract).toScAddress(), key: xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), new Address(who).toScVal()]), durability: xdr.ContractDataDurability.persistent }));
+    const out = new Map<string, SquadRecord>();
+    const sets = allSets();
+    const some = Math.floor(200 / (1 + sets.length));
+    for (let i = 0; i < vaults.length; i += some) {
+      const part = vaults.slice(i, i + some);
+      const asked = part.map((v) => [entry(TESTNET.xlm, "Balance", v), ...sets.map((s) => entry(s.clash, "Stats", v))]);
+      const { entries } = await patient(() => server.getLedgerEntries(...asked.flat()));
+      const found = new Map(entries.map((e) => [e.key.toXDR("base64"), e.val.type === "contractData" ? (scValToNative(e.val.contractData.val) as unknown) : undefined]));
+      const value = <T>(k: xdr.LedgerKey) => found.get(k.toXDR("base64")) as T | undefined;
+      // An entry that isn't there was never written: the contracts answer zero for it.
+      part.forEach((v, n) => out.set(v, { balance: value<{ amount: bigint }>(asked[n][0])?.amount ?? 0n, stats: added(asked[n].slice(1).map((k) => value<FighterStats>(k) ?? { ...NO_FIGHTS })) }));
+    }
+    return out;
   }
   create(p: { founder: string; name: string; memberName: string; key: Uint8Array; invite: Uint8Array }) {
     return this.h.build("create", { founder: p.founder, name: p.name, member_name: p.memberName, key: Buffer.from(p.key), invite: Buffer.from(p.invite) });

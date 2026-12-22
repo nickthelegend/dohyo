@@ -7,6 +7,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { Address, Keypair, Operation, TransactionBuilder, hash, rpc, xdr } from "@stellar/stellar-sdk";
 import { INCLUSION_FEE, TESTNET, fund, patient, pay, returnOf, server, type SignEntry } from "@agon/sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
+import { noteScriptAccount } from "../../../../scripts/lib.ts";
 
 const sha = (...b: Uint8Array[]) => createHash("sha256").update(Buffer.concat(b)).digest();
 
@@ -35,6 +36,9 @@ export class ScriptPasskey {
   }
 }
 
+/** What these tests leave on testnet isn't somebody: the app marks every account on that list. */
+export const ours = (address: string) => (noteScriptAccount(address, "pnpm --filter @agon/server run test:testnet"), address);
+
 /** Makes the account and returns its address and the transaction that made it. */
 export async function makeAccount(passkey: ScriptPasskey): Promise<{ address: string; hash: string; fee: bigint }> {
   const payer = Keypair.random();
@@ -59,5 +63,5 @@ export async function makeAccount(passkey: ScriptPasskey): Promise<{ address: st
     return { tx, sim };
   });
   if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new Error(`${got.status} ${id}`);
-  return { address: await returnOf<string>(id), hash: id, fee };
+  return { address: ours(await returnOf<string>(id)), hash: id, fee };
 }
