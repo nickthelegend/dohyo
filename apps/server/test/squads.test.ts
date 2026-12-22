@@ -52,6 +52,11 @@ const passkey = (v: Signable, p: ScriptPasskey, over?: Partial<Signable>) => put
 /** A well-made signature entry with rubbish where the signature goes. */
 const rubbish = (v: Signable, p: ScriptPasskey) => put(v, { signer: p.at("http://localhost:5190").signer, signAuthDigest: () => Buffer.alloc(64, 1) });
 
+/** The recorded fight is on the first contracts, so whatever is deployed today, these are the ones in use here. */
+const today = { sets: DEPLOYED.sets, timeline: DEPLOYED.timeline };
+beforeEach(() => void Object.assign(DEPLOYED, { sets: { one: today.sets.one }, timeline: [{ from: 0, set: "one" }] }));
+afterEach(() => void Object.assign(DEPLOYED, today));
+
 let of: VaultSquad;
 let held: bigint;
 let sent: { func: string; auth: string[] }[];
@@ -194,16 +199,15 @@ describe("a squad's vote under attack", () => {
 });
 
 describe("a vote from before a change of contracts", () => {
-  const { sets, timeline } = structuredClone(DEPLOYED);
+  const { sets } = today;
   const fresh = (name: string) => StrKey.encodeContract(hash(Buffer.from(name)));
   const change = () => {
     DEPLOYED.sets.two = { clash: fresh("clash"), rooms: fresh("rooms"), royale: fresh("royale"), season: fresh("season"), firstClash: 1000, firstRoyale: 1000 };
-    DEPLOYED.timeline = [...timeline, { from: 1, set: "two" }];
+    DEPLOYED.timeline = [{ from: 0, set: "one" }, { from: 1, set: "two" }];
     store.save();
     store = new Store(store.file);
     inbox = open();
   };
-  afterEach(() => void Object.assign(DEPLOYED, structuredClone({ sets, timeline })));
   const join = () => {
     const stake = inv(transfer(sets.one.clash, 2));
     return vote(by(VAULT, inv(args(sets.one.clash, "join", [nativeToScVal(83n, { type: "u64" }), at(VAULT), xdr.ScVal.scvVoid()]), [stake])));

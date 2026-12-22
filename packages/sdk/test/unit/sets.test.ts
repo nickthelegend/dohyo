@@ -1,6 +1,6 @@
 /** Which contract a call goes to, before a change of contracts, after it, and after going back. */
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StrKey, hash } from "@stellar/stellar-sdk";
 import { DEPLOYED, DEPLOYMENT, SEASON, allSets, contractFor, currentSet, gameAt, roomsFor, seasonFor, setsBetween, type GameSet } from "../../src/index.js";
 import { eventFilters } from "../../src/index.js";
@@ -10,23 +10,22 @@ const one = DEPLOYED.sets.one;
 const contract = (name: string) => StrKey.encodeContract(hash(Buffer.from(name)));
 const set = (name: string, first: number): GameSet => ({ clash: contract(`${name} clash`), rooms: contract(`${name} rooms`), royale: contract(`${name} royale`), season: contract(`${name} season`), firstClash: first, firstRoyale: first });
 const two = set("two", 1000);
-const before = structuredClone(DEPLOYED.timeline);
+const today = { sets: DEPLOYED.sets, timeline: DEPLOYED.timeline };
 const [DAY, WEEK] = [2973 * SEASON + 3 * 86_400, 2973];
 /** Uses the second set from a second on, and goes back to the first at another. */
 const move = (at: number, back?: number) => {
   DEPLOYED.sets.two = two;
   DEPLOYED.timeline = [{ from: 0, set: "one" }, { from: at, set: "two" }, ...(back ? [{ from: back, set: "one" }] : [])];
 };
-afterEach(() => {
-  delete DEPLOYED.sets.two;
-  DEPLOYED.timeline = structuredClone(before);
+/** Whatever is deployed today, these begin with the first contracts alone. */
+beforeEach(() => void Object.assign(DEPLOYED, { sets: { one }, timeline: [{ from: 0, set: "one" }] }));
+afterEach(() => void Object.assign(DEPLOYED, today));
+
+it("the SDK's addresses are what deployments/testnet.json says", () => {
+  expect(readFileSync(OUT, "utf8")).toBe(deploymentSource());
 });
 
 describe("which contracts a call goes to", () => {
-  it("is what deployments/testnet.json says", () => {
-    expect(readFileSync(OUT, "utf8")).toBe(deploymentSource());
-  });
-
   it("sends whatever is new to today's, and a fight to where its number is from", () => {
     move(DAY);
     expect(currentSet()).toBe(two);

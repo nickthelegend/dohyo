@@ -92,16 +92,10 @@ describe("the relay after a change of contracts", () => {
   const one = DEPLOYED.sets.one;
   const contract = (name: string) => StrKey.encodeContract(hash(Buffer.from(`two ${name}`)));
   const two: GameSet = { clash: contract("clash"), rooms: contract("rooms"), royale: contract("royale"), season: contract("season"), firstClash: 1000, firstRoyale: 1000 };
-  const before = structuredClone(DEPLOYED.timeline);
+  const today = { sets: DEPLOYED.sets, timeline: DEPLOYED.timeline };
   const week = Math.floor(BELL / SEASON);
-  beforeEach(() => {
-    DEPLOYED.sets.two = two;
-    DEPLOYED.timeline = [...before, { from: BELL, set: "two" }];
-  });
-  afterEach(() => {
-    delete DEPLOYED.sets.two;
-    DEPLOYED.timeline = structuredClone(before);
-  });
+  beforeEach(() => void Object.assign(DEPLOYED, { sets: { one, two }, timeline: [{ from: 0, set: "one" }, { from: BELL, set: "two" }] }));
+  afterEach(() => void Object.assign(DEPLOYED, today));
   const bet = (s: GameSet, bell: number) => call(s.rooms, "bet", [addr(me), num(1, "u32"), num(bell, "u64"), xdr.ScVal.scvBool(true), num(10_000_000n, "i128")]);
   const begin = (s: GameSet) => ({
     fight: call(s.clash, "open", [addr(me), none, none, num(20_000_000n, "i128"), num(BELL, "u64"), num(1, "u32"), addr(friend)]),
