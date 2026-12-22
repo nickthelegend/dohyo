@@ -24,7 +24,7 @@ import {
   memorySessions, nextBoundary, seasonFor, server, statusOf, stroopsToXlm, vaultCall, xlmBalance, xlmToStroops, type Deployed, type GameSet, type Side, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { ScriptPasskey, makeAccount } from "../apps/server/test/testnet/script-account.ts";
-import { DEPLOYMENTS, deploymentSource } from "../scripts/write-deployment.ts";
+import { DEPLOYMENTS, OUT, deploymentSource } from "../scripts/write-deployment.ts";
 
 if (!DEPLOYMENTS.endsWith("/rehearsal.json")) throw new Error("Run it with pnpm rehearse, so that it can't touch the live game's file.");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -73,9 +73,13 @@ const note = (what: string, hash?: string, failed?: true) => {
 let app: ChildProcess | undefined;
 async function start() {
   const out = createWriteStream(`${LIVE}server.log`, { flags: "a" });
-  // The set of contracts is built into the SDK. The pages aren't needed: everything here goes through the server's API.
+  // The contracts are built into the SDK, so its copy is written first, or the server would run on the live ones.
+  writeFileSync(OUT, deploymentSource());
+  // The pages aren't needed: everything here goes through the server's API.
   const sdk = spawnSync("pnpm", ["--filter", "@agon/sdk", "run", "build"], { cwd: ROOT, encoding: "utf8" });
   if (sdk.status !== 0) throw new Error(`the SDK doesn't build: ${sdk.stdout.slice(-400)}`);
+  const built = readFileSync(`${ROOT}packages/sdk/dist/deployment.js`, "utf8");
+  check([OLD, NEW].every((s) => built.includes(s.clash)), "the server is built for the rehearsal's contracts");
   const env = { ...process.env, AGON_SERVER_PORT: String(PORT), AGON_DATA: `${LIVE}agon.json`, AGON_KEYS: `${LIVE}keys.json`, COACH_DAILY_USD: "" };
   app = spawn(process.execPath, ["--import", "tsx", "apps/server/src/main.ts"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
   app.stdout!.pipe(out);
