@@ -69,6 +69,8 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 349 recorded transac
 
 Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are the originals. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
 
+**Storage paid ahead, Dec 22 2026:** testnet's storage rent rose more than 20 times that morning, and after a few quiet days a contract's next call could have cost more than the 429 XLM one transaction can pay. `pnpm extend:storage --send` paid the rent from outside: Clash, Rooms and Royale now run to Feb 23 2027, Season and Squads to Mar 25 2027, so no call has to top them up before Jan 24 2027, and the demo vault above runs to Jan 31 2027. The 76 transactions are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost.
+
 ## Screens
 
 | Landing | Home |

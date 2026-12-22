@@ -23,7 +23,8 @@
     "demo": "tsx e2e/demo.ts",
     "proof": "tsx scripts/record-proof.ts",
     "solo": "tsx scripts/play-alone.ts",
-    "test:browser": "tsx e2e/alone.ts"
+    "test:browser": "tsx e2e/alone.ts",
+    "extend:storage": "tsx scripts/extend-storage.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",
