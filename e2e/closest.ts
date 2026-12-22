@@ -1,7 +1,7 @@
 /**
  * A whole game of Closest: three people of one squad open a table in their channel, sit down, draw a line in each of the
  * five rounds and see who won. The prices are Coinbase's, read by the page for the chart and by the server for the
- * points. The fourth only watches, and must never see a line before it locks.
+ * points. Nobody may see another one's line before all are locked.
  *
  *   pnpm start                        (in another terminal)
  *   npx tsx e2e/closest.ts <out-dir> --keep=<file>      the players and the squad of e2e/talk.ts
@@ -20,8 +20,9 @@ const shot = async (p: Player, what: string) => {
 const XLM = "/\\bXLM\\b/.test([...document.querySelectorAll('.screen.party *')].filter((x) => !x.closest('.pt-coin') && !x.children.length).map((x) => x.textContent).join(' '))";
 try {
   const kai = await player(await browser.newContext({ viewport: DESK }), "Kai");
-  const [noa, ren, ivy] = await Promise.all((["Noa", "Ren", "Ivy"] as const).map(async (n) => player(await browser.newContext(PHONE), n)));
-  const all = [kai, noa, ren, ivy];
+  const noa = await player(await browser.newContext(PHONE), "Noa");
+  const ren = await player(await browser.newContext(PHONE), "Ren");
+  const all = [kai, noa, ren];
   for (const p of all) {
     await p.page.goto(`${WEB}/squads/${kept.squad}/general`);
     await open(p);
@@ -36,8 +37,6 @@ try {
     await card.getByRole("link", { name: "Join" }).click({ timeout: 20_000 }).catch((e) => fail(p, "no card to join from", e));
     await p.page.getByRole("button", { name: "Join", exact: true }).click({ timeout: 20_000 }).catch((e) => fail(p, "joining", e));
   }
-  await ivy.page.goto(WEB + path);
-  await ivy.page.getByRole("button", { name: "Join", exact: true }).waitFor({ timeout: 20_000 }).catch((e) => fail(ivy, "seeing the table", e));
   await noa.page.getByRole("button", { name: "I'm ready" }).click();
   await kai.page.getByRole("button", { name: "Start with 2" }).waitFor({ timeout: 10_000 }).catch((e) => fail(kai, "two are ready", e));
   await kai.page.waitForTimeout(600);
@@ -59,11 +58,11 @@ try {
     await Promise.all([kai, noa, ren].map((p) => p.page.locator(".board-line").waitFor({ timeout: 9_000 }).catch((e) => fail(p, `round ${n} has no chart`, e))));
     await Promise.all([draw(kai, 0.42), draw(noa, 0.52), draw(ren, 0.62)]);
     // Everybody knows who has drawn, nobody knows where.
-    await ivy.page.waitForFunction("document.querySelectorAll('.pt-seats .av-ring.you').length === 3", undefined, { timeout: 9_000 }).catch((e) => fail(ivy, `three drawn lines in round ${n}`, e));
-    const [seen, own] = await Promise.all([ivy.page.locator(".pt-line").count(), noa.page.locator(".pt-line").count()]);
-    if (seen !== 0 || own !== 1) throw new Error(`round ${n}: before the lock a watcher sees ${seen} lines and a player ${own}`);
+    await ren.page.waitForFunction("document.querySelectorAll('.pt-seats .av-ring.you').length === 3", undefined, { timeout: 9_000 }).catch((e) => fail(ren, `three drawn lines in round ${n}`, e));
+    const seen = await Promise.all(all.map((p) => p.page.locator(".pt-line").count()));
+    if (seen.some((x) => x !== 1)) throw new Error(`round ${n}: before the lock everybody should see their own line only, not ${seen.join(", ")}`);
     if (n === 1) await Promise.all([shot(noa, "draw-390"), shot(kai, "draw-1440")]);
-    await ivy.page.waitForFunction("document.querySelectorAll('.pt-line').length === 3", undefined, { timeout: 16_000 }).catch((e) => fail(ivy, `the lines after the lock in round ${n}`, e));
+    await ren.page.waitForFunction("document.querySelectorAll('.pt-line').length === 3", undefined, { timeout: 16_000 }).catch((e) => fail(ren, `the lines after the lock in round ${n}`, e));
     if (n === 1) {
       await noa.page.waitForTimeout(6_000);
       await Promise.all([shot(noa, "run-390"), shot(kai, "run-1440")]);
@@ -77,10 +76,10 @@ try {
   await kai.page.waitForTimeout(900);
   await Promise.all([shot(noa, "over-390"), shot(kai, "over-1440")]);
   say("end", (await kai.page.locator(".podium").innerText()).replace(/\s+/g, " "));
-  await ivy.page.getByRole("link", { name: "Back to the channel" }).click();
-  await ivy.page.locator(".card.party").last().getByText("Final").waitFor({ timeout: 20_000 }).catch((e) => fail(ivy, "the card with the result", e));
-  await ivy.page.waitForTimeout(500);
-  await shot(ivy, "card-390");
+  await ren.page.getByRole("link", { name: "Back to the channel" }).click();
+  await ren.page.locator(".card.party").last().getByText("Final").waitFor({ timeout: 20_000 }).catch((e) => fail(ren, "the card with the result", e));
+  await ren.page.waitForTimeout(500);
+  await shot(ren, "card-390");
   console.log("ALL OK");
 } catch (e) {
   console.error((e as Error).message);
