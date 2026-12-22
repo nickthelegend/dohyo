@@ -78,7 +78,7 @@ function Hero() {
   return (
     <section className="lx-hero" id="top" aria-labelledby="lx-h1">
       <picture>
-        <source media="(max-width: 699px)" srcSet={ART.faceoffTall} />
+        <source media="(max-width: 699px), (max-aspect-ratio: 1/1)" srcSet={ART.faceoffTall} />
         <img className="lx-hero-art" {...pic("faceoff")} fetchPriority="high" />
       </picture>
       <h1 id="lx-h1" className="lx-h1">

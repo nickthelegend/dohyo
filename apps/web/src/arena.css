@@ -314,7 +314,7 @@
 .your-fighter b { display: block; color: var(--ink); font-size: 18px; }
 @container (max-width: 699px) {
   .ringside { min-height: 600px; }
-  .ringside > img { left: 0; object-position: 66% 50%; height: 330px; }
+  .ringside > img { left: 0; object-position: 100% 50%; height: 330px; }
   .ringside::after { background: linear-gradient(transparent 200px, var(--bg) 322px); }
   .ringside-in { width: auto; margin: 226px var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
@@ -339,7 +339,7 @@
 
 /* ---------- squads ---------- */
 .vault-scene { position: relative; height: 500px; overflow: hidden; isolation: isolate; }
-.vault-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; z-index: -1; }
+.vault-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; z-index: -1; }
 .vault-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.82), transparent 52%), linear-gradient(transparent 80%, var(--bg)); }
 .vault-in { position: relative; display: grid; gap: 16px; justify-items: start; width: 440px; margin: 96px 28px 0; }
 .vault-in h2 { font-size: 54px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; text-wrap: balance; }
@@ -544,7 +544,7 @@
 .corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
 @container (max-width: 699px) {
   .shelf-art { height: 236px; }
-  .shelf-art img { width: auto; height: 372px; max-width: none; margin-left: -330px; }
+  .shelf-art img { height: 100%; }
   .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
   .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }
   .corner img { width: 128px; height: 128px; }
@@ -560,16 +560,16 @@
 .signed-out { overflow: hidden; isolation: isolate; padding: 0; }
 .signed-out picture img, .nowhere > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .signed-out picture img { object-position: 50% 100%; }
-.signed-out > div { position: absolute; left: 0; right: 0; top: 16%; display: grid; justify-items: center; gap: 22px; text-align: center; padding: 0 var(--gutter); }
+.signed-out > div { position: absolute; left: 56px; top: 24%; width: min(44%, 480px); display: grid; justify-items: start; gap: 26px; }
 .signed-out h2, .nowhere h1:not(.bar-title) { font-size: 76px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
 .nowhere { overflow: hidden; isolation: isolate; padding: 0; }
 .nowhere::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.8), transparent 60%); }
 .nowhere > div { position: absolute; left: var(--gutter); bottom: 16%; display: grid; gap: 24px; justify-items: start; }
 @media (min-width: 900px) { .nowhere > div { left: 56px; } }
 @media (max-width: 699px) {
-  .signed-out > div { top: 88px; }
-  .signed-out picture img { inset: 84px 0 0; height: calc(100% - 156px); object-position: 40% 100%; }
-  .nowhere > img { height: 68%; object-position: 84% 100%; mask-image: linear-gradient(#000 84%, transparent); }
+  .signed-out > div { left: 0; right: 0; top: 88px; width: auto; justify-items: center; text-align: center; padding: 0 var(--gutter); }
+  .signed-out picture img { inset: 84px 0 0; height: calc(100% - 156px); object-fit: contain; }
+  .nowhere > img { height: 68%; object-position: 89% 100%; mask-image: linear-gradient(#000 84%, transparent); }
   .nowhere::after { display: none; }
   .nowhere > div { bottom: 124px; }
   .signed-out h2, .nowhere h1:not(.bar-title) { font-size: 44px; letter-spacing: -1.6px; }
