@@ -295,7 +295,6 @@
   .setup .dock .seg { min-width: 0; }
   .terms { flex: 1 1 100%; }
 }
-.first-fight { padding: 40px 0; text-align: center; }
 
 /* ---------- rooms ---------- */
 .sky::before, .ringside::before, .vault-scene::before, .shelf-art::before, .clash .stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 132px; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.86) 34%, transparent); pointer-events: none; }
@@ -400,13 +399,15 @@
 .oval { position: relative; height: min(760px, calc(100vh - 164px)); min-height: 540px; margin: 0 28px; }
 .oval::before { content: ""; position: absolute; inset: -68px -28px auto; height: 62%; background: url(/art/arena-night.webp) 50% 34% / cover; opacity: 0.62; mask-image: linear-gradient(transparent 4%, #000 34%, #000 60%, transparent); }
 .oval-floor { position: absolute; left: 7%; top: 17%; width: 86%; height: 78%; overflow: visible; }
-.oval-floor * { vector-effect: non-scaling-stroke; fill: none; }
-.oval-floor .of-rim { stroke: var(--gold); stroke-width: 2; fill: #02161b; }
-.oval-floor .of-key { stroke: var(--gold); stroke-width: 7; stroke-dasharray: 16 7 5 7; opacity: 0.75; }
-.oval-floor .of-stone { stroke: var(--gold); stroke-width: 2; fill: #052028; }
-.oval-floor line { stroke: #0c3a44; stroke-width: 2; }
-.oval-floor .of-mid { stroke: #0c3a44; stroke-width: 2; fill: #02161b; }
-.oval-mid { position: absolute; left: 50%; top: 51%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
+.oval-floor * { vector-effect: non-scaling-stroke; }
+.oval-floor path, .oval-floor .of-joint { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.oval-floor .of-base { fill: #010b0e; stroke: #6f5a1f; stroke-width: 2; }
+.oval-floor .of-rim { fill: #02141a; stroke: var(--gold); stroke-width: 3; }
+.oval-floor .of-key { stroke: var(--gold); stroke-width: 3; }
+.oval-floor .of-stone { stroke: var(--gold); stroke-width: 3; }
+.oval-floor .of-joint { stroke: #02141a; stroke-width: 3; }
+.oval-floor .of-crack { stroke: #021217; stroke-width: 2; }
+.oval-mid { position: absolute; left: 50%; top: 47.5%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
 .oval-mid p { display: flex; align-items: center; gap: 8px; }
 .oval-mid .big-pot { display: block; }
 .os { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: 128px; text-align: center; font-size: 16px; font-weight: 600; }
@@ -435,10 +436,10 @@
   .oval.many .os { width: 52px; }
   .oval.many .os .av { width: 44px; height: 44px; }
   .oval.many .os > b, .oval.many .os > .num, .oval.many .os > .chip-tag { display: none; }
-  .oval-floor .of-key { stroke-width: 5; stroke-dasharray: 11 5 4 5; }
-  .oval-mid { font-size: 16px; top: 54%; }
+  .oval-floor .of-key, .oval-floor .of-rim, .oval-floor .of-stone { stroke-width: 2; }
+  .oval-mid { font-size: 16px; top: 51%; }
   .oval-mid .big-pot { font-size: 60px; letter-spacing: -2.4px; }
-  .os { width: 88px; font-size: 14px; }
+  .os { width: 100px; font-size: 14px; }
   .os .av { width: 58px; height: 58px; }
   .os-face .coin { width: 26px !important; height: 26px !important; }
   .os > .num { font-size: 14px; }

@@ -91,7 +91,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         {seats.map((e, i) => {
           // The first place stands at the bottom, nearest to you.
           const a = Math.PI / 2 + (i / seats.length) * Math.PI * 2;
-          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * (seats.length > 8 ? 39 : 33)} y={56 + Math.sin(a) * (seats.length > 8 ? 32 : 23)} />;
+          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={(seats.length > 8 ? 56 : 55) + Math.sin(a) * (seats.length > 8 ? 27 : 20)} />;
         })}
         <div className="oval-mid">
           <p className="big-pot num">
@@ -159,18 +159,45 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   );
 }
 
-/** The ring itself, seen from the stands: the gold key band, the stone inside it and the lines out to each side. */
+/** A point on the round floor, as a fraction `t` of the way round and `r` out from the middle. The box squashes it into an oval. */
+const at = (t: number, r: number) => `${(500 + Math.cos(t * Math.PI * 2) * r).toFixed(1)} ${(500 + Math.sin(t * Math.PI * 2) * r).toFixed(1)}`;
+const line = (pts: [number, number][]) => pts.map(([t, r], i) => `${i ? "L" : "M"}${at(t, r)}`).join("");
+
+const RIM = 494;
+const STONE = 436;
+/** The Greek key on the rim: one hook, repeated all the way round. */
+const HOOK: [number, number][] = [[0, 0], [0, 1], [0.76, 1], [0.76, 0.32], [0.36, 0.32], [0.36, 0.66]];
+const KEYS = 66;
+const KEY = Array.from({ length: KEYS }, (_, k) => line(HOOK.map(([u, v]) => [(k + u) / KEYS, STONE + 11 + v * (RIM - STONE - 22)]))).join("");
+/** The joints between the floor stones: an outer course and an inner one, laid like bricks. */
+const JOINTS = [...Array.from({ length: 18 }, (_, k) => line([[(k + 0.5) / 18, 312], [(k + 0.5) / 18, STONE]])), ...Array.from({ length: 11 }, (_, k) => line([[k / 11, 196], [k / 11, 312]]))].join("");
+const CRACKS = [
+  [[0.06, 430], [0.075, 398], [0.066, 366], [0.088, 338]],
+  [[0.41, 196], [0.4, 232], [0.422, 262], [0.41, 300]],
+  [[0.57, 432], [0.582, 404], [0.57, 380]],
+  [[0.645, 312], [0.66, 284], [0.65, 252], [0.67, 226]],
+  [[0.86, 434], [0.848, 400], [0.866, 372], [0.852, 340], [0.87, 316]],
+  [[0.31, 420], [0.322, 388], [0.312, 356]],
+].map((c) => line(c as [number, number][])).join("");
+
+/** The ring everyone stands on: paved stone inside a gold key, like the one in the arena art. */
 function Floor() {
-  const spokes = Array.from({ length: 12 }, (_, i) => (i / 12) * Math.PI * 2);
   return (
     <svg className="oval-floor" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-      <ellipse className="of-rim" cx="500" cy="500" rx="497" ry="497" />
-      <ellipse className="of-key" cx="500" cy="500" rx="478" ry="474" />
-      <ellipse className="of-stone" cx="500" cy="500" rx="458" ry="450" />
-      {spokes.map((a) => (
-        <line key={a} x1={500 + Math.cos(a) * 200} y1={500 + Math.sin(a) * 196} x2={500 + Math.cos(a) * 458} y2={500 + Math.sin(a) * 450} />
-      ))}
-      <ellipse className="of-mid" cx="500" cy="500" rx="200" ry="196" />
+      <defs>
+        <radialGradient id="stone">
+          <stop offset="0" stopColor="#0a3a45" />
+          <stop offset="1" stopColor="#031a20" />
+        </radialGradient>
+      </defs>
+      <circle className="of-base" cx="500" cy="522" r={RIM} />
+      <circle className="of-rim" cx="500" cy="500" r={RIM} />
+      <path className="of-key" d={KEY} />
+      <circle className="of-stone" cx="500" cy="500" r={STONE} fill="url(#stone)" />
+      <circle className="of-joint" cx="500" cy="500" r={312} />
+      <circle className="of-joint" cx="500" cy="500" r={196} />
+      <path className="of-joint" d={JOINTS} />
+      <path className="of-crack" d={CRACKS} />
     </svg>
   );
 }
@@ -178,10 +205,10 @@ function Floor() {
 /** One place on the ring: the fighter, their coin, and where they stand. */
 function Seat({ e, r, you, tag, x, y }: { e: Entry | null; r: Royale; you: boolean; tag: boolean; x: number; y: number }) {
   const names = useNames();
-  const at = { left: `${x}%`, top: `${y}%` };
+  const place = { left: `${x}%`, top: `${y}%` };
   if (!e)
     return (
-      <span className="os empty" style={at}>
+      <span className="os empty" style={place}>
         <span className="seat" />
       </span>
     );
@@ -189,7 +216,7 @@ function Seat({ e, r, you, tag, x, y }: { e: Entry | null; r: Royale; you: boole
   const sym = e.slot === UNDEALT ? null : r.pool[e.slot].symbol;
   const fought = statusOf(r.status) !== "Open";
   return (
-    <Link to={`/u/${e.player}`} className={`os ${e.out_round ? "ko" : ""} ${won ? "won" : ""}`} style={at} aria-label={`${you ? "You" : nameOf(names, e.player)}${fought ? `, ${e.out_round ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7)}` : ""}`}>
+    <Link to={`/u/${e.player}`} className={`os ${e.out_round ? "ko" : ""} ${won ? "won" : ""}`} style={place} aria-label={`${you ? "You" : nameOf(names, e.player)}${fought ? `, ${e.out_round ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7)}` : ""}`}>
       <span className="os-face">
         <Avatar address={e.player} size={won ? 108 : 84} ring={won ? "gold" : you ? "you" : undefined} />
         {sym && <CoinToken sym={sym} size={32} />}
