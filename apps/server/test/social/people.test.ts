@@ -224,3 +224,14 @@ test("a report reaches whoever runs the server, and must be about something they
   await expect(ada.client.act("report", { who: BO, why: "Rude", message: m.id })).rejects.toEqual(code("NOT_FOUND"));
   expect(w.db.all("SELECT by, who, why, message FROM reports")).toEqual([{ by: ADA, who: NIA, why: "Rude", message: m.id }]);
 });
+
+test("in a fight from the opening bell to the closing one, and not while it waits to be settled", () => {
+  const { facts } = w.social.x;
+  const now = Math.floor(Date.now() / 1000);
+  const c = [...facts.clashes.values()].find((f) => f.joiner)!;
+  const at = (startTs: number, status: "Open" | "Matched") => {
+    facts.putClash({ ...c, id: "900", creator: ADA, joiner: status === "Open" ? null : BO, status, startTs, rounds: 1 });
+    return facts.fightOf(ADA)?.id;
+  };
+  expect([at(now - 10, "Matched"), at(now + 60, "Matched"), at(now - 10, "Open"), at(now - 299, "Matched"), at(now - 301, "Matched")]).toEqual(["900", undefined, undefined, "900", undefined]);
+});

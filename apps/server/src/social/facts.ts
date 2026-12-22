@@ -7,7 +7,7 @@
  */
 import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, FIRST_DEPLOY_LEDGER, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
+  Agon, FIRST_DEPLOY_LEDGER, RESOLUTION, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
 } from "@agon/sdk";
 import type { Db } from "./db.ts";
@@ -197,7 +197,8 @@ export class Facts {
     return [...this.running.values()].filter((c) => c.status === "Matched" && now >= c.startTs);
   }
   fightOf(address: string): ClashFact | undefined {
-    return this.live().find((c) => c.creator === address || c.joiner === address);
+    // Over is over, also while it waits for somebody to settle it.
+    return this.live().find((c) => (c.creator === address || c.joiner === address) && Date.now() / 1000 < c.startTs + c.rounds * RESOLUTION);
   }
 
   putRoyale(now: RoyaleFact, hash?: string) {
