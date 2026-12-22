@@ -23,11 +23,16 @@ export interface Player {
   name: string;
   page: Page;
   address: string;
+  /** How often the passkey signed something, counted by the authenticator itself. */
+  approvals(): number;
 }
 export async function player(ctx: BrowserContext, name: string): Promise<Player> {
   const page = ctx.pages()[0] ?? (await ctx.newPage());
   page.on("pageerror", (e) => say(name, `pageerror ${e.message}`));
   const { cdp, authenticatorId } = await virtualAuthenticator(page);
+  let signed = 0;
+  cdp.on("WebAuthn.credentialAsserted", () => void signed++);
+  const approvals = () => signed;
   const had = kept.players[name];
   await page.goto(`${WEB}/me`);
   await page.getByRole("button", { name: "Pick your name" }).click();
@@ -37,7 +42,7 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
     await page.getByRole("button", { name: "I already have a passkey" }).click();
     await waitText(page, "Room wallet", 90_000);
     say(name, `back as ${had.address}`);
-    return { name, page, address: had.address };
+    return { name, page, address: had.address, approvals };
   }
   await page.getByLabel("Fighter name").first().fill(name);
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
@@ -47,7 +52,7 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
   kept.players[name] = { address, passkeys: (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials };
   save();
   say(name, `account ${address}`);
-  return { name, page, address };
+  return { name, page, address, approvals };
 }
 export const fail = async (p: Player, what: string, e: unknown): Promise<never> => {
   await p.page.screenshot({ path: `${out}/failed-${p.name}.jpg`, type: "jpeg", quality: 80 });
