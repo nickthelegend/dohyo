@@ -1,7 +1,7 @@
 /** Channels and messages: who may read, who may write, and what a message looks like to the one reading it. */
 import {
   BUILTIN_CHANNELS, SOCIAL_LIMITS, dmChannel, squadChannel,
-  type Channel, type ChannelKind, type MessagePage, type Reaction, type Signed, type SocialActions, type SocialMessage,
+  type Channel, type ChannelKind, type MessagePage, type MessageProof, type Reaction, type Signed, type SocialActions, type SocialMessage,
 } from "@agon/sdk";
 import { account, apart, art, count, isAccount, isBuiltin, mutes, nameOf, only, person, roleIn, text, yes, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
@@ -125,6 +125,18 @@ export function writeMessage(x: Context, m: MessageRow, viewer: string | null): 
     if (r) out.reply = { id: r.id, author: r.author, name: r.by === "player" ? nameOf(x, r.author) : NAMES[r.by], preview: preview(r), ...(r.deleted ? { gone: true } : {}) };
   }
   return out;
+}
+
+/** What a message's author signed. A message nobody may read and one that isn't there get the same answer. */
+export function proofOf(x: Context, id: number, viewer: string | null): MessageProof {
+  const m = row(x, id);
+  if (!m || !mayRead(x, m.channel, viewer)) return refuse("NOT_FOUND", viewer ? "There is no such message, or it isn't yours to read." : "There is no such message, or it needs a sign-in.");
+  if (m.deleted) return refuse("NOT_FOUND", "That message was deleted, and its signature with it.");
+  if (m.by !== "player") return refuse("NOT_FOUND", m.by === "coach" ? "The coach wrote that, so no player signed it." : `The app's bot wrote that, so no player signed it.${m.hash ? ` It speaks of transaction ${m.hash}.` : ""}`);
+  if (!m.proof) return refuse("NOT_FOUND", "That message is from before chat was signed, so there is nothing to check.");
+  const signed = JSON.parse(m.proof) as Signed<"message.send">;
+  const { home, approval } = x.db.get<{ home: string; approval: string }>("SELECT home, approval FROM keys WHERE key = ?", signed.key)!;
+  return { message: id, author: m.author, home, signed, approval };
 }
 
 /** One page, oldest first: the newest, the one before a message, or the one around it. */

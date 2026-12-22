@@ -12,7 +12,10 @@
  * except a fight's bell (`startTs`, `endTs`, `lockTs`), which is unix seconds like on chain.
  */
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Address, buildAuthorizationEntryPreimage, hash, scValToNative, StrKey, xdr } from "@stellar/stellar-sdk";
+import { p256 } from "@noble/curves/nist.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { Account, Address, buildAuthorizationEntryPreimage, hash, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
+import { patient, server as testnet } from "./chain.js";
 import { TESTNET } from "./network.js";
 import { credentialAddress } from "./relay.js";
 import type { ClashStatus, RoundStatus, RoyaleStatus } from "./types.js";
@@ -849,6 +852,140 @@ export function sealChallenge(c: SignInChallenge, account: string, signed: strin
   return writeEntries(readEntries(c.authorization_entries).map((e) => (credentialAddress(e) === account ? xdr.SorobanAuthorizationEntry.fromXDR(signed, "base64") : e)));
 }
 
+/* ------------------------------------------------ proof that somebody wrote something */
+
+/** What a message's author signed: the message with their chat key, and that chat key with their account's own key. */
+export interface MessageProof {
+  message: number;
+  author: string;
+  /** The site both signatures name. */
+  home: string;
+  signed: Signed<"message.send">;
+  /** The account's half of its sign-in (base64 XDR `SorobanAuthorizationEntries`), as its passkey signed it. */
+  approval: string;
+}
+export interface ProofCheck {
+  ok: boolean;
+  /** Each step in words, and whether it held. */
+  steps: { ok: boolean; what: string }[];
+  /** The passkey that approved the chat key, as the account's contract names it (base64 XDR), and the rules it signed under. Null for a plain Stellar account, whose address is its key. */
+  signer: { key: string; rules: number[] } | null;
+}
+
+/** A passkey's own record of what it signed, for each passkey in a smart account's signature. */
+export interface PasskeySignature {
+  /** The signer as the account's contract names it. */
+  signer: xdr.ScVal;
+  authenticatorData: Uint8Array;
+  clientData: Uint8Array;
+  signature: Uint8Array;
+}
+const field = (m: xdr.ScVal | undefined, name: string) => (m?.type === "scvMap" ? m.map?.find((e) => e.key.type === "scvSymbol" && String(e.key.sym) === name)?.val : undefined);
+const bytesOf = (v: xdr.ScVal | undefined) => (v?.type === "scvBytes" ? new Uint8Array(v.bytes.toBytes()) : undefined);
+export function passkeySignatures(signature: xdr.ScVal): PasskeySignature[] {
+  const signers = field(signature, "signers");
+  if (signers?.type !== "scvMap") return [];
+  return (signers.map ?? []).flatMap((e) => {
+    const raw = bytesOf(e.val);
+    let v: xdr.ScVal | undefined;
+    try {
+      v = raw && xdr.ScVal.fromXDR(raw as never);
+    } catch {
+      return []; // a plain 64-byte signature
+    }
+    const [authenticatorData, clientData, sig] = ["authenticator_data", "client_data", "signature"].map((k) => bytesOf(field(v, k)));
+    return authenticatorData && clientData && sig ? [{ signer: e.key, authenticatorData, clientData, signature: sig }] : [];
+  });
+}
+
+const credentials = (e: xdr.SorobanAuthorizationEntry) => (e.credentials.type === "sorobanCredentialsAddress" ? e.credentials.address : e.credentials.type === "sorobanCredentialsAddressV2" ? e.credentials.addressV2 : null);
+
+/** The passkey that signed an entry for a smart account on this site, or null. Follows the contract's own steps. */
+function passkeyBehind(e: xdr.SorobanAuthorizationEntry, account: string, home: string): ProofCheck["signer"] {
+  const c = credentials(e);
+  const ids = field(c?.signature, "context_rule_ids");
+  if (!c || ids?.type !== "scvVec") return null;
+  const payload = hash(buildAuthorizationEntryPreimage(e, c.signatureExpirationLedger, TESTNET.passphrase).toXDR());
+  // OpenZeppelin's AuthDigestPreimage: a struct, so a map with its names in order.
+  const pair = (k: string, val: xdr.ScVal) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(k), val });
+  const digest = hash(xdr.ScVal.scvMap([pair("account", new Address(account).toScVal()), pair("context_rule_ids", ids), pair("signature_payload", xdr.ScVal.scvBytes(payload))]).toXDR());
+  for (const s of passkeySignatures(c.signature)) {
+    const named = s.signer.type === "scvVec" ? s.signer.vec ?? [] : [];
+    const [verifier, key] = [named[1] && scValToNative(named[1]), bytesOf(named[2])];
+    if (verifier !== TESTNET.oz.webauthnVerifier || !key || key.length <= 65) continue;
+    const client = JSON.parse(new TextDecoder().decode(s.clientData)) as { type: string; challenge: string; origin: string };
+    const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    if (client.type !== "webauthn.get" || client.challenge !== challenge || new URL(client.origin).host !== home) continue;
+    const signed = new Uint8Array([...s.authenticatorData, ...sha256(s.clientData)]);
+    if (p256.verify(s.signature, sha256(signed), key.slice(0, 65), { prehash: false })) return { key: s.signer.toXDR("base64"), rules: (scValToNative(ids) as number[]).map(Number) };
+  }
+  return null;
+}
+
+/**
+ * The part of `verifyProof` that needs no network. For a smart account it isn't enough: it shows that some passkey
+ * approved the chat key, and only the account's contract knows whether that passkey is one of its own.
+ */
+export function checkProof(p: MessageProof, shown?: Pick<SocialMessage, "id" | "channel" | "author" | "text" | "sticker" | "mentions" | "reply" | "card">): ProofCheck {
+  const steps: ProofCheck["steps"] = [];
+  const step = (what: string, fn: () => boolean) => {
+    let ok = false;
+    try {
+      ok = fn();
+    } catch {
+      // Whatever can't even be read doesn't hold.
+    }
+    steps.push({ ok, what });
+  };
+  const b = p.signed?.body ?? {};
+  if (shown) {
+    const said = (m: { channel?: string; text?: string; sticker?: string; replyTo?: number; mentions?: string[] }) => canonical({ channel: m.channel, text: m.text ?? "", sticker: m.sticker, replyTo: m.replyTo, mentions: [...new Set(m.mentions ?? [])] });
+    // A card is signed as a reference. The rest of it is the chain's.
+    const card = () => !shown.card === !b.card && Object.entries(b.card ?? {}).every(([k, v]) => (shown.card as unknown as Record<string, unknown>)[k] === v);
+    step("The message shown is the one that was signed", () => shown.id === p.message && shown.author === p.author && said({ ...shown, replyTo: shown.reply?.id }) === said(b) && card());
+  }
+  step("The chat key signed these words, for this channel, account and site", () => p.signed.type === "message.send" && checkSignature(p.home, p.author, p.signed));
+  let signer: ProofCheck["signer"] = null;
+  const mine = () => {
+    const list = readEntries(p.approval);
+    if (list.length !== 1 || credentialAddress(list[0]) !== p.author) throw new Error("not this account's");
+    return list[0];
+  };
+  step("The account's sign-in names that chat key and this site, and still held when the message was signed", () => {
+    const a = webAuthArgs(mine());
+    return a.account === p.author && a.chat_key === p.signed.key && a.home_domain === p.home && a.chat_key_scope === "chat" && p.signed.at < Number(a.chat_key_expires);
+  });
+  if (StrKey.isValidContract(p.author)) step("A passkey signed that sign-in, on this site", () => !!(signer = passkeyBehind(mine(), p.author, p.home)));
+  else step("The account's own key signed that sign-in", () => signedByServer(mine(), p.author));
+  return { ok: steps.every((s) => s.ok), steps, signer };
+}
+
+/**
+ * Checks that an account wrote a message without trusting the server that says so: both signatures here, and the
+ * passkey with testnet. With `shown`, also that the message on screen is the one that was signed. Two limits: a
+ * passkey the account has given up since then doesn't count any more, and the time is the one the author's app wrote
+ * down (the server had to agree within two minutes, but only its word stands for that).
+ */
+export async function verifyProof(p: MessageProof, shown?: Parameters<typeof checkProof>[1]): Promise<ProofCheck> {
+  const r = checkProof(p, shown);
+  if (!StrKey.isValidContract(p.author)) return r;
+  const steps = [...r.steps, { ok: !!r.signer && (await holdsKey(p.author, r.signer)), what: "The account's contract on testnet lists that passkey" }];
+  return { ...r, ok: steps.every((s) => s.ok), steps };
+}
+
+/** Whether the account's contract lists that passkey today. Asks testnet, and throws if testnet doesn't answer. */
+export async function holdsKey(account: string, signer: NonNullable<ProofCheck["signer"]>): Promise<boolean> {
+  for (const id of new Set(signer.rules)) {
+    const op = Operation.invokeContractFunction({ contract: account, function: "get_context_rule", args: [nativeToScVal(id, { type: "u32" })] });
+    const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
+    const sim = await patient(() => testnet.simulateTransaction(tx));
+    if (rpc.Api.isSimulationError(sim)) throw new Error(`The account didn't say which keys it has: ${sim.error.slice(0, 200)}`);
+    const signers = field(sim.result?.retval, "signers");
+    if (signers?.type === "scvVec" && signers.vec?.some((s) => s.toXDR("base64") === signer.key)) return true;
+  }
+  return false;
+}
+
 /* ------------------------------------------------ the client */
 
 export interface SocialOptions {
@@ -1006,6 +1143,10 @@ export class SocialClient {
   /** Newest first page, or the one before `before`, or the one around a quoted message. */
   messages(channel: string, q: { before?: number; around?: number; limit?: number } = {}) {
     return this.request<MessagePage>("GET", `/channels/${encodeURIComponent(channel)}/messages${query(q)}`);
+  }
+  /** What a message's author signed, for `verifyProof`. Only for messages you may read; the bot's and deleted ones have none. */
+  proof(message: number) {
+    return this.request<MessageProof>("GET", `/messages/${message}/proof`);
   }
   /** Names, pictures and presence for a list of addresses, up to 100. Those without a profile come back nameless. */
   people(addresses: string[]) {

@@ -457,6 +457,8 @@ export class Social {
       const c = await fresh(decode(messages[1]));
       return chat.page(x, c.id, viewer, { before: number(q.get("before")), around: number(q.get("around")), limit: number(q.get("limit")) });
     }
+    const proof = /^\/messages\/(\d{1,15})\/proof$/.exec(path);
+    if (proof) return chat.proofOf(x, Number(proof[1]), viewer);
     const aPost = /^\/posts\/(\d{1,15})$/.exec(path);
     if (aPost) return posts.thread(x, Number(aPost[1]), viewer);
     const someone = /^\/people\/([A-Z2-7]{56})(\/followers|\/following)?$/.exec(path);

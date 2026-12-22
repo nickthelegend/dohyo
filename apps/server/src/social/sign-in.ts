@@ -13,7 +13,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Account, Keypair, Operation, StrKey, TransactionBuilder, authorizeEntry, rpc, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, WEB_AUTH, canonical, checkSignature, credentialAddress, patient, readEntries, server as testnet, webAuthArgs, webAuthEntry, writeEntries, type Signed, type SignInChallenge } from "@agon/sdk";
+import { TESTNET, WEB_AUTH, canonical, checkSignature, credentialAddress, passkeySignatures, patient, readEntries, server as testnet, webAuthArgs, webAuthEntry, writeEntries, type Signed, type SignInChallenge } from "@agon/sdk";
 import type { Db } from "./db.ts";
 import { Refused, refuse } from "./errors.ts";
 
@@ -293,23 +293,11 @@ export class SignIn {
  * verifier contract checks the challenge in that record but not the site, so the server does.
  */
 export function passkeySite(signature: xdr.ScVal): string | null {
-  const field = (m: xdr.ScVal, name: string) => (m.type === "scvMap" ? m.map?.find((e) => e.key.type === "scvSymbol" && String(e.key.sym) === name)?.val : undefined);
-  const signers = field(signature, "signers");
-  if (signers?.type !== "scvMap") return null;
-  for (const e of signers.map ?? []) {
-    if (e.val.type !== "scvBytes") continue;
-    let data: xdr.ScVal | undefined;
-    try {
-      data = field(xdr.ScVal.fromXDR(Buffer.from(e.val.bytes.toBytes())), "client_data");
-    } catch {
-      continue; // a plain 64-byte signature
-    }
-    if (data?.type !== "scvBytes") continue;
-    try {
-      return new URL((JSON.parse(Buffer.from(data.bytes.toBytes()).toString("utf8")) as { origin: string }).origin).host;
-    } catch {
-      return "";
-    }
+  const [first] = passkeySignatures(signature);
+  if (!first) return null;
+  try {
+    return new URL((JSON.parse(Buffer.from(first.clientData).toString("utf8")) as { origin: string }).origin).host;
+  } catch {
+    return "";
   }
-  return null;
 }
