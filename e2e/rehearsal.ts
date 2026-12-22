@@ -10,7 +10,8 @@
  * What it can't show is the end of a week: that needs the clock moved, which the contract tests do
  * (contracts/season/src/test/moved.rs).
  *
- * Run it in a checkout of its own: it builds the SDK and the app for the rehearsal's contracts.
+ * Run it in a checkout of its own: it builds the SDK for the rehearsal's contracts. To see old links in a browser
+ * afterwards, start the app there on either set with AGON_DEPLOYMENT=rehearsal.
  */
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -23,12 +24,12 @@ import {
   memorySessions, nextBoundary, seasonFor, server, statusOf, stroopsToXlm, vaultCall, xlmBalance, xlmToStroops, type Deployed, type GameSet, type Side, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { ScriptPasskey, makeAccount } from "../apps/server/test/testnet/script-account.ts";
-import { DEPLOYMENTS, deploymentSource } from "../scripts/write-deployment.ts";
+import { DEPLOYMENTS, OUT, deploymentSource } from "../scripts/write-deployment.ts";
 
 if (!DEPLOYMENTS.endsWith("/rehearsal.json")) throw new Error("Run it with pnpm rehearse, so that it can't touch the live game's file.");
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const LIVE = process.env.REHEARSAL_DATA ?? `${ROOT}.agon/rehearsal/`;
-const PORT = Number(process.env.AGON_PORT ?? 5290);
+const PORT = Number(process.env.AGON_SERVER_PORT ?? 5291);
 const API = `http://localhost:${PORT}/api`;
 const SITE = `http://localhost:${PORT}`;
 const PROOF = fileURLToPath(new URL("../deployments/rehearsal-proof.json", import.meta.url));
@@ -72,9 +73,15 @@ const note = (what: string, hash?: string, failed?: true) => {
 let app: ChildProcess | undefined;
 async function start() {
   const out = createWriteStream(`${LIVE}server.log`, { flags: "a" });
-  // The app's build stays under the size at which this Mac's memory watchdog stops one.
-  const env = { ...process.env, AGON_PORT: String(PORT), AGON_DATA: `${LIVE}agon.json`, AGON_KEYS: `${LIVE}keys.json`, COACH_DAILY_USD: "", NODE_OPTIONS: "--max-old-space-size=320" };
-  app = spawn(process.execPath, ["--import", "tsx", "scripts/start.ts"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
+  // The contracts are built into the SDK, so its copy is written first, or the server would run on the live ones.
+  writeFileSync(OUT, deploymentSource());
+  // The pages aren't needed: everything here goes through the server's API.
+  const sdk = spawnSync("pnpm", ["--filter", "@agon/sdk", "run", "build"], { cwd: ROOT, encoding: "utf8" });
+  if (sdk.status !== 0) throw new Error(`the SDK doesn't build: ${sdk.stdout.slice(-400)}`);
+  const built = readFileSync(`${ROOT}packages/sdk/dist/deployment.js`, "utf8");
+  check([OLD, NEW].every((s) => built.includes(s.clash)), "the server is built for the rehearsal's contracts");
+  const env = { ...process.env, AGON_SERVER_PORT: String(PORT), AGON_DATA: `${LIVE}agon.json`, AGON_KEYS: `${LIVE}keys.json`, COACH_DAILY_USD: "" };
+  app = spawn(process.execPath, ["--import", "tsx", "apps/server/src/main.ts"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
   app.stdout!.pipe(out);
   app.stderr!.pipe(out);
   await until("the server and its bots", 240_000, async () => {
@@ -92,7 +99,7 @@ async function stop() {
 /** The script everybody uses, and what it said. */
 function change(to: string): { ok: boolean; said: string } {
   const r = spawnSync(process.execPath, ["--import", "tsx", "scripts/switch-contracts.ts", to], { cwd: ROOT, env: process.env, encoding: "utf8" });
-  return { ok: r.status === 0, said: (r.stdout + r.stderr).split("\n").find((l) => /Nothing was changed|From /.test(l))?.replace(/^Error: /, "") ?? r.stderr.slice(-400) };
+  return { ok: r.status === 0, said: (r.stdout + r.stderr).split("\n").find((l) => /^(Error: Nothing was changed|From )/.test(l))?.replace(/^Error: /, "") ?? r.stderr.slice(-400) };
 }
 async function switchTo(name: string) {
   await until(`the way to "${name}" to be clear`, 900_000, async () => {
@@ -351,7 +358,7 @@ async function main() {
   await ada.send(`Back on the old contracts, Ada opens a fight, bell ${clock(H)}`, await again.clash.open({ creator: ada.address, a: side("ETH", true), b: side("ETH", false), stake: xlm(1), startTs: H, rounds: 1, invited: bo.address }));
   const h = await newest(oldClash, ada.address);
   check(h < 1000n && h > Y, `it goes on counting there: ${h}`);
-  check((await again.rooms.leftBehind(ada.address)) === mine, "what Ada has in the new Rooms is what she left behind now");
+  check((await again.rooms.leftBehind(ada.address)) === mine, "what Ada has in the new Rooms is what was left behind now");
   if (mine) await ada.send(`Ada takes ${stroopsToXlm(mine)} XLM out of the new Rooms`, await again.rooms.takeBack(ada.address, mine));
   const back = await over("clash", g, 900_000);
   note(`#${g}, open when it went back, is ${back.status.toLowerCase()} on the new contract. Winner: ${who(back.winner)}`);

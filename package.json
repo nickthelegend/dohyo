@@ -32,7 +32,8 @@
     "write:deployment": "tsx scripts/write-deployment.ts",
     "switch:contracts": "tsx scripts/switch-contracts.ts",
     "rehearse:deploy": "AGON_DEPLOYMENT=rehearsal tsx scripts/deploy-rehearsal.ts",
-    "rehearse": "AGON_DEPLOYMENT=rehearsal tsx e2e/rehearsal.ts"
+    "rehearse": "pnpm --filter @agon/sdk run build && AGON_DEPLOYMENT=rehearsal tsx e2e/rehearsal.ts",
+    "rehearse:check": "node --import tsx e2e/rehearsal-check.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",

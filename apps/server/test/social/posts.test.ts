@@ -108,4 +108,8 @@ test("Discover puts the best results first, and the podium waits for testnet rat
   expect(all[0]).toMatchObject({ facts: { wins: 1, warsWon: 1 }, role: null });
   expect(all.map((s) => s.facts.wins * 10 + s.facts.warsWon * 15 + Math.floor(Number(s.facts.balance) / 1e8))).toEqual([...all].map((s) => s.facts.wins * 10 + s.facts.warsWon * 15 + Math.floor(Number(s.facts.balance) / 1e8)).sort((a, b) => b - a));
   await expect(w.visitor().podium()).rejects.toEqual(code("CHAIN_DOWN"));
+  // The same squad once more, under the number of a rehearsal's and under a free one.
+  const s = w.social.x.facts.squads.get(all[0].id)!;
+  for (const id of ["48", "51"]) w.social.x.facts.putSquad({ ...s, id });
+  expect((await w.visitor().discover()).map((x) => Number(x.id)).filter((id) => id > 21)).toEqual([51]);
 });

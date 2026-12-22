@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Account, Address, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { EACH, FEE_LIMIT, INCLUSION_FEE, SPARE, TESTNET, WALLET_LIMIT, fitted, growth, networkFee, payWith, plan, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
+import { EACH, FEE_LIMIT, INCLUSION_FEE, SPARE, TESTNET, WALLET_LIMIT, fitted, growth, networkFee, pay, payWith, plan, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
 
 const ROOM = FEE_LIMIT - INCLUSION_FEE;
 const payer = Keypair.random();
@@ -127,5 +127,60 @@ describe("fees", () => {
     expect(await run([RENT, TRAPPED])).toEqual({ told: [undefined, 1n], got: TRAPPED, resent: true });
     expect(await run([RENT, RENT, RENT])).toMatchObject({ told: [undefined, 1n], got: RENT });
     expect(await run([TRAPPED, RENT])).toMatchObject({ told: [undefined], resent: false });
+  });
+
+  // No network here: a ledger with one account and prices we set, those of Dec 22, when a new KB cost 190 XLM.
+  describe("on a day when storage is dear", () => {
+    const KB = 1.7; // what opening a clash stores
+    const xlm = (n: number) => BigInt(Math.round(n * 1e7));
+    /** Turns a call away when it offers less than today's price, as the network does. `prices` is per KB, one a transaction. */
+    class Ledger {
+      offers: bigint[] = [];
+      wrapped: boolean[] = [];
+      private results = new Map<string, unknown>();
+      private n = 0;
+      constructor(readonly quoted: number[], readonly prices: number[], readonly balance = xlm(9_999)) {}
+      make = async () => ({ tx: call(), sim: quote(xlm(this.quoted[Math.min(this.n, this.quoted.length - 1)] * KB)) });
+      getAccountEntry = async () => ({ balance: this.balance, numSubEntries: 0, ext: { type: "v0" } });
+      sendTransaction = async (tx: Transaction | FeeBumpTransaction) => {
+        const cost = xlm(this.prices[this.n++] * KB);
+        const offer = resourceFee("innerTransaction" in tx ? tx.innerTransaction : tx);
+        this.offers.push(offer);
+        this.wrapped.push("innerTransaction" in tx);
+        this.results.set(Buffer.from(tx.hash()).toString("hex"), offer < cost ? RENT : { status: rpc.Api.GetTransactionStatus.SUCCESS, resultXdr: { feeCharged: cost } });
+        return { status: "PENDING" };
+      };
+      getTransaction = async (hash: string) => this.results.get(hash) ?? { status: rpc.Api.GetTransactionStatus.NOT_FOUND };
+      pay = (onCharged?: (fee: bigint) => void) => pay(this as unknown as rpc.Server, payer, this.make, { onCharged });
+    }
+
+    it("lands the first time when the price goes up by less than the spare fee", async () => {
+      const day = new Ledger([190], [190 * 1.049]);
+      expect(await day.pay()).toMatchObject({ got: { status: "SUCCESS" }, resent: false });
+      expect(day.offers).toEqual([withMargin(xlm(190 * KB))]);
+    });
+
+    it("is quoted again and sent once more, with the growth on top, when the price goes up by more", async () => {
+      const day = new Ledger([190, 230], [220, 260]);
+      const charged: bigint[] = [];
+      expect(await day.pay((fee) => charged.push(fee))).toMatchObject({ got: { status: "SUCCESS" }, resent: true });
+      const [first, second] = [xlm(190 * KB), xlm(230 * KB)];
+      expect(day.offers).toEqual([withMargin(first), withMargin(second, second - first)]);
+      expect(day.wrapped).toEqual([false, true]); // the second offer is over the 429 XLM a normal transaction can carry
+      expect(charged).toHaveLength(2);
+      expect(charged[1]).toBe(xlm(260 * KB));
+    });
+
+    it("gives up after the second time, and never sends a third", async () => {
+      const day = new Ledger([190, 230], [220, 400, 1]);
+      expect(await day.pay()).toMatchObject({ got: { status: "FAILED" }, resent: true });
+      expect(day.offers).toHaveLength(2);
+    });
+
+    it("sends nothing at all when even five wallets couldn't pay", async () => {
+      const day = new Ledger([40_000], [40_000]);
+      await expect(day.pay()).rejects.toThrow("Testnet storage is too dear right now: this needs 68,000 XLM in network fees. Nothing was sent.");
+      expect(day.offers).toEqual([]);
+    });
   });
 });
