@@ -1173,9 +1173,7 @@ details.panel[open] > summary {
 .st-scene img.fists {
   opacity: 0.6;
 }
-.is-live .st-note,
-.is-settling .st-note,
-.is-won .st-note {
+.st-note {
   display: inline-block;
   padding: 5px 14px;
   border-radius: 16px;
@@ -1623,4 +1621,9 @@ details.panel[open] > summary {
 .area-chart svg {
   display: block;
   width: 100%;
+}
+/* names and their labels are never cut off */
+.squad-card .grow .t-small {
+  white-space: normal;
+  overflow: visible;
 }
