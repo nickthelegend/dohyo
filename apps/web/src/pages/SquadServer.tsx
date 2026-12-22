@@ -451,9 +451,9 @@ function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; ca
       {squad && (
         <>
           <h2>
-            Friends <span className="num">{friends.length}</span> <small>chat only</small>
+            Friends <span className="num">{Math.max(friends.length, squad.counts.friends)}</span> <small>chat only</small>
           </h2>
-          {friends.length > 0 ? <ul>{friends.map(row)}</ul> : <p className="lobby-none">{captain ? "Invite the first one" : "Nobody yet"}</p>}
+          {friends.length > 0 ? <ul>{friends.map(row)}</ul> : squad.counts.friends === 0 && <p className="lobby-none">{captain ? "Invite the first one" : "Nobody yet"}</p>}
         </>
       )}
       <Sheet small open={!!who} onClose={() => setWho(null)} title={who?.name || "Fighter"}>
