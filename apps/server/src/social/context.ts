@@ -1,6 +1,7 @@
 /** What every part of the social server works with, and the questions more than one of them asks. */
 import { StrKey } from "@stellar/stellar-sdk";
 import { BUILTIN_CHANNELS, cleanText, type Person, type Presence, type SquadRole } from "@agon/sdk";
+import type { Bouts } from "./bouts.ts";
 import type { Bus } from "./bus.ts";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
@@ -24,6 +25,8 @@ export interface Context {
   play: PlayBook;
   /** The games squads play from their channels. */
   parties: Parties;
+  /** How the fights were won. */
+  bouts: Bouts;
   /** The house's own fighters, by address. */
   house: () => Map<string, string>;
   /** The squads' signing inbox. It lives in the server's other store. */

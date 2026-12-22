@@ -11,11 +11,7 @@ import { RESOLUTION, average, statusOf, trailing, type Clash, type Minute, type 
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 
-const COINS = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"];
-export function product(symbol: string): string | null {
-  if (symbol === "MATIC") return "POL-USD";
-  return COINS.includes(symbol) ? `${symbol}-USD` : null;
-}
+export { coinbaseProduct as product } from "@agon/sdk";
 
 /* ---- one shared socket ---- */
 export type Tick = { price: number; at: number };

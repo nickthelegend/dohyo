@@ -60,6 +60,7 @@ const social = openSocial({
   house: () => new Map((house?.bots ?? []).map((b) => [b.address, b.name])),
   votes: () => store.data.proposals,
   visitor: (req) => visitor(req),
+  days: () => still.days,
 });
 relay.plays = (func, auth) => social.plays(func, auth);
 

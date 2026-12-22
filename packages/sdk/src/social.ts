@@ -16,6 +16,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { Account, Address, buildAuthorizationEntryPreimage, hash, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { closesAt } from "./agon.js";
+import type { TechniqueId, Tournament } from "./bout.js";
 import { patient, server as testnet } from "./chain.js";
 import { TESTNET, stroopsToXlm } from "./network.js";
 import { credentialAddress } from "./relay.js";
@@ -92,6 +93,10 @@ export interface Profile extends Person {
   rank: number | null;
   /** Empty for a private profile you don't follow. */
   lastFights: ClashCard[];
+  /** How often they won each way, seen in the prices. Empty for a private profile you don't follow. */
+  techniques: Partial<Record<TechniqueId, number>>;
+  /** This week's counted fights on cards of fifteen. Null for a house bot, for a private profile you don't follow, and until the server has read the week. */
+  tournament: Tournament | null;
   squads: SquadBrief[];
 }
 
@@ -177,8 +182,21 @@ export interface ClashCard {
   winner: string | null;
   /** True if the oracle had no price and both stakes went back. */
   stale: boolean;
+  /** How it was won, once the server knows. */
+  technique?: TechniqueId;
   /** Set when both sides are squad vaults. */
   war?: { a: SquadBrief; b: SquadBrief };
+}
+
+/** What the server adds to a clash for everybody alike. Who won is the contract's, never this. */
+export interface Bout {
+  clash: string;
+  /** How far apart, in %, two sides like these usually end: the ring's size, see `leadOf`. Fixed the first time it's asked for. Null without a rival or a measurement: use `PULL`. */
+  pull: number | null;
+  /** Null until the fight is settled with a winner and the server has looked. A fight without minute prices is "oshidashi" and isn't collected. */
+  technique: TechniqueId | null;
+  /** Whether the Season contract gave points for it. Null until it has scored the fight. */
+  counted: boolean | null;
 }
 
 export interface RoyaleCard {
@@ -624,6 +642,8 @@ export type SocialEvent =
   | { type: "taunt"; clash: string; who: string; name: string; side: 0 | 1 | null; sticker: string; at: number }
   /** The whole table, after every change. It isn't kept: after a break ask for it with `party(id)`. */
   | { type: "party"; party: Party }
+  /** The whole of it, whenever something in it changed, to whoever has the fight open. */
+  | { type: "bout"; bout: Bout }
   /** How many people have this fight open. */
   | { type: "crowd"; clash: string; watching: number };
 
@@ -1351,6 +1371,10 @@ export class SocialClient {
   /** Squads by real results, best first. */
   discover() {
     return this.request<SquadListing[]>("GET", "/discover");
+  }
+  /** The size of a fight's ring and how it was won. */
+  bout(clash: string) {
+    return this.request<Bout>("GET", `/bouts/${clash}`);
   }
   podium() {
     return this.request<Podium>("GET", "/podium");
