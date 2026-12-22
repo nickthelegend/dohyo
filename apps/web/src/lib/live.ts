@@ -89,7 +89,7 @@ onReturn(() => {
   if (guard) clearInterval(guard);
   open();
 });
-function listen(p: string, f: (t: Tick) => void) {
+export function listen(p: string, f: (t: Tick) => void) {
   let set = listeners.get(p);
   if (!set) {
     listeners.set(p, (set = new Set()));
