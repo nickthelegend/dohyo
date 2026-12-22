@@ -305,6 +305,7 @@ function SquadPodium() {
   const top = usePoll(() => social.podium(), [], 60_000);
   const d = top.data;
   const chain = useSquadPeople(true);
+  useNames();
   if (top.error && !d) return <ErrorBox error={top.error} onRetry={top.reload} />;
   if (!d) return <SkeletonRows n={3} h={140} />;
   if (!d.squads.length)

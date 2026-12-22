@@ -9,7 +9,6 @@
  * the merge; this file supplies a WebAuthn signer for it.
  */
 import { nameFor } from "./names";
-import { houseName, noteHouse } from "./demo";
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { xdr } from "@stellar/stellar-sdk";
@@ -66,10 +65,7 @@ const fromB64url = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").repl
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const fromHex = (h: string) => Uint8Array.from(h.match(/../g)!.map((x) => parseInt(x, 16)));
 
-const BOT = / \(house bot\)$/;
 function fromChain(s: SquadOnChain): Squad {
-  // A server's bots take their seat as bots. One of an old server may not be in the season's register, so its seat says it.
-  for (const m of s.members) if (BOT.test(m.name) && !houseName(m.address)) noteHouse(m.address, m.name.replace(BOT, ""));
   return {
     id: String(s.id),
     name: s.name,
@@ -79,7 +75,7 @@ function fromChain(s: SquadOnChain): Squad {
     deployTx: v1.squads.find((x) => x.vault === s.vault)?.deployTx,
     members: s.members.map((m) => {
       const key = new Uint8Array(m.key);
-      return { address: m.address, name: m.name.replace(BOT, ""), publicKey: hex(key.length === 32 ? key : key.slice(0, 65)), credentialId: key.length === 32 ? "" : b64url(key.slice(65)) };
+      return { address: m.address, name: m.name.replace(/ \(house bot\)$/, ""), publicKey: hex(key.length === 32 ? key : key.slice(0, 65)), credentialId: key.length === 32 ? "" : b64url(key.slice(65)) };
     }),
   };
 }

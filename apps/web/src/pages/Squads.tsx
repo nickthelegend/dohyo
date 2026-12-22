@@ -21,6 +21,8 @@ import { MLink, reveal } from "../components/motion";
 
 export default function Squads() {
   const w = useWallet();
+  // Looks again once the register of house bots has answered.
+  useNames();
   const [every, setEvery] = useState(false);
   const list = usePoll(allSquads, [w.activity.length], 20_000);
   const all = list.data ?? [];

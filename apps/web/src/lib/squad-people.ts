@@ -3,6 +3,7 @@ import { usePoll } from "./hooks";
 import { allSquads, type Squad } from "./squad";
 import { hasPerson, kindOfAll } from "./demo";
 
+/** A page that shows these also calls `useNames()`, which draws it again once the register of house bots has answered. */
 export function useSquadPeople(on: boolean) {
   const all = usePoll(async () => (on ? new Map((await allSquads()).map((s) => [s.id, s])) : null), [on], 0).data;
   const of = (id: string) => all?.get(id)?.members.map((x) => x.address) ?? [];
