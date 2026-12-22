@@ -1,18 +1,14 @@
 /**
- * Clashy's app shell (projects/clashy/app/src/app/(tabs)/_layout.tsx and ui/desk.tsx), for the DOM:
- * phone = flat black tab bar with the raised Play square in the middle; desktop (900+) = collapsible
- * sidebar with the Battle button; wide (1240+) = the right rail of live clashes and squads.
+ * The app shell, Clashy's: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
+ * the Battle button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import { stroopsToXlm, type Clash } from "@agon/sdk";
+import { stroopsToXlm } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { useNow, usePoll } from "../lib/hooks";
-import { agon, phaseOf, useClashes } from "../lib/arena";
-import { useNames, nameOf } from "./common";
-import { kindSuffix } from "../lib/demo";
-import { ART, Avatar, LiveDot } from "./ui";
-import { Dot, MLink, Pill, useGlide } from "./motion";
+import { ART, BackBtn } from "./ui";
+import { useJoin } from "./join";
+import { Dot, Pill } from "./motion";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "home" },
@@ -59,6 +55,51 @@ export function Wordmark({ size = 26 }: { size?: number }) {
       <img src="/art/mark.webp" alt="" width={size + 2} height={size + 2} />
       agon
     </Link>
+  );
+}
+
+/** Top right, everywhere: your balance and the way to your account, or the way to make one. */
+export function BalancePill() {
+  const w = useWallet();
+  const join = useJoin();
+  if (!w.address)
+    return (
+      <button className="pill" onClick={() => void join()}>
+        Sign in
+      </button>
+    );
+  return (
+    <Link to="/me" className="pill" aria-label="Your account balance">
+      {w.balance === null ? (
+        "…"
+      ) : (
+        <>
+          {stroopsToXlm(w.balance, 2).split(".")[0]}
+          <span className="pill-c">.{stroopsToXlm(w.balance, 2).split(".")[1] ?? "00"}</span> XLM
+        </>
+      )}
+    </Link>
+  );
+}
+
+/** The one row over every scene: where you are, the network, your balance. */
+export function Bar({ back, title, children }: { back?: string; title?: ReactNode; children?: ReactNode }) {
+  return (
+    <header className="bar">
+      {back ? (
+        <BackBtn to={back} />
+      ) : (
+        <span className="bar-logo">
+          <Wordmark size={24} />
+        </span>
+      )}
+      {title && <h1 className="bar-title lines-1">{title}</h1>}
+      <span className="bar-end">
+        {children}
+        <span className="net">Testnet</span>
+        <BalancePill />
+      </span>
+    </header>
   );
 }
 
@@ -121,114 +162,10 @@ export function Sidebar() {
         </Link>
       </nav>
       <div style={{ flex: 1 }} />
-      {collapsed ? (
-        <button className="btn" style={{ height: 52, padding: 0 }} onClick={() => nav("/play/clash")} aria-label="Battle: open a clash">
-          <img src="/art/tab-play.webp" alt="" width={30} height={30} />
-        </button>
-      ) : (
-        <button className="btn" style={{ height: 52 }} onClick={() => nav("/play/clash")}>
-          <img src="/art/tab-play.webp" alt="" width={22} height={22} /> Battle
-        </button>
-      )}
-    </aside>
-  );
-}
-
-/** Right rail: what is live on chain right now, and squads. Read from the contracts and the squad registry. */
-export function RightRail() {
-  const w = useWallet();
-  const now = useNow();
-  const names = useNames();
-  const list = useClashes(w.activity.length, 20_000);
-  const squads = usePoll(() => agon.squads.list(0n, 25), [], 60_000);
-  const all = list.data ?? [];
-  const live = all.filter((c) => phaseOf(c, now) === "live");
-  const rows: { c: Clash; tag: "live" | "open" | "done" }[] = [
-    ...live.map((c) => ({ c, tag: "live" as const })),
-    ...all.filter((c) => phaseOf(c, now) === "open" || phaseOf(c, now) === "waiting").map((c) => ({ c, tag: "open" as const })),
-    ...all.filter((c) => phaseOf(c, now) === "won").map((c) => ({ c, tag: "done" as const })),
-  ].slice(0, 7);
-  const deployed = (squads.data ?? []).filter((s) => s.vault);
-  const glide = useGlide();
-  // Scripted accounts keep their label here too.
-  const label = (a?: string | null) => `${nameOf(names, a)}${kindSuffix(a)}`;
-  return (
-    <aside className="rail" aria-label="Live on chain">
-      <div className="row between">
-        <h2 className="t-h2">{live.length || !list.data ? "Live clashes" : "Latest clashes"}</h2>
-        {live.length ? (
-          <span className="row t-small" style={{ gap: 6 }}>
-            <LiveDot /> {live.length} live
-          </span>
-        ) : (
-          <span className="t-small">{list.data ? "" : "…"}</span>
-        )}
-      </div>
-      <div className="card" style={{ marginTop: 14 }}>
-        {list.error && !list.data ? (
-          <p className="t-small down">{list.error}</p>
-        ) : !list.data ? (
-          <div className="skel" style={{ height: 120 }} />
-        ) : rows.length ? (
-          <div className="stack" style={{ gap: 2 }}>
-            {rows.map(({ c, tag }, i) => {
-              const who = tag === "done" && c.winner ? c.winner : c.creator;
-              return (
-                <MLink key={String(c.id)} layout={glide} to={`/clash/${c.id}`} className="row" style={{ padding: "6px 0", minHeight: 44 }}>
-                  <Avatar address={who} size={30} />
-                  <span className="grow">
-                    <span className="t-small lines-1" style={{ display: "block", color: "var(--ink)", fontWeight: 600 }}>
-                      {tag === "done" ? `${label(c.winner)} beat ${label(c.winner === c.creator ? c.joiner : c.creator)}` : `${label(c.creator)} · ${c.a.market.symbol} ${c.a.up ? "▲" : "▼"}`}
-                    </span>
-                    <span className="t-small lines-1" style={{ display: "block", fontSize: 13.5 }}>
-                      Clash #{String(c.id)} · {stroopsToXlm(c.stake * 2n, 0)} XLM pot
-                    </span>
-                  </span>
-                  {tag === "live" ? (
-                    <span className="row t-small" style={{ gap: 5 }}>
-                      <LiveDot /> live
-                    </span>
-                  ) : tag === "open" ? (
-                    <span className="t-small brand-soft">{phaseOf(c, now) === "open" ? "join" : "soon"}</span>
-                  ) : (
-                    <span className="t-small up" style={{ fontWeight: 600 }}>
-                      +{stroopsToXlm(c.stake, 0)}
-                    </span>
-                  )}
-                </MLink>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
-            <img src={ART.radar} alt="" width={64} height={64} />
-            <p className="t-small">No clashes on the contract yet. Open the first one.</p>
-          </div>
-        )}
-        <Link to="/play/clash" className="btn ghost sm block" style={{ marginTop: 10 }}>
-          Clash for 2 XLM
-        </Link>
-      </div>
-      <div className="row between" style={{ marginTop: 18 }}>
-        <h2 className="t-h2">Squads</h2>
-        <Link to="/play/squads" className="t-small" style={{ minHeight: 36, display: "inline-flex", alignItems: "center" }}>
-          All squads
-        </Link>
-      </div>
-      <div className="card" style={{ marginTop: 12 }}>
-        <div className="row" style={{ gap: 10 }}>
-          <img src={ART.squads} alt="" width={44} height={44} style={{ objectFit: "contain" }} />
-          <div className="grow">
-            <div className="t-label">{squads.data ? `${deployed.length} squad vault${deployed.length === 1 ? "" : "s"} on chain` : squads.error ? "Can't read the squads contract" : "…"}</div>
-            <div className="t-small" style={{ fontSize: 14 }}>
-              {squads.error ? squads.error : "Three keys, two to move it. They fight as one corner."}
-            </div>
-          </div>
-        </div>
-        <Link to="/play/squads" className="btn ghost sm block" style={{ marginTop: 10 }}>
-          Your squad
-        </Link>
-      </div>
+      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash">
+        <img src="/art/tab-play.webp" alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
+        {!collapsed && " Battle"}
+      </button>
     </aside>
   );
 }

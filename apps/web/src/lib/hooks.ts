@@ -79,3 +79,16 @@ export function useWidth(initial = 0) {
   }, [el, initial]);
   return [ref, w] as const;
 }
+
+/** Whether a media query holds, kept up to date. */
+export function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const q = window.matchMedia(query);
+    const read = () => setOn(q.matches);
+    read();
+    q.addEventListener("change", read);
+    return () => q.removeEventListener("change", read);
+  }, [query]);
+  return on;
+}

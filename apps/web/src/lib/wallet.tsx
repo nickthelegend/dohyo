@@ -48,7 +48,8 @@ interface WalletState {
   session: Session | null;
   /** Makes the account and returns its address. */
   create(name: string): Promise<string>;
-  connect(): Promise<void>;
+  /** Signs in with a passkey made earlier and returns its account. */
+  connect(): Promise<string>;
   disconnect(): Promise<void>;
   /** Signs with the passkey and sends through the relay. Returns the tx hash. */
   send(tx: Tx<unknown>, label: string): Promise<string>;
@@ -206,6 +207,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const r = await kit.connectWallet({ prompt: true });
         if (!r) throw new Error("No Agon account was found for that passkey.");
         adopt(r.contractId, r.credentialId);
+        return r.contractId;
       }),
     [kit, guard, adopt],
   );

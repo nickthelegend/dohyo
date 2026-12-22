@@ -1,9 +1,10 @@
 import { BrowserRouter, Link, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
-import { NamesProvider, ErrorBox } from "./components/common";
-import { RightRail, Sidebar, TabBar } from "./components/shell";
-import { ART } from "./components/ui";
+import { NamesProvider } from "./components/common";
+import { Bar, Sidebar, TabBar } from "./components/shell";
+import { JoinProvider } from "./components/join";
+import { ART, ErrorLine } from "./components/ui";
 import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
@@ -38,7 +39,7 @@ function GlobalError() {
           animate={{ opacity: 1, x: "-50%", y: 0, transition: SPRING }}
           exit={{ opacity: 0, x: "-50%", y: still ? 0 : 16, transition: { duration: 0.16 } }}
         >
-          <ErrorBox error={w.error} onRetry={w.clearError} />
+          <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" />
         </m.div>
       )}
     </AnimatePresence>
@@ -47,39 +48,30 @@ function GlobalError() {
 
 function NotFound() {
   return (
-    <div className="lost">
+    <div className="screen lost">
       <img src={ART.tunnel} alt="Glaux holding a lantern in a dark tunnel under the arena" width={1536} height={1024} />
+      <Bar />
       <div>
         <h1>Wrong tunnel</h1>
-        <p>There is no page at this address. The arena is back the way you came.</p>
-        <div className="row wrap">
-          <Link className="btn lg" to="/home">
-            Back to the arena
-          </Link>
-          <Link className="btn lg ghost" to="/play">
-            Pick a game
-          </Link>
-        </div>
+        <Link className="btn lg" to="/home">
+          Back to the arena
+        </Link>
       </div>
     </div>
   );
 }
 
-/** Screens with their own side column take the rail's space; the feed screens keep it. */
-const isWide = (path: string) => !/^\/(home|play)\/?$/.test(path);
-
-/** Clashy's tabs layout: sidebar + column + rail on desktop, column + tab bar on phones. */
+/** Clashy's tabs layout: sidebar and one wide column on a desk, column and tab bar on a phone. */
 function Shell() {
   const { pathname } = useLocation();
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
   return (
-    <div className={`shell ${isWide(pathname) ? "wide" : ""}`}>
+    <div className="shell">
       <Sidebar />
       <main className="main">
         <RouteFade id={pathname.split("/")[1]}>{outlet}</RouteFade>
       </main>
-      <RightRail />
       <TabBar />
     </div>
   );
@@ -91,6 +83,7 @@ export default function App() {
     <BrowserRouter>
       <WalletProvider>
         <NamesProvider>
+          <JoinProvider>
           <ScrollTop />
           <Routes>
             <Route path="/" element={<Landing />} />
@@ -109,6 +102,7 @@ export default function App() {
             </Route>
           </Routes>
           <GlobalError />
+          </JoinProvider>
         </NamesProvider>
       </WalletProvider>
     </BrowserRouter>
