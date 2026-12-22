@@ -1,9 +1,9 @@
-# Dukrav art direction
+# Dohyo art direction
 
-Dukrav's app layout is ported from Clashy (see the README). Its art and, since Dec 19, its colours are its own: no
+Dohyo's app layout is ported from Clashy (see the README). Its art and, since Dec 19, its colours are its own: no
 indigo clay fighter, no LASER rival, no clay or 3D renders, and no lavender or pink. Each Full Orbit entry also needs a
 look of its own (Daka coral, Lathra electric pink, Pasu ember orange, Juno lilac and lime, Mochlos ultramarine on
-porcelain, Orak copper on sage, Pumasi pure mono). So Dukrav is drawn, not rendered, and it is the only one in
+porcelain, Orak copper on sage, Pumasi pure mono). So Dohyo is drawn, not rendered, and it is the only one in
 **black, electric cyan and laurel gold**.
 
 ## The four lines
@@ -34,7 +34,7 @@ porcelain, Orak copper on sage, Pumasi pure mono). So Dukrav is drawn, not rende
 
 ## How v2 was made (Dec 19)
 
-Nick asked for new colours ("black + other colors that is good") so Dukrav stops reading like Clashy. Every image in the
+Nick asked for new colours ("black + other colors that is good") so Dohyo stops reading like Clashy. Every image in the
 set was regenerated with OpenAI's image model through the Codex CLI image tool (`gpt-6.2-astra`, headless). For the 57
 existing pieces the tool **edited our own v1 image** of the same name: same subject, character, pose and framing,
 recoloured to the palette above (lavender became cyan, magenta became deep aqua, gold stayed gold, indigo ink became
@@ -101,7 +101,7 @@ medium, palette and silhouette.
 | `glaux-refund.webp` | 640² transparent | A called-off clash: the stake went back |
 | `glaux-think.webp` | 640² transparent | Coach header while it is answering |
 | `glaux-setup.webp` | 640² transparent | Coach: Setup required (server has no Anthropic key) |
-| `glaux-storm.webp` | 640² transparent | Coach: Dukrav server unreachable |
+| `glaux-storm.webp` | 640² transparent | Coach: Dohyo server unreachable |
 | `glaux-search.webp` | 640² transparent | A clash no rival joined |
 | `glaux-wait.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
 | `glaux-wave.webp` | 640² transparent | The "Pick your name" sheet, the coach, an empty room chat |
