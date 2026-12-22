@@ -297,6 +297,23 @@ const native = (v: xdr.ScVal): unknown => {
   }
 };
 
+const PAGE = 25;
+/**
+ * A contract's whole list, newest first, or down to the first page with nothing new on it. Its numbers have no gaps, so
+ * after the first page the next ones are known and four are asked for at once.
+ */
+export async function pages<T extends { id: number | bigint }>(page: (before: bigint) => Promise<T[]>, known: (t: T) => boolean = () => false): Promise<T[]> {
+  const out = await page(0n);
+  const done = (p: T[]) => p.length < PAGE || p.every(known);
+  if (done(out)) return out;
+  for (let before = BigInt(out.at(-1)!.id); before > 1n; before -= BigInt(4 * PAGE)) {
+    const got = await Promise.all([0, 1, 2, 3].map((i) => before - BigInt(i * PAGE)).filter((b) => b > 1n).map(page));
+    out.push(...got.flat());
+    if (got.some(done)) break;
+  }
+  return out;
+}
+
 /** How long to wait for a transaction that testnet doesn't know yet. */
 const PATIENCE = 10 * 60_000;
 
@@ -328,6 +345,7 @@ export class Feed {
 
   start() {
     let ready = false;
+    const from = Date.now();
     if (!this.db.meta("moves_since")) this.db.setMeta("moves_since", String(Date.now()));
     const step = async () => {
       try {
@@ -336,6 +354,7 @@ export class Feed {
         await this.follow();
         if (!ready) {
           await this.readAll();
+          if (!this.ready) console.log(`[social] read testnet for the first time in ${((Date.now() - from) / 1000).toFixed(1)} s`);
           this.db.setMeta("feed_ready", "1");
           ready = true;
         }
@@ -363,32 +382,25 @@ export class Feed {
     clearTimeout(this.timer);
   }
 
-  /** Everything once: squads, rooms and every clash and royale that wasn't over when last seen. */
+  /**
+   * Everything once: squads, rooms and every clash and royale that wasn't over when last seen. On a server's first start
+   * the chat waits for this, so all of it is asked for side by side. It is put down in order: a fight between two vaults
+   * is a war only once their squads are known.
+   */
   async readAll() {
-    for (let before = 0n; ; ) {
-      const page = await this.agon.squads.list(before, 25);
-      for (const s of page) this.facts.putSquad(squadFact(s));
-      if (page.length < 25) break;
-      before = BigInt(page.at(-1)!.id);
-    }
-    for (let before = 0; ; ) {
-      const page = await this.agon.rooms.rooms(before, 25);
-      for (const r of page) this.facts.putRoom(roomFact(r));
-      if (page.length < 25) break;
-      before = page.at(-1)!.id;
-    }
-    // Every contract on its own: a page of fights that are all known and over ends the search there.
-    for (const { clash } of this.agon.each())
-      for (let before = 0n; ; ) {
-        const page = await clash.list(before, 25);
-        const old = page.every((c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""));
-        for (const c of page) this.facts.putClash(clashFact(c));
-        if (page.length < 25 || old) break;
-        before = BigInt(page.at(-1)!.id);
-      }
+    const [squads, rooms, royales, ...fights] = await Promise.all([
+      pages((before) => this.agon.squads.list(before, PAGE)),
+      pages((before) => this.agon.rooms.rooms(Number(before), PAGE)),
+      this.agon.royale.list(0n, 20),
+      // Every contract on its own: a page of fights that are all known and over ends the search there.
+      ...this.agon.each().map(({ clash }) => pages((before) => clash.list(before, PAGE), (c) => isOver(this.facts.clashes.get(String(c.id))?.status ?? ""))),
+    ]);
+    for (const s of squads) this.facts.putSquad(squadFact(s));
+    for (const r of rooms) this.facts.putRoom(roomFact(r));
+    for (const c of fights.flat()) this.facts.putClash(clashFact(c));
     for (const c of [...this.facts.running.values()]) await this.clash(c.id);
     for (const b of this.facts.openBets()) await this.bet(b.room, b.lockTs, b.player);
-    for (const r of await this.agon.royale.list(0n, 20)) this.facts.putRoyale(royaleFact(r));
+    for (const r of royales) this.facts.putRoyale(royaleFact(r));
     await this.records();
   }
 

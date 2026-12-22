@@ -52,7 +52,9 @@ it("signs in with the passkey over HTTP, talks in a room, and is heard live", as
   const stop = out.listen({ onEvent: (e) => heard.push(e) });
   await until("the stream", () => heard.some((e) => e.type === "hello"));
   await out.look(["room:1"]);
-  await until("the rooms to be read", () => out.messages("room:1").then(() => true, () => false));
+  // On a server's first start this waits until it has read testnet. A judge would sit in front of it.
+  await out.messages("room:1");
+  expect(Number(/read testnet for the first time in ([\d.]+) s/.exec(app.log)?.[1])).toBeLessThan(15);
   const m = await me.say("room:1", { text: "Signed with a passkey" });
   expect(m).toMatchObject({ author: ada, signed: true });
   await until("the message", () => heard.some((e) => e.type === "message" && e.message.id === m.id));
