@@ -35,16 +35,22 @@
 .dock-note { color: var(--muted); font-size: 16px; min-width: 0; }
 .dock-note > span { display: block; font-size: 15px; }
 .dock-note .in { color: var(--up); display: block; }
+.on-phone { display: none; }
+@media (max-width: 899px) { .on-phone { display: inline; } .on-desk { display: none; } }
 @media (min-width: 900px) { .dock { padding: 18px 28px; } .dock.flat { padding: 16px 0; } }
 @container (max-width: 699px) {
   .dock { flex-wrap: wrap; gap: 10px; padding: 14px var(--gutter); }
   .dock > .btn.lg, .dock > .seg { flex: 1 1 100%; }
   .dock-end { flex: 1 1 100%; margin: 0; }
   .dock-end .btn { flex: 1; }
-  .clash-main > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); flex-wrap: nowrap; gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
-  .clash-main > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 12px; }
+  .clash-main > .dock, .royale > .dock { position: sticky; bottom: calc(58px + max(env(safe-area-inset-bottom), 10px)); gap: 8px; border-top: 1px solid var(--line); padding: 10px var(--gutter); }
+  .clash-main > .dock > .dock-note, .royale > .dock > .dock-note { order: -1; flex: 1 1 100%; text-align: center; }
+  .clash-main > .dock > .btn.ghost, .royale > .dock > .btn.ghost { height: 56px; padding: 0 12px; }
+  .clash-main > .dock > .btn.lg, .royale > .dock > .btn.lg { flex: 1 1 auto; padding: 0 8px; }
   .clash-main > .dock .dock-end, .royale > .dock .dock-end { flex: 0 0 auto; }
-  .clash-main > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 14px; }
+  .clash-main > .dock .dock-end .btn, .royale > .dock .dock-end .btn { height: 56px; padding: 0 12px; }
+  .clash-main > .dock:has(> .btn.ghost) .dock-end { gap: 6px; }
+  .clash-main > .dock:has(> .btn.ghost) .dock-end .btn { padding: 0 10px; }
 }
 
 .home .bar { position: absolute; left: 0; right: 0; top: 0; }

@@ -269,7 +269,10 @@ class Store {
   /* ---- squads ---- */
 
   async loadSquad(id: string) {
+    const turn = this.turn;
     const [s, mates] = await Promise.all([social.squad(id), social.members(id)]);
+    // Asked as a stranger, answered after your chat opened: that answer would show you out of your own channel.
+    if (turn !== this.turn) return;
     this.squads.set(id, s);
     this.mates.set(id, mates);
     for (const p of mates) if (p.name) noteName(p.address, p.name);
@@ -440,18 +443,20 @@ export function useThread(id: string): Thread {
 /** A squad's page and its people, loaded once and kept fresh by the stream. */
 export function useSquadServer(id: string) {
   const s = useStore();
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState<{ as: string; why: string } | null>(null);
   const [n, again] = useState(0);
   const { standing } = s;
+  // A refusal counts only for who asked: what a stranger may not see says nothing about you once your chat is open.
+  const as = `${id}:${standing}:${n}`;
+  const error = failed?.as === as ? failed.why : null;
   useEffect(() => {
     if (standing === "loading") return;
     let off = false;
-    setError(null);
-    store.loadSquad(id).catch((e) => !off && setError(says(e)));
+    store.loadSquad(id).catch((e) => !off && setFailed({ as, why: says(e) }));
     return () => {
       off = true;
     };
-  }, [id, standing, n]);
+  }, [id, standing, as]);
   return { squad: s.squads.get(id), mates: s.mates.get(id), error, reload: () => again((x) => x + 1) };
 }
 

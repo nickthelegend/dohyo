@@ -44,6 +44,10 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
             <CoinToken sym={side.market.symbol} size={20} /> <SideText s={side} />
           </span>
         )}
+        {/* On a phone the ring starts right under the clock, so each label stands under its own fighter. */}
+        <span className="st-tag">
+          <KindTag a={who} />
+        </span>
       </span>
       {squad && <Keys vault={who} />}
     </div>

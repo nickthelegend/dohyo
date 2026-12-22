@@ -468,7 +468,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   else if (ph === "open" && youA)
     main = (
       <>
-        <CopyLink label="Copy challenge link" main />
+        <CopyLink label={<Fit desk="Copy challenge link" phone="Copy link" />} main />
         <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? "Talos steps in if nobody comes" : "Waiting for a rival"}</span>
       </>
     );
@@ -477,11 +477,11 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   else if (ph === "open")
     main = c.b_open ? (
       <button className="btn lg" onClick={() => open("join")}>
-        Take the corner for {stroopsToXlm(c.stake, 0)} XLM
+        <Fit desk={`Take the corner for ${stroopsToXlm(c.stake, 0)} XLM`} phone={`Take it for ${stroopsToXlm(c.stake, 0)} XLM`} />
       </button>
     ) : (
       <button className="btn lg" disabled={!!w.busy} onClick={take}>
-        {spin} Lock {stroopsToXlm(c.stake)} XLM and fight
+        {spin} <Fit desk={`Lock ${stroopsToXlm(c.stake)} XLM and fight`} phone={`Fight for ${stroopsToXlm(c.stake, 0)} XLM`} />
       </button>
     );
   else
@@ -497,7 +497,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       {main}
       {canCancel && ph !== "expired" && w.address && (
         <button className="btn ghost" disabled={!!w.busy} onClick={cancel}>
-          {st === "Open" ? "Cancel and refund" : "Refund"}
+          {st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
         </button>
       )}
       <span className="dock-end">
@@ -509,6 +509,13 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   );
 }
 
+/** Two buttons and three pictures share one row on a phone, so the words are shorter there. */
+const Fit = ({ desk, phone }: { desk: string; phone: string }) => (
+  <>
+    <span className="on-desk">{desk}</span>
+    <span className="on-phone">{phone}</span>
+  </>
+);
 /** A second action: its word on a desk, its picture on a phone. */
 const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
   <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>
@@ -529,7 +536,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   if (next)
     return (
       <Link className="btn lg" to={`/clash/${next.id}`}>
-        {next.invited === w.address && phaseOf(next, now) === "open" ? `Accept the rematch · ${clock(closesAt(next.start_ts) - now)}` : "Go to the rematch"}
+        {next.invited === w.address && phaseOf(next, now) === "open" ? <Fit desk={`Accept the rematch · ${clock(closesAt(next.start_ts) - now)}`} phone={`Accept · ${clock(closesAt(next.start_ts) - now)}`} /> : "Go to the rematch"}
       </Link>
     );
   if (terms)
@@ -539,7 +546,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
           {w.busy ? <span className="spinner" /> : null} Rematch
         </button>
         <Link className="btn ghost" to={`/play/clash?rematch=${c.id}`}>
-          Change terms
+          <Fit desk="Change terms" phone="Change" />
         </Link>
       </>
     );
@@ -550,7 +557,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   );
 }
 
-function CopyLink({ label, main }: { label: string; main?: boolean }) {
+function CopyLink({ label, main }: { label: ReactNode; main?: boolean }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   useEffect(() => {
     if (!copied) return;

@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { onReturn } from "./wake";
 
 /** Wall clock in seconds, ticking every second. */
 export function useNow(): number {
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {
-    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
-    return () => clearInterval(t);
+    const read = () => setNow(Math.floor(Date.now() / 1000));
+    const t = setInterval(read, 1000);
+    const off = onReturn(read);
+    return () => (clearInterval(t), off());
   }, []);
   return now;
 }
@@ -45,7 +48,8 @@ export function usePoll<T>(fn: () => Promise<T>, deps: unknown[], everyMs = 0): 
     run();
     if (!everyMs) return;
     const t = setInterval(run, everyMs);
-    return () => clearInterval(t);
+    const off = onReturn(run);
+    return () => (clearInterval(t), off());
   }, [run, everyMs]);
   return { data, error, loading, reload: run };
 }

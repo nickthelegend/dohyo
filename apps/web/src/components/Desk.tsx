@@ -28,7 +28,8 @@ export function Desk({ symbol, onSymbol, bet, bell, label = "Your call", childre
   );
 }
 
-const FIRST = ["XLM", "BTC", "ETH", "SOL", "XRP", "XAU", "EUR"];
+// Coins that move between any two bells. Gold and currencies often don't, so they stand behind "More".
+const FIRST = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX"];
 /** Coins as chips, each with its day. The rest are behind "More". */
 export function CoinChips({ value, onChange, label, first = FIRST }: { value: string; onChange: (s: string) => void; label: string; first?: string[] }) {
   const shown = first.includes(value) ? first : [value, ...first.slice(0, -1)];

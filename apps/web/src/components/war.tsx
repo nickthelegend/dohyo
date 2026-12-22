@@ -10,6 +10,7 @@ import { api } from "../lib/server";
 import { cosign, type Proposal, type Squad } from "../lib/squad";
 import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
 import { social, useTalk } from "../lib/social";
+import { scriptedKind } from "../lib/demo";
 import { ErrorBox, useVaults } from "./common";
 import { Avatar, Seg } from "./ui";
 import { Sheet } from "./sheet";
@@ -72,6 +73,8 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const me = mine.find((s) => s.id === as) ?? mine[0];
+  // One person with two house bots: a bot is the second key, and it answers within seconds.
+  const alone = me.members.filter((x) => x.credentialId).length === 1 && me.members.some((x) => scriptedKind(x.address) === "house");
   const go = async () => {
     setBusy(true);
     setErr(null);
@@ -98,7 +101,7 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       <button className="btn lg block" disabled={busy || !!w.busy} onClick={() => void go()}>
         {busy ? <span className="spinner" /> : null} Sign for {me.name}
       </button>
-      <p className="hint">It goes out once one more of you signs.</p>
+      <p className="hint">{alone ? "The bot in your squad signs with you, so it goes out at once." : "It goes out once one more of you signs."}</p>
       {err && <ErrorBox error={err} />}
     </>
   );

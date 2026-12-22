@@ -3,14 +3,14 @@
  * and on a desk, and fails if the chart isn't in view without scrolling, has no data, or shows a price older than a
  * minute. It reads the real Reflector and the real exchange, and a real fight on testnet.
  *
- *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>]
+ *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>] [--members: only those behind an account]
  *
  * With --keep it also opens the pickers behind an account: taking an open corner, a challenge in a squad's chat, the
  * vault's fight, calling a squad out, and a seat in a royale. Without it, it says that those weren't looked at.
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
-import { Agon, closesAt, statusOf } from "../packages/sdk/src/index.ts";
+import { Agon, JOIN_LEAD, closesAt, statusOf } from "../packages/sdk/src/index.ts";
 import { WEB, kept, open, out, player, say } from "./players.ts";
 
 const SIZES = [
@@ -37,8 +37,16 @@ const LOOK = `(() => {
     }
     return "";
   };
+  // Words that run off the side. A clipped box hides them from every other measure; a row that scrolls may have some.
+  const cut = (root) => [...root.querySelectorAll("*")].filter((e) => {
+    if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || e.closest("svg") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const r = e.getBoundingClientRect();
+    if (!r.width || r.bottom < 0 || r.top > innerHeight || (r.left > -1 && r.right < innerWidth + 1)) return false;
+    for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth) return false;
+    return true;
+  }).map((e) => e.textContent.trim().slice(0, 24)).slice(0, 4);
   const r = c?.getBoundingClientRect();
-  return { chart: seen(c), pick: seen(pick), h: Math.round(r?.height ?? 0), symbol: c?.dataset.chart, source: c?.dataset.source, points: Number(c?.dataset.points ?? 0), age: Math.round(Date.now() / 1000 - Number(c?.dataset.at ?? 0)), drawn: !!c?.querySelector(".pc-svg"), over: document.documentElement.scrollWidth - innerWidth };
+  return { chart: seen(c), pick: seen(pick), h: Math.round(r?.height ?? 0), symbol: c?.dataset.chart, source: c?.dataset.source, points: Number(c?.dataset.points ?? 0), age: Math.round(Date.now() / 1000 - Number(c?.dataset.at ?? 0)), drawn: !!c?.querySelector(".pc-svg"), over: document.documentElement.scrollWidth - innerWidth, cut: cut(root) };
 })()`;
 interface Look {
   chart: string;
@@ -50,6 +58,7 @@ interface Look {
   age: number;
   drawn: boolean;
   over: number;
+  cut: string[];
 }
 /** Everything that is wrong with a screen, in words. Empty when it keeps the rule. */
 function wrong(x: Look, least: number, picker: boolean): string[] {
@@ -62,6 +71,7 @@ function wrong(x: Look, least: number, picker: boolean): string[] {
   const fresh = x.source === "coinbase" ? 60 : 660;
   if (x.age > fresh) no.push(`price is ${x.age} s old`);
   if (x.over > 0) no.push(`${x.over} px too wide`);
+  if (x.cut.length) no.push(`words cut off at the side: ${x.cut.join(", ")}`);
   return no;
 }
 async function check(page: Page, size: string, what: string, { least = 160, picker = true } = {}) {
@@ -76,6 +86,7 @@ async function check(page: Page, size: string, what: string, { least = 160, pick
     say("BAD", `${what}, ${size}: ${no.join("; ")} (${file})`);
   } else {
     good++;
+    await page.screenshot({ path: `${out}/${what.replace(/\W+/g, "-").toLowerCase()}-${size}.jpg`, type: "jpeg", quality: 85 });
     say("ok", `${what}, ${size}: ${x.symbol}, ${x.points} points from ${x.source}, ${x.age} s old, ${x.h} px`);
   }
 }
@@ -109,7 +120,7 @@ async function visitor(b: Browser) {
     await page.getByRole("button", { name: "Down", exact: true }).click();
     await page.getByRole("button", { name: "BTC", exact: true }).click();
     await check(page, name, "Home, BTC down", { least: 300 });
-    await page.getByRole("button", { name: "XAU", exact: true }).click();
+    await page.getByLabel("Coin: more markets").selectOption("XAU");
     await check(page, name, "Home, gold", { least: 300 });
     await page.goto(`${WEB}/play/clash`);
     await check(page, name, "Clash", { least: 240 });
@@ -139,6 +150,9 @@ async function members(b: Browser) {
     return;
   }
   const kai = await player(await b.newContext({ viewport: SIZES[1].viewport }), "Kai");
+  // Corners close four minutes before a bell. Both sizes have to look at this one before that.
+  const left = 300 - ((Date.now() / 1000 + JOIN_LEAD + 30) % 300);
+  if (left < 120) await kai.page.waitForTimeout((left + 2) * 1000);
   await kai.page.goto(`${WEB}/play/clash`);
   await kai.page.locator(".terms").click();
   await kai.page.getByRole("button", { name: "A friend" }).click();
@@ -155,17 +169,17 @@ async function members(b: Browser) {
     const ivy = await player(await b.newContext(how), "Ivy");
     const page = ivy.page;
     await page.goto(`${WEB}/clash/${clash}`);
-    await page.getByRole("button", { name: /Take the corner/ }).click({ timeout: 30_000 });
+    await check(page, name, "An open fight", { least: 240, picker: false });
+    await page.getByRole("button", { name: /Take (the corner|it) for/ }).click({ timeout: 30_000 });
     await check(page, name, "Taking a corner");
     await page.goto(`${WEB}/squads/${kept.squad}/general`);
     await open(ivy);
     await page.getByRole("button", { name: "Add something" }).click();
-    await page.getByRole("button", { name: "Challenge", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Challenge" }).click();
     await check(page, name, "Challenge in the chat");
     await ivy.page.context().close();
     const sam = await player(await b.newContext(how), "Kai");
-    await sam.page.goto(`${WEB}/squads/${kept.squad}/vault`);
-    await sam.page.getByRole("button", { name: "Pick a fight" }).first().click({ timeout: 40_000 });
+    await sam.page.goto(`${WEB}/squads/${kept.squad}/vault#fight`);
     await check(sam.page, name, "The vault's fight");
     if (rival) {
       await sam.page.goto(`${WEB}/squads/${rival.id}`);
@@ -186,12 +200,12 @@ async function main() {
   census();
   const b = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    await visitor(b);
+    if (!process.argv.includes("--members")) await visitor(b);
     await members(b);
   } finally {
     await b.close().catch(() => undefined);
   }
-  console.log(`${good} screens keep the rule, ${bad} don't`);
+  console.log(`${good} looks keep the rule, ${bad} don't`);
   if (bad || !good) process.exit(1);
 }
 main().catch((e) => {

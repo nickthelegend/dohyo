@@ -10,6 +10,7 @@ import { RESOLUTION, market, priceToNumber } from "@agon/sdk";
 import { agon } from "./arena";
 import { aliveAt, average, candles, join, product, trailing, useTick, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
+import { onReturn } from "./wake";
 
 export type Range = "15m" | "1h" | "1d";
 export const SPAN: Record<Range, number> = { "15m": 900, "1h": 3_600, "1d": 86_400 };
@@ -24,6 +25,7 @@ class Shared<T> {
   private state: State<T> = {};
   private subs = new Set<() => void>();
   private timer?: ReturnType<typeof setInterval>;
+  private off?: () => void;
   constructor(
     private load: (was?: T) => Promise<T>,
     private every: number,
@@ -42,10 +44,13 @@ class Shared<T> {
     if (this.subs.size === 1) {
       this.run();
       this.timer = setInterval(this.run, this.every);
+      this.off = onReturn(this.run);
     }
     return () => {
       this.subs.delete(f);
-      if (!this.subs.size) clearInterval(this.timer);
+      if (this.subs.size) return;
+      clearInterval(this.timer);
+      this.off?.();
     };
   };
   get = () => this.state;
@@ -93,6 +98,16 @@ export function useDots(symbol: string): { dots: Dot[]; error?: string } {
   return { dots: b.value?.get(symbol) ?? none, error: b.error };
 }
 const change = (dots: Dot[], price?: number) => (dots.length > 1 ? ((price ?? dots[dots.length - 1].p) / dots[0].p - 1) * 100 : null);
+/** How many of the last day's five-minute rounds ended on the price they began with, in %: each of them a tie. */
+export const ties = (dots: Dot[]) => {
+  let [flat, all] = [0, 0];
+  for (let i = 1; i < dots.length; i++)
+    if (dots[i].t - dots[i - 1].t === RESOLUTION) {
+      all++;
+      if (dots[i].p === dots[i - 1].p) flat++;
+    }
+  return all > 100 ? (flat / all) * 100 : 0;
+};
 /** What each coin did in a day, by Reflector. One read answers for a whole feed. */
 export function useMoves(symbols: readonly string[]): Record<string, number | null> {
   const crypto = useShared(symbols.some((s) => market(s).feed === 0) ? boards[0] : null);

@@ -85,7 +85,7 @@ export function BalancePill() {
 }
 
 /** Your next fight, on every page but its own: the clock, and one tap back. */
-function YourFight() {
+export function YourFight() {
   const w = useWallet();
   const { pathname } = useLocation();
   return w.address && !pathname.startsWith("/clash/") ? <Ticking me={w.address} /> : null;

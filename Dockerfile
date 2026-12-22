@@ -19,5 +19,5 @@ USER node
 ENV AGON_DATA=/data/agon.json AGON_KEYS=/data/keys.json AGON_WEB_DIST=/app/apps/web/dist AGON_SERVER_PORT=5190
 VOLUME /data
 EXPOSE 5190
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD node -e "fetch('http://localhost:5190/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD node -e "fetch('http://127.0.0.1:5190/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
 CMD ["node", "--import", "tsx", "apps/server/src/main.ts"]

@@ -14,6 +14,7 @@ import { agon } from "../lib/arena";
 import { api } from "../lib/server";
 import { ErrorBox, KindTag } from "../components/common";
 import { ART, Avatar, BackBtn, Money, Seg } from "../components/ui";
+import { YourFight } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { CallOutButton } from "../components/war";
 import { useAct } from "../components/join";
@@ -123,7 +124,7 @@ export default function SquadServer() {
       {(desk || !main) && <Rail on={id} looking={name ? { id, name } : undefined} />}
       {(desk || !main) && (
         <aside className="srv-side" aria-label={name ?? "Squad"}>
-          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} />
+          <Head s={squad} chain={chain.data} brief={brief} name={name} role={role} list={list} fight={!main} />
           <Channels id={id} squad={squad} on={main} chain={chain.data} member={!!role} />
           {error && !role && (
             <button className="srv-off" onClick={reload}>
@@ -154,7 +155,7 @@ export default function SquadServer() {
   );
 }
 
-function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[] }) {
+function Head({ s, chain, brief, name, role, list, fight }: { /** The clock of your fight, where no other row carries it. */ fight: boolean; s?: Server; chain?: Squad; brief: { id: string; crest: string; banner: string }; name?: string; role: Server["role"]; list: SquadMate[] }) {
   const st = useStore();
   const w = useWallet();
   const [invite, setInvite] = useState(false);
@@ -168,6 +169,7 @@ function Head({ s, chain, brief, name, role, list }: { s?: Server; chain?: Squad
   return (
     <header className="srv-head">
       <Banner s={brief} />
+      {fight && <YourFight />}
       {s && (role === "captain" || role === "friend") && (
         <button className="srv-more" aria-label={role === "captain" ? "Squad settings" : "More"} onClick={() => setMore(true)}>
           <Icon d="M5 12h.01M12 12h.01M19 12h.01" w={3.6} size={24} />
@@ -345,6 +347,7 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
         {back && <BackBtn to={`/squads/${id}`} />}
         <i aria-hidden="true">#</i>
         <h2 className="grow">{slug}</h2>
+        <YourFight />
       </header>
       {(s.standing === "loading" || !s.settled) && !off ? (
         <div className="gate" role="status" aria-label="Opening your chat">
@@ -378,6 +381,7 @@ function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, o
           {(back || channel?.topic) && <span className="lines-1">{back ? name : channel?.topic}</span>}
         </span>
         {!!channel?.slowMode && <span className="chip-tag num">Slow {channel.slowMode}s</span>}
+        <YourFight />
         {onPeople && (
           <button className="pill" onClick={onPeople} aria-label={`${list.length} members, ${online} here`}>
             <Icon size={20} d="M16 19v-1.500a3.5 3.5 0 0 0-3.5-3.500h-5A3.5 3.5 0 0 0 4 17.500V19M10 11a3.2 3.2 0 1 0 0-6.400A3.2 3.2 0 0 0 10 11zM20 19v-1.500a3.5 3.5 0 0 0-2.6-3.400M15.5 4.800a3.2 3.2 0 0 1 0 6.1" />

@@ -15,10 +15,12 @@
 .st-fighter { display: flex; align-items: center; gap: 12px; min-width: 0; transition: opacity 0.4s var(--ease); }
 .st-fighter.b { flex-direction: row-reverse; text-align: right; }
 .st-fighter.beaten { opacity: 0.72; }
-.st-who .chip-tag { height: 20px; }
+.st-who .chip-tag, .st-tag .chip-tag { height: 20px; }
+.st-tag { display: none; }
 .st-id { display: grid; min-width: 0; }
 .st-who { display: flex; align-items: center; gap: 8px; font-size: 18px; min-width: 0; }
 .st-fighter.b .st-who, .st-fighter.b .st-call { justify-content: flex-end; }
+.st-fighter.b .st-id { justify-items: end; }
 .st-call { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 .st-seat { width: 52px; height: 52px; border-radius: 50%; border: 2px dashed var(--opp); flex-shrink: 0; }
 .st-bell { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: hidden; background: rgba(0, 5, 7, 0.7); }
@@ -99,6 +101,9 @@
   .st-fighter .av-ring, .st-fighter a, .st-seat { display: none; }
   .st-call .coin, .track-coin .px i { display: none; }
   .st-clock.word { font-size: 21px; letter-spacing: -0.7px; max-width: 44vw; overflow: hidden; text-overflow: ellipsis; }
+  .st-pot { flex-wrap: wrap; justify-content: center; max-width: 160px; gap: 0 7px; }
+  .st-pot .chip-tag, .st-who .chip-tag { display: none; }
+  .st-tag { display: block; margin-top: 4px; line-height: 0; }
   .st-who { font-size: 16px; line-height: 20px; }
   .st-call { font-size: 14px; }
   .st-bell b { font-size: 60px; }

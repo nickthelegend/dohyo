@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RESOLUTION, statusOf, type Clash, type Side } from "@agon/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
+import { onReturn } from "./wake";
 
 const COINS = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"];
 export function product(symbol: string): string | null {
@@ -76,6 +77,18 @@ function open() {
     if (listeners.size) setTimeout(open, Math.min(30_000, 1_000 * 2 ** retry++));
   };
 }
+// After a while away the old socket is usually dead without having said so. Saying goodbye to it takes ten seconds, so
+// nobody waits for that.
+onReturn(() => {
+  if (!ws || Date.now() - heard < 3_000) return;
+  const old = ws;
+  old.onopen = old.onmessage = old.onclose = null;
+  old.close();
+  ws = null;
+  retry = 0;
+  if (guard) clearInterval(guard);
+  open();
+});
 function listen(p: string, f: (t: Tick) => void) {
   let set = listeners.get(p);
   if (!set) {
@@ -174,16 +187,16 @@ interface Trade {
   t: number;
   p: number;
 }
-/** The exchange's public trades, newest first; `from` pages back to a moment, `after` asks only for what came since. */
-async function trades(p: string, from: number, after?: number): Promise<Trade[] | null> {
+/** The exchange's public trades, newest first, back to the moment `from` or to the trade `known`. */
+async function trades(p: string, from: number, known = 0): Promise<Trade[] | null> {
   const out: Trade[] = [];
-  let page = after ? `&before=${after}` : "";
+  let page = known ? `&before=${known}` : "";
   for (let i = 0; i < 12; i++) {
     const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/trades?limit=1000${page}`);
     if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
     const rows = (await r.json()) as { trade_id: number; time: string; price: string }[];
     out.push(...rows.map((x) => ({ id: x.trade_id, t: Date.parse(x.time) / 1000, p: Number(x.price) })));
-    if (after || !rows.length || out[out.length - 1].t < from) return out;
+    if (rows.length < 1_000 || out[out.length - 1].t < from || out[out.length - 1].id <= known + 1) return out;
     page = `&after=${rows[rows.length - 1].trade_id}`;
   }
   // Too far back to be worth it: the minute candles draw that fight.
