@@ -52,7 +52,7 @@ class Store {
   /** The fight on screen, and the stickers over it. */
   taunts: Taunt[] = [];
   private fight: string | undefined;
-  private account: string | null = null;
+  account: string | null = null;
   private stop: (() => void) | null = null;
   private turn = 0;
   private temp = 0;
@@ -62,6 +62,9 @@ class Store {
   private readonly subs = new Set<() => void>();
   readonly subscribe = (f: () => void) => (this.subs.add(f), () => void this.subs.delete(f));
   readonly snapshot = () => this.version;
+  /** Whoever shows calls hears of each new one, and of every change to one. */
+  private readonly posts = new Set<(e: Extract<SocialEvent, { type: "post" | "post_changed" }>) => void>();
+  readonly onPost = (f: (e: Extract<SocialEvent, { type: "post" | "post_changed" }>) => void) => (this.posts.add(f), () => void this.posts.delete(f));
   private changed() {
     this.version++;
     for (const f of this.subs) f();
@@ -358,6 +361,13 @@ class Store {
       case "notice":
         if (this.me) this.me = { ...this.me, unreadNotices: this.me.unreadNotices + 1 };
         return this.changed();
+      case "post":
+        if (e.post.author.name) noteName(e.post.author.address, e.post.author.name);
+        for (const f of this.posts) f(e);
+        return;
+      case "post_changed":
+        for (const f of this.posts) f(e);
+        return;
       case "taunt": {
         if (e.clash !== this.fight) return;
         const t = { key: ++this.temp, name: e.name, side: e.side, sticker: e.sticker };

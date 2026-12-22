@@ -103,8 +103,9 @@ function ClashLobby() {
   const against = q.get("against");
   const old = usePoll(() => (again && /^\d+$/.test(again) ? agon.clash.get(BigInt(again)) : Promise.resolve(null)), [again]);
   const list = useClashes(w.activity.length);
-  const [sym, setSym] = useState("XLM");
-  const [up, setUp] = useState(true);
+  // "Same call" on somebody's post brings their coin and their side along.
+  const [sym, setSym] = useState(() => (canFight(q.get("coin") ?? "") ? q.get("coin")! : "XLM"));
+  const [up, setUp] = useState(q.get("call") !== "down");
   const [mode, setMode] = useState<"open" | "mirror" | "pick">("mirror");
   const [oSym, setOSym] = useState("BTC");
   const [oUp, setOUp] = useState(false);

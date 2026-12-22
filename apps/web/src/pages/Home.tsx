@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
+import { useFeed } from "../lib/calls";
+import { CallPost } from "../components/CallCard";
 import { usePoll, useNow } from "../lib/hooks";
 import { phaseOf, useClashes, type Phase } from "../lib/arena";
 import { useRace } from "../lib/live";
@@ -59,6 +61,7 @@ export default function Home() {
       {main ? <Strip c={main} now={now} race={race} /> : list.error && !list.data ? <ErrorBox error={list.error} onRetry={list.reload} /> : <div className="strip skel" />}
       <div className="wrap">
         {list.data ? <FightList list={[...on, ...over]} now={now} title={on.length ? "In the ring" : "Results"} max={3} more="/play/clash#all" wide /> : !list.error && <SkeletonRows n={1} h={76} />}
+        <LatestCall />
         <button className="more quiet" onClick={() => setChain(true)}>
           On chain
         </button>
@@ -67,6 +70,23 @@ export default function Home() {
         <Events now={now} />
       </Sheet>
     </div>
+  );
+}
+
+/** The newest call, and the way to the rest. Nothing at all while there are none. */
+function LatestCall() {
+  const { posts } = useFeed();
+  if (!posts?.length) return null;
+  return (
+    <section className="fights latest">
+      <div className="fights-h">
+        <h2>Calls</h2>
+        <Link className="more" to="/calls">
+          All
+        </Link>
+      </div>
+      <CallPost p={posts[0]} />
+    </section>
   );
 }
 

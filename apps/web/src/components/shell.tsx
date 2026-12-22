@@ -173,6 +173,15 @@ export function Sidebar() {
           </Link>
         ))}
         <div className="nav-gap" />
+        <NavLink to="/calls" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} aria-label={collapsed ? "Calls" : undefined} data-tip={collapsed ? "Calls" : undefined}>
+          {({ isActive }) => (
+            <>
+              {isActive && <Pill id="side-pill" />}
+              <img src={ART.scroll} alt="" width={26} height={26} />
+              <span className="nav-label">Calls</span>
+            </>
+          )}
+        </NavLink>
         <NavLink to="/leaderboard" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} aria-label={collapsed ? "Leaderboard" : undefined} data-tip={collapsed ? "Leaderboard" : undefined}>
           {({ isActive }) => (
             <>

@@ -14,6 +14,7 @@ import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
 import SquadServer, { SquadsHome } from "./pages/SquadServer";
 import { SocialProvider } from "./lib/social";
+import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
 import { AnimatePresence, m, MotionRoot, RouteFade, SPRING } from "./components/motion";
@@ -104,6 +105,8 @@ export default function App() {
               <Route path="/royale/:id" element={<RoyalePage />} />
               <Route path="/squads/:id" element={<SquadServer />} />
               <Route path="/squads/:id/:slug" element={<SquadServer />} />
+              <Route path="/calls" element={<Calls />} />
+              <Route path="/calls/:id" element={<CallPage />} />
               <Route path="/me" element={<Me />} />
               <Route path="/u/:address" element={<PlayerPage />} />
               <Route path="/leaderboard" element={<Leaderboard />} />

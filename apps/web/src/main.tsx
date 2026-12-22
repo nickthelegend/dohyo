@@ -10,6 +10,7 @@ import "./arena.css";
 import "./social.css";
 import "./push.css";
 import "./desk.css";
+import "./calls.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
