@@ -137,10 +137,18 @@
 .lx-foot nav a:hover { color: var(--brand); }
 .lx-foot-in > span { margin-left: auto; color: var(--muted); font-size: 16px; }
 
-@media (min-width: 700px) and (max-width: 1280px) {
+@media (min-width: 700px) and (max-width: 1360px) {
   .lx-corner, .lx-corner.a { flex-direction: column; align-items: flex-start; gap: 6px; bottom: 20px; }
   .lx-corner.b { align-items: flex-end; }
   .lx-score { font-size: 40px; }
+}
+/* Too narrow for the clock between the two fighters, so it goes above them, and the words clear the menu. */
+@media (min-width: 700px) and (max-width: 1200px) {
+  .lx-h1 { top: max(96px, 6.6 * var(--u)); font-size: max(56px, 5.3 * var(--u)); }
+  .lx-go { bottom: 178px; }
+  .lx-bout { height: 172px; }
+  .lx-state { bottom: 122px; }
+  .lx-who { max-width: 45vw; }
 }
 @media (max-width: 1100px) {
   .lx-one h2 { font-size: 60px; }

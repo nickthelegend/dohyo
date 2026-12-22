@@ -113,6 +113,15 @@
   .clash .st-clock.word, .fists .st-clock.word { font-size: 68px; }
   .clash .stage::after, .stage.fists::after { height: 330px; background: linear-gradient(transparent, rgba(0, 5, 7, 0.8) 46%, var(--bg) 88%); }
 }
+/* Beside the sidebar on a small laptop there is no room for a name and a moving score side by side, so the score goes on top. */
+@container (min-width: 700px) and (max-width: 979px) {
+  .st-corners { align-items: flex-end; }
+  .st-fighter:has(.st-score) { flex-direction: column; align-items: flex-start; gap: 4px; max-width: 50%; }
+  .st-fighter.b:has(.st-score) { align-items: flex-end; }
+  .st-score { font-size: 38px; }
+  .st-name { max-width: 100%; }
+  .clash .stage:has(.st-score) .st-mid, .stage.fists:has(.st-score) .st-mid { bottom: 124px; }
+}
 @media (max-width: 699px) {
   .stage .st-scene { position: relative; inset: auto; margin-top: 156px; aspect-ratio: 1.42; overflow: hidden; }
   .st-scene img { object-position: 50% 80%; mask-image: linear-gradient(transparent, #000 26%, #000 86%, transparent); }
@@ -481,6 +490,12 @@
 .pn-sum { font-weight: 600; font-size: 16px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The button goes under the name here; beside it, it would sit on the owls. */
+@container (min-width: 700px) and (max-width: 1099px) {
+  .vault-in { width: 284px; margin-top: 76px; }
+  .vault-in .inline-form { flex-direction: column; }
+  .vault-in .inline-form .input { flex: none; width: 100%; }
+}
 @container (max-width: 699px) {
   .vault-scene { height: auto; }
   .vault-scene > img { object-position: 100% 100%; height: 350px; top: 6px; }

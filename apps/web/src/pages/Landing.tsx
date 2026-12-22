@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
 import { agon, clashEnd, lastHour, phaseOf, useClashes } from "../lib/arena";
-import { useNames, nameOf } from "../components/common";
+import { bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
 import { kindOfAll } from "../lib/demo";
 import { pct, useRace } from "../lib/live";
@@ -68,7 +68,7 @@ function Hero() {
         {ph !== "waiting" && <span className="lx-score num">{pct(k === "a" ? race.aNow : race.bNow)}</span>}
         <span className="lx-who">
           <Avatar address={who} size={40} ring={k === "a" ? "you" : "opp"} />
-          <b className="lines-1">{nameOf(names, who)}</b>
+          <b className="lines-1">{bare(nameOf(names, who))}</b>
           <SideText s={k === "a" ? c.a : c.b} />
         </span>
       </div>
@@ -101,7 +101,7 @@ function Hero() {
                   {ph === "live" ? <LiveDot /> : "Next bell"} <b className="num">{clock(left)}</b>
                 </>
               ) : (
-                <b>{ph === "won" ? `${nameOf(names, c.winner)} won` : "Bell!"}</b>
+                <b>{ph === "won" ? `${bare(nameOf(names, c.winner))} won` : "Bell!"}</b>
               )}
               <span className="lx-gold num">{stroopsToXlm(c.stake * 2n, 0)} XLM</span>
               {kind && <span className="chip-tag">{kind}</span>}

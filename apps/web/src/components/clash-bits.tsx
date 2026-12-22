@@ -4,7 +4,7 @@ import { statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@ago
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
-import { KindTag, useNames, nameOf } from "./common";
+import { KindTag, bare, useNames, nameOf } from "./common";
 import { Avatar, CoinToken, LiveDot } from "./ui";
 import { MLink, reveal, useGlide, usePress } from "./motion";
 
@@ -24,7 +24,7 @@ export function SideText({ s }: { s: Side }) {
 const kindOf = (c: Clash) => kindOfAll([c.creator, c.joiner]);
 
 /** In a row the crest already says it's a squad, so the name goes in whole. */
-const fighter = (names: Record<string, string>, a: string | null | undefined) => nameOf(names, a).replace(/ \(squad\)$/, "");
+const fighter = (names: Record<string, string>, a: string | null | undefined) => bare(nameOf(names, a));
 
 /** One clash in a line: who beat whom, on which coin, for how much. `tag` is off when the list says it once. */
 export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number; i?: number; tag?: boolean }) {
@@ -43,7 +43,7 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
         {second ? <Avatar address={second} size={36} /> : <span className="fr-seat" />}
       </span>
       <span className="fr-who">
-        <b className="lines-1">
+        <b className="lines-2">
           {fighter(names, first)} <i>{won ? "beat" : "vs"}</i> {second ? fighter(names, second) : "open seat"}
         </b>
         <span className="fr-sub">

@@ -5,9 +5,16 @@
  */
 import { clock, useWidth } from "../lib/hooks";
 import { pct, type Pt, type Race as RaceData } from "../lib/live";
+import { bare } from "./common";
 
 const A = "var(--brand)";
 const B = "var(--opp)";
+
+/** A squad's name leaves out the "(squad)" here, so more of the name fits beside the line. */
+const label = (name: string, max: number) => {
+  const n = bare(name);
+  return n.length > max ? `${n.slice(0, max - 1)}…` : n;
+};
 
 export function Race({ race, elapsed, live, aName, bName, h = 300 }: { race: RaceData; elapsed: number; live: boolean; aName: string; bName: string; h?: number }) {
   const [ref, W] = useWidth();
@@ -47,7 +54,7 @@ export function Race({ race, elapsed, live, aName, bName, h = 300 }: { race: Rac
           {pct(p.v)}
         </text>
         <text x={x(p.t) + 18} y={ly + 15} fill="var(--muted)" fontSize="13">
-          {name.length > (narrow ? 9 : 14) ? name.slice(0, narrow ? 8 : 13) + "…" : name}
+          {label(name, narrow ? 9 : 14)}
         </text>
       </g>
     );
