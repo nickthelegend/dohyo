@@ -43,7 +43,7 @@ function Stickers({ q, onPick }: { q: string; onPick: (id: string) => void }) {
   const known = (ids: string[]) => ids.flatMap((id) => stickerById(id) ?? []);
   const groups: [string, Sticker[]][] = q.trim()
     ? [["Found", findStickers(q)]]
-    : ([["Favourites", known(favs)], ["Recent", known(recent).slice(0, 8)], ...PACKS.map((p) => [p.name, p.list])] as [string, Sticker[]][]);
+    : ([["Favourites", known(favs)], ["Recent", known(recent).slice(0, 8)], ...PACKS.map((p) => [p.name, p.list.filter((x, i) => p.list.findIndex((y) => y.src === x.src) === i)])] as [string, Sticker[]][]);
   const shown = groups.filter(([, l]) => l.length);
   return (
     <div className="picker-list">

@@ -236,7 +236,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
       <div className="wrap">
         {error && <ErrorBox error={error} onRetry={() => (clash.reload(), history.reload())} />}
         {p?.blocked && <Empty art={ART.shield}>You blocked them</Empty>}
-        {hidden && !p?.blocked && <Empty art={ART.seal}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
+        {hidden && !p?.blocked && <Empty art={p?.you === "requested" ? ART.wait : ART.search}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
         {!hidden && settled.length > 1 && (
           <section className="pnl" aria-label="Won and lost in clashes">
             <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Clash results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />

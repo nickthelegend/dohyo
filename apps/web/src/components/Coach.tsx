@@ -46,7 +46,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
   return (
     <section className="coach">
       <p className="coach-h">
-        <img src={health.error ? ART.storm : off ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
+        <img src={health.error ? ART.lost : off ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
         <span>Claude Haiku reads the chain. It can't bet.</span>
       </p>
       {health.error ? (

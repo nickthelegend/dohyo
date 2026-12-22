@@ -3,28 +3,37 @@
  * goes in here and in public/art, and nowhere else. The places are named after what they do, not after what is drawn.
  * docs/ART.md has the prompts. The page's head has three of its own in head.ts. Coin marks are real logos and live in public/coins.
  */
+import { pairOf } from "./fighters";
+
 /** Everybody who stands in the ring. */
 export { asDrawn, faceOf, pairOf, type Wrestler } from "./fighters";
+/** Every drawing faces right, so the house bot is turned round in the second corner like everybody else: no exceptions left. */
+export const isBot = (_who?: string | null) => false;
+/** One corner of the ring as Push.tsx asks for it, until the new bout brings both fighters with it. */
+export function fighterOf(who: string | null | undefined, corner: "a" | "b") {
+  const f = corner === "a" ? pairOf(who ?? "").a : pairOf("", who || "?").b!;
+  return { ready: f.ready, win: f.win ?? f.ready, ko: f.sit ?? f.lost ?? f.ready, face: f.face };
+}
 
 /** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
 export const CAST = { mascot: "Kaji", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
 
 const FILES = {
   // The mascot, one picture per mood. All of them are stickers too.
-  mascot: ["kaji-ready.webp", 640, 640],
-  win: ["kaji-win.webp", 640, 640],
-  ko: ["kaji-sit.webp", 640, 640],
+  mascot: ["kaji-ready.webp", 480, 480],
+  win: ["kaji-win.webp", 480, 480],
+  ko: ["kaji-sit.webp", 480, 480],
   cheer: ["kaji-cheering.webp", 640, 640],
-  wave: ["kaji-waving.webp", 640, 640],
-  think: ["kaji-thinking.webp", 640, 640],
-  wait: ["kaji-waiting.webp", 640, 640],
+  wave: ["kaji-waving.webp", 480, 480],
+  think: ["kaji-thinking.webp", 480, 480],
+  wait: ["kaji-waiting.webp", 480, 480],
   search: ["kaji-searching.webp", 640, 640],
   draw: ["kaji-shrugging.webp", 640, 640],
-  lost: ["kaji-sad.webp", 640, 640],
-  storm: ["kaji-lost.webp", 640, 640],
+  lost: ["kaji-sad.webp", 480, 480],
+  storm: ["kaji-lost.webp", 480, 480],
   refund: ["kaji-shrugging.webp", 640, 640],
-  setup: ["kaji-asleep.webp", 640, 640],
-  rankUp: ["rank-up.webp", 512, 512],
+  setup: ["kaji-asleep.webp", 480, 480],
+  rankUp: ["kaji-win.webp", 480, 480],
   bot: ["fighters/iwao-ready.webp", 687, 691],
   // Scenes, edge to edge.
   arena: ["ring-night.webp", 1536, 1024],
@@ -38,7 +47,8 @@ const FILES = {
   ring: ["royale-ring.webp", 1536, 1024],
   tunnel: ["tunnel.webp", 1536, 1024],
   stadium: ["winner.webp", 1536, 1024],
-  banner: ["banner-shelf.webp", 1536, 1024],
+  // The trophy shelf is still to be drawn; the empty ring stands in.
+  banner: ["ring-night.webp", 1536, 1024],
   training: ["training.webp", 1536, 1024],
   // Objects on a clear ground.
   clash: ["tile-clash.webp", 640, 640],
@@ -52,7 +62,6 @@ const FILES = {
   scroll: ["scroll-quill.webp", 640, 640],
   radar: ["radar.webp", 640, 640],
   shield: ["reflector-shield.webp", 640, 640],
-  seal: ["seal-ring.webp", 640, 640],
   light: ["oracle-lighthouse.webp", 640, 640],
   scale: ["stakes-scale.webp", 640, 640],
   sundial: ["sundial.webp", 640, 640],
@@ -62,12 +71,12 @@ const FILES = {
   emptyRing: ["empty-ring.webp", 640, 640],
   emptyWins: ["laurel-empty.webp", 640, 640],
   // Small ones.
-  mark: ["mark.webp", 512, 512],
+  mark: ["kaji-mark.webp", 256, 256],
   tabHome: ["tab-home.webp", 160, 160],
   tabRooms: ["tab-rooms.webp", 160, 160],
   tabPlay: ["tab-play.webp", 160, 160],
   tabSquads: ["tab-squads.webp", 160, 160],
-  tabYou: ["tab-you.webp", 160, 160],
+  tabYou: ["kaji-tab.webp", 160, 160],
   bronze: ["rank-bronze.webp", 512, 512],
   silver: ["rank-silver.webp", 512, 512],
   gold: ["rank-gold.webp", 512, 512],
@@ -93,7 +102,7 @@ export const CRESTS: [id: string, slot: Slot, ground: string][] = [
   ["chest", "escrow", "#12222a"],
   ["crown", "royale", "#36322a"],
   ["shield", "shield", "#0b2b33"],
-  ["seal", "seal", "#2a2412"],
+  ["seal", "scale", "#2a2412"],
   ["light", "light", "#0d3a43"],
   ["cup", "trophy", "#12222a"],
   ["amphora", "lots", "#36322a"],
@@ -110,8 +119,8 @@ export const BANNERS: [id: string, slot: Slot, at: string][] = [
   ["ring", "ring", "60% 50%"],
   ["pot", "pot", "76% 45%"],
 ];
-/** The stickers: name, picture, words to find it by. A sent one is saved as "pack/name", so names stay. */
-export const STICKERS: { key: string; name: string; list: [name: string, slot: Slot, tags: string][] }[] = [
+/** The stickers: name, picture, words to find it by. A sent one is saved as "pack/name", so a new name keeps the old id. */
+export const STICKERS: { key: string; name: string; list: [name: string, slot: Slot, tags: string, id?: string][] }[] = [
   {
     key: "glaux",
     name: CAST.mascot,
@@ -134,7 +143,7 @@ export const STICKERS: { key: string; name: string; list: [name: string, slot: S
     key: "ring",
     name: "The ring",
     list: [
-      ["Talos", "bot", "bot house rival bring it"],
+      [CAST.rival, "bot", "bot house rival bring it", "talos"],
       ["Clash", "clash", "fists fight bump deal"],
       ["Final bell", "bell", "bell over ring"],
       ["Trophy", "trophy", "win cup gg"],
