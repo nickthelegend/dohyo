@@ -8,6 +8,14 @@ Dohyo is testnet-only and unaudited. Here is what protects the players, and what
 - **Settle is permissionless.** Anyone can call `settle`, `start`, `advance`, `record_clash`, `record_royale` or `close`; Dohyo's keeper only does it on time. A dead keeper delays payouts but can't change them.
 - **Royale randomness** comes from a drand quicknet round fixed at creation, in the future relative to the entry window. The contract verifies its BLS signature through Lathra's beacon before dealing.
 
+## What a sharp player can still use
+Looked for on purpose in Dec 2026, next to the four minutes before a bell. None of these is changed:
+- **Rooms.** How a round's pool is split is public, so whoever bets last can take the thinner side at better odds. That is how a shared pool works, and the later bets move the odds back.
+- **Royale.** The picks are public and the worst coin goes out each round, so a calm coin can last longer. Everybody can pick it, but only one player gets it.
+- **Royale's draw.** The drand round that deals the coins comes out after the last seat is taken. Nobody can pick by it.
+- **Clash.** The second player sees the first one's side before joining. Only what the price does from the opening bell on counts, so that tells them nothing about the result.
+- **Calling a clash off.** Its creator can cancel until somebody joins. It costs nobody anything.
+
 ## Seasons
 - **Nobody reports a score.** `record_clash(id)` and `record_royale(id)` take only a number and read the finished fight from the Clash and Royale contracts fixed at deploy. Each fight counts once, in the week of its own final bell, however late it is settled.
 - **Farming is capped, not impossible.** Two accounts score at most three fights against each other a week, a player at most three royales, and a stake under 1 XLM scores nothing. Someone willing to run many funded accounts could still climb. On testnet XLM is free, so treat the board as a game and not as proof of skill.
