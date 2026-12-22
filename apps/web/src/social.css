@@ -295,6 +295,11 @@
 .unlock img { object-fit: contain; }
 .unlock b { display: block; font-size: 17px; font-weight: 650; }
 .unlock .grow > span { font-size: 15px; color: var(--muted); }
+/* On a phone the words get the whole width and the button a row of its own. */
+@container (max-width: 480px) {
+  .unlock:has(.grow > span) { flex-wrap: wrap; }
+  .unlock:has(.grow > span) .btn { flex: 1 1 100%; }
+}
 .react-row { display: flex; justify-content: space-between; gap: 4px; }
 .react-row button { width: 48px; height: 48px; border-radius: 14px; background: var(--s2); font-size: 25px; line-height: 1; }
 .react-row button:hover { background: var(--s4); }
@@ -323,6 +328,7 @@
   .say { font-size: 17px; line-height: 1.36; }
   .sticker { width: 150px; height: 150px; }
   .writer { padding: 6px 10px 0; }
+  .writer.closed { padding-bottom: 10px; }
   /* The keyboard takes its own room, so the newest message stays in sight. */
   .writer > .picker { position: static; width: auto; height: min(44dvh, 400px); margin: 8px -10px 0; border-radius: 0; box-shadow: none; background: var(--s3); }
   .writer:has(> .picker) ~ .typing { display: none; }

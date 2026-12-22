@@ -96,7 +96,7 @@ export default function Search() {
               {coins.map((c) => (
                 <Link key={c} to={`/play/clash?coin=${c}`}>
                   <CoinToken sym={c} size={40} />
-                  <b>{FIGHT_MARKETS.find((x) => x.symbol === c)?.name ?? c}</b>
+                  <b>{FIGHT_MARKETS.find((x) => x.symbol === c)?.name.replace(" Lumens", "") ?? c}</b>
                 </Link>
               ))}
             </div>

@@ -440,7 +440,7 @@
 .pod-who { display: grid; justify-items: center; gap: 8px; max-width: 100%; padding: 0 10px 18px; font-size: 22px; letter-spacing: -0.4px; }
 .pod-who:hover b { color: var(--brand-soft); }
 .pod-who .seat { width: 116px; height: 116px; }
-.twin { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+.twin { white-space: nowrap; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
 .step { width: 100%; display: grid; align-content: start; justify-items: center; gap: 2px; padding-top: 16px; background: var(--s1); font-size: 20px; font-weight: 600; }
 .step > b { font-size: 60px; font-weight: 800; letter-spacing: -2px; line-height: 1; }
 .p1 .step { height: 250px; background: var(--gold); color: var(--on-gold); }
@@ -478,9 +478,11 @@
 .podium-0 { display: grid; justify-items: center; gap: 20px; padding: 10px 0 30px; text-align: center; }
 .podium-0 img { width: 360px; height: auto; }
 .podium-0 h2 { font-size: 40px; font-weight: 700; letter-spacing: -1.2px; }
-.board .rows-foot { justify-content: center; }
+.ranks .rows-foot { justify-content: center; }
 @container (max-width: 699px) {
   .board-top { gap: 12px; }
+  .board-weeks { gap: 0; justify-content: space-between; }
+  .board-weeks button { padding: 0 10px; font-size: 15px; letter-spacing: -0.2px; }
   .board-top .seg button { flex: 1 1 auto; padding: 0 4px; font-size: 15px; letter-spacing: -0.2px; }
   .board-pot { margin: 0; flex: 1; }
   .board-pot img { width: 44px; height: 44px; }
@@ -497,14 +499,16 @@
   .pod-who .crest { width: 76px; height: 76px; }
   .p1 .pod-who .crest { width: 96px; height: 96px; }
   .bz { margin: 0 18px; }
-  .bz > a { gap: 12px; }
-  .bz > a > i { flex-basis: 24px; width: 24px; }
-  .bz .bz-pts { flex-basis: auto; width: auto; min-width: 0; }
+  .bz > a { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
+  .bz > a > i { width: 24px; }
+  .bz .bz-pts { width: auto; min-width: 0; }
+  /* The prize goes under the name, so neither pushes the other out. */
+  .bz:has(.bz-prize) :is(i, .av, .bz-pts) { grid-row: 1 / span 2; }
+  .bz .bz-pts { grid-column: 4; }
+  .bz-prize { grid-area: 2 / 3; }
   .bz-sub { display: none; }
-  .z1 > a { flex-wrap: wrap; align-content: center; min-height: 168px; padding: 18px 0 14px; row-gap: 2px; }
-  .z1 .av { width: 76px; height: 76px; } .z1 .bz-n { flex: 1 1 100%; order: 3; } .z1 .bz-prize { margin-left: auto; } .z1 .bz-pts { margin-left: auto; } .z1 .bz-prize + .bz-pts { margin-left: 4px; }
-  .z1 b { font-size: 46px; } .z1 i, .z1 .bz-pts { font-size: 30px; } .z1 .bz-prize { font-size: 21px; }
-  .z2 > a { min-height: 88px; } .z2 .av { width: 52px; height: 52px; } .z2 b { font-size: 29px; } .z2 i, .z2 .bz-pts { font-size: 24px; } .z2 .bz-prize { font-size: 17px; }
+  .z1 > a { min-height: 146px; } .z1 .av { width: 88px; height: 88px; } .z1 b { font-size: 40px; } .z1 i, .z1 .bz-pts { font-size: 32px; } .z1 .bz-prize { font-size: 21px; }
+  .z2 > a { min-height: 104px; } .z2 .av { width: 60px; height: 60px; } .z2 b { font-size: 29px; } .z2 i, .z2 .bz-pts { font-size: 24px; } .z2 .bz-prize { font-size: 17px; }
   .z3 > a { min-height: 72px; } .z3 .av { width: 44px; height: 44px; } .z3 b { font-size: 23px; } .z3 i, .z3 .bz-pts { font-size: 21px; }
   .z4 > a { min-height: 62px; } .z4 .av { width: 36px; height: 36px; } .z4 b { font-size: 18px; } .z4 i, .z4 .bz-pts { font-size: 18px; }
 }

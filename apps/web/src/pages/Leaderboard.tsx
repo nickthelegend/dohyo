@@ -84,7 +84,7 @@ export default function Leaderboard() {
   const mine = best.find((r) => r.player === w.address);
 
   return (
-    <div className="screen board">
+    <div className="screen ranks">
       <Bar back="/play" title="Ranks" />
       <div className="wrap">
         <div className="board-top">
