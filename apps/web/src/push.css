@@ -31,6 +31,13 @@
 .st-fighter.b .st-id { justify-items: end; }
 .st-call { display: flex; align-items: center; gap: 6px; font-size: 16px; }
 
+.off .off-ring { width: min(620px, 46cqi); }
+.off-ring > .ring { aspect-ratio: 4 / 3; border-radius: 28px; }
+.off-ring .ring-sound { display: none; }
+@container (max-width: 699px) {
+  .off .off-ring { width: 100%; }
+  .off-ring > .ring { aspect-ratio: 16 / 10; border-radius: 24px; }
+}
 .screen.clash:not(:has(.off)) { padding-bottom: calc(68px + max(env(safe-area-inset-bottom), 0px)); }
 .track { position: relative; flex: 0 0 300px; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter); }
 .track > .race, .track > .pc { flex: 1; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
