@@ -2,12 +2,15 @@
  * The chart beside every Up and Down: a coin's last minutes, the price now, and what has to happen for you to win.
  *
  * The right part is time that hasn't come yet. It runs to the final bell; between the two bells the winning side of
- * the price is filled, above it for Up and below it for Down. The dots are Reflector's prices, which decide.
+ * the line to beat is filled, above it for Up and below it for Down. A price exactly on that line wins for nobody.
+ *
+ * The white line decides: Reflector's price, the average of the last five minutes, with a dot where it was published.
+ * What it was at the opening bell is the line to beat, so that one still moves until the bell.
  */
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { formatUsd, market } from "@agon/sdk";
 import { useNow, useSize } from "../lib/hooks";
-import { hhmm, SPAN, stepOf, useCandles, useQuote, type Dot, type Range } from "../lib/prices";
+import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, type Decider, type Dot, type Range } from "../lib/prices";
 import { product, type Candle } from "../lib/live";
 import { CoinToken } from "./ui";
 
@@ -17,8 +20,6 @@ export interface Bet {
   /** Opening and final bell. */
   start: number;
   end: number;
-  /** The price at the opening bell, once it has rung. Until then the line rides on the price. */
-  entry?: number | null;
   /** Coin against coin isn't won by direction alone, so the filled side says something else there. */
   word?: string;
 }
@@ -51,6 +52,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
   // Without a live line there are twelve prices an hour, so the day is the picture.
   const range = picked && (live || picked !== "15m") ? picked : !live ? "1d" : wide ? "1h" : "15m";
   const rows = useCandles(symbol, range);
+  const decider = useDecider(symbol, range, bet?.start);
   const points = live ? rows.length : q.dots.length;
   return (
     <section
@@ -65,7 +67,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
       {small && <Quote symbol={symbol} small />}
       <div className="pc-box" ref={box}>
         {W > 0 && H > 0 && q.price !== null && points > 1 ? (
-          <Plot symbol={symbol} rows={live ? rows : []} dots={q.dots} price={q.price} range={range} line={!live || !candle} bet={bet} W={W} H={H} />
+          <Plot symbol={symbol} rows={live ? rows : []} dots={q.dots} price={q.price} range={range} line={!live || !candle} bet={bet} decider={decider} W={W} H={H} />
         ) : q.error && !points ? (
           <p className="pc-none">Reflector isn't answering. Trying again.</p>
         ) : (
@@ -113,12 +115,12 @@ export function Quote({ symbol, small, children }: { symbol: string; small?: boo
   );
 }
 
-function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: string; rows: Candle[]; dots: Dot[]; price: number; range: Range; line: boolean; bet?: Bet; W: number; H: number }) {
+function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { decider: Decider; symbol: string; rows: Candle[]; dots: Dot[]; price: number; range: Range; line: boolean; bet?: Bet; W: number; H: number }) {
   const now = useNow();
   const id = useId().replace(/:/g, "");
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   const step = stepOf(range);
-  const R = 66;
+  const R = 74;
   const top = 14;
   const bot = H - 26;
   const right = W - R;
@@ -132,9 +134,11 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
 
   const seen = useMemo(() => rows.filter((c) => c.t >= from), [rows, from]);
   const marks = useMemo(() => dots.filter((d) => d.t >= from), [dots, from]);
-  const base = bet?.entry ?? price;
+  const beat = bet && bet.end > now ? decider.beat : null;
+  const base = beat?.p ?? price;
+  const white = decider.line.filter((d) => d.t >= from);
   const { lo, hi } = useMemo(() => {
-    const vals = [...seen.flatMap((c) => [c.h, c.l]), ...marks.map((d) => d.p), price, base];
+    const vals = [...seen.flatMap((c) => [c.h, c.l]), ...marks.map((d) => d.p), ...white.map((d) => d.p), price, base];
     let a = Math.min(...vals);
     let b = Math.max(...vals);
     const pad = Math.max((b - a) * 0.1, base * 0.0001);
@@ -146,13 +150,14 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
       if (base - a < (b - a) / 4) a = base - (b - base) / 3;
     }
     return { lo: a, hi: b };
-  }, [seen, marks, price, base, !!bet]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [seen, marks, price, base, !!bet, decider]); // eslint-disable-line react-hooks/exhaustive-deps
   const y = (v: number) => top + (1 - (v - lo) / (hi - lo)) * (bot - top);
   const value = (py: number) => lo + (1 - (py - top) / (bot - top)) * (hi - lo);
 
   const slot = (X0 / SPAN[range]) * step;
   const body = Math.max(1.5, Math.min(16, slot * 0.66));
-  const drawn = line ? (seen.length ? [...seen.map((c) => [x(Math.min(now, c.t + step)), y(c.c)] as const)] : [...marks.map((d) => [x(d.t), y(d.p)] as const), [x(now), y(price)] as const]) : [];
+  const drawn = line ? (seen.length ? seen.map((c) => [x(Math.min(now, c.t + step)), y(c.c)] as const) : [...marks.map((d) => [x(d.t), y(d.p)] as const), [x(now), y(price)] as const]) : [];
+  const decides = seen.length ? white.map((d, i) => `${i ? "L" : "M"}${x(d.t).toFixed(1)} ${y(d.p).toFixed(1)}`).join("") : "";
   const path = drawn.map(([a, b], i) => `${i ? "L" : "M"}${a.toFixed(1)} ${b.toFixed(1)}`).join("");
   // Few enough dots to see each one.
   const gap = marks.length > 1 ? x(marks[marks.length - 1].t) - x(marks[marks.length - 2].t) : 99;
@@ -162,7 +167,9 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
 
   const yb = y(base);
   const yp = y(price);
-  const zone = bet && bet.end > now ? { x: x(Math.max(bet.start, now)), w: 0 } : null;
+  // The two tags stand apart when their prices don't.
+  const yt = beat && Math.abs(yb - yp) < 26 ? yp + (yb > yp || (yb === yp && bet?.up === false) ? 26 : -26) : yb;
+  const zone = bet && bet.end > now ? { x: Math.max(0, x(bet.start)), w: 0 } : null;
   if (zone) zone.w = right - zone.x;
   const clocks: { x: number; s: string; hot?: boolean }[] = [];
   if (bet && bet.end > now) {
@@ -188,7 +195,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
       width={W}
       height={H}
       role="img"
-      aria-label={`${symbol} at $${formatUsd(price)}${bet?.up === undefined ? "" : `. You win if it is ${bet.up ? "higher" : "lower"} at ${hhmm(bet.end)}`}`}
+      aria-label={`${symbol} at $${formatUsd(price)}${bet?.up === undefined ? "" : `. You win if Reflector's average is ${bet.up ? "above" : "below"} $${formatUsd(base)} at ${hhmm(bet.end)}; exactly on it returns both stakes`}`}
       onPointerDown={move}
       onPointerMove={(e) => (e.pointerType === "mouse" || at) && move(e)}
       onPointerUp={(e) => e.pointerType !== "mouse" && setAt(null)}
@@ -207,7 +214,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
       {levels(lo, hi, H < 220 ? 3 : 6).map((v) => (
         <g key={v}>
           <line x1="0" x2={right} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          {Math.abs(y(v) - yp) > 20 && Math.abs(y(v) - yb) > (bet?.entry ? 20 : 0) && y(v) > 8 && y(v) < bot - 4 && (
+          {Math.abs(y(v) - yp) > 20 && (!beat || Math.abs(y(v) - yt) > 20) && y(v) > 8 && y(v) < bot - 4 && (
             <text x={W - R + 8} y={y(v) + 4.5} className="pc-t">
               {formatUsd(v)}
             </text>
@@ -222,7 +229,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
 
       {zone && bet!.up !== undefined && (
         <g className="pc-zone">
-          <rect x={zone.x} width={zone.w} y={bet!.up ? top : yb} height={bet!.up ? yb - top : bot - yb} fill={bet!.up ? "var(--up)" : "var(--down)"} opacity="0.24" />
+          <rect x={zone.x} width={zone.w} y={bet!.up ? top : yb + 1} height={Math.max(0, bet!.up ? yb - 1 - top : bot - yb - 1)} fill={bet!.up ? "var(--up)" : "var(--down)"} opacity="0.24" />
           <text x={zone.x + zone.w / 2} y={bet!.up ? (top + yb) / 2 + 5 : (yb + bot) / 2 + 5} textAnchor="middle" fill={bet!.up ? "var(--up)" : "var(--down)"}>
             {bet!.up ? "▲" : "▼"} {bet!.word ?? "Win"}
           </text>
@@ -258,26 +265,32 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
             );
           })
         )}
+        {decides && <path d={decides} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
         {marks.map((d, i) => (marks.length - 1 - i) % nth === 0 && <circle key={d.t} cx={x(d.t)} cy={y(d.p)} r={H < 220 ? 2.8 : 3.4} className="pc-dot" />)}
       </g>
 
-      {bet?.entry ? (
-        <>
-          <line x1="0" x2={right} y1={yb} y2={yb} stroke="var(--ink)" strokeDasharray="5 4" strokeWidth="1.5" />
-          <Tag y={yb} W={W} R={R} s={formatUsd(base)} bg="var(--s4)" fg="var(--ink)" />
-        </>
-      ) : null}
-      <line x1="0" x2={right} y1={yp} y2={yp} stroke={rise ? "var(--up)" : "var(--down)"} strokeDasharray="2 3" strokeWidth="1.4" />
+      {beat && zone && (
+        <g key={beat.locked ? "locked" : "moving"} className={beat.locked ? "pc-beat locked" : "pc-beat"}>
+          <line x1={zone.x} x2={right} y1={yb} y2={yb} />
+          {/* A handle on the opening bell: this line still slides with the price. */}
+          <g transform={`translate(${zone.x} ${yb})`}>
+            <circle r={beat.locked ? 5 : 10} />
+            {!beat.locked && <path d="M0 -5.6V5.6M-3 -3L0 -6L3 -3M-3 3L0 6L3 3" />}
+          </g>
+          <Tag y={yt} W={W} R={R} s={formatUsd(base)} bg="var(--ink)" fg="#000" />
+        </g>
+      )}
+      <line x1={beat ? Math.max(0, X0 - slot) : 0} x2={right} y1={yp} y2={yp} stroke={rise ? "var(--up)" : "var(--down)"} strokeDasharray="2 3" strokeWidth="1.4" />
       <Tag y={yp} W={W} R={R} s={formatUsd(price)} bg={rise ? "var(--up)" : "var(--down-btn)"} fg={rise ? "#03140a" : "#fff"} />
 
       {at && (
         <g className="pc-cross">
           <line x1={cx} x2={cx} y1={top} y2={bot} />
           <line x1="0" x2={right} y1={at.y} y2={at.y} />
-          <Tag y={at.y} W={W} R={R} s={formatUsd(value(at.y))} bg="var(--ink)" fg="#000" />
+          <Tag y={at.y} W={W} R={R} s={formatUsd(value(at.y))} bg="var(--brand)" fg="var(--on-brand)" />
           <g transform={`translate(${Math.max(26, Math.min(right - 26, cx))} ${H - 12})`}>
-            <rect x="-26" y="-11" width="52" height="22" rx="6" fill="var(--ink)" />
-            <text textAnchor="middle" y="4.5" className="pc-t" style={{ fill: "#000" }}>
+            <rect x="-26" y="-11" width="52" height="22" rx="6" fill="var(--brand)" />
+            <text textAnchor="middle" y="4.5" className="pc-t" style={{ fill: "var(--on-brand)" }}>
               {hhmm(when)}
             </text>
           </g>
@@ -294,8 +307,8 @@ function Plot({ symbol, rows, dots, price, range, line, bet, W, H }: { symbol: s
 
 const Tag = ({ y, W, R, s, bg, fg }: { y: number; W: number; R: number; s: string; bg: string; fg: string }) => (
   <g transform={`translate(${W - R + 2} ${y})`}>
-    <rect y="-12" width={R - 4} height="24" rx="7" fill={bg} />
-    <text x={(R - 4) / 2} y="4.8" textAnchor="middle" className="pc-t" style={{ fill: fg, fontWeight: 700 }}>
+    <rect y="-12" width={R - 10} height="24" rx="7" fill={bg} />
+    <text x={(R - 10) / 2} y="4.8" textAnchor="middle" className="pc-t" style={{ fill: fg, fontWeight: 700 }}>
       {s}
     </text>
   </g>

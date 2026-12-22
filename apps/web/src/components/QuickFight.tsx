@@ -35,7 +35,14 @@ export function QuickFight() {
           <Seg label="Stake" value={stake} onChange={setStake} unit="XLM" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null}
-            {w.busy ? "One moment" : talos ? "Fight Talos" : "Find a rival"}
+            {w.busy ? (
+              "One moment"
+            ) : (
+              <span className="two">
+                {talos ? "Fight Talos" : "Challenge anyone"}
+                <i className="pays num">Win {stake * 2} XLM</i>
+              </span>
+            )}
           </button>
         </div>
       )}

@@ -8,7 +8,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { RESOLUTION, market, priceToNumber } from "@agon/sdk";
 import { agon } from "./arena";
-import { aliveAt, candles, product, useTick, watchedMinutes, type Candle } from "./live";
+import { aliveAt, average, candles, join, product, trailing, useTick, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
 
 export type Range = "15m" | "1h" | "1d";
@@ -66,19 +66,6 @@ function book(p: string, step: 60 | 900) {
   }
   return b;
 }
-/** The exchange's candles with the trades this page has seen since. */
-function join(rows: Candle[], minutes: readonly Candle[], step: number): Candle[] {
-  const out = rows.slice();
-  for (const m of minutes) {
-    const t = Math.floor(m.t / step) * step;
-    const i = out.length - 1;
-    if (i >= 0 && t < out[i].t) continue;
-    if (i >= 0 && t === out[i].t) out[i] = { ...out[i], h: Math.max(out[i].h, m.h), l: Math.min(out[i].l, m.l), c: m.c };
-    else out.push({ ...m, t });
-  }
-  return out;
-}
-
 /* ---- Reflector ---- */
 export interface Dot {
   t: number;
@@ -155,6 +142,55 @@ export function useCandles(symbol: string, range: Range): Candle[] {
   const rows = useShared(p ? book(p, step) : null);
   const tick = useTick(symbol);
   return useMemo(() => (p && rows.value ? join(rows.value, watchedMinutes(p), step) : []), [p, rows, step, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/* ---- the price that decides ---- */
+export interface Decider {
+  /** Reflector's line: through every price it published, and between them the exchange's average of five minutes. */
+  line: Dot[];
+  /** What the price has to end above or below. It moves until its bell, and Reflector's own price fixes it. */
+  beat: { p: number; locked: boolean } | null;
+}
+export function useDecider(symbol: string, range: Range, start?: number): Decider {
+  const p = product(symbol);
+  const q = useQuote(symbol);
+  const rows = useCandles(symbol, "1h");
+  const now = useNow();
+  return useMemo(() => {
+    const { dots, price } = q;
+    const from = now - SPAN[range];
+    const own = start ? dots.find((d) => d.t === start) : undefined;
+    if (!p || q.down || !rows.length || price === null)
+      return { line: dots.filter((d) => d.t >= from), beat: !start ? null : own ? { p: own.p, locked: true } : dots.length ? { p: dots[dots.length - 1].p, locked: false } : null };
+    // One exchange's average sits a little beside all of them together. Each published price says by how much.
+    const off = dots.flatMap((d) => {
+      const v = d.t - 300 >= rows[0].t && d.t <= now ? trailing(rows, d.t) : null;
+      return v ? [{ t: d.t, k: d.p / v }] : [];
+    });
+    const k = (t: number) => {
+      const i = off.findIndex((o) => o.t >= t);
+      if (i <= 0) return (i < 0 ? off[off.length - 1] : off[0])?.k ?? 1;
+      const [a, b] = [off[i - 1], off[i]];
+      return a.k + (b.k - a.k) * ((t - a.t) / (b.t - a.t));
+    };
+    const line: Dot[] = [];
+    const covered = rows[0].t + 300;
+    for (const d of dots) if (d.t >= from && d.t < covered) line.push(d);
+    for (let t = Math.ceil(Math.max(from, covered) / 60) * 60; t < now; t += 60) {
+      const v = trailing(rows, t);
+      if (v) line.push({ t, p: v * k(t) });
+    }
+    const v = trailing(rows, now);
+    if (v) line.push({ t: now, p: v * k(now) });
+    if (!start) return { line, beat: null };
+    if (own) return { line, beat: { p: own.p, locked: true } };
+    if (now >= start) return { line, beat: { p: (trailing(rows, start) ?? price) * k(start), locked: false } };
+    // Still open: the part of its five minutes that has passed, and the price now for the rest.
+    const since = start - 300;
+    const seen = now > since ? average(rows, since, now) : null;
+    const share = seen ? (now - since) / 300 : 0;
+    return { line, beat: { p: ((seen ?? 0) * share + price * (1 - share)) * k(now), locked: false } };
+  }, [p, q, rows, now, range, start]);
 }
 export const stepOf = (range: Range) => STEP[range];
 /** Hours and minutes on the viewer's own clock. */
