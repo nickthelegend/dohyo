@@ -92,6 +92,8 @@ interface Man {
   landed: number;
   won: boolean;
   jumped: number;
+  /** 0 upright, 1 down in a bow: the feet stay where they are. */
+  bow: number;
 }
 interface Bit {
   k: "dust" | "drop" | "salt" | "coin" | "cushion";
@@ -176,7 +178,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   };
   const man = (side: Side): Man => ({
     side, dir: side === "a" ? 1 : -1, x: spot(side, NOSE), z: 0, vx: 0, hop: 0, up: 0, lean: 0, vl: 0, pivot: 0, sq: 1, vs: 0,
-    spin: 0, walk: 0, pose: "ready", shove: 0, charge: false, leap: null, stamps: 0, lift: 0, salted: false, glow: 0, landed: 0, won: false, jumped: 0,
+    spin: 0, walk: 0, pose: "ready", shove: 0, charge: false, leap: null, stamps: 0, lift: 0, salted: false, glow: 0, landed: 0, won: false, jumped: 0, bow: 0,
   });
   let A = man("a");
   let B = man("b");
@@ -414,7 +416,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       m.leap += dt;
       const k = clamp(m.leap / 0.58, 0, 1);
       m.x = mix(RING.x - m.dir * 1010, spot(m.side, NOSE), k);
-      m.hop = 4 * 210 * k * (1 - k);
+      m.hop = 4 * (out === OUT ? 210 : 110) * k * (1 - k);
       m.lean = mix(0.34, 0, k);
       if (k === 1) {
         m.leap = null;
@@ -486,8 +488,9 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       m.x += m.vx * dt;
       m.walk += Math.abs(m.vx) > 25 ? Math.abs(m.vx) * dt * 0.03 : 0;
       const bow = clamp((since - 1) * 3, 0, 1) * clamp((2.4 - since) * 3, 0, 1);
-      m.lean = damp(m.lean, bow * 0.3, 10, dt);
-      m.pivot = bow * cutOf(m).front * PX * 0.4;
+      m.lean = damp(m.lean, 0, 10, dt);
+      m.pivot = 0;
+      m.bow = damp(m.bow, bow, 9, dt);
     } else if (phase === "over") {
       const d = winner === "a" ? 1 : -1;
       if (m.won) {
@@ -497,13 +500,13 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
           m.x = damp(m.x, RING.x - d * 60, 3.2, dt);
           const c = lookOf(m).win;
           // Two or three jumps for joy. Whoever is drawn in mid-air never comes to rest on a toe: they keep hopping.
-          if (!still && (c?.air || since < 6) && m.hop === 0 && since - m.jumped > (m.jumped ? (c?.air ? 0.02 : 0.7) : 0)) (m.up = m.jumped ? (c?.air ? 420 : 340) : 760), (m.jumped = since), m.up > 500 && say("jump");
+          if (!still && (c?.air || since < 6) && m.hop === 0 && since - m.jumped > (m.jumped ? (c?.air ? 0.02 : 0.7) : 0)) (m.up = m.jumped ? (c?.air ? 420 : 340) : out === OUT ? 760 : 460), m.jumped || say("jump"), (m.jumped = since);
         }
         if (!still && (m.up || m.hop)) {
           const fall = m.up;
           m.hop += m.up * dt;
           m.up -= 2300 * dt;
-          if (m.hop <= 0) (m.hop = 0), (m.up = 0), fall < -300 && !(since > 6 && fall > -600) && thud(m, fall < -600 ? 1.5 : 0.5);
+          if (m.hop <= 0) (m.hop = 0), (m.up = 0), fall < -300 && since < 6 && thud(m, fall < -440 ? 1.5 : 0.5);
         }
       } else if (!m.landed) {
         // Head over heels, over the rope and down on the clay.
@@ -556,12 +559,12 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       // On whoever flies until they sit, then on the winner.
       if (since < 2.3) (w = 1180), (x = mix(RING.x, winner === "a" ? B.x : A.x, 0.8));
       // The winner alone and large, and then both of them whole.
-      else if (since < 5.8) (w = 700), (x = RING.x - d * 60);
+      else if (since < 5.8 && out === OUT) (w = 700), (x = RING.x - d * 60);
       else (w = 980), (x = RING.x + d * 172);
     }
     // Whoever stands there fits between the names and the picture's lower edge, feet and all.
     const fits = (at: Pose) => Math.max(...there().map((m) => (phase === "over" && !m.won ? 0 : (lookOf(m)[at] ?? lookOf(m).ready).h)));
-    const alone = phase === "over" && since >= 2.3 && since < 5.8;
+    const alone = phase === "over" && out === OUT && since >= 2.3 && since < 5.8;
     const tall = fits(phase === "over" && since >= 1.75 ? "win" : phase === "live" || phase === "hold" || phase === "over" ? "push" : "ready") * PX + 16;
     const low = phase === "over" && !alone ? out.z + 34 : 46;
     const share = clamp(1 - names / vh, 0.5, 1);
@@ -640,6 +643,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     g.translate(m.dir * m.pivot, 0);
     g.rotate(m.dir * m.lean + walk * 0.04);
     g.translate(-m.dir * m.pivot, 0);
+    if (m.bow > 0.01) g.transform(1, 0, -m.dir * 0.2 * m.bow, 1 - 0.1 * m.bow, 0, 0);
     g.scale(m.dir * (2 - sq) * PX, sq * PX);
     if (m.glow > 0.03) {
       g.globalAlpha = Math.min(1, m.glow * 1.3);

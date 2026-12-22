@@ -26,7 +26,7 @@ import { NewCall } from "./Calls";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
 import { Stage } from "../components/Stage";
-import type { RingHandle } from "../bout/Ring";
+import { Ring, type RingHandle } from "../bout/Ring";
 import { useBout } from "../bout/useBout";
 import { TournamentCard, useCard } from "../bout/Card";
 import { pairOf } from "../fighters";
@@ -146,7 +146,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       <div className="clash-main">
       <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Clash"} #${c.id}`} />
       {off ? (
-        <CalledOff c={c} ph={ph}>
+        <CalledOff c={c} ph={ph} pair={pair}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
         </CalledOff>
       ) : (
@@ -315,8 +315,8 @@ function Throw({ clash }: { clash: string }) {
   );
 }
 
-/** A fight that never happened: the money first, then the way back in. */
-function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNode }) {
+/** A fight that never happened: the money first, then the way back in. Two who did meet bow to each other; nobody is thrown. */
+function CalledOff({ c, ph, pair, children }: { c: Clash; ph: Phase; pair: ReturnType<typeof pairOf>; children: ReactNode }) {
   const names = useNames();
   const w = useWallet();
   const both = !!c.joiner;
@@ -324,7 +324,13 @@ function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNo
   const mine = c.creator === w.address || (both && c.joiner === w.address);
   return (
     <section className="off" aria-label={`Clash ${c.id}`}>
-      <img {...large(locked ? "search" : "refund")} />
+      {both && pair.b ? (
+        <div className="off-ring">
+          <Ring a={pair.a} b={pair.b} phase="even" pace={0.22} leads={{ a: "", b: "" }} label={`${nameOf(names, c.creator)} and ${nameOf(names, c.joiner!)} bow`} />
+        </div>
+      ) : (
+        <img {...large(locked ? "search" : "refund")} />
+      )}
       <div>
         <h2>{locked ? "No rival came" : both ? "Both stakes returned" : "Stake returned"}</h2>
         <p className="off-sum num">
