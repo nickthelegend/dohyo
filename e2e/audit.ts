@@ -1,6 +1,7 @@
 /**
  * What a screenshot can't show, measured on the page: text under 4.5:1 (3:1 when large), text under 13 px,
- * touch targets under 44 px, and anything that runs past the right edge (a clipped page reports no overflow). Text over artwork is skipped, because its background isn't one colour.
+ * touch targets under 44 px, anything that runs past the right edge (a clipped page reports no overflow), words cut off by
+ * their box, and words that run out of it. Text over artwork is skipped, because its background isn't one colour.
  * Runs in the page, so it is a string: no build step sits between this and the browser.
  */
 export const AUDIT = `(() => {
@@ -51,5 +52,29 @@ export const AUDIT = `(() => {
     const r = e.getBoundingClientRect();
     if (r.right > innerWidth + 1 && r.width > 0 && r.left < innerWidth && !cut(e)) wide.set(label(e), Math.round(r.right - innerWidth) + "px");
   }
-  return { wide: [...wide], low: [...low], tiny: [...tiny], small: [...small] };
+  // Words are measured line by line, against every box that clips them and the first one with a visible edge.
+  const cropped = new Map(), spill = new Map();
+  const words = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const range = document.createRange();
+  while (words.nextNode()) {
+    const t = words.currentNode; const e = t.parentElement;
+    if (!t.data.trim() || !e || !seen(e) || e.closest("svg, script, style, option")) continue;
+    range.selectNodeContents(t);
+    const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (!lines.length) continue;
+    const left = Math.min(...lines.map((r) => r.left)), right = Math.max(...lines.map((r) => r.right)), top = Math.min(...lines.map((r) => r.top)), bottom = Math.max(...lines.map((r) => r.bottom));
+    let edge = false;
+    for (let n = e; n && n !== document.body; n = n.parentElement) {
+      const cs = getComputedStyle(n); const b = n.getBoundingClientRect();
+      if (cs.overflowX === "auto" || cs.overflowX === "scroll" || cs.position === "fixed") break;
+      const past = Math.round(Math.max(b.left - left, right - b.right));
+      if (cs.overflowX !== "visible" && cs.display !== "inline") {
+        const down = Math.round(Math.max(b.top - top, bottom - b.bottom));
+        if (past > 1 || down > 5) { cropped.set(label(e), Math.max(past, down) + "px"); break; }
+      } else if (!edge && cs.display !== "inline" && (rgba(cs.backgroundColor)[3] > 0.02 || parseFloat(cs.borderLeftWidth) > 0 || n.tagName === "BUTTON")) {
+        edge = true;
+        if (past > 1) spill.set(label(e), past + "px");
+      }
+    }
+  }
+  return { wide: [...wide], cut: [...cropped], spill: [...spill], low: [...low], tiny: [...tiny], small: [...small] };
 })()`;

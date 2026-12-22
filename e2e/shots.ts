@@ -1,6 +1,6 @@
 /**
  * Screenshots of every route, signed out and signed in, at 1440 and 390 px, plus the QA numbers that go
- * with them (horizontal overflow, console and page errors, contrast, text size, touch targets). The signed-in pass creates one real passkey
+ * with them (horizontal overflow, words cut off or out of their box, console and page errors, contrast, text size, touch targets). The signed-in pass creates one real passkey
  * account on testnet with Chrome's virtual authenticator.
  *
  *   AGON_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--dpr=2]
@@ -64,8 +64,8 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/${name}${tag}-${w}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
     console.log(`${name}${tag}-${w}: overflow ${over}, errors ${errors.length}${errors.length ? " " + errors.slice(0, 3).join(" | ") : ""}`);
-    const a = (await page.evaluate(AUDIT)) as Record<"wide" | "low" | "tiny" | "small", [string, string][]>;
-    for (const k of ["wide", "low", "tiny", "small"] as const) if (a[k].length) console.log(`   ${k}: ${a[k].slice(0, 12).map(([t, v]) => `"${t}" ${v}`).join(", ")}`);
+    const a = (await page.evaluate(AUDIT)) as Record<"wide" | "cut" | "spill" | "low" | "tiny" | "small", [string, string][]>;
+    for (const k of ["wide", "cut", "spill", "low", "tiny", "small"] as const) if (a[k].length) console.log(`   ${k}: ${a[k].slice(0, 12).map(([t, v]) => `"${t}" ${v}`).join(", ")}`);
   }
   await page.close();
 }
