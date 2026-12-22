@@ -21,7 +21,8 @@ export interface Chain {
 
 export function onChain(agon = new Agon()): Chain {
   const none = (e: unknown) => {
-    if (e instanceof AgonError && e.name_ === "NotFound") return null;
+    // "NotFound" in Clash, "RoomNotFound" in Rooms.
+    if (e instanceof AgonError && e.name_.endsWith("NotFound")) return null;
     throw e;
   };
   return {

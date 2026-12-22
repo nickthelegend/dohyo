@@ -22,4 +22,5 @@ it("reads which coin a fight and a room are about", async () => {
   expect(await chain.clash(4n)).toMatchObject({ a: expect.any(String), free: expect.any(Boolean), rounds: 1 });
   expect(await chain.clash(9_999_999n)).toBeNull();
   expect(await chain.room(1)).toMatchObject({ symbol: expect.any(String), rounds: expect.any(Number) });
+  expect(await chain.room(99_999)).toBeNull();
 }, 60_000);
