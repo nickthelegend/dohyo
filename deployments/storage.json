@@ -1,5 +1,5 @@
 {
- "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from three throwaway Friendbot accounts. The network's own numbers: XLM charged per transaction.",
+ "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from throwaway Friendbot accounts: 78 transactions while the price was high, and 18 after testnet raised its storage target at 18:40 UTC. The network's own numbers: XLM charged per transaction.",
  "transactions": [
   {
    "name": "Iron Lotus vault",
@@ -702,6 +702,168 @@
    "xlm": 7.941859800001112,
    "payer": "GAZNWF72L5AOPARFSKBM6QMJNZJ4LYR2SIEB34DUAHCYNNZVQHGAGJZT",
    "at": "2026-12-22T10:56:58.856Z"
+  },
+  {
+   "name": "Iron Lotus #1",
+   "hash": "51b08b836d8e0bd6017a3c6fe67946d77574a538d4dbc8e8729b7f59fcb12b5b",
+   "ledger": 6388314,
+   "days": 150.81516203703703,
+   "xlm": 4.3087933999995585,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:09.107Z"
+  },
+  {
+   "name": "Iron Lotus #8",
+   "hash": "797765eb8e7c3bc7f7d86cab05df94a0665514b176ced75cbbf92dc4a95abdcb",
+   "ledger": 6388316,
+   "days": 150.75983796296296,
+   "xlm": 2.861967700000605,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:18.588Z"
+  },
+  {
+   "name": "Ada (demo)",
+   "hash": "3afa89eb440e1436c1e8e4bcbef048946d77931b5b0071dafc5e8774df95a890",
+   "ledger": 6388318,
+   "days": 155.1384837962963,
+   "xlm": 1.0449406000007002,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:29.355Z"
+  },
+  {
+   "name": "Bo (demo)",
+   "hash": "ab9e30ce352751281fc5f0399f08f1d830ae3c66b468a07b6e9ee3820083be1e",
+   "ledger": 6388320,
+   "days": 155.13825231481482,
+   "xlm": 1.044939899999008,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:38.854Z"
+  },
+  {
+   "name": "Cy (demo)",
+   "hash": "6c7ca03401bc140fa5973f7ad30f2c3b65471476ef5de7c72ea92c9e14c61df0",
+   "ledger": 6388322,
+   "days": 155.13813657407408,
+   "xlm": 1.0449392000009539,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:49.564Z"
+  },
+  {
+   "name": "Nia (script)",
+   "hash": "52da2a3ae5c40e67d325cc2fa6bda584adf76aae88ea028ac504756dbcb13f2c",
+   "ledger": 6388324,
+   "days": 150.35306712962964,
+   "xlm": 1.0189357999988715,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:47:58.928Z"
+  },
+  {
+   "name": "clash",
+   "hash": "23024ae7acdb86b48bfa4d349473c1c69ebbfe70347b2c6b8b4daa937d20761f",
+   "ledger": 6388326,
+   "days": 149.78194444444443,
+   "xlm": 114.60650030000033,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:09.555Z"
+  },
+  {
+   "name": "season",
+   "hash": "698875f48b96f26012ddd852af6bad4b36d81d2b7cc1909bf5ad98573c13dbf4",
+   "ledger": 6388328,
+   "days": 150.8120949074074,
+   "xlm": 90.05382930000087,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:18.915Z"
+  },
+  {
+   "name": "rooms",
+   "hash": "a49808f8cf9168c4c7e05fac7a30cdc2b687a23f7425df7a479a859d6ca7a9fc",
+   "ledger": 6388330,
+   "days": 154.14375,
+   "xlm": 131.3717687999997,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:28.429Z"
+  },
+  {
+   "name": "royale",
+   "hash": "e7a4db21cbca0f1b240cc9b2a0dfeabe0673c085b72588d0b731c2bbb2d47773",
+   "ledger": 6388331,
+   "days": 149.78038194444446,
+   "xlm": 137.4856751999996,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:33.839Z"
+  },
+  {
+   "name": "squads",
+   "hash": "6a7b3693c1f3cc938d92ebd9e16af7005c0488dec718719bcc5bb7ed13359c0b",
+   "ledger": 6388333,
+   "days": 86.96574074074074,
+   "xlm": 73.16336769999907,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:44.223Z"
+  },
+  {
+   "name": "passkey verifier",
+   "hash": "31f4fa34d2f23e2f01cbcea5e8681f7ba91de0e2ea66fdb4eb13736f40f07cc1",
+   "ledger": 6388335,
+   "days": 0.8513310185185186,
+   "xlm": 0.5475212000001193,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:48:54.141Z"
+  },
+  {
+   "name": "plain verifier",
+   "hash": "922eeb724d8a0a11b10fa2b05495ba914851e40798b383115280dfce7005f870",
+   "ledger": 6388337,
+   "days": 1.7809606481481481,
+   "xlm": 0.19073500000013155,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:49:04.023Z"
+  },
+  {
+   "name": "threshold policy",
+   "hash": "0b5c45e73a934647cf090a28900572847cddd95f3f8fd64aed8910fb2d26f6c9",
+   "ledger": 6388339,
+   "days": 5.327256944444445,
+   "xlm": 2.3843511000013677,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:49:13.967Z"
+  },
+  {
+   "name": "chat sign-in",
+   "hash": "41e1791479ebaa719d04fd1896e233a6df01b1da8e7f83233365df59bf836bc5",
+   "ledger": 6388340,
+   "days": 174.22818287037038,
+   "xlm": 21.647083500000008,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:49:18.863Z"
+  },
+  {
+   "name": "Ada of #8",
+   "hash": "17bc7a782b8ee8ca8395f97e6f39cf5748e0dcf217c97a0a520bcdf23ea0473d",
+   "ledger": 6388383,
+   "days": 173.76747685185185,
+   "xlm": 1.078771599999527,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:52:54.264Z"
+  },
+  {
+   "name": "Bo of #8",
+   "hash": "4df9b4b4e54e9c342f8075c62d3b2e52693aa699d80d861a3b2f8a8171503134",
+   "ledger": 6388385,
+   "days": 173.76724537037038,
+   "xlm": 1.0713494999999966,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:53:03.646Z"
+  },
+  {
+   "name": "Cy of #8",
+   "hash": "293ed5c5d229c976894907d02a619e19b3ebbc43deda1479d96f5bc65586a728",
+   "ledger": 6388387,
+   "days": 173.76712962962964,
+   "xlm": 1.0713423999986844,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-22T18:53:14.384Z"
   }
  ]
 }

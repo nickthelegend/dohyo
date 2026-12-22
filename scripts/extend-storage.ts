@@ -4,22 +4,26 @@
  * Every write tops the contract's instance and code back up to 30 days (clash, rooms, royale) or 60 (season,
  * squads), so the first write after a few quiet days pays for all of them at once. When testnet rent spikes, that can
  * pass the 429 XLM a normal transaction can pay, and the write fails. This moves the expiry so far out that no write has to
- * top anything up before `--until`, in steps that each stay under 400 XLM. It also keeps the smart accounts named in
- * ACCOUNTS alive to 31 Jan 2027.
+ * top anything up before `--until`, or as far as the network allows (180 days), in steps that each stay under 400 XLM.
+ *
+ * With each contract go the entries that every player uses or that a demo needs: the rooms, the house bots' flags,
+ * records and room wallets, the demo squads, and the contracts' own XLM balances. The smart accounts in ACCOUNTS and
+ * the contracts of others that Dohyo calls go to the longest the network allows. The keeper, the relay and the bots
+ * themselves are classic accounts, which pay no rent.
  *
  *   pnpm extend:storage                       print expiry dates and today's cost, send nothing
  *   pnpm extend:storage --send                pay it
  *   ... --only clash,season                   just these
- *   ... --until 2027-01-24T19:36Z             when the first automatic top-up may happen (default)
+ *   ... --until 2027-05-20T18:00Z             when the first automatic top-up may happen (default)
  *
  * The payers are throwaway testnet accounts made for this and funded by Friendbot, at most three. Their keys stay in
  * .agon/ (gitignored) and are never printed.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Address, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { TESTNET } from "../packages/sdk/src/network.ts";
-import { storagePrice, withMargin } from "../packages/sdk/src/index.ts";
+import { WEB_AUTH, storagePrice, withMargin } from "../packages/sdk/src/index.ts";
 import { readDeployments, server } from "./lib.ts";
 
 const DAY = 17_280; // ledgers of 5 s
@@ -34,49 +38,91 @@ const LOG = `${DIR}extend-storage.jsonl`;
 const arg = (n: string) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : undefined);
 const send = process.argv.includes("--send");
 const only = arg("--only")?.split(",");
-const until = new Date(arg("--until") ?? "2027-01-24T19:36:00Z");
-if (Number.isNaN(until.getTime())) throw new Error("--until needs a date, like 2027-01-24T19:36Z");
+const until = new Date(arg("--until") ?? "2027-05-20T18:00:00Z");
+if (Number.isNaN(until.getTime())) throw new Error("--until needs a date, like 2027-05-20T18:00Z");
 
-const d = readDeployments() as { deployer: string; contracts: Record<string, { contract: string }> };
+const d = readDeployments() as { deployer: string; beacon: string; contracts: Record<string, { contract: string }> };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const day = (t: Date) => t.toISOString().slice(0, 16).replace("T", " ");
 const at = (ledger: number, now: number) => new Date(Date.now() + (ledger - now) * 5000);
 
-/** `keep`: the days a write tops the contract up to (KEEP in its lib.rs); 0 for an account, which nothing tops up here. */
-interface Target { name: string; id: string; keep: number; until: Date }
-const JAN_31 = new Date("2027-01-31T19:36:00Z");
-const ACCOUNTS: [string, string][] = [
-  ["Iron Lotus #1", "CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE"], // the 2-of-3 vault in the README
-  ["Iron Lotus #8", "CBPNBOK2HSLOEG263SEVYXDPXAFOUBMVYSYZVYEB45IDSYATQCMR2FOE"],
+type Call = [contract: string, fn: string, ...args: xdr.ScVal[]];
+/** `keep`: the days a write tops the contract up to (KEEP in its lib.rs). `calls`: reads that show which entries belong to it. */
+interface Target { name: string; id: string; keep?: number; calls: Call[] }
+const addr = (a: string) => new Address(a).toScVal();
+const u = (n: number, type: "u32" | "u64") => nativeToScVal(n, { type });
+const xlmOf = (id: string): Call => [TESTNET.xlm, "balance", addr(id)];
+const { talos, milon, atalanta } = JSON.parse(readFileSync(new URL("../deployments/server-accounts.json", import.meta.url), "utf8")) as Record<string, string>;
+const bots = [talos, milon, atalanta];
+const c = Object.fromEntries(Object.entries(d.contracts).map(([k, v]) => [k, v.contract]));
+
+const ACCOUNTS: [name: string, id: string, squad?: number][] = [
+  ["Iron Lotus #1", "CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE", 1], // the 2-of-3 vault in the README
+  ["Iron Lotus #8", "CBPNBOK2HSLOEG263SEVYXDPXAFOUBMVYSYZVYEB45IDSYATQCMR2FOE", 8],
   ["Ada (demo)", "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6"],
   ["Bo (demo)", "CAMMWIPIPOOUI7ERPJTXXXGSL3LUFQ7PRWAI25GV32HLNDEL7VQMRLE7"], // Ada, Bo and Cy hold the keys of vault #1
   ["Cy (demo)", "CBWTIDNAYSPGB3TSJKPSL37YFQHX7C5VJ2NQ3YSXTTOZUGGPMKRYWSAC"],
+  ["Ada of #8", "CD3ZB66HBHA5UMQON5KTXLM74GKKCETQXAGSXUQUWVJ2TKLYVXQUDAXH"],
+  ["Bo of #8", "CCFNIZZPKBB636FAKBCH6WFADSQFBGNV5DIFYXY6NMPCJK6XEGAXSNEG"],
+  ["Cy of #8", "CBVFOQR2XMZKAZMIHHKYIC5OAAGDIQR4M4QTRTD4FROTQ7E5F4KZYMSI"],
   ["Nia (script)", "CDRHF6CNLPQFVPOGCCN2QWZIG7TNSXKJN2IOSDUD5F2CG2EPCG2JFBVH"],
 ];
-const targets: Target[] = [
-  ...ACCOUNTS.map(([name, id]) => ({ name, id, keep: 0, until: JAN_31 })),
-  ...([["clash", 30], ["season", 60], ["rooms", 30], ["royale", 30], ["squads", 60]] as const).map(([name, keep]) => ({ name, id: d.contracts[name].contract, keep, until })),
-].filter((t) => !only || only.some((o) => t.name.toLowerCase().includes(o.toLowerCase())));
+const all: Target[] = [
+  ...ACCOUNTS.map(([name, id, squad]): Target => ({ name, id, calls: [xlmOf(id), [id, "get_context_rule", u(0, "u32")], ...(squad ? [[c.squads, "get", u(squad, "u64")], [TESTNET.oz.thresholdPolicy, "get_threshold", u(0, "u32"), addr(id)]] as Call[] : [])] })),
+  { name: "clash", id: c.clash, keep: 30, calls: [xlmOf(c.clash), ...bots.map((b): Call => [c.clash, "stats", addr(b)])] },
+  { name: "season", id: c.season, keep: 60, calls: [xlmOf(c.season), [c.season, "house_names", xdr.ScVal.scvVec(bots.map(addr))]] },
+  { name: "rooms", id: c.rooms, keep: 30, calls: [xlmOf(c.rooms), [c.rooms, "rooms", u(0, "u32"), u(25, "u32")], ...bots.map((b): Call => [c.rooms, "balance", addr(b)])] },
+  { name: "royale", id: c.royale, keep: 30, calls: [xlmOf(c.royale), ...bots.map((b): Call => [c.royale, "stats", addr(b)])] },
+  { name: "squads", id: c.squads, keep: 60, calls: [] },
+  { name: "passkey verifier", id: TESTNET.oz.webauthnVerifier, calls: [] },
+  { name: "plain verifier", id: TESTNET.oz.ed25519Verifier, calls: [] },
+  { name: "threshold policy", id: TESTNET.oz.thresholdPolicy, calls: [] },
+  { name: "chat sign-in", id: WEB_AUTH.contract, calls: [] },
+  { name: "drand beacon", id: d.beacon, calls: [] }, // the royale's draw is checked there
+];
+const targets = all.filter((t) => !only || only.some((o) => t.name.toLowerCase().includes(o.toLowerCase())));
 if (!targets.length) throw new Error(`nothing is called ${only}`);
 
 const instanceKey = (id: string) =>
   xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({ contract: new Address(id).toScAddress(), key: xdr.ScVal.scvLedgerKeyContractInstance(), durability: xdr.ContractDataDurability.persistent }));
 
-/** The contract's own instance and the code it runs, read from the network. */
+/** The entries a read touches in the contract's own storage, without the instance and code that other targets pay for. */
+async function touched([contract, fn, ...args]: Call): Promise<xdr.LedgerKey[]> {
+  const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    .addOperation(Operation.invokeContractFunction({ contract, function: fn, args }))
+    .setTimeout(60)
+    .build();
+  const sim = await server.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(`${contract} ${fn}: ${sim.error.split("\n")[0]}`);
+  return [...sim.transactionData.getReadOnly(), ...sim.transactionData.getReadWrite()].filter((k: any) => k.type === "contractData" && k.contractData.durability.name === "persistent" && k.contractData.key.type !== "scvLedgerKeyContractInstance");
+}
+/** The contract's instance, the code it runs, and the entries its reads touch, from the network. */
 async function keysOf(t: Target): Promise<xdr.LedgerKey[]> {
   const e = (await server.getLedgerEntries(instanceKey(t.id))).entries[0] as any;
   if (!e) throw new Error(`${t.name}: ${t.id} has no live instance on testnet`);
   const code = e.val.contractData.val.instance.executable;
-  return code.type === "contractExecutableWasm" ? [instanceKey(t.id), xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: code.wasmHash }))] : [instanceKey(t.id)];
+  const keys: xdr.LedgerKey[] = [instanceKey(t.id), ...(code.type === "contractExecutableWasm" ? [xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: code.wasmHash }))] : [])];
+  for (const call of t.calls) keys.push(...(await touched(call)));
+  // A bot that never fought has no record yet. An archived entry has to be restored first, which a call does by itself.
+  const found = (await server.getLedgerEntries(...keys)).entries;
+  const archived = found.filter((x) => !x.liveUntilLedgerSeq).length;
+  if (archived) console.log(`${t.name}: ${archived} of its entries are archived already, and stay that way`);
+  const there = new Set(found.filter((x) => x.liveUntilLedgerSeq).map((x) => x.key.toXDR("base64")));
+  return [...new Map(keys.map((k) => [k.toXDR("base64"), k])).entries()].filter(([k]) => there.has(k)).map(([, k]) => k);
+}
+/** The longest an entry may live from now, in ledgers. */
+async function longest(): Promise<number> {
+  const key = xdr.LedgerKey.configSetting(new xdr.LedgerKeyConfigSetting({ configSettingId: xdr.ConfigSettingId.configSettingStateArchival }));
+  const s = ((await server.getLedgerEntries(key)).entries[0] as any)?.val.configSetting.stateArchivalSettings;
+  if (!s?.maxEntryTtl) throw new Error("testnet didn't say how long an entry may live");
+  return Number(s.maxEntryTtl) - 1;
 }
 
 async function expiry(t: Target, keys: xdr.LedgerKey[]) {
   const res = await server.getLedgerEntries(...keys);
-  const of = (type: string) => (res.entries as any[]).find((e) => e.val.type === type)?.liveUntilLedgerSeq as number | undefined;
-  const instance = of("contractData");
-  const code = of("contractCode");
-  if (!instance || !code) throw new Error(`${t.name}: testnet returned no expiry for its ${instance ? "code" : "instance"}`);
-  return { instance, code, first: Math.min(instance, code), now: res.latestLedger };
+  if (res.entries.length !== keys.length) throw new Error(`${t.name}: testnet returned ${res.entries.length} of its ${keys.length} entries`);
+  const until = res.entries.map((e) => e.liveUntilLedgerSeq ?? 0);
+  return { first: Math.min(...until), last: Math.max(...until), now: res.latestLedger };
 }
 
 /** Simulated XLM for making these entries live `extendTo` ledgers from now, and the transaction to do it. */
@@ -120,17 +166,22 @@ async function payer(need: number): Promise<Keypair> {
 }
 
 console.log(`${day(new Date())} UTC: a new 1 KB entry for 30 days costs ${(await storagePrice()).toFixed(2)} XLM`);
+const most = await longest();
 const plan: { t: Target; keys: xdr.LedgerKey[]; goal: number }[] = [];
 let total = 0;
 for (const t of targets) {
   const keys = await keysOf(t);
   const e = await expiry(t, keys);
-  const goal = e.now + Math.ceil((t.until.getTime() - Date.now()) / 5000) + t.keep * DAY; // both entries must live this long
+  // Everything lives until `--until` and what a write would top it up to, if the network allows that much.
+  const wanted = t.keep === undefined ? most : Math.ceil((until.getTime() - Date.now()) / 5000) + t.keep * DAY;
+  const goal = e.now + Math.min(most, wanted);
   const missing = goal - e.first;
   const cost = missing > 0 ? (await simulate(t, keys, goal - e.now, d.deployer)).cost : 0;
   total += cost;
   plan.push({ t, keys, goal });
-  console.log(`${t.name.padEnd(17)} instance to ${day(at(e.instance, e.now))}, code to ${day(at(e.code, e.now))}  ${missing > 0 ? `+${(missing / DAY).toFixed(1)} days: ${cost.toFixed(2)} XLM` : "far enough"}`);
+  const lives = `${keys.length} entries, the first ends ${day(at(e.first, e.now))}`;
+  const topUp = t.keep === undefined ? "" : `, first top-up ${day(at(goal - t.keep * DAY, e.now)).slice(0, 10)}`;
+  console.log(`${t.name.padEnd(17)} ${lives}  ${missing > 0 ? `+${(missing / DAY).toFixed(1)} days to ${day(at(goal, e.now)).slice(0, 10)}${topUp}: ${cost.toFixed(2)} XLM` : "far enough"}`);
 }
 console.log(`${total.toFixed(2)} XLM in all`);
 if (!send) {
@@ -169,5 +220,5 @@ for (const { t, keys, goal } of plan) {
     console.log(`  paid ${paid.toFixed(2)} XLM  ${sent.hash}`);
   }
   const e = await expiry(t, keys);
-  console.log(`${t.name} done: ${spent.toFixed(2)} XLM. Instance to ${day(at(e.instance, e.now))}, code to ${day(at(e.code, e.now))} UTC`);
+  console.log(`${t.name} done: ${spent.toFixed(2)} XLM. Its ${keys.length} entries live to ${day(at(e.first, e.now))} UTC or longer`);
 }
