@@ -388,10 +388,8 @@
 .medals .d i { background: var(--down-btn); color: #fff; }
 .medals em { margin-left: auto; color: var(--brand-soft); font-weight: 600; }
 .room-nav { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
-.room-chat { width: 340px; flex-shrink: 0; border-left: 1px solid var(--line); padding: 8px 20px 0; }
-.room-chat .chat { position: sticky; top: 16px; display: flex; flex-direction: column; height: calc(100vh - 110px); }
-.room-chat .chat-list { flex: 1; max-height: none; }
-.chat-src { font-size: 14px; color: var(--dim); text-align: center; padding: 10px 0; }
+.room-chat { width: 380px; flex-shrink: 0; border-left: 1px solid var(--line); }
+.room-chat .chat { position: sticky; top: 0; height: calc(100dvh - 70px); }
 @media (min-width: 900px) { .room-main { padding: 8px 28px 24px; } }
 @container (max-width: 699px) {
   .room-price { font-size: 46px; letter-spacing: -1.8px; }

@@ -1,12 +1,12 @@
 /**
  * A room. The price is the object: its line, the two sides you can take with what each pays, and one row to bet.
- * The chat sits beside it on a desk and in a sheet on a phone (it is off-chain, on Agon's server, and says so).
+ * The chat sits beside it on a desk and in a sheet on a phone (it is kept on the game's server, not on chain).
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, formatUsd, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { DEPLOYMENT, formatUsd, roomChannel, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { api, type ChatMessage } from "../lib/server";
+import { Chat } from "../chat/Chat";
 import { usePoll, useMedia, useNow, useWidth, utc, clock } from "../lib/hooks";
 import { agon, lastHour } from "../lib/arena";
 import { ContractLink, ErrorBox, KindTag, Loading, Move, useNames, nameOf } from "../components/common";
@@ -85,13 +85,13 @@ function RoomView({ room }: { room: Room }) {
         </div>
         {beside && (
           <aside className="room-chat" aria-label="Room chat">
-            <Chat room={room} />
+            <Chat channel={roomChannel(room.id)} label="Message the room" />
           </aside>
         )}
       </div>
 
       <Sheet open={sheet === "chat"} onClose={close} title="Room chat">
-        <Chat room={room} />
+        <Chat channel={roomChannel(room.id)} label="Message the room" />
       </Sheet>
       <Sheet open={sheet === "board"} onClose={close} title="This week in the room">
         <Board room={room} />
@@ -325,75 +325,6 @@ function Board({ room }: { room: Room }) {
           </Link>
         );
       })}
-    </div>
-  );
-}
-
-function Chat({ room }: { room: Room }) {
-  const w = useWallet();
-  const act = useAct();
-  const names = useNames();
-  const glide = useGlide();
-  const [msgs, setMsgs] = useState<ChatMessage[]>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const [text, setText] = useState("");
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let es: EventSource | null = null;
-    api.chat(room.id).then(
-      (m) => {
-        setMsgs(m);
-        es = api.chatStream(room.id);
-        es.onmessage = (e) => setMsgs((prev) => [...prev, JSON.parse(e.data) as ChatMessage].slice(-200));
-        es.onerror = () => setErr("Chat connection dropped; retrying.");
-        es.onopen = () => setErr(null);
-      },
-      (e: Error) => setErr(e.message),
-    );
-    return () => es?.close();
-  }, [room.id]);
-  useEffect(() => {
-    list.current?.scrollTo({ top: list.current.scrollHeight });
-  }, [msgs.length]);
-  const send = act(async (who) => {
-    try {
-      await api.say(room.id, who, text.trim());
-      setText("");
-    } catch (e) {
-      setErr((e as Error).message);
-    }
-  });
-  return (
-    <div className="chat">
-      <div className="chat-list" ref={list} aria-live="polite">
-        {msgs.length === 0 && !err && <Empty art={ART.wave}>Say hello.</Empty>}
-        {msgs.map((m) => {
-          const mine = m.author === w.address;
-          return (
-            <mm.div key={m.id} {...reveal(0)} layout={glide} className={`bubble ${mine ? "mine" : ""}`}>
-              {!mine && <div className="who">{nameOf(names, m.author)}</div>}
-              {m.text}
-              <span className="at">{new Date(m.at).toISOString().slice(11, 16)}</span>
-            </mm.div>
-          );
-        })}
-      </div>
-      {err && <ErrorBox error={err} />}
-      <form
-        className="composer"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (text.trim()) send();
-        }}
-      >
-        <input className="input grow" maxLength={280} placeholder="Message the room" value={text} onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
-        <button className="send" disabled={!text.trim()} aria-label="Send">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" />
-          </svg>
-        </button>
-      </form>
-      <p className="chat-src">Chat is off chain</p>
     </div>
   );
 }

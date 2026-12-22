@@ -3,12 +3,12 @@
  * rail and the channels are one screen and the talk is the next. Who holds a key and what the vault has are read from
  * the Squads contract, so they stay on screen even when the social server is away.
  */
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useUnlock } from "../lib/social";
-import { allSquads, loadSquad, type Proposal, type Squad } from "../lib/squad";
+import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useTalk, useUnlock } from "../lib/social";
+import { allSquads, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";
 import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { api } from "../lib/server";
@@ -91,8 +91,9 @@ export default function SquadServer() {
   const name = squad?.name ?? chain.data?.name;
   const brief = { id, crest: squad?.crest ?? "", banner: squad?.banner ?? "" };
   const role = squad?.role ?? (chain.data?.members.some((m) => m.address === w.address) ? (chain.data.founder === w.address ? "captain" : "keyholder") : null);
-  // The contract knows the keyholders by itself.
-  const list: SquadMate[] = mates ?? (chain.data?.members ?? []).map((m) => ({ address: m.address, name: m.name, picture: "", key: true, role: m.address === chain.data!.founder ? ("captain" as const) : ("keyholder" as const), since: chain.data!.createdAt }));
+  // The contract knows the keyholders by itself, and a new one sooner than the server does.
+  const keys: SquadMate[] = (chain.data?.members ?? []).map((m) => ({ address: m.address, name: m.name, picture: "", key: true, role: m.address === chain.data!.founder ? ("captain" as const) : ("keyholder" as const), since: chain.data!.createdAt }));
+  const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))];
   const { hash } = useLocation();
 
   if (chain.error && !chain.data)
@@ -103,7 +104,10 @@ export default function SquadServer() {
         </div>
       </div>
     );
-  const main = slug ?? (desk ? (role ? "general" : "vault") : undefined);
+  // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
+  const first = useRef<{ id: string; main: string }>(undefined);
+  if (chain.data && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
+  const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
   const known = !!chain.data && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
   // Talk is for the squad only. The same goes for a channel that was removed or never was.
@@ -176,7 +180,7 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
         </span>
       )}
       <div className="srv-facts">
-        <span className="srv-money">{rec.data ? <Money stroops={rec.data.balance} size={30} /> : chain && !chain.vault ? <b>{3 - chain.members.length} seats open</b> : <span className="skel" style={{ display: "inline-block", width: 110, height: 30 }} />}</span>
+        <span className="srv-money">{rec.data ? <Money stroops={rec.data.balance} size={30} /> : chain && !chain.vault ? <b>{chain.members.length === 2 ? "One seat" : "Two seats"} open</b> : <span className="skel" style={{ display: "inline-block", width: 110, height: 30 }} />}</span>
         {(on > 0 || fighting > 0) && (
           <span className="num srv-on">
             <i className="pres online" aria-hidden="true" /> {on} here{fighting > 0 && `, ${fighting} fighting`}
@@ -200,12 +204,13 @@ function Head({ s, chain, brief, name, role, list, reload }: { s?: Server; chain
 function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squad; role: Server["role"]; onInvite: () => void; reload: () => void }) {
   const w = useWallet();
   const act = useAct();
+  const talk = useTalk();
   const nav = useNavigate();
   const { hash } = useLocation();
   const code = /[#&]i=([\w-]+)/.exec(hash)?.[1];
   if (!chain) return <div className="srv-acts" />;
-  const join = act(async () => {
-    await social.act("squad.join", { squad: chain.id, code });
+  const join = act(async (who) => {
+    await talk(who, () => social.act("squad.join", { squad: chain.id, code }));
     await store.load();
     reload();
     nav(`/squads/${chain.id}/general`);
@@ -227,6 +232,15 @@ function Actions({ s, chain, role, onInvite, reload }: { s?: Server; chain?: Squ
             Invite
           </button>
         )}
+      </div>
+    );
+  // The captain's link to a key, not only to the talk.
+  if (!chain.vault && inviteFor(chain.id))
+    return (
+      <div className="srv-acts">
+        <Link className="btn sm grow" to={`/squads/${chain.id}/vault`}>
+          Take your key
+        </Link>
       </div>
     );
   const may = s && (s.joining === "open" || code);

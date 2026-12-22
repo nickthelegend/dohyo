@@ -29,9 +29,8 @@ export interface ChatProps {
   /** The captain may delete anybody's message. */
   captain?: boolean;
 }
-const nobody: Person[] = [];
 
-export function Chat({ channel, label, people = nobody, opening, plus, closed, dm, captain }: ChatProps) {
+export function Chat({ channel, label, people: given, opening, plus, closed, dm, captain }: ChatProps) {
   const s = useStore();
   const w = useWallet();
   const t = useThread(channel);
@@ -43,6 +42,11 @@ export function Chat({ channel, label, people = nobody, opening, plus, closed, d
   const [menu, setMenu] = useState<Shown | null>(null);
   const [any, setAny] = useState(false);
   const [lit, setLit] = useState<number | null>(null);
+  // Where nobody is a member, whoever talked here can be named.
+  const people = useMemo<(Person | SquadMate)[]>(
+    () => given ?? [...new Map(t.messages.filter((m) => m.by === "player" && m.name).map((m) => [m.author, { address: m.author, name: m.name, picture: m.picture }])).values()],
+    [given, t.messages],
+  );
   const list = useMemo(() => rows(t.messages, t.mark, me), [t.messages, t.mark, me]);
   const roles = useMemo(() => new Map(people.map((p) => [p.address, "role" in p ? p.role : undefined])), [people]);
   const newest = t.messages.at(-1)?.id;
@@ -117,7 +121,7 @@ export function Chat({ channel, label, people = nobody, opening, plus, closed, d
     <div className="chat">
       <div className="chat-scroll" ref={box} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}>
         <div className="chat-in">
-          {t.before ? <div className="chat-older" role="status" aria-label="Loading older messages" /> : !t.loading && !t.error && opening}
+          {t.before ? <div className="chat-older" role="status" aria-label="Loading older messages" /> : !t.loading && !t.error && (opening ?? (!list.length && <Quiet />))}
           {t.error && !t.messages.length && <ErrorBox error={t.error} onRetry={() => void store.open(channel)} />}
           {list.map((r) =>
             r.kind === "day" ? (
@@ -214,6 +218,14 @@ export function Chat({ channel, label, people = nobody, opening, plus, closed, d
   );
 }
 
+/** Nobody has said anything here yet. */
+const Quiet = () => (
+  <div className="chat-quiet">
+    <img src={ART.wave} alt="" width={640} height={640} />
+    <h3>Say hi</h3>
+  </div>
+);
+
 /** Reading is open where the server lets it be. To write, a passkey approves a chat key once. */
 export function Unlock() {
   const s = useStore();
@@ -235,7 +247,7 @@ export function Unlock() {
           <b>{s.standing === "none" ? "Join the talk" : "Open your chat"}</b>
           <span>{error ?? (s.standing === "none" ? "Your account signs what you say." : "Lasts 7 days. It can only talk, never pay.")}</span>
         </span>
-        <button className="btn sm" disabled={busy} onClick={() => (s.standing === "none" ? void join() : void unlock())}>
+        <button className="btn sm" disabled={busy} onClick={() => void join().then((who) => who && unlock(who))}>
           {busy ? <span className="spinner" /> : null} {s.standing === "none" ? "Pick a name" : "Use passkey"}
         </button>
       </span>

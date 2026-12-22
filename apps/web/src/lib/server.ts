@@ -23,14 +23,6 @@ export interface Health {
   keeper: string | null;
   coach: boolean;
 }
-export interface ChatMessage {
-  id: number;
-  room: number;
-  author: string;
-  name: string;
-  text: string;
-  at: number;
-}
 export interface CoachStep {
   tool: string;
   input: unknown;
@@ -92,11 +84,6 @@ export const api = {
   health: () => j<Health>("/health"),
   /** Test XLM from the relay, for a new account that Friendbot couldn't fill. */
   welcome: (address: string) => j<{ data: { hash: string } }>("/relay/welcome", { method: "POST", body: JSON.stringify({ address }) }),
-  names: () => j<Record<string, string>>("/names"),
-  setName: (address: string, name: string) => j<{ ok: true }>("/names", { method: "POST", body: JSON.stringify({ address, name }) }),
-  chat: (room: number) => j<ChatMessage[]>(`/chat/${room}`),
-  say: (room: number, author: string, text: string) => j<ChatMessage>(`/chat/${room}`, { method: "POST", body: JSON.stringify({ author, text }) }),
-  chatStream: (room: number) => new EventSource(`${SERVER}/chat/${room}/stream`),
   coach: (question: string, context: Record<string, unknown>) => j<CoachReply>("/coach", { method: "POST", body: JSON.stringify({ question, context }) }),
   keeper: () => j<{ keeper: string | null; log: { at: string; action: string; hash?: string; note?: string }[] }>("/keeper"),
   cardUrl: (id: bigint | number) => `${SERVER}/card/clash/${id}.svg`,

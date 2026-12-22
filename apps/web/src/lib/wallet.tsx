@@ -19,6 +19,7 @@ import {
 } from "smart-account-kit";
 import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@agon/sdk";
 import { SERVER, api } from "./server";
+import { pick, useMyName } from "./names";
 
 export interface Activity {
   label: string;
@@ -132,7 +133,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   if (import.meta.env.DEV) (window as unknown as { __agonKit: SmartAccountKit }).__agonKit = kit;
   const [address, setAddress] = useState<string | null>(null);
   const [credentialId, setCredentialId] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const name = useMyName(address);
   const [balance, setBalance] = useState<bigint | null>(null);
   const [restoring, setRestoring] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -149,7 +150,6 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setCredentialId(cred);
     setActivity(loadActivity(contractId));
     setSession(loadSession(contractId));
-    api.names().then((n) => setName(n[contractId] ?? ""), () => undefined);
   }, []);
 
   const refresh = useCallback(() => {
@@ -222,8 +222,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (r.submitResult && !r.submitResult.success) throw r.submitResult.error;
         adopt(r.contractId, r.credentialId);
         if (r.submitResult?.success) record({ label: "Account created (OZ smart account)", hash: r.submitResult.hash, at: Date.now(), via: "passkey" });
-        if (display) await api.setName(r.contractId, display).catch(() => undefined);
-        setName(display);
+        if (display) pick(r.contractId, display);
         await fund(r.contractId);
         return r.contractId;
       }),

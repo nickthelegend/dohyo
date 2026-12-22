@@ -213,7 +213,7 @@ async function main() {
     for (const p of [bo, cy]) {
       await p.page.goto(invite);
       await p.page.getByRole("button", { name: "Join this squad" }).click({ timeout: 60_000 });
-      await p.page.waitForFunction(`document.querySelector(".keys-row")?.innerText.includes(${JSON.stringify(p.name)})`, undefined, { timeout: 120_000 }).catch(async () => {
+      await p.page.waitForFunction("!!document.querySelector('.key.you')", undefined, { timeout: 120_000 }).catch(async () => {
         throw new Error(`[${p.name}] joining the squad: ${(await errorShown(p)) ?? "no page error"}`);
       });
       log(p.name, "took a seat with the link");
