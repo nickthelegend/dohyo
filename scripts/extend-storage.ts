@@ -19,7 +19,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { fileURLToPath } from "node:url";
 import { Address, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
 import { TESTNET } from "../packages/sdk/src/network.ts";
-import { withMargin } from "../packages/sdk/src/index.ts";
+import { storagePrice, withMargin } from "../packages/sdk/src/index.ts";
 import { readDeployments, server } from "./lib.ts";
 
 const DAY = 17_280; // ledgers of 5 s
@@ -119,19 +119,7 @@ async function payer(need: number): Promise<Keypair> {
   return k;
 }
 
-/** XLM a new 1 KB entry costs for 30 days now, from the network's own settings. */
-async function price(): Promise<number> {
-  const id = (n: string) => xdr.LedgerKey.configSetting(new xdr.LedgerKeyConfigSetting({ configSettingId: (xdr.ConfigSettingId as any)[n] }));
-  const { entries } = await server.getLedgerEntries(id("configSettingContractLedgerCostV0"), id("configSettingStateArchival"), id("configSettingLiveSorobanStateSizeWindow"));
-  const of = (k: string) => (entries as any[]).map((e) => e.val.configSetting?.[k]).find(Boolean);
-  const c = of("contractLedgerCost"), a = of("stateArchivalSettings"), w = (of("liveSorobanStateSizeWindow") as any[]).map(Number);
-  const target = Number(c.sorobanStateTargetSizeBytes), lo = Number(c.rentFee1KbSorobanStateSizeLow), hi = Number(c.rentFee1KbSorobanStateSizeHigh);
-  const size = w.reduce((x, y) => x + y, 0) / w.length;
-  const rate = size < target ? Math.max(1000, lo + ((hi - lo) * size) / target) : hi + (Number(c.sorobanStateRentFeeGrowthFactor) * (hi - lo) * (size - target)) / target;
-  return (rate * 30 * DAY) / Number(a.persistentRentRateDenominator) / 1e7;
-}
-
-console.log(`${day(new Date())} UTC: a new 1 KB entry for 30 days costs ${(await price()).toFixed(2)} XLM`);
+console.log(`${day(new Date())} UTC: a new 1 KB entry for 30 days costs ${(await storagePrice()).toFixed(2)} XLM`);
 const plan: { t: Target; keys: xdr.LedgerKey[]; goal: number }[] = [];
 let total = 0;
 for (const t of targets) {
@@ -156,7 +144,7 @@ for (const { t, keys, goal } of plan) {
     const e = await expiry(t, keys);
     const missing = goal - e.first;
     if (missing < 60) break; // within five minutes
-    const kb = await price();
+    const kb = await storagePrice();
     if (kb > MAX_PRICE) throw new Error(`${t.name}: a new 1 KB entry for 30 days now costs ${kb.toFixed(1)} XLM, over ${MAX_PRICE}; stopped here`);
     const probe = await simulate(t, keys, e.first - e.now + Math.min(DAY, missing), d.deployer);
     const step = Math.min(missing, Math.floor((Math.min(DAY, missing) * STEP_MAX * 0.97) / HEADROOM / probe.cost));
