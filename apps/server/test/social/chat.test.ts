@@ -1,9 +1,11 @@
 /** Chat over HTTP: who may say, read and react, and that nobody can do it as somebody else. */
 import { mkdtempSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { checkSignature } from "@agon/sdk";
+import { SocialClient, checkSignature, memorySessions } from "@agon/sdk";
 import { ADA, BO, CY, NIA, World, quiet } from "./harness.ts";
 
 const GENERAL = "squad:1:general";
@@ -183,6 +185,20 @@ test("a restart loses nothing, and a reader who was cut off gets what they misse
   await ada.client.say(GENERAL, { text: "after" });
   await live.until("message", (e) => e.message.text === "after");
   expect(live.events.filter((e) => e.type === "message")).toHaveLength(2);
+});
+
+test("a read whose connection breaks is asked again, once", async () => {
+  let n = 0;
+  let broken = Infinity;
+  const http = createServer((req, res) => void (n++ < broken ? req.socket.destroy() : res.end("[]")));
+  await new Promise<void>((ok) => http.listen(0, "127.0.0.1", ok));
+  const client = new SocialClient({ server: `http://127.0.0.1:${(http.address() as AddressInfo).port}`, sessions: memorySessions() });
+  await expect(client.discover()).rejects.toEqual(code("OFFLINE"));
+  expect(n).toBe(2);
+  [n, broken] = [0, 1];
+  await expect(client.discover()).resolves.toEqual([]);
+  http.closeAllConnections();
+  await new Promise((ok) => http.close(ok));
 });
 
 test("anybody can check who wrote an old message", async () => {

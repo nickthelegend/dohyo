@@ -1147,8 +1147,10 @@ export class SocialClient {
     try {
       return await this.send<T>(method, path, body);
     } catch (e) {
-      if (!(e instanceof SocialError) || e.code !== "TOKEN_EXPIRED") throw e;
-      await this.fresh(true);
+      if (!(e instanceof SocialError)) throw e;
+      if (e.code === "TOKEN_EXPIRED") await this.fresh(true);
+      // A server that restarted leaves dead connections behind. Reading again is safe; `act` sees to its own.
+      else if (e.code !== "OFFLINE" || method !== "GET") throw e;
       return this.send<T>(method, path, body);
     }
   }
