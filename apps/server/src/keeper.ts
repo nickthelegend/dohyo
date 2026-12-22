@@ -25,6 +25,7 @@ export class Keeper {
   /** room -> lock timestamps that have bets and are not settled */
   private pendingRounds = new Map<string, { room: number; lock: number; period: number }>();
   private busy = false;
+  private swept = false;
 
   /** Fights already recorded for the season, or that never will be. */
   private recorded = new Set<string>();
@@ -73,9 +74,26 @@ export class Keeper {
     return Math.floor(Date.now() / 1000);
   }
 
-  private async clashes() {
+  /** The newest clashes; once per start every clash, in case fights ended while no keeper was running. */
+  private async listClashes() {
     const list = await this.agon.clash.list(0n, 25);
-    for (const c of list) {
+    if (this.swept) return list;
+    for (let i = 0; i < 40 && list.length && BigInt(list[list.length - 1].id) > 1n; i++) {
+      const page = await this.agon.clash.list(BigInt(list[list.length - 1].id), 25);
+      if (!page.length) break;
+      list.push(...page);
+    }
+    this.swept = true;
+    return list;
+  }
+
+  private async clashes() {
+    for (const c of await this.listClashes()) {
+      // Nobody took the corner before the bell: from then on the contract lets anyone send the stake back.
+      if (statusOf(c.status) === "Open" && this.now() >= Number(c.start_ts) + REFLECTOR_LAG) {
+        await this.try(`refund clash #${c.id}, nobody joined`, async () => sendWithKeypair(this.agon.clash.h, await this.agon.clash.cancel(c.id), this.kp));
+        continue;
+      }
       if (statusOf(c.status) !== "Matched") continue;
       const end = Number(c.start_ts) + 300 * c.rounds;
       if (this.now() < end + REFLECTOR_LAG) continue;
@@ -187,7 +205,7 @@ export class Keeper {
     } catch (e) {
       const msg = e instanceof AgonError ? e.message : (e as Error).message;
       // Not ready yet, or another keeper got there first.
-      if (msg.startsWith(LOST_RACE) || /OraclePending|TooEarly|DrawPending|AlreadySettled|AlreadyRecorded|SeasonClosed/.test(msg)) return false;
+      if (msg.startsWith(LOST_RACE) || /OraclePending|TooEarly|DrawPending|AlreadySettled|NotOpen|AlreadyRecorded|SeasonClosed/.test(msg)) return false;
       this.note(action, undefined, `failed: ${msg.slice(0, 160)}`);
       return false;
     }
