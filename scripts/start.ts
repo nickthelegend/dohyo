@@ -31,11 +31,11 @@ function build(name: string, out: string, from: string[]) {
   execFileSync("pnpm", ["--filter", name, "run", "build"], { cwd: root, stdio: ["ignore", "ignore", "inherit"], env, shell: process.platform === "win32" });
 }
 /**
- * Free on every address "localhost" can mean. Another dev server may hold only ::1 or only 127.0.0.1, and the
- * browser would then open that one instead of ours.
+ * Free on every address "localhost" can mean. Another dev server may hold only ::1, only 127.0.0.1 or only
+ * 0.0.0.0. Each of them is noticed only by asking for that same address, and a browser could open that one instead of ours.
  */
 async function free(port: number) {
-  for (const host of ["127.0.0.1", "::1", undefined]) {
+  for (const host of ["127.0.0.1", "::1", "0.0.0.0", undefined]) {
     const busy = await new Promise<boolean>((done) => {
       const s = createServer();
       s.once("error", (e: NodeJS.ErrnoException) => done(e.code === "EADDRINUSE" || e.code === "EACCES"));
