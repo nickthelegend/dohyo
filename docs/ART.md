@@ -44,7 +44,8 @@ The full drawings are not in the repo. Two scripts make the app's files from the
 | `fighters/<name>-<pose>[-gold\|-white].webp` | [`scripts/fighter-belts.py`](../scripts/fighter-belts.py) | Ten fighters, five poses (ready, push, win, lost, sit), all to one scale, each in a cyan, a gold and a white belt. The belt says which side is which |
 | `fighters/<name>-face….webp` | the same | The round pictures: three belts on three grounds |
 | `kaji-<mood>.webp` | [`scripts/web-art.py`](../scripts/web-art.py) | The mascot's moods |
-| `kaji-mark`, `kaji-icon-64`, `kaji-tab`, `share-push` | the same | The name's mark, the browser icon, the You tab, the card of a shared link |
+| `ring-mark*`, `ring-icon-64`, `share-push` | the same | The name's mark (the ring from above: straw rope, two starting lines), the browser icon, the card of a shared link |
+| `tab-*`, `rank-*`, `tile-*` and other things | the same, by name | The tab icons, the six belts of the ranks, objects. They keep the file names of the first set |
 | `ring-*`, `push-*`, `nose-to-nose`, `bell-strike`, `pot-night`, `squad-house`, `royale-ring`, `tunnel`, `winner`, `training` | the same | The scenes, edge to edge, under 400 KB each |
 
 [`apps/web/src/art.ts`](../apps/web/src/art.ts) lists every place a picture can stand and the file that stands there.
@@ -54,5 +55,5 @@ No other file in the app names a picture, except the page's head ([`head.ts`](..
 
 The game was called Agon and looked Greek, with an owl named Glaux as its mascot. Those pictures were made with OpenAI's
 image model through the Codex CLI (Dec 17 to 19, prompts in [`PROMPTS.md`](../apps/web/public/art/PROMPTS.md)) and with
-ChatGPT (Dec 22). The objects, rank badges and four of the tab icons are still from that set until the new ones are
-drawn. Other old files may still lie in the folder, but no page loads them.
+ChatGPT (Dec 22). Some objects are still from that set until the new ones are drawn. Other old files may still lie in the
+folder, but no page loads them.

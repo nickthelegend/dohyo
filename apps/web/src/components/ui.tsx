@@ -327,14 +327,14 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, from: o
 }
 
 /* ---------- ranks (Agon's own thresholds, from on-chain wins) ---------- */
-export type Tier = "bronze" | "silver" | "gold" | "platinum" | "obsidian" | "diamond";
+export type Tier = "straw" | "bronze" | "silver" | "gold" | "cyan" | "black";
 export const RANKS: { t: Tier; label: string; at: number }[] = [
-  { t: "bronze", label: "Bronze", at: 0 },
-  { t: "silver", label: "Silver", at: 2 },
-  { t: "gold", label: "Gold", at: 6 },
-  { t: "platinum", label: "Platinum", at: 12 },
-  { t: "obsidian", label: "Obsidian", at: 25 },
-  { t: "diamond", label: "Diamond", at: 50 },
+  { t: "straw", label: "Straw", at: 0 },
+  { t: "bronze", label: "Bronze", at: 2 },
+  { t: "silver", label: "Silver", at: 6 },
+  { t: "gold", label: "Gold", at: 12 },
+  { t: "cyan", label: "Cyan", at: 25 },
+  { t: "black", label: "Black", at: 50 },
 ];
 export function tierOf(wins: number): Tier {
   return [...RANKS].reverse().find((r) => wins >= r.at)!.t;

@@ -168,7 +168,7 @@ Only work from Dec 14 to 29 2026 should be scored. Dohyo was written in this win
 - **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Dohyo does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.
-- **Art generated with ChatGPT.** The fighters, the mascot, the house bots and the scenes were drawn for Dohyo with ChatGPT's image model on Dec 23. The objects, rank badges and some tab icons are from the game's first, Greek look, made with OpenAI's image model through the Codex CLI and ChatGPT between Dec 17 and 22. Art direction and how the app's files are made: [docs/ART.md](docs/ART.md); the earlier prompts: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+- **Art generated with ChatGPT.** The fighters, the mascot, the house bots and the scenes were drawn for Dohyo with ChatGPT's image model on Dec 23. Some objects are still from the game's first, Greek look, made with OpenAI's image model through the Codex CLI and ChatGPT between Dec 17 and 22. Art direction and how the app's files are made: [docs/ART.md](docs/ART.md); the earlier prompts: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
 
 ## Security
 
