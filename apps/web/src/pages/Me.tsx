@@ -77,13 +77,14 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const clash = usePoll(() => agon.clash.stats(address), [address, dep]);
   const royale = usePoll(() => agon.royale.stats(address), [address, dep]);
   const history = usePoll(async () => (await allClashes()).filter((c) => c.creator === address || c.joiner === address), [address, dep], 60_000);
-  const crowns = (useRoyales(dep, 60_000).data ?? []).filter((r) => r.entries.some((e) => e.player === address)).slice(0, 3);
+  const royales = useRoyales(dep, 60_000).data;
+  const crowns = (royales ?? []).filter((r) => r.entries.some((e) => e.player === address)).slice(0, 3);
   const season = usePoll(async () => agon.season.score(await agon.season.season(), address), [address, dep], 60_000);
   const wins = (clash.data?.wins ?? 0) + (royale.data?.wins ?? 0);
   const tier = tierOf(wins);
   const next = RANKS.find((r) => r.at > wins);
   const name = own ? w.name || nameOf(names, address) : nameOf(names, address);
-  const net = clash.data ? clash.data.returned - clash.data.staked : null;
+  const net = clash.data && royale.data ? clash.data.returned + royale.data.returned - clash.data.staked - royale.data.staked : null;
   const worth = bal.data !== undefined && room.data !== undefined ? bal.data + room.data : undefined;
 
   // Cumulative clash P&L, one point per settled fight, oldest first.
@@ -93,6 +94,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const pnlLabels = ["start", ...settled.map((c) => `#${c.id} · ${utc(Number(c.settled_at))}`)];
   const error = clash.error ?? history.error;
   const close = () => setPanel(null);
+  const fresh = history.data?.length === 0 && !!royales && !crowns.length;
 
   return (
     <div className="screen profile">
@@ -126,14 +128,21 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         </div>
       </section>
 
+      {fresh && (
+        <section className="corner">
+          <img src={ART.wait} alt="" width={640} height={640} />
+          <div>
+            <h3>No fights yet</h3>
+            <Link className="btn lg" to={own ? "/play/clash" : `/play/clash?against=${address}`}>
+              {own ? "Take your first fight" : "Call them out"}
+            </Link>
+          </div>
+        </section>
+      )}
+
       <section className="dock" aria-label={own ? "Your account" : "What you can do"}>
         {own ? (
           <>
-            {history.data?.length === 0 && (
-              <Link className="btn lg" to="/play/clash">
-                Take your first fight
-              </Link>
-            )}
             <button className="btn ghost" onClick={() => setPanel("wallet")}>
               Room wallet
             </button>
@@ -154,9 +163,11 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
           </>
         ) : (
           <>
-            <Link className="btn lg" to={`/play/clash?against=${address}`}>
-              Call them out
-            </Link>
+            {!fresh && (
+              <Link className="btn lg" to={`/play/clash?against=${address}`}>
+                Call them out
+              </Link>
+            )}
             <span className="dock-end">
               <a className="btn ghost" href={contractUrl(address)} target="_blank" rel="noreferrer">
                 On chain ↗
@@ -173,7 +184,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
             <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Clash results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
           </section>
         )}
-        <FightList list={history.data ?? []} now={now} title="Fights" max={3} wide />
+        <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />
         {crowns.length > 0 && (
           <section className="fights">
             <div className="fights-h">
