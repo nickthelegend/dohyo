@@ -1,7 +1,8 @@
 /**
  * No Up or Down without that coin's live chart on the same screen. Opens every screen with such a picker, on a phone
  * and on a desk, and fails if the chart isn't in view without scrolling, has no data, or shows a price older than a
- * minute. It reads the real Reflector and the real exchange, and a real fight on testnet.
+ * minute. It reads the real Reflector and the real exchange, and a real fight on testnet. It also holds the lists of
+ * coins against the server's measurement: what would mostly tie is greyed, and everything else can be picked.
  *
  *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>]
  *     [--visitors | --members: only what a visitor sees, or only what is behind an account] [--size=phone | --size=desk]
@@ -11,7 +12,7 @@
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
-import { Agon, JOIN_LEAD, closesAt, statusOf } from "../packages/sdk/src/index.ts";
+import { Agon, JOIN_LEAD, closesAt, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
 import { WEB, kept, open, out, player, say } from "./players.ts";
 
 const SIZES = [
@@ -92,6 +93,19 @@ async function check(page: Page, size: string, what: string, { least = 160, pick
   }
 }
 
+/** The coins behind "More" against what the server measured: greyed exactly when a fight on them would mostly tie. */
+async function offers(page: Page, size: string, what: string, list: string, still: Still | null, against: string | null) {
+  const now = Date.now() / 1000;
+  const rows = await page.getByLabel(list).evaluate((s) => [...(s as HTMLSelectElement).options].filter((o) => o.value).map((o) => ({ s: o.value, off: o.disabled, why: (o.parentElement as HTMLOptGroupElement).label ?? "" })));
+  const no = rows.filter((r) => r.off === moves(still, r.s, against, 1, now) || (r.off && r.why !== (still ? "Hardly moves today" : "Not measured yet")));
+  if (!rows.length || no.length) {
+    bad++;
+    return say("BAD", `${what}, ${size}: ${rows.length ? `wrong about ${no.map((r) => `${r.s}${r.off ? ` (${r.why || "no reason"})` : ""}`).join(", ")}` : "no coins behind More"}`);
+  }
+  good++;
+  say("ok", `${what}, ${size}: ${rows.filter((r) => r.off).length} of ${rows.length} coins greyed, as measured`);
+}
+
 /** A picker added later has to be added here too, or this run would pass without ever seeing it. */
 function census() {
   const root = new URL("../apps/web/src/", import.meta.url);
@@ -112,6 +126,9 @@ async function visitor(b: Browser) {
   const rooms = await agon.rooms.rooms();
   const btc = rooms.find((r) => r.market.symbol === "BTC") ?? rooms[0];
   const gold = rooms.find((r) => r.market.feed === 1);
+  const said = await fetch(`${WEB}/api/still`);
+  if (!said.ok) throw new Error(`${WEB}/api/still answers ${said.status}. This run needs a server that measures ties.`);
+  const still = (await said.json()) as Still | null;
   for (const { name, ...how } of SIZES) {
     const ctx = await b.newContext(how);
     const page = await ctx.newPage();
@@ -121,14 +138,24 @@ async function visitor(b: Browser) {
     await page.getByRole("button", { name: "Down", exact: true }).click();
     await page.getByRole("button", { name: "BTC", exact: true }).click();
     await check(page, name, "Home, BTC down", { least: 300 });
-    await page.getByLabel("Coin: more markets").selectOption("XAU");
-    await check(page, name, "Home, gold", { least: 300 });
+    await page.waitForTimeout(1_500);
+    await offers(page, name, "Home, behind More", "Coin: more markets", still, null);
     await page.goto(`${WEB}/play/clash`);
     await check(page, name, "Clash", { least: 240 });
     await page.locator(".terms").click();
     await page.getByRole("button", { name: /Coin against coin/ }).click();
     await page.waitForTimeout(700);
     await check(page, name, "Clash, their coin");
+    await offers(page, name, "Against XLM, behind More", "Their coin: more markets", still, "XLM");
+    if (moves(still, "XLM", "XAU", 1, Date.now() / 1000)) {
+      await page.getByLabel("Their coin: more markets").selectOption("XAU");
+      await check(page, name, "Clash, gold against XLM");
+    }
+    // A link can still ask for gold up or down. Its chart is there, and the button says why not.
+    await page.goto(`${WEB}/play/clash?coin=XAU`);
+    await check(page, name, "Clash, gold", { least: 240 });
+    const go = page.locator(".desk-go .btn");
+    if ((await go.isDisabled()) === moves(still, "XAU", null, 1, Date.now() / 1000)) (bad++, say("BAD", `Clash, gold, ${name}: the button says "${(await go.innerText()).trim()}"`));
     await page.goto(`${WEB}/rooms/${btc.id}`);
     await check(page, name, `Room ${btc.market.symbol}`, { least: 240 });
     if (gold) {
