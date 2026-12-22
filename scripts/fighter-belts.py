@@ -16,7 +16,7 @@ from PIL import Image
 RAW = Path(sys.argv[1])
 OUT = Path(__file__).resolve().parent.parent / "apps/web/public/art/fighters"
 SCALE = 0.56
-POSES = ["ready", "push", "win", "lost"]
+POSES = ["ready", "push", "win", "lost", "sit"]
 BELTS = ["", "-gold", "-white"]
 # The ground takes the belt's colour: a round picture shows the head, and most heads look the same in every belt.
 GROUNDS = {
@@ -26,17 +26,17 @@ GROUNDS = {
 }
 # Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
 CAST = {
-    "hana": ({"ready": 407, "push": 348}, (790, 235, 262)),
-    "goro": ({"ready": 266, "push": 278}, (625, 400, 215)),
+    "hana": ({"ready": 407, "push": 348, "win": 298, "sit": 425}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 278, "win": 292, "sit": 332}, (625, 400, 215)),
     "mimi": ({"ready": 347, "push": 340}, (835, 400, 235)),
     "sen": ({"ready": 1, "push": 1}, (640, 185, 205)),
     "leo": ({"ready": 1, "push": 1}, (600, 215, 235)),
     "taku": ({"ready": 230, "push": 225}, (645, 165, 175)),
-    "kaji": ({"ready": 462, "push": 346}, (850, 240, 255)),
-    "iwao": ({"ready": 427, "push": 353}, (825, 235, 245)),
+    "kaji": ({"ready": 462, "push": 346, "win": 338, "lost": 330, "sit": 380}, (850, 240, 255)),
+    "iwao": ({"ready": 427, "push": 353, "win": 345}, (825, 235, 245)),
 }
 # The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
-WOOD = {"iwao": {"ready": 440, "push": 500}}
+WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600}}
 
 
 def ramp(x, lo, hi, soft):

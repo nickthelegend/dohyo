@@ -4,7 +4,8 @@
  */
 import { houseName } from "./lib/demo";
 
-export const POSES = ["ready", "push", "win", "lost"] as const;
+/** `lost` flies out of the ring, `sit` is the same fighter afterwards, taking it well. */
+export const POSES = ["ready", "push", "win", "lost", "sit"] as const;
 export type Pose = (typeof POSES)[number];
 /** As drawn (cyan), gold and white. The first is the first corner's, the last the second's, unless they chose another. */
 export const BELTS = ["", "-gold", "-white"] as const;
@@ -21,14 +22,14 @@ export const PLAYABLE = [
 ] as const;
 /** The poses that are drawn. */
 export const DRAWN: Record<string, readonly Pose[]> = {
-  hana: ["ready", "push"],
-  goro: ["ready", "push"],
+  hana: ["ready", "push", "win", "sit"],
+  goro: ["ready", "push", "win", "sit"],
   mimi: ["ready", "push"],
   sen: ["ready", "push"],
   leo: ["ready", "push"],
   taku: ["ready", "push"],
-  kaji: ["ready", "push"],
-  iwao: ["ready", "push"],
+  kaji: ["ready", "push", "win", "lost", "sit"],
+  iwao: ["ready", "push", "win"],
 };
 
 /** One fighter of a bout: an address per pose. A pose that isn't drawn yet is missing; `ready` is always there. */
@@ -40,6 +41,7 @@ export interface Wrestler {
   push?: string;
   win?: string;
   lost?: string;
+  sit?: string;
   /** The round picture in the same belt. */
   face: string;
 }
