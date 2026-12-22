@@ -4,6 +4,7 @@
  * exchange's five-minute average; at the final bell they are brought to Reflector's prices, the only ones the contract
  * reads.
  */
+import { useLayoutEffect, useRef } from "react";
 import type { SquadBrief } from "@agon/sdk";
 import { useSize } from "../lib/hooks";
 import { hhmm } from "../lib/prices";
@@ -12,6 +13,7 @@ import { Crest } from "../chat/crest";
 import { BellMark, levels } from "./PriceChart";
 import { bare } from "./common";
 import { RingFace } from "./Push";
+import { passing, settled, type Places } from "../lib/passing";
 
 export interface Corner {
   who?: string | null;
@@ -59,6 +61,54 @@ function leads(a: Pt[], b: Pt[]): { by: "a" | "b"; pts: { t: number; a: number; 
   return out;
 }
 
+/**
+ * Moves the two faces to where their lines end. When the lead changes hands they walk around each other instead of through
+ * each other (lib/passing.ts). It writes to the page itself, so a new price doesn't have to draw everything for it.
+ */
+function usePassing(to: Places | null, frame: string) {
+  const [a, b] = [useRef<HTMLSpanElement>(null), useRef<HTMLSpanElement>(null)];
+  const run = useRef({ now: null as ReturnType<typeof passing> | null, to, raf: 0, frame: "" });
+  useLayoutEffect(() => {
+    const r = run.current;
+    r.to = to;
+    if (!to) return void (r.now = null);
+    const show = () => {
+      const p = r.now!.places;
+      for (const [el, x, y, says] of [[a.current, p.ax, p.ay, p.says], [b.current, p.bx, p.by, 1]] as const) {
+        if (!el) continue;
+        el.style.left = `${x.toFixed(1)}px`;
+        el.style.top = `${y.toFixed(1)}px`;
+        (el.lastElementChild as HTMLElement).style.opacity = says === 1 ? "" : says.toFixed(2);
+      }
+    };
+    // The first time, another size, or somebody who asked for less movement: straight there.
+    if (!r.now || r.frame !== frame || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      r.now = passing(null, to, 0);
+      r.frame = frame;
+      return show();
+    }
+    if (r.raf) return;
+    let last = performance.now();
+    const step = (t: number) => {
+      r.raf = 0;
+      if (!r.to || !r.now) return;
+      r.now = passing(r.now, r.to, Math.min(0.05, (t - last) / 1000));
+      last = t;
+      show();
+      if (!settled(r.now, r.to)) r.raf = requestAnimationFrame(step);
+    };
+    r.raf = requestAnimationFrame(step);
+  });
+  useLayoutEffect(() => {
+    const r = run.current;
+    return () => {
+      cancelAnimationFrame(r.raf);
+      r.raf = 0;
+    };
+  }, []);
+  return { a, b };
+}
+
 export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
   const [box, W, H] = useSize();
   const { a, b, span, final } = race;
@@ -103,11 +153,12 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
     const from = at0(t) + (narrow ? 26 : 37);
     return from + (narrow ? 70 : 98) > x(span) - 4 ? Math.max(0, x(span) + 8 - from) : 0;
   };
+  const ends = usePassing(la && lb ? { ax: at0(la.t), ay: ya, bx: at0(lb.t), by: yb, room, least: face / 2 + 4 } : null, `${W}x${H}`);
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
-      <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: at0(p.t), top: ly }}>
+      <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
-        <span style={{ marginLeft: step(p.t) }}>
+        <span className="race-says" style={{ marginLeft: step(p.t) }}>
           <b className="num">{pct(p.v)}</b>
           <i className="lines-1">{bare(c.name)}</i>
         </span>
