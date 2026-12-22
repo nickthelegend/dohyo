@@ -11,7 +11,7 @@ import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
+import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -86,7 +86,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       <LiveDot /> Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
     </>
   ) : st === "Finished" ? (
-    `${nameOf(names, r.winner)} took it all`
+    r.winner === w.address ? "You win" : `${bare(nameOf(names, r.winner))} wins`
   ) : (
     "Every entry went back"
   );

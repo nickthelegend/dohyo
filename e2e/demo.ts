@@ -249,7 +249,7 @@ async function main() {
   }
   if (royalePath) {
     await ada.page.goto(`${WEB}${royalePath}`);
-    await waitText(ada.page, /took it all|Every entry went back/, 20 * 60_000);
+    await waitText(ada.page, /You win|\w wins\b|Every entry went back/, 20 * 60_000);
     log("Ada", "royale finished", (await ada.page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 300));
   }
 
