@@ -207,7 +207,7 @@
 /* ---------- rooms ---------- */
 .sky::before, .ringside::before, .vault-scene::before, .shelf-art::before { content: ""; position: absolute; inset: 0 0 auto; height: 132px; z-index: 0; background: linear-gradient(rgba(0, 5, 7, 0.86) 34%, transparent); pointer-events: none; }
 .sky { position: relative; height: 380px; overflow: hidden; isolation: isolate; }
-.sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; z-index: -1; }
+.sky > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 48%; z-index: -1; }
 .sky::after { content: ""; position: absolute; inset: auto 0 0; height: 90px; background: linear-gradient(transparent, var(--bg)); z-index: -1; }
 .sky-in { z-index: 1; position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-size: 18px; font-weight: 600; }
 .sky-clock { font-size: 128px; font-weight: 700; letter-spacing: -6px; line-height: 1; }
@@ -345,8 +345,6 @@
 .vault-in { position: relative; display: grid; gap: 16px; justify-items: start; width: 440px; margin: 96px 28px 0; }
 .vault-in h2 { font-size: 54px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; text-wrap: balance; }
 .vault-in .inline-form { width: 100%; }
-/* The picture must not shine through a button that waits for a name. */
-.vault-in .inline-form .btn:disabled { opacity: 1; background: #0b3a42; color: #8fb9bf; }
 .pennants { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; padding: 0 28px; margin-top: 8px; }
 .pennant { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 12px 64px; min-height: 304px; background: var(--t-brand-line); clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%); transition: background 0.2s; }
 .pennant:hover { background: #125260; }

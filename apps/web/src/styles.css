@@ -304,6 +304,8 @@ i, em { font-style: normal; }
 .btn:hover:not(:disabled) { background: var(--brand-soft); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; }
+/* Often it says why it waits ("Hardly moves today"), so it stays readable, and no picture shines through. */
+.btn:not(.ghost, .text):disabled { opacity: 1; background: #0b3a42; color: #8fb9bf; }
 .btn.sm { height: 44px; padding: 0 16px; border-radius: 12px; }
 .btn.lg { height: 56px; padding: 0 28px; border-radius: 16px; font-size: 18px; letter-spacing: -0.3px; }
 .btn.block { display: flex; width: 100%; }
