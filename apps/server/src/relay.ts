@@ -12,7 +12,7 @@
 import {
   Keypair, Operation, TransactionBuilder, rpc, xdr, Address, StrKey, SorobanDataBuilder,
 } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET, credentialAddress, patient } from "@agon/sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, TESTNET, credentialAddress, patient, withMargin } from "@agon/sdk";
 
 export interface RelayResult {
   success: boolean;
@@ -20,8 +20,6 @@ export interface RelayResult {
   error?: string;
   code?: string;
 }
-
-const MAX_RESOURCE_FEE = 50_000_000n; // 5 XLM
 
 export function allowedTargets(): Set<string> {
   return new Set([DEPLOYMENT.clash, DEPLOYMENT.rooms, DEPLOYMENT.royale, DEPLOYMENT.season, DEPLOYMENT.squads, TESTNET.xlm].filter(Boolean) as string[]);
@@ -86,24 +84,28 @@ export class Relay {
     return this.serial(async () => {
       const first = await this.submit(func, auth);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
-      // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
+      // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt. The
+      // same single retry covers rent that went up between simulation and the ledger.
       return first.data?.status === "FAILED" ? this.submit(func, auth) : first;
     });
   }
 
   private async submit(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Promise<RelayResult> {
     const account = await this.server.getAccount(this.kp.publicKey());
-    let tx = new TransactionBuilder(account, { fee: "100000", networkPassphrase: TESTNET.passphrase })
+    let tx = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
       .addOperation(Operation.invokeHostFunction({ func, auth }))
       .setTimeout(60)
       .build();
     const sim = await patient(() => this.server.simulateTransaction(tx));
     if (rpc.Api.isSimulationError(sim)) return { success: false, error: sim.error, code: "SIMULATION_FAILED" };
     const data = sim.transactionData.build();
-    const fee = BigInt(data.resourceFee.toString());
-    if (fee > MAX_RESOURCE_FEE) return { success: false, error: `resource fee ${fee} over the relay cap`, code: "FEE_LIMIT_EXCEEDED" };
-    const padded = new SorobanDataBuilder(data.toXDR("base64")).setResourceFee(fee + fee / 4n).build();
-    tx = TransactionBuilder.cloneFrom(tx, { fee: (100000n + fee + fee / 4n).toString(), sorobanData: padded }).build();
+    let fee: bigint;
+    try {
+      fee = withMargin(BigInt(data.resourceFee));
+    } catch (e) {
+      return { success: false, error: (e as AgonError).message, code: "FEE_LIMIT_EXCEEDED" };
+    }
+    tx = TransactionBuilder.cloneFrom(tx, { fee: INCLUSION_FEE.toString(), sorobanData: new SorobanDataBuilder(data).setResourceFee(fee).build() }).build();
     tx.sign(this.kp);
     const sent = await this.server.sendTransaction(tx);
     if (sent.status === "ERROR") return { success: false, error: `send failed: ${sent.errorResult?.toXDR("base64")}`, code: "ONCHAIN_FAILED" };

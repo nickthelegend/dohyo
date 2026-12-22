@@ -42,13 +42,16 @@ const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
 relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 
+/** What the relay and keeper keep ready: a few of the dearest transactions the network takes (about 429 XLM each). */
+const FLOAT = 2_000;
+
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
 let starting: string | null = "Funding the server's testnet accounts";
 async function boot() {
   for (let attempt = 1; starting; attempt++) {
     try {
-      await ensureFunded(relayKp, 200);
-      await ensureFunded(keeperKp, 200);
+      await ensureFunded(relayKp, FLOAT);
+      await ensureFunded(keeperKp, FLOAT);
       starting = null;
       console.log("relay and keeper funded");
     } catch (e) {
@@ -70,8 +73,8 @@ async function boot() {
   }
 }
 void boot();
-setInterval(() => void ensureFunded(relayKp, 200).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
-setInterval(() => void ensureFunded(keeperKp, 200).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
+setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
+setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
 
 function memberOf(m: Partial<SquadMember> | undefined): SquadMember | null {
   if (!m || !isAccount(String(m.address)) || !/^[0-9a-f]{130}$/.test(String(m.publicKey)) || !/^[\w-]{16,512}$/.test(String(m.credentialId))) return null;

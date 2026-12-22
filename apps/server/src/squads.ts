@@ -9,7 +9,7 @@
  */
 import { Address, Keypair, Operation, TransactionBuilder, rpc, xdr, hash } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, TESTNET } from "@agon/sdk";
+import { Agon, INCLUSION_FEE, TESTNET, padFee, sendTwice } from "@agon/sdk";
 import type { Proposal, Squad, SquadMember } from "./store.ts";
 
 const reads = new Agon();
@@ -117,13 +117,15 @@ export async function deployVault(relayer: Keypair, squadId: string, members: Sq
     salt,
     constructorArgs: [xdr.ScVal.scvVec(members.map(memberSigner)), thresholdPolicy(threshold)],
   });
-  const account = await server.getAccount(relayer.publicKey());
-  let tx = new TransactionBuilder(account, { fee: "100000", networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
-  tx = await server.prepareTransaction(tx);
-  tx.sign(relayer);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status === "ERROR") throw new Error(`vault deploy rejected: ${sent.errorResult?.toXDR("base64")}`);
-  const res = await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1500 });
+  const { sent, res } = await sendTwice(async () => {
+    const account = await server.getAccount(relayer.publicKey());
+    const plain = new TransactionBuilder(account, { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase }).addOperation(op).setTimeout(60).build();
+    const tx = padFee(await server.prepareTransaction(plain));
+    tx.sign(relayer);
+    const sent = await server.sendTransaction(tx);
+    if (sent.status === "ERROR") throw new Error(`vault deploy rejected: ${sent.errorResult?.toXDR("base64")}`);
+    return { sent, res: await server.pollTransaction(sent.hash, { attempts: 40, sleepStrategy: () => 1500 }) };
+  });
   if (res.status !== "SUCCESS") throw new Error(`vault deploy ${res.status}: ${sent.hash}`);
   const vault = Address.fromScVal((res as rpc.Api.GetSuccessfulTransactionResponse).returnValue!).toString();
   return { vault, hash: sent.hash };
