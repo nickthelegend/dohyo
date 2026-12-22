@@ -1,5 +1,6 @@
 /** The fight that is on, small enough to stand under the chart: both fighters, their scores and the clock. */
-import { ART, isBot, pic } from "../art";
+import { pairOf, pic } from "../art";
+import { usePicture } from "../lib/names";
 import { Link } from "react-router-dom";
 import { stroopsToXlm, type Clash } from "@agon/sdk";
 import { clock } from "../lib/hooks";
@@ -18,7 +19,13 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
   const kind = kindOfAll([c.creator, c.joiner]);
   const { aNow: a, bNow: b } = race;
   const lead = ph === "won" ? (c.winner === c.creator ? "a" : "b") : a === null || b === null || a === b ? null : a > b ? "a" : "b";
-  const bot = isBot(c.joiner) || !c.joiner;
+  const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
+  const pair = pairOf(c.creator, c.joiner, { a: pa, b: pb });
+  const man = (k: "a" | "b") => {
+    const f = pair[k];
+    const src = f && ((ph === "won" ? (lead === k ? f.win : f.sit) : ph === "live" ? f.push : undefined) ?? f.ready);
+    return src && <img className={`strip-man ${k}`} src={src} alt="" />;
+  };
   const score = (k: "a" | "b") => <span className={`strip-score num ${k} ${lead === k ? "lead" : ""}`}>{begun && pct(k === "a" ? a : b)}</span>;
   const who = (k: "a" | "b") => {
     const it = k === "a" ? c.creator : c.joiner;
@@ -33,8 +40,8 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
   return (
     <Link className="strip" data-tour="strip" to={`/clash/${c.id}`} aria-label={`Watch clash ${c.id}`}>
       <img className="strip-bg" {...pic("arena")} />
-      <img className="strip-man a" {...pic("mascot")} />
-      <img className={`strip-man b ${bot ? "" : "flip"}`} src={bot ? ART.bot : ART.rival} alt="" width={640} height={640} />
+      {man("a")}
+      {man("b")}
       {score("a")}
       {left > 0 ? (
         <b className="strip-clock num" role="timer">

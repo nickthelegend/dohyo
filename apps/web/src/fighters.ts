@@ -45,6 +45,7 @@ export interface Wrestler {
   /** The round picture in the same belt. */
   face: string;
 }
+export const GROUNDS = ["", "-sea", "-stone"] as const;
 const wrestler = (drawing: string, belt: Belt): Wrestler => ({
   drawing,
   belt,
@@ -60,12 +61,33 @@ export const hash = (s: string) => {
   return (h ^ (h >>> 16)) >>> 0;
 };
 
+/** A picture's id, as a profile keeps it: a fighter, the belt they wear and the ground of the round picture. "marble" is the white belt. */
+const PICTURE = /^f([1-6])(-gold|-marble)?(-sea|-stone)?$/;
+export const LOOKS = ["", "-gold", "-marble"].flatMap((c) => GROUNDS.map((g) => `${c}${g}`));
+/** The picture that follows from an address, so nobody has to choose. */
+export function pictureOf(address: string) {
+  const h = hash(address);
+  return `f${(h % PLAYABLE.length) + 1}${LOOKS[Math.floor(h / PLAYABLE.length) % LOOKS.length]}`;
+}
+/** The fighter of a picture, for the picker: as they would stand in the ring. */
+export function asDrawn(picture: string): Wrestler {
+  const [, n, c] = PICTURE.exec(picture)!;
+  return wrestler(PLAYABLE[Number(n) - 1][0], c === "-gold" ? "-gold" : c ? "-white" : "");
+}
+/** Somebody's round picture: a house bot's own, the one they chose, or the one their address gives them. */
+export function faceOf(address?: string | null, picture = "") {
+  const bot = houseName(address)?.toLowerCase();
+  if (bot) return `/art/fighters/${DRAWN[bot] ? bot : "iwao"}-face.webp`;
+  const [, n, c, g] = PICTURE.exec(picture) ?? PICTURE.exec(pictureOf(address ?? ""))!;
+  return `/art/fighters/${PLAYABLE[Number(n) - 1][0]}-face${c === "-marble" ? "-white" : (c ?? "")}${g ?? ""}.webp`;
+}
+
 /** Whose drawing somebody fights as, and the belt they asked for. Only a gold or a white one is a wish: cyan is what everybody starts with. */
 function castOf(address: string, picture = ""): { drawing: string; wish?: Belt } {
   const bot = houseName(address)?.toLowerCase();
   // Kashi and Sugi stand in the ring as Iwao until they are drawn.
   if (bot) return { drawing: DRAWN[bot] ? bot : "iwao" };
-  const chosen = /^f([1-6])(-gold|-marble)?(?:-sea|-stone)?$/.exec(picture);
+  const chosen = PICTURE.exec(picture);
   if (!chosen) return { drawing: PLAYABLE[hash(address) % PLAYABLE.length][0] };
   return { drawing: PLAYABLE[Number(chosen[1]) - 1][0], wish: chosen[2] === "-gold" ? "-gold" : chosen[2] ? "-white" : undefined };
 }

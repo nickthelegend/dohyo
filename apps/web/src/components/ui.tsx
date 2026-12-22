@@ -6,14 +6,14 @@ import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
-import { ART, CAST, avatarOf } from "../art";
+import { ART, CAST, faceOf } from "../art";
 import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
   const chosen = usePicture(address);
-  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
+  const img = <img className={`av ${className ?? ""}`} src={faceOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
   if (!ring) return img;
   return <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{img}</span>;
 }

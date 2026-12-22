@@ -1,6 +1,6 @@
 /*
  * Agon's base kit: tokens, type, the shell, buttons, form controls, sheets and states. The screens are in arena.css.
- * One action colour (electric cyan, "your corner"), marble for the rival's corner, laurel gold only for winners, pots
+ * One action colour (electric cyan, "your corner"), bone white for the rival's corner, straw gold only for winners, pots
  * and trophies, green and red only for price up and down. Flat: nothing glows and nothing is bevelled.
  */
 /* Arial with Readex Pro's widths and line height, so nothing moves when the real font takes over. */
@@ -23,7 +23,7 @@
   --brand-deep: #0b8fa0;
   --t-brand: #03161b;
   --t-brand-line: #0d3a43;
-  /* the rival's corner: marble */
+  /* the rival's corner: bone white */
   --opp: #e4dcc6;
   --on-opp: #16130b;
   --opp-bg: rgba(228, 220, 198, 0.13);

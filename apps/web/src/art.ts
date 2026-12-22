@@ -3,14 +3,11 @@
  * goes in here and in public/art, and nowhere else. The places are named after what they do, not after what is drawn.
  * docs/ART.md has the prompts. The page's head has three of its own in head.ts. Coin marks are real logos and live in public/coins.
  */
-import { hash } from "./fighters";
-import { houseName } from "./lib/demo";
-
-/** The two of a bout. The new drawings come in here first; every other screen follows once all of them exist. */
-export { pairOf, type Wrestler } from "./fighters";
+/** Everybody who stands in the ring. */
+export { asDrawn, faceOf, pairOf, type Wrestler } from "./fighters";
 
 /** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
-export const CAST = { mascot: "Glaux", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
+export const CAST = { mascot: "Kaji", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
 
 const FILES = {
   // The mascot, one picture per mood. All of them are stickers too.
@@ -28,14 +25,7 @@ const FILES = {
   refund: ["glaux-refund.webp", 640, 640],
   setup: ["glaux-setup.webp", 640, 640],
   rankUp: ["rank-up.webp", 512, 512],
-  // The other corner, and the house bot.
-  rival: ["mascot-b.webp", 640, 640],
-  rivalWin: ["mascot-win-b.webp", 640, 640],
-  rivalKo: ["mascot-ko-b.webp", 640, 640],
-  bot: ["talos.webp", 900, 900],
-  faceA: ["face-a.webp", 168, 168],
-  faceB: ["face-b.webp", 168, 168],
-  faceBot: ["talos-face.webp", 320, 320],
+  bot: ["fighters/iwao-ready.webp", 687, 691],
   // Scenes, edge to edge.
   arena: ["arena-night.webp", 1280, 853],
   clashScene: ["clash-scene.webp", 1280, 853],
@@ -90,47 +80,6 @@ export const ART = Object.fromEntries(Object.entries(FILES).map(([k, [file]]) =>
 const ALT: Partial<Record<Slot, string>> = { tunnel: "Glaux holding a lantern in a dark tunnel under the arena" };
 /** For an <img>: the picture with its own size, so nothing jumps while it loads. */
 export const pic = (s: Slot) => ({ src: ART[s], width: FILES[s][1], height: FILES[s][2], alt: ALT[s] ?? "" });
-
-/* ---- people ---- */
-
-/** Whoever stands in the ring: one drawing gives the body, its win, its knock-out and the round face. */
-export interface Fighter {
-  ready: string;
-  win: string;
-  ko: string;
-  face: string;
-}
-const CORNERS: Record<"a" | "b", Fighter> = {
-  a: { ready: ART.mascot, win: ART.win, ko: ART.ko, face: ART.faceA },
-  b: { ready: ART.rival, win: ART.rivalWin, ko: ART.rivalKo, face: ART.faceB },
-};
-const BOT: Fighter = { ready: ART.bot, win: ART.bot, ko: ART.bot, face: ART.faceBot };
-/** The house bot is himself in the ring; everybody else fights as the drawing of their corner. */
-export const isBot = (who?: string | null) => houseName(who) === CAST.rival;
-export const fighterOf = (who: string | null | undefined, corner: "a" | "b"): Fighter => (corner === "b" && isBot(who) ? BOT : CORNERS[corner]);
-
-const AVATARS = Array.from({ length: 8 }, (_, i) => `/art/av-${i + 1}.webp`);
-/** The house bots keep faces of their own, so no player is mistaken for one. */
-const HOUSE_FACES: Record<string, string> = { [CAST.rival]: ART.faceBot, [CAST.seats[0]]: AVATARS[6], [CAST.seats[1]]: AVATARS[1] };
-const FACES = AVATARS.filter((a) => !Object.values(HOUSE_FACES).includes(a));
-/** Each face in three colours on three grounds, like player 2 in a fighting game (scripts/portrait-colours.py): 54 looks. */
-const LOOKS = ["", "-gold", "-marble"].flatMap((c) => ["", "-sea", "-stone"].map((g) => `${c}${g}.webp`));
-/** The pictures a player can choose, by the id their profile keeps: a face, then a look. A new drawing keeps the id. */
-const PICTURES = new Map<string, string>(FACES.flatMap((f, i) => LOOKS.map((l) => [`f${i + 1}${l.replace(".webp", "")}`, f.replace(".webp", l)] as const)));
-export const PICTURE_FACES = FACES.map((_, i) => `f${i + 1}`);
-export const PICTURE_LOOKS = LOOKS.map((l) => l.replace(".webp", ""));
-/** The one that follows from an address, so nobody has to choose. */
-export function pictureOf(address: string) {
-  const h = hash(address);
-  return `f${(h % FACES.length) + 1}${PICTURE_LOOKS[Math.floor(h / FACES.length) % LOOKS.length]}`;
-}
-/** A player's picture: their own choice, or the one their address gives them. A house bot's face is never anybody's choice. */
-export function avatarOf(address?: string | null, chosen?: string) {
-  const bot = houseName(address);
-  if (bot && HOUSE_FACES[bot]) return HOUSE_FACES[bot];
-  if (!address) return AVATARS[0];
-  return PICTURES.get(chosen ?? "") ?? PICTURES.get(pictureOf(address))!;
-}
 
 /* ---- what players pick from ---- */
 

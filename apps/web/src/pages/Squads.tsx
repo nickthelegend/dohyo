@@ -1,5 +1,5 @@
 /**
- * Squads: three members, one vault, two signatures to move it. Every squad hangs in the arena as a pennant with its
+ * Squads: three members, one vault, two signatures to move it. Every squad hangs in the hall as a pennant with its
  * three faces and its vault. Members, invites, vaults and records are read from the Squads contract.
  */
 import { pic } from "../art";
