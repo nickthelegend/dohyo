@@ -24,6 +24,8 @@
   .bar-logo + .bar-title { display: none; }
   .bar-title { font-size: 19px; }
   .bar-end { gap: 8px; }
+  /* A title, your fight and the balance don't fit one row: the balance waits. */
+  .bar-title ~ .bar-end > .your-fight ~ .pill { display: none; }
   .net { padding: 0 6px; margin: 0; }
   .pill-c { display: none; }
 }
@@ -289,31 +291,38 @@
 .ringside-k { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; margin-bottom: 10px; }
 .ringside .seg { background: var(--s1); }
 .join-table { min-height: 44px; display: inline-flex; align-items: center; font-size: 17px; }
-.oval { position: relative; height: min(760px, calc(100vh - 164px)); min-height: 540px; margin: 0 28px; }
-/* Only the stands and the lights: the ring in that picture would lie behind this one. */
-.oval::before { content: ""; position: absolute; inset: -68px -28px auto; height: 62%; background: var(--art-arena) 50% 0 / max(100%, 1180px) auto; opacity: 0.62; mask-image: linear-gradient(transparent 4%, #000 34%, #000 60%, transparent); }
-.oval-floor { position: absolute; left: 7%; top: 12.5%; width: 86%; height: 82.5%; overflow: visible; }
-.oval-floor * { vector-effect: non-scaling-stroke; }
-.oval-floor path { fill: none; stroke-linecap: round; }
-.oval-floor .of-base { fill: #1c1206; stroke: #04181d; stroke-width: 3; }
-.oval-floor .of-mound { fill: #573a19; stroke: #04181d; stroke-width: 3; }
-.oval-floor .of-ink { stroke: #04181d; stroke-width: 25; }
-.oval-floor .of-straw { stroke: #c8932b; stroke-width: 18; }
-.oval-floor .of-light { stroke: #f0c765; stroke-width: 5; }
-.oval-mid { position: absolute; left: 50%; top: 49%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; }
+/* The ring of a royale. Everything on it is placed by share of the picture: --x and --y point from the middle, --rx and --ry say how far out the stands are. */
+.oval { --rx: 35%; --ry: 24%; --cy: 54%; --stand: 136px; --tall-man: 144px; --wide-man: 176px; position: relative; height: min(780px, calc(100vh - 150px)); min-height: 540px; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; isolation: isolate; }
+.oval::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(46% 52% at 50% 52%, transparent 12%, rgba(0, 5, 7, 0.56) 58%, rgba(0, 5, 7, 0.76) 92%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.oval.many { --rx: 38%; --ry: 32%; --cy: 50%; --stand: 92px; }
+.os { position: absolute; left: calc(50% + var(--x) * var(--rx)); top: calc(var(--cy) + var(--y) * var(--ry)); width: var(--stand); transform: translate(-50%, -50%); font-size: 16px; font-weight: 600; }
+.os-block { display: block; width: 100%; height: auto; filter: brightness(0.66) saturate(0.9); }
+.os.empty .os-block { opacity: 0.7; }
+/* Everybody is about as tall as the next one, feet in the middle of the stand, and looks at the cup. */
+.os-man { position: absolute; left: 50%; bottom: 52%; width: var(--wide-man); height: var(--tall-man); max-width: none; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); }
+.os.ko .os-man { bottom: 46%; height: calc(var(--tall-man) * 0.7); }
+.os.r .os-man, .os.r .av { transform: translateX(-50%) scaleX(-1); }
+.os .av { position: absolute; left: 50%; bottom: 44%; transform: translateX(-50%); outline: 3px solid #04181d; }
+.os .coin { position: absolute; right: 2px; bottom: 6px; outline: 3px solid #04181d; }
+.os-says { position: absolute; left: 50%; top: calc(100% + 4px); transform: translateX(-50%); display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 9px; background: rgba(0, 5, 7, 0.78); white-space: nowrap; }
+.os-says b { display: block; max-width: 116px; overflow: hidden; text-overflow: ellipsis; }
+.os-says .num { font-size: 15px; color: var(--muted); }
+.os:hover b { color: var(--brand-soft); }
+.os.you .os-says { box-shadow: inset 0 0 0 2px var(--brand); }
+.os.ko .os-man, .os.ko .av, .os.ko .coin { filter: grayscale(0.85) brightness(0.62); }
+.os.ko b { color: var(--muted); }
+.oval.many .os-says { height: 24px; padding: 0 7px; font-size: 14px; }
+.oval.many .os-says .num, .oval.many .os-says .chip-tag { display: none; }
+.oval-mid { position: absolute; z-index: 10; left: 50%; top: 52%; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 8px; font-size: 19px; font-weight: 600; text-align: center; text-shadow: 0 1px 10px rgba(0, 5, 7, 0.85); pointer-events: none; }
+.oval-mid a { pointer-events: auto; }
 .oval-mid p { display: flex; align-items: center; gap: 8px; }
-.oval-mid .big-pot { display: block; }
-.os { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 2px; width: 128px; text-align: center; font-size: 16px; font-weight: 600; }
-.os-face { position: relative; display: block; border-radius: 50%; outline: 8px solid #3a2510; background: #3a2510; }
-.os-face .coin { position: absolute; right: -8px; bottom: -4px; outline: 4px solid #3a2510; }
-.os > b { max-width: 100%; margin-top: 6px; }
-.oval.many .os .av { width: 64px; height: 64px; }
-.os:hover > b { color: var(--brand-soft); }
-.os > .num { font-size: 16px; color: var(--muted); }
-.os.won > .num, .os.won > b { color: var(--gold-ink); }
-.os.ko .av { filter: grayscale(1); opacity: 0.4; }
-.os.ko > b { color: var(--muted); }
-.os.empty .seat { width: 72px; height: 72px; background: #2a1a09; border-color: #a9813d; }
+.oval-mid .big-pot { display: block; font-size: 76px; letter-spacing: -3.4px; }
+.oval-mid.won { top: 50%; gap: 4px; }
+.oval-cup { width: 176px; height: 176px; object-fit: contain; }
+.oval-line { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
+.oval-champ { position: relative; display: block; width: 250px; padding-top: 236px; }
+.oval-champ .os-block { filter: none; }
+.oval-champ .oval-win { position: absolute; left: 50%; bottom: 58px; height: 290px; width: auto; max-width: none; transform: translateX(-50%); }
 .your-fighter { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
 .your-fighter b { display: block; color: var(--ink); font-size: 18px; }
 @container (max-width: 699px) {
@@ -323,22 +332,22 @@
   .ringside-in { width: auto; margin: 226px var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
   .big-pot { font-size: 84px; letter-spacing: -4px; }
-  .oval { height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 660px; margin: 0; }
-  .oval::before { inset: -68px 0 auto; }
-  .oval-floor { left: 2%; width: 96%; top: 14%; height: 80%; }
-  .oval.many .os { width: 52px; }
-  .oval.many .os .av { width: 44px; height: 44px; }
-  .oval.many .os > b, .oval.many .os > .num, .oval.many .os > .chip-tag { display: none; }
-  .oval-floor .of-ink { stroke-width: 16; }
-  .oval-floor .of-straw { stroke-width: 11; }
-  .oval-floor .of-light { stroke-width: 3; }
-  .oval-mid { font-size: 16px; top: 51%; }
-  .oval-mid .big-pot { font-size: 60px; letter-spacing: -2.4px; }
-  .os { width: 100px; font-size: 14px; }
-  .os .av { width: 58px; height: 58px; }
-  .os-face .coin { width: 26px !important; height: 26px !important; }
-  .os > .num { font-size: 14px; }
-  .os.empty .seat { width: 52px; height: 52px; }
+  .oval { --rx: 31%; --ry: 32%; --cy: 52%; --stand: 78px; --tall-man: 80px; --wide-man: 90px; aspect-ratio: auto; width: 100%; height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 640px; }
+  .oval::before { background-image: radial-gradient(52% 46% at 50% 50%, transparent 12%, rgba(0, 5, 7, 0.56) 60%, rgba(0, 5, 7, 0.76) 94%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
+  .oval.many { --rx: 35.5%; --ry: 37%; --cy: 50%; --stand: 54px; }
+  .os .coin { width: 24px !important; height: 24px !important; right: -3px; bottom: 0; outline-width: 2px; }
+  .oval.many .os .av { width: 38px; height: 38px; outline-width: 2px; }
+  .oval.many .os .coin { width: 18px !important; height: 18px !important; }
+  .oval.many .os-says { display: none; }
+  .os-says { display: grid; justify-items: center; gap: 0; height: auto; padding: 2px 7px; font-size: 14px; line-height: 17px; }
+  .os-says b { max-width: 84px; }
+  .os-says .num { font-size: 13px; }
+  .oval-mid { font-size: 15px; gap: 5px; }
+  .oval-mid .big-pot { font-size: 46px; letter-spacing: -2px; }
+  .oval-cup { width: 104px; height: 104px; }
+  .oval-line { font-size: 26px; }
+  .oval-champ { width: 164px; padding-top: 158px; }
+  .oval-champ .oval-win { bottom: 38px; height: 192px; }
 }
 
 /* ---------- squads ---------- */

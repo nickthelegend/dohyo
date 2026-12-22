@@ -3,17 +3,9 @@
  * goes in here and in public/art, and nowhere else. The places are named after what they do, not after what is drawn.
  * docs/ART.md has the prompts. The page's head has three of its own in head.ts. Coin marks are real logos and live in public/coins.
  */
-import { pairOf } from "./fighters";
 
 /** Everybody who stands in the ring. */
 export { asDrawn, faceOf, pairOf, type Wrestler } from "./fighters";
-/** Every drawing faces right, so the house bot is turned round in the second corner like everybody else: no exceptions left. */
-export const isBot = (_who?: string | null) => false;
-/** One corner of the ring as Push.tsx asks for it, until the new bout brings both fighters with it. */
-export function fighterOf(who: string | null | undefined, corner: "a" | "b") {
-  const f = corner === "a" ? pairOf(who ?? "").a : pairOf("", who || "?").b!;
-  return { ready: f.ready, win: f.win ?? f.ready, ko: f.sit ?? f.lost ?? f.ready, face: f.face };
-}
 
 /** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
 export const CAST = { mascot: "Kaji", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
@@ -47,6 +39,11 @@ const FILES = {
   pot: ["pot-night.webp", 1536, 1024],
   vault: ["squad-house.webp", 1536, 1024],
   ring: ["royale-ring.webp", 1536, 1024],
+  // The same ring empty, for a royale that is on: the page puts the stands, the fighters and the cup on it.
+  royaleFloor: ["royale-floor.webp", 1536, 1024],
+  royaleTall: ["royale-floor-tall.webp", 1024, 1536],
+  block: ["block.webp", 480, 309],
+  royaleCup: ["royale-cup.webp", 640, 640],
   tunnel: ["tunnel.webp", 1536, 1024],
   stadium: ["winner.webp", 1536, 1024],
   banner: ["banner-shelf.webp", 1536, 1024],

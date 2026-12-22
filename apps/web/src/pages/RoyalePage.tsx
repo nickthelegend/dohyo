@@ -1,9 +1,10 @@
 /**
- * One royale: the fighters on the ring around the pot, each with their coin and score. The knocked out fade where they
- * stood. One row under the ring holds the thing you can do now; the drand draw and the referee are in Details.
+ * One royale: everybody on a stand of the drawn ring, the cup in the middle. Who is out sits down where they stood, and
+ * at the end the winner stands in the middle. One row under the ring holds the thing you can do now; the drand draw and
+ * the referee are in Details.
  */
-import { ART } from "../art";
-import { useState } from "react";
+import { ART, pairOf } from "../art";
+import { useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
@@ -18,6 +19,7 @@ import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { PriceChart } from "../components/PriceChart";
 import { kindOfAll } from "../lib/demo";
+import { usePicture } from "../lib/names";
 import { pct } from "../lib/live";
 
 export default function RoyalePage() {
@@ -69,7 +71,9 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       await w.send(tx, what === "start" ? `Dealt royale #${r.id}` : `Advanced royale #${r.id}`);
       reload();
     });
-  const [middle, reach] = seats.length > 8 ? [56, 27] : [53, 25];
+  const winner = st === "Finished" && r.winner ? r.entries.find((e) => e.player === r.winner) : undefined;
+  // The winner stands in the middle, so the others share the stands.
+  const round = seats.filter((e) => !winner || e !== winner);
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
   const line = joining ? (
@@ -94,18 +98,21 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   return (
     <div className="screen royale">
       <Bar back="/play/royale" title={`Royale #${r.id}`} />
-      <section className={`oval ${seats.length > 8 ? "many" : ""}`} aria-label={joining ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`}>
-        <Floor />
-        {seats.map((e, i) => {
-          // The first place stands at the bottom, nearest to you.
-          const a = Math.PI / 2 + (i / seats.length) * Math.PI * 2;
-          return <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} x={50 + Math.cos(a) * 33} y={middle + Math.sin(a) * reach} />;
-        })}
-        <div className="oval-mid">
+      <section
+        className={`oval ${round.length > 8 ? "many" : ""}`}
+        style={{ "--wide": `url(${ART.royaleFloor})`, "--tall": `url(${ART.royaleTall})` } as CSSProperties}
+        aria-label={joining ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`}
+      >
+        {round.map((e, i) => (
+          <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} at={place(i, round.length)} many={round.length > 8} />
+        ))}
+        <div className={`oval-mid ${winner ? "won" : ""}`}>
+          {winner ? <Champion e={winner} /> : <img className="oval-cup" src={ART.royaleCup} alt="" />}
+          {winner && <p className="oval-line">{line}</p>}
           <p className="big-pot num">
-            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM pot</span>
+            {stroopsToXlm(r.stake * BigInt(r.entries.length), 0)} <span>XLM{winner ? "" : " pot"}</span>
           </p>
-          <p>{line}</p>
+          {!winner && <p>{line}</p>}
           {kind && <span className="chip-tag">{kind}</span>}
         </div>
       </section>
@@ -167,58 +174,50 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   );
 }
 
-/** A point on the ring, `t` of the way round and `r` out from the middle. The box squashes the round ring into an oval. */
-const at = (t: number, r: number) => `${(500 + Math.cos(t * Math.PI * 2) * r).toFixed(1)} ${(500 + Math.sin(t * Math.PI * 2) * r).toFixed(1)}`;
-const ROPE = 462;
-/** The straw bales of the ring, each a short bend of the circle with a gap to the next. */
-const BALES = Array.from({ length: 40 }, (_, k) => {
-  const [from, to] = [(k + 0.17) / 40, (k + 0.83) / 40];
-  return `M${at(from, ROPE)}A${ROPE} ${ROPE} 0 0 1 ${at(to, ROPE)}`;
-}).join("");
+/** Where the `i`th of `n` stands, as a direction from the middle. Nobody stands straight above or below it: that is where the cup and the words are. */
+function place(i: number, n: number): [x: number, y: number] {
+  const a = (n % 2 ? 0.5 + i / n : 0.25 + (i + 0.5) / n) * Math.PI * 2;
+  return [Math.cos(a), Math.sin(a)];
+}
 
-/** The ring everyone stands on: clay inside a ring of straw bales, on its raised mound. */
-function Floor() {
+/** One stand of the ring with who is on it, their coin and how they do. */
+function Seat({ e, r, you, tag, at: [x, y], many }: { e: Entry | null; r: Royale; you: boolean; tag: boolean; at: [number, number]; many: boolean }) {
+  const names = useNames();
+  const picture = usePicture(e?.player);
+  const style = { "--x": x.toFixed(4), "--y": y.toFixed(4), zIndex: Math.round(10 + y * 8) } as CSSProperties;
+  const block = <img className="os-block" src={ART.block} alt="" />;
+  if (!e)
+    return (
+      <span className="os empty" style={style}>
+        {block}
+      </span>
+    );
+  const sym = e.slot === UNDEALT ? null : r.pool[e.slot].symbol;
+  const fought = statusOf(r.status) !== "Open";
+  const out = e.out_round > 0;
+  const does = out ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7);
+  const man = pairOf(e.player, null, { a: picture }).a;
   return (
-    <svg className="oval-floor" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <radialGradient id="ground">
-          <stop offset="0" stopColor="#6a4720" />
-          <stop offset="0.7" stopColor="#4a3014" />
-          <stop offset="1" stopColor="#2e1d0b" />
-        </radialGradient>
-      </defs>
-      <circle className="of-base" cx="500" cy="526" r="498" />
-      <circle className="of-mound" cx="500" cy="500" r="498" />
-      <circle cx="500" cy="500" r={ROPE} fill="url(#ground)" />
-      <path className="of-ink" d={BALES} />
-      <path className="of-straw" d={BALES} />
-      <path className="of-light" d={BALES} />
-    </svg>
+    <Link to={`/u/${e.player}`} className={`os ${out ? "ko" : ""} ${you ? "you" : ""} ${x > 0.01 ? "r" : ""}`} style={style} aria-label={`${you ? "You" : nameOf(names, e.player)}${fought ? `, ${does}` : ""}`}>
+      {block}
+      {many ? <Avatar address={e.player} size={56} /> : <img className="os-man" src={out ? (man.sit ?? man.ready) : man.ready} alt="" />}
+      {sym && <CoinToken sym={sym} size={many ? 24 : 30} />}
+      <span className="os-says">
+        <b className="lines-1">{you ? "You" : nameOf(names, e.player)}</b>
+        {fought && <span className="num">{does}</span>}
+        {tag && <KindTag a={e.player} />}
+      </span>
+    </Link>
   );
 }
 
-/** One place on the ring: the fighter, their coin, and where they stand. */
-function Seat({ e, r, you, tag, x, y }: { e: Entry | null; r: Royale; you: boolean; tag: boolean; x: number; y: number }) {
-  const names = useNames();
-  const place = { left: `${x}%`, top: `${y}%` };
-  if (!e)
-    return (
-      <span className="os empty" style={place}>
-        <span className="seat" />
-      </span>
-    );
-  const won = r.winner === e.player;
-  const sym = e.slot === UNDEALT ? null : r.pool[e.slot].symbol;
-  const fought = statusOf(r.status) !== "Open";
+/** The last one standing, as they won. */
+function Champion({ e }: { e: Entry }) {
+  const man = pairOf(e.player, null, { a: usePicture(e.player) }).a;
   return (
-    <Link to={`/u/${e.player}`} className={`os ${e.out_round ? "ko" : ""} ${won ? "won" : ""}`} style={place} aria-label={`${you ? "You" : nameOf(names, e.player)}${fought ? `, ${e.out_round ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7)}` : ""}`}>
-      <span className="os-face">
-        <Avatar address={e.player} size={won ? 108 : 84} ring={won ? "gold" : you ? "you" : undefined} />
-        {sym && <CoinToken sym={sym} size={32} />}
-      </span>
-      <b className="lines-1">{you ? "You" : nameOf(names, e.player)}</b>
-      {fought && <span className="num">{e.out_round ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7)}</span>}
-      {tag && <KindTag a={e.player} />}
+    <Link to={`/u/${e.player}`} className="oval-champ" aria-label="The winner's profile">
+      <img className="os-block" src={ART.block} alt="" />
+      <img className="oval-win" src={man.win ?? man.ready} alt="" />
     </Link>
   );
 }
