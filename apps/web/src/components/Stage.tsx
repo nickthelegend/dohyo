@@ -9,7 +9,7 @@ import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
-import { kindOfAll } from "../lib/demo";
+import { houseName, kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
 import type { pairOf } from "../fighters";
 import { leadIn, stanceOf, type BoutFacts } from "../bout/facts";
@@ -97,6 +97,8 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
     const t = setTimeout(() => setPatient(false), 5_000);
     return () => clearTimeout(t);
   }, []);
+  // A plain account may be one of the house. Nobody is drawn until the register has been read, which brings the names too.
+  const cast = !patient || Object.keys(names).length > 0 || ![c.creator, c.joiner].some((x) => x?.startsWith("G") && !houseName(x));
   const ready = !((ph === "live" || ph === "settling") && patient && feed && (a === null || b === null));
   useEffect(() => ring.current?.score(lead, near), [ring, lead, near, ready, stance]);
 
@@ -121,6 +123,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
         b={pair.b}
         phase={stance}
         ready={ready}
+        cast={cast}
         at={stance === "ready" ? Math.max(0, 5 - left) : 0}
         winner={decided ? ahead : null}
         pace={0.22}

@@ -49,11 +49,15 @@ function fits(who: string, x: Look) {
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
 }
 
+const ids = arg("id")?.split(",").map(BigInt);
+// Asked before any browser starts, so looking for a fight costs nothing.
+const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
+if (!ids && !live) {
+  console.log("no fight is on right now");
+  process.exit(3);
+}
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
-  const ids = arg("id")?.split(",").map(BigInt);
-  const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
-  if (!ids && !live) throw new Error("no fight is on right now");
   if (live) {
     const end = Number(live.start_ts) + live.rounds * RESOLUTION;
     say("all", `#${live.id} is on: ${live.a.market.symbol} ${live.a.up ? "up" : "down"} against ${live.b.market.symbol} ${live.b.up ? "up" : "down"}, ${Math.round(end - now())} s to go`);

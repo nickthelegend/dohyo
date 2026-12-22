@@ -25,7 +25,7 @@
 .st-fighter.beaten { opacity: 0.72; }
 .st-who .chip-tag, .st-tag .chip-tag { height: 20px; }
 .st-tag { display: none; }
-.st-id { display: grid; min-width: 0; }
+.st-id { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .st-who { display: flex; align-items: center; gap: 8px; font-size: 18px; min-width: 0; }
 .st-fighter.b .st-who, .st-fighter.b .st-call { justify-content: flex-end; }
 .st-fighter.b .st-id { justify-items: end; }

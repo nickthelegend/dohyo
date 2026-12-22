@@ -28,6 +28,8 @@ export interface RingProps {
   phase: Phase;
   /** False while the first scores are on their way: the ring shows once it knows where they stand. */
   ready?: boolean;
+  /** False while it isn't known yet who stands there: nothing is loaded for somebody else. */
+  cast?: boolean;
   /** How many seconds of this phase had passed when it began here. */
   at?: number;
   winner?: Side | null;
@@ -44,7 +46,7 @@ export interface RingProps {
 const RING = "/art/ring-night.webp";
 type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean; left?: string };
 
-export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
+export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -63,6 +65,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
 
   /* ---- the pictures, then the ring ---- */
   useEffect(() => {
+    if (!cast) return;
     let gone = false;
     let own: Bout | null = null;
     // A fight that is over needs its last poses at once; one that goes on can wait for them.
@@ -83,7 +86,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
     };
     // One ring for as long as the page is open. Who stands in it changes below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [still, pace, coins]);
+  }, [still, pace, coins, cast]);
   const [ida, idb] = [a.ready, b?.ready];
   // The end can wait for its pictures: they load once the two are at it.
   const late = phase !== "rest" && phase !== "enter";
@@ -123,7 +126,10 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
   useEffect(() => {
     const el = over.current;
     if (!bout || !el) return;
-    const tell = () => bout.under(el.offsetHeight);
+    const tell = () => {
+      bout.under(el.offsetHeight);
+      box.current?.style.setProperty("--names", `${el.offsetHeight || 60}px`);
+    };
     const watch = new ResizeObserver(tell);
     watch.observe(el);
     tell();
@@ -150,7 +156,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       const top = seen?.top ?? h * 0.4;
       const room = top - under;
       // Over their heads if there is room for it, else on the clay under their feet. Never on a face.
-      const y = room > size * 1.15 ? under + room / 2 : Math.min(h - size * 0.62, (seen?.floor ?? h * 0.75) + size * 0.62);
+      const y = room > size * 1.8 ? under + room / 2 : Math.min(h - size * 0.62, (seen?.floor ?? h * 0.75) + size * 0.62);
       setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, top: y, size }));
     },
     [bout],
