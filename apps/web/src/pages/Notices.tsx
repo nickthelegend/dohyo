@@ -2,8 +2,10 @@
 import { ART } from "../art";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Notice } from "@agon/sdk";
-import { useNow } from "../lib/hooks";
+import { statusOf, stroopsToXlm, type Clash, type Notice } from "@agon/sdk";
+import { useNow, usePoll } from "../lib/hooks";
+import { agon } from "../lib/arena";
+import { useWallet } from "../lib/wallet";
 import { noticeOf } from "../lib/people";
 import { social, store, useStore } from "../lib/social";
 import { Unlock } from "../chat/Chat";
@@ -93,8 +95,29 @@ function All() {
 
 const PICTURE = { fight_ended: ART.bell, vote: ART.escrow } as const;
 
+// A finished fight never changes again, so each is read once.
+const read = new Map<string, Promise<Clash>>();
+function fightOf(id: string) {
+  const known = read.get(id) ?? agon.clash.get(BigInt(id));
+  read.set(id, known);
+  known.catch(() => read.delete(id));
+  return known;
+}
+
+/** How your own fight ended, by the contract: against whom, and what it brought. Null for a vault's fight, which has the server's line. */
+function useOutcome(n: Notice) {
+  const w = useWallet();
+  const c = usePoll(async () => (n.kind === "fight_ended" && n.clash ? fightOf(n.clash) : null), [n.kind, n.clash], 0).data;
+  if (!c || !w.address || (statusOf(c.status) !== "Settled" && statusOf(c.status) !== "Refunded")) return null;
+  const rival = c.creator === w.address ? c.joiner : c.joiner === w.address ? c.creator : null;
+  if (!rival) return null;
+  const end = !c.winner ? "even" : c.winner === w.address ? "won" : "lost";
+  return { rival, end, xlm: stroopsToXlm(c.stake) } as const;
+}
+
 function Item({ n, now, day }: { n: Notice; now: number; day?: string }) {
   const names = useNames();
+  const o = useOutcome(n);
   const s = useStore();
   const [done, setDone] = useState<string | null>(null);
   const w = noticeOf(n);
@@ -105,7 +128,7 @@ function Item({ n, now, day }: { n: Notice; now: number; day?: string }) {
       {day && <li className="n-day">{day}</li>}
       <li className={`n-row ${n.read ? "" : "fresh"}`}>
         <Link to={w.to}>
-          {n.kind === "fight_ended" || n.kind === "vote" || !n.who ? <img className="n-art" src={PICTURE[n.kind as "vote"] ?? ART.bell} alt="" width={640} height={640} /> : <Avatar address={n.who.address} size={48} />}
+          {o ? <Avatar address={o.rival} size={48} /> : n.kind === "fight_ended" || n.kind === "vote" || !n.who ? <img className="n-art" src={PICTURE[n.kind as "vote"] ?? ART.bell} alt="" width={640} height={640} /> : <Avatar address={n.who.address} size={48} />}
           <span className="grow">
             <b>
               {n.who && (
@@ -113,8 +136,17 @@ function Item({ n, now, day }: { n: Notice; now: number; day?: string }) {
                   {n.who.name || nameOf(names, n.who.address)} <KindTag a={n.who.address} />{" "}
                 </>
               )}
-              <span>{done ?? w.says}</span>
+              {o ? (
+                <span>
+                  {o.end === "won" ? "You beat " : o.end === "even" ? "Dead heat with " : ""}
+                  {nameOf(names, o.rival)} <KindTag a={o.rival} />
+                  {o.end === "lost" && " beat you"}
+                </span>
+              ) : (
+                <span>{done ?? w.says}</span>
+              )}
             </b>
+            {o && <span className={`num ${o.end === "won" ? "up" : o.end === "lost" ? "down" : ""}`}>{o.end === "even" ? `${o.xlm} XLM back` : `${o.end === "won" ? "+" : "−"}${o.xlm} XLM`}</span>}
             {w.quote && <span className="lines-2">{w.quote}</span>}
           </span>
           <time className="num">{since(n.at, now)}</time>

@@ -5,6 +5,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FIGHT_MARKETS, stroopsToXlm, type SearchResult } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow } from "../lib/hooks";
+import { useSquadPeople } from "../lib/squad-people";
 import { clashOf } from "../lib/calls";
 import { phaseOf, useClashes } from "../lib/arena";
 import { social } from "../lib/social-client";
@@ -48,6 +49,8 @@ export default function Search() {
   // The last answer stays while the next one is on its way.
   const r = typed ? got.r : undefined;
   const fights = useMemo(() => r?.fights.map(clashOf) ?? [], [r]);
+  // Who is in them, from the chain: people's squads come first, and one of only our own accounts says so.
+  const { kind, people } = useSquadPeople(!!r?.squads.length);
   const none = r && got.q === typed && !r.players.length && !r.squads.length && !r.coins.length && !r.fights.length;
   const coins = r ? r.coins.map((c) => c.symbol) : typed ? [] : POPULAR;
   return (
@@ -74,13 +77,15 @@ export default function Search() {
           <section>
             <h2>Squads</h2>
             <ul className="p-list">
-              {/* Many squads can have one name: the furthest on first, then the fullest vault. */}
-              {[...r.squads].sort((a, b) => b.level - a.level || Number(BigInt(b.facts.balance) - BigInt(a.facts.balance))).map((s) => (
+              {/* Many squads can have one name: people's first, then the furthest on, then the fullest vault. */}
+              {[...r.squads].sort((a, b) => Number(people(b.id)) - Number(people(a.id)) || b.level - a.level || Number(BigInt(b.facts.balance) - BigInt(a.facts.balance))).map((s) => (
                 <li key={s.id} className="p-row">
                   <Link to={`/squads/${s.id}`}>
                     <Crest s={s} size={48} />
                     <span className="grow">
-                      <b className="lines-1">{s.name}</b>
+                      <b className="lines-1">
+                        {s.name} {kind(s.id) && <i className="chip-tag">{kind(s.id)}</i>}
+                      </b>
                       <span className="num">{s.members === 1 ? "1 member" : `${s.members} members`}</span>
                     </span>
                     <span className="num p-end">{stroopsToXlm(BigInt(s.facts.balance), 0)} XLM</span>

@@ -11,6 +11,7 @@ import { useWallet } from "../lib/wallet";
 import { short, useMedia, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
 import { social } from "../lib/social-client";
+import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
 import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
@@ -259,7 +260,7 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
       {rows.length > 12 && (
         <div className="rows-foot">
           <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-            {every ? "Fewer" : `All ${rows.length}`}
+            {every ? "Fewer" : "All"}
           </button>
         </div>
       )}
@@ -302,6 +303,7 @@ function SquadPodium() {
   const phone = useMedia("(max-width: 699px)");
   const top = usePoll(() => social.podium(), [], 60_000);
   const d = top.data;
+  const { kind } = useSquadPeople(!!d?.squads.length);
   if (top.error && !d) return <ErrorBox error={top.error} onRetry={top.reload} />;
   if (!d) return <SkeletonRows n={3} h={140} />;
   if (!d.squads.length)
@@ -326,6 +328,7 @@ function SquadPodium() {
                 <Link to={`/squads/${s.id}`} className="pod-who">
                   <Crest s={s} size={i === 0 ? (phone ? 96 : 132) : phone ? 76 : 104} />
                   <b className="lines-1">{s.name}</b>
+                  {kind(s.id) && <i className="chip-tag">{kind(s.id)}</i>}
                 </Link>
               ) : (
                 <span className="pod-who">
