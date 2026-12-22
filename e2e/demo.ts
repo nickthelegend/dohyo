@@ -60,13 +60,16 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
   await virtualAuthenticator(page);
   if (headed) await page.evaluate(`window.moveTo(${x}, 0)`).catch(() => undefined);
   await page.goto(`${WEB}/me`);
+  await page.getByRole("button", { name: "Pick your name" }).click();
   await page.getByLabel("Fighter name").first().fill(name);
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
-  // The profile links the account on stellar.expert; the wallet tab lists its transactions.
+  // The name sheet links the account on stellar.expert; the transactions sheet lists what it did.
+  await page.getByRole("button", { name: "Name", exact: true }).click();
   const href = (await page.locator('a[href*="/contract/C"]').first().getAttribute("href")) ?? "";
   const address = href.split("/").pop() ?? "";
-  await page.getByRole("tab", { name: "Wallet & keys" }).click();
+  await page.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("button", { name: "Transactions" }).click();
   await waitText(page, "Funded from testnet friendbot", 120_000);
   noteScriptAccount(address, "pnpm demo");
   log(name, "passkey account created and funded", address);
@@ -76,6 +79,15 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
 /** Every tx the app recorded for this player (the /me activity list, from localStorage). */
 async function activity(p: Player) {
   return (await p.page.evaluate(`JSON.parse(localStorage.getItem("agon:activity:${p.address}") ?? "[]")`)) as { label: string; hash: string; at: number; via: string }[];
+}
+
+/** Waits until the app has recorded a transaction with this label. */
+async function recorded(p: Player, label: string) {
+  for (let i = 0; i < 80; i++) {
+    if ((await activity(p)).some((a) => a.label.includes(label))) return;
+    await p.page.waitForTimeout(1500);
+  }
+  throw new Error(`[${p.name}] "${label}" never landed: ${(await errorShown(p)) ?? "no page error"}`);
 }
 
 async function errorShown(p: Player): Promise<string | null> {
@@ -124,7 +136,9 @@ async function main() {
   if (only.has("clash")) {
     await ada.page.goto(`${WEB}/play/clash`);
     await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM", exact: true }).click();
+    await ada.page.getByRole("button", { name: /More/ }).last().click();
     await ada.page.getByRole("group", { name: "Your rival" }).getByRole("button", { name: "A friend" }).click();
+    await ada.page.getByRole("button", { name: "Done" }).click();
     await ada.page.getByRole("button", { name: /Find a rival · 2 XLM/ }).first().click();
     await opened(ada, /\/clash\/\d+/);
     clashPath = new URL(ada.page.url()).pathname;
@@ -141,11 +155,14 @@ async function main() {
   if (only.has("room")) {
     for (const p of [ada, bo]) {
       await p.page.goto(`${WEB}/me`);
-      await p.page.getByRole("tab", { name: "Wallet & keys" }).click();
-      await clickAndWait(p, "Deposit", /Deposited 5 XLM/);
+      await p.page.getByRole("button", { name: "Room wallet" }).click();
+      await p.page.getByRole("button", { name: "Deposit" }).click();
+      await recorded(p, "Deposited 5 XLM");
       log(p.name, "deposited 5 XLM to the room wallet");
     }
-    await clickAndWait(ada, "Start a 2-hour session", /Session key added/);
+    await ada.page.goto(`${WEB}/me#session`);
+    await ada.page.getByRole("button", { name: "Start a 2-hour session" }).click();
+    await recorded(ada, "Session key added");
     log("Ada", "added a Rooms session key (context rule scoped to the Rooms contract)");
     await roomInWindow(75);
     await ada.page.goto(`${WEB}/rooms/1`);
@@ -165,15 +182,18 @@ async function main() {
   if (only.has("royale") && cy) {
     await ada.page.goto(`${WEB}/play/royale`);
     await ada.page.getByRole("group", { name: "Seats" }).getByRole("button", { name: "3", exact: true }).click();
+    await ada.page.getByRole("button", { name: "More", exact: true }).last().click();
     await ada.page.getByRole("group", { name: "Empty seats" }).getByRole("button", { name: "Friends first" }).click();
     // Two friends still have to sit down, so leave them a full window.
     await ada.page.getByRole("group", { name: "Joining closes" }).getByRole("button", { name: "~10 min" }).click();
+    await ada.page.getByRole("button", { name: "Done" }).click();
     await ada.page.getByRole("button", { name: /Host · 1 XLM/ }).first().click();
     await opened(ada, /\/royale\/\d+/);
     royalePath = new URL(ada.page.url()).pathname;
     log("Ada", "started royale", royalePath);
     for (const p of [bo, cy]) {
       await p.page.goto(`${WEB}${royalePath}`);
+      await p.page.getByRole("button", { name: /Take a seat/ }).click({ timeout: 60_000 });
       await clickAndWait(p, /Enter for 1.00 XLM/, /Your fighter/);
       log(p.name, "entered royale", royalePath);
     }
@@ -193,7 +213,7 @@ async function main() {
     for (const p of [bo, cy]) {
       await p.page.goto(invite);
       await p.page.getByRole("button", { name: "Join this squad" }).click({ timeout: 60_000 });
-      await p.page.waitForFunction(`document.querySelector(".members")?.innerText.includes(${JSON.stringify(p.name)})`, undefined, { timeout: 120_000 }).catch(async () => {
+      await p.page.waitForFunction(`document.querySelector(".keys-row")?.innerText.includes(${JSON.stringify(p.name)})`, undefined, { timeout: 120_000 }).catch(async () => {
         throw new Error(`[${p.name}] joining the squad: ${(await errorShown(p)) ?? "no page error"}`);
       });
       log(p.name, "took a seat with the link");
@@ -204,8 +224,9 @@ async function main() {
     await ada.page.getByRole("button", { name: "Fund vault" }).click();
     await ada.page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 120_000 });
     log("Ada", "funded the vault with 5 XLM");
+    await ada.page.getByRole("button", { name: "Pick a fight" }).click();
     await ada.page.getByRole("button", { name: "Propose", exact: true }).click();
-    await waitText(ada.page, /is up for a vote/i, 60_000);
+    await ada.page.getByRole("button", { name: "Sign with my passkey" }).waitFor({ timeout: 60_000 });
     log("Ada", "proposed: open a clash from the vault");
     await clickAndWait(ada, "Sign with my passkey", /1\/2 signed/, 120_000);
     log("Ada", "signed the proposal (1 of 2)");
@@ -219,17 +240,18 @@ async function main() {
   // ---------------- Outcomes ----------------
   if (clashPath) {
     await ada.page.goto(`${WEB}${clashPath}`);
-    await waitText(ada.page, /The contract paid|Dead heat|Draw|Void/, 15 * 60_000, ".stage");
+    await waitText(ada.page, /\bpaid\b|Dead heat|No price/, 15 * 60_000, ".stage");
     log("Ada", "clash settled", (await ada.page.locator(".stage").innerText()).replace(/\s+/g, " ").slice(0, 200));
   }
   if (only.has("room")) {
     await ada.page.goto(`${WEB}/rooms/1`);
+    await ada.page.getByRole("button", { name: "Recent rounds" }).click({ timeout: 60_000 });
     await waitText(ada.page, /Up won|Down won|refunded/, 15 * 60_000);
     log("Ada", "room round settled");
   }
   if (royalePath) {
     await ada.page.goto(`${WEB}${royalePath}`);
-    await waitText(ada.page, /Last one standing|Void|Cancelled/, 20 * 60_000);
+    await waitText(ada.page, /took it all|Every entry went back/, 20 * 60_000);
     log("Ada", "royale finished", (await ada.page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 300));
   }
 

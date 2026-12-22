@@ -3,7 +3,7 @@
  * with them (horizontal overflow, console and page errors, contrast, text size, touch targets). The signed-in pass creates one real passkey
  * account on testnet with Chrome's virtual authenticator.
  *
- *   AGON_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390]
+ *   AGON_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--dpr=2]
  */
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -74,6 +74,7 @@ async function signIn(ctx: BrowserContext): Promise<Page> {
   const page = await ctx.newPage();
   await virtualAuthenticator(page);
   await page.goto(`${WEB}/me`);
+  await page.getByRole("button", { name: "Pick your name" }).click();
   await page.getByLabel("Fighter name").first().fill("Ada");
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
@@ -83,7 +84,7 @@ async function signIn(ctx: BrowserContext): Promise<Page> {
 
 const browser = await chromium.launch({ channel: "chrome" });
 for (const w of widths) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: w < 600 ? 2 : 1, hasTouch: w < 600 });
+  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: Number(arg("dpr") ?? (w < 600 ? 2 : 1)), hasTouch: w < 600 });
   let keep: Page | null = null;
   if (signedIn) keep = await signIn(ctx);
   await shoot(ctx, w, signedIn ? "-in" : "");

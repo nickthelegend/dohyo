@@ -43,12 +43,15 @@ page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
 await virtualAuthenticator(page);
 try {
-  // 1. The headline: one tap from a cold page to a matched fight.
+  // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
   await go(page, "/home");
   await page.getByRole("button", { name: "Fight Talos now" }).click({ timeout: 60_000 });
+  await page.getByLabel("Fighter name").fill("Ada");
+  await shot(page, "alone-name");
+  await page.getByRole("button", { name: "Create my passkey account" }).click();
   await page.waitForURL(/\/clash\/\d+/, { timeout: 180_000 });
   const fight = page.url();
-  done(`one tap made an account and opened ${new URL(fight).pathname}`);
+  done(`a name made an account and opened ${new URL(fight).pathname}`);
   await waitText(page, /starts in|to the bell|bell/i, 60_000);
   await page.waitForFunction("document.querySelector('.stage')?.innerText.includes('Talos')", undefined, { timeout: 60_000 });
   done("Talos took the other corner");
@@ -56,7 +59,7 @@ try {
 
   // 2. A room round while the clash runs.
   await go(page, "/rooms/1");
-  await page.getByRole("button", { name: "Deposit 5 XLM to the room wallet" }).click({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Deposit 5 XLM" }).click({ timeout: 60_000 });
   await page.getByRole("button", { name: "Bet 1 XLM Up" }).click({ timeout: 90_000 });
   await waitText(page, "You're in", 90_000);
   done("bet a room round");
@@ -74,6 +77,7 @@ try {
   done("house bots took two seats and the contract deployed the vault");
   await page.getByRole("button", { name: "Fund vault" }).click();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
+  await page.getByRole("button", { name: "Pick a fight" }).click();
   await page.getByRole("button", { name: "Propose", exact: true }).click();
   await page.getByRole("button", { name: "Sign with my passkey" }).click({ timeout: 60_000 });
   await waitText(page, "sent", 120_000, ".a-top");
