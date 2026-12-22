@@ -139,6 +139,11 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
           {t.error && !t.messages.length && <ErrorBox error={t.error} onRetry={() => void store.open(channel)} />}
           {t.loading && !list.length && (
             <div className="chat-wait">
+              {s.starting && (
+                <div className="day" role="status">
+                  <span>Reading testnet. This happens once.</span>
+                </div>
+              )}
               <SkeletonRows n={4} h={56} />
             </div>
           )}

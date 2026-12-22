@@ -30,6 +30,8 @@ export const DRAWN: Record<string, readonly Pose[]> = {
   taku: POSES,
   kaji: POSES,
   iwao: POSES,
+  kashi: POSES,
+  sugi: POSES,
 };
 
 /** One fighter of a bout: an address per pose. A pose that isn't drawn yet is missing; `ready` is always there. */
@@ -63,7 +65,7 @@ export const hash = (s: string) => {
 /** Whose drawing somebody fights as, and the belt they asked for. Only a gold or a white one is a wish: cyan is what everybody starts with. */
 function castOf(address: string, picture = ""): { drawing: string; wish?: Belt } {
   const bot = houseName(address)?.toLowerCase();
-  // Kashi and Sugi stand in the ring as Iwao until they are drawn.
+  // A house bot is itself. One this app has no drawing of would stand there as Iwao.
   if (bot) return { drawing: DRAWN[bot] ? bot : "iwao" };
   const chosen = /^f([1-6])(-gold|-marble)?(?:-sea|-stone)?$/.exec(picture);
   if (!chosen) return { drawing: PLAYABLE[hash(address) % PLAYABLE.length][0] };

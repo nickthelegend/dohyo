@@ -3,6 +3,7 @@
  * off-chain parts that are labelled as such in the app (room chat, the squad
  * signing inbox, share cards, the optional Haiku coach).
  */
+import "./http.ts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
