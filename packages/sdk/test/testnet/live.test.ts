@@ -17,7 +17,7 @@ describe("Stellar testnet", () => {
     expect(Array.isArray(ev)).toBe(true);
     for (const e of ev) {
       expect(e.txHash).toMatch(/^[0-9a-f]{64}$/);
-      expect(["clash", "room", "royale"]).toContain(e.kind);
+      expect(["clash", "room", "royale", "season", "squad"]).toContain(e.kind);
     }
     console.info(`${ev.length} Agon contract events in the RPC window`);
   }, 60_000);
