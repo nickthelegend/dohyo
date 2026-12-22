@@ -21,7 +21,7 @@ const APART = 206;
 const [NOSE, STEP_BACK, LINE] = [16, 56, 104];
 /** Where the loser comes down: on the floor in front of the ring, so they stay in the picture. A low, wide picture has no floor in front, so there it's just over the rope, and they fly lower. */
 const OUT = { x: 452, z: 214, up: 900 };
-const OUT_LOW = { x: 452, z: 118, up: 600 };
+const OUT_LOW = { x: 452, z: 118, up: 480 };
 /** Whoever lands there is nearer to us, and drawn that much bigger. */
 const NEARER = 0.22;
 /** A tall screen sees this much night above the picture. */

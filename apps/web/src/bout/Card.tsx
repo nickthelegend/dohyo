@@ -11,7 +11,7 @@ export function TournamentCard({ t, fresh, className = "" }: { t: Tournament; fr
   const more = MOVE_UP - t.wins;
   const wins = `${t.wins} ${t.wins === 1 ? "win" : "wins"}`;
   return (
-    <section className={`tcard ${t.up ? "up" : ""} ${className}`} aria-label={`Tournament card: ${wins}, ${t.losses} lost, ${t.left} to go`}>
+    <section className={`tcard ${t.up ? "made" : ""} ${className}`} aria-label={`Tournament card: ${wins}, ${t.losses} lost, ${t.left} to go`}>
       <p>
         <b className="num">{wins}</b>
         <span className="num">{t.up ? "A winning card" : more > t.left ? `${t.losses} lost` : `${more} more for a winning card`}</span>

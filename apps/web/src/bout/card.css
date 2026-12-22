@@ -2,15 +2,15 @@
 .tcard p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-size: 16px; line-height: 22px; }
 .tcard b { font-size: 18px; font-weight: 700; }
 .tcard span { color: var(--muted); }
-.tcard.up span { color: var(--gold-ink); font-weight: 600; }
-.tcard svg { width: 100%; height: auto; display: block; overflow: visible; }
+.tcard.made span { color: var(--gold-ink); font-weight: 600; }
+.tcard svg { max-width: 460px; width: 100%; height: auto; display: block; overflow: visible; }
 .tcard path { fill: none; stroke: var(--s4); stroke-width: 2; stroke-linejoin: round; }
 .tcard path.w { fill: #fff; stroke: #fff; }
 .tcard path.l { fill: #2b434d; stroke: #55717c; }
 .tcard path.new { transform-box: fill-box; }
-.tcard:not(.up) path.new, .tcard.up path.new { animation: star-in 0.5s 0.25s var(--ease) both; }
+.tcard path.new { animation: star-in 0.5s 0.25s var(--ease) both; }
 @keyframes star-in { from { opacity: 0; stroke-width: 14; } }
-.tcard.up path.w { fill: #ffd75a; stroke: #ffd75a; }
+.tcard.made path.w { fill: #ffd75a; stroke: #ffd75a; }
 .tways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .tways li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--s1); color: var(--dim); font-size: 16px; font-weight: 600; }
 .tways li.got { color: var(--ink); }

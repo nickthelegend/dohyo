@@ -69,5 +69,5 @@ async function cutOf(src: string): Promise<Cut> {
 const pick = async (w: Wrestler, poses: Pose[]) => Object.fromEntries((await Promise.all(poses.map(async (p) => (w[p] ? ([p, await cutOf(w[p]!)] as const) : null)))).filter((x) => x !== null));
 /** The two poses a bout begins with. */
 export const firstLook = (w: Wrestler) => pick(w, ["ready", "push"]) as Promise<Look>;
-/** The ones for how it ends. They can wait until the two are at it. */
-export const lastLook = (w: Wrestler) => pick(w, ["win", "lost", "sit"]) as Promise<Partial<Look>>;
+/** The ones for how it ends. They can wait until the two are at it; where the end is known, one of them has no need of the other's. */
+export const lastLook = (w: Wrestler, won?: boolean) => pick(w, won === undefined ? ["win", "lost", "sit"] : won ? ["win"] : ["lost", "sit"]) as Promise<Partial<Look>>;

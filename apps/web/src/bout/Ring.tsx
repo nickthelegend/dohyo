@@ -42,7 +42,7 @@ export interface RingProps {
 }
 
 const RING = "/art/ring-night.webp";
-type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean };
+type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean; left?: string };
 
 export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
@@ -56,7 +56,8 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
   const hall = useRef<Hall>(null);
   hall.current ??= new Hall();
   const looks = useRef<{ a: Look; b: Look | null } | null>(null);
-  const now = useRef({ leads, phase, near: 0 });
+  const now = useRef({ leads, phase, winner, near: 0 });
+  now.current.winner = winner;
   now.current.leads = leads;
   now.current.phase = phase;
 
@@ -65,8 +66,8 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
     let gone = false;
     let own: Bout | null = null;
     // A fight that is over needs its last poses at once; one that goes on can wait for them.
-    const look = async (w: Wrestler): Promise<Look> => ({ ...(await firstLook(w)), ...(now.current.phase === "over" ? await lastLook(w).catch(() => ({})) : {}) });
-    void Promise.all([picture(RING), look(a), b && look(b)]).then(
+    const look = async (w: Wrestler, side: Side): Promise<Look> => ({ ...(await firstLook(w)), ...(now.current.phase === "over" ? await lastLook(w, now.current.winner ? now.current.winner === side : undefined).catch(() => ({})) : {}) });
+    void Promise.all([picture(RING), look(a, "a"), b && look(b, "b")]).then(
       ([ring, la, lb]) => {
         if (gone || !canvas.current) return;
         looks.current = { a: la, b: lb };
@@ -90,8 +91,8 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
     if (!bout) return;
     let gone = false;
     const put = async (more: boolean) => {
-      const one = async (w: Wrestler): Promise<Look> => ({ ...(await firstLook(w)), ...(more ? await lastLook(w) : {}) });
-      const [la, lb] = await Promise.all([one(a), b && one(b)]);
+      const one = async (w: Wrestler, side: Side): Promise<Look> => ({ ...(await firstLook(w)), ...(more ? await lastLook(w, winner ? winner === side : undefined) : {}) });
+      const [la, lb] = await Promise.all([one(a, "a"), b && one(b, "b")]);
       if (gone) return;
       looks.current = { a: la, b: lb };
       bout.cast(la, lb);
@@ -102,7 +103,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       gone = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bout, ida, idb, late]);
+  }, [bout, ida, idb, late, winner]);
 
   /* ---- where the fight is ---- */
   const begun = useRef<Bout | null>(null);
@@ -142,7 +143,9 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       if (call && hud) {
         // Somebody flies through the picture and somebody stands in it, so these words take the names' place.
         const from = parseFloat(getComputedStyle(hud).paddingTop);
-        return setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, call, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82) }));
+        // On a wide screen the one who flies comes up that high, so the words stand on the winner's side.
+        const side = w > 700 && now.current.winner;
+        return setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, call, left: side ? (side === "a" ? "33%" : "67%") : undefined, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82, side ? (w * 0.94) / text.length : 99) }));
       }
       const top = seen?.top ?? h * 0.4;
       const room = top - under;
@@ -218,7 +221,7 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
       </div>
       <div className="ring-words" role="status">
         {words && (
-          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
+          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, left: words.left, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
             {words.text}
           </b>
         )}
