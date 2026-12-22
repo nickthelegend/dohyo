@@ -57,7 +57,7 @@ export async function patient<T>(fn: () => Promise<T>, tries = 4): Promise<T> {
       return await fn();
     } catch (e) {
       const text = `${(e as Error)?.message ?? ""} ${JSON.stringify(e) ?? ""}`;
-      if (i >= tries || !/queue full|-32004|\b429\b|Too Many Requests/i.test(text)) throw e;
+      if (i >= tries || !(/queue full|-32004|\b429\b|Too Many Requests/i.test(text) || text.includes(`Account not found: ${TESTNET.readAccount}`))) throw e;
       await new Promise((r) => setTimeout(r, 400 * 2 ** i));
     }
   }
