@@ -16,7 +16,7 @@ import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
-import { settleLine, useRace } from "../lib/live";
+import { pct, settleLine, useRace } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
@@ -410,7 +410,7 @@ function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: 
             </span>
             <span role="cell" className="num">{usd(r.p[0])}</span>
             <span role="cell" className="num">{usd(r.p[1])}</span>
-            <span role="cell" className="num sc">{r.mv === null ? "–" : `${r.mv >= 0 ? "+" : "−"}${Math.abs(r.mv).toFixed(3)}%`}</span>
+            <span role="cell" className="num sc">{pct(r.mv)}</span>
           </div>
         ))}
       </div>

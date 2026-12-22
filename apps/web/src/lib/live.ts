@@ -327,4 +327,4 @@ export function useRace(c: Clash | undefined, now: number, fine = false): Race {
   };
 }
 
-export const pct = (m: number | null) => (m === null ? "–" : `${m >= 0 ? "+" : "−"}${Math.abs(m).toFixed(3)}%`);
+export { pct } from "./pct";
