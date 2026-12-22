@@ -32,7 +32,7 @@ export async function clashCard(id: bigint, nameOf: (address: string) => string)
   <rect x="0" y="0" width="1200" height="6" fill="#19e6f5"/>
   <rect x="600" y="0" width="600" height="6" fill="#e4dcc6"/>
   <text x="60" y="80" font-size="30" font-weight="800" font-style="italic" fill="#eef9fa" font-family="Inter, Arial" letter-spacing="-1">${esc(PRODUCT.toLowerCase())}</text>
-  <text x="1140" y="80" text-anchor="end" font-size="24" fill="#9db0b5" font-family="JetBrains Mono, monospace">CLASH #${c.id} · ${c.rounds * 5} MIN · ${esc(stroopsToXlm(c.stake))} XLM</text>
+  <text x="1140" y="80" text-anchor="end" font-size="24" fill="#9db0b5" font-family="JetBrains Mono, monospace">CLASH #${c.id} · ${c.rounds * 5} MIN · ${esc(stroopsToXlm(c.stake))} XLM EACH</text>
   ${corner(60, nameA, c.a, c.a_score, c.a_start, c.a_end, aWon, "#19e6f5")}
   ${corner(660, nameB, c.b, c.b_score, c.b_start, c.b_end, bWon, "#e4dcc6")}
   <text x="600" y="330" text-anchor="middle" font-size="44" font-weight="900" fill="#eef9fa" font-family="Inter, Arial">${esc(head)}</text>

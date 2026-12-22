@@ -55,7 +55,7 @@ function clash(x: Context, before: ClashFact | null, now: ClashFact, hash?: stri
     if (war) for (const s of [war.a, war.b]) say(x, squadChannel(s.id, "wars"), `clash:${now.id}:open`, `${war.a.name} challenges ${war.b.name}.`, card, hash);
     if (now.invited) {
       const rival = x.facts.squadOfVault(now.invited);
-      for (const to of rival ? rival.members.map((m) => m.address) : [now.invited]) notify(x, to, "challenge", { who: now.creator, clash: now.id, squad: rival?.id, text: `${xlm(now.stake)} XLM` }, `challenge:${now.id}`);
+      for (const to of rival ? rival.members.map((m) => m.address) : [now.invited]) notify(x, to, "challenge", { who: now.creator, clash: now.id, squad: rival?.id, text: `${xlm(now.stake)} XLM each` }, `challenge:${now.id}`);
     }
   }
   if (!ended) return;

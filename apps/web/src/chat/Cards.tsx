@@ -60,7 +60,7 @@ function Clash({ c }: { c: ClashCard }) {
   const share = typeof a === "number" && typeof b === "number" ? 50 + pushOf(a, b) * 42 : 50;
   const take = act(async (who) => {
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
-    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} for ${stroopsToXlm(BigInt(c.stake))} XLM`);
+    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} with a stake of ${stroopsToXlm(BigInt(c.stake))} XLM`);
   });
   // Your squad was called out, and you hold one of its keys.
   const mine = useMyVaults();
@@ -96,7 +96,7 @@ function Clash({ c }: { c: ClashCard }) {
       <div className="cc-ring">
         <Corner s={c.a} side="a" war={c.war?.a} won={!!c.winner && c.winner === c.a.player} lost={!!c.winner && c.winner !== c.a.player} score={a} />
         <span className={`cc-pot num ${c.winner ? "gold" : ""}`}>
-          <b>{stroopsToXlm(BigInt(c.stake) * 2n, 0)}</b> XLM
+          <b>{stroopsToXlm(BigInt(c.stake) * 2n, 0)}</b> XLM pot
         </span>
         <Corner s={c.b} side="b" war={c.war?.b} won={!!c.winner && c.winner === c.b.player} lost={!!c.winner && c.winner !== c.b.player} score={b} />
         {(live || over) && (
@@ -108,7 +108,7 @@ function Clash({ c }: { c: ClashCard }) {
       <footer>
         {open && canAccept(c, w.address, now * 1000) ? (
           <button className="btn sm grow" disabled={!!w.busy} onClick={take}>
-            {w.busy ? <span className="spinner" /> : null} Fight it · {stroopsToXlm(BigInt(c.stake), 0)} XLM
+            {w.busy ? <span className="spinner" /> : null} Fight it · stake {stroopsToXlm(BigInt(c.stake), 0)} XLM
           </button>
         ) : null}
         {answer && invite.data && <AcceptWar c={invite.data} className="btn sm grow" />}
@@ -186,8 +186,8 @@ function Bet({ b }: { b: BetCard }) {
         <Call symbol={b.symbol} up={b.up} />
       </span>
       <span className="num">
-        {b.won === true ? <b className="gold">+{stroopsToXlm(BigInt(b.payout))}</b> : <b>{stroopsToXlm(BigInt(b.amount))}</b>}
-        <span>{b.won === null ? "XLM on it" : b.won ? "XLM won" : "XLM lost"}</span>
+        {b.won === true ? <b className="gold">{stroopsToXlm(BigInt(b.payout))}</b> : <b>{stroopsToXlm(BigInt(b.amount))}</b>}
+        <span>{b.won === null ? "XLM on it" : b.won ? "XLM paid out" : "XLM lost"}</span>
       </span>
     </Link>
   );

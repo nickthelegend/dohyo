@@ -129,7 +129,7 @@ export class Matches {
     this.pairs = [pair, ...this.pairs.slice(0, 200)];
     try {
       const tx = await this.agon.clash.open({ creator: a.squad.vault, a: a.side, b: b.side, stake: BigInt(a.stake) * XLM, startTs: pair.startTs, rounds: 1, invited: b.squad.vault });
-      pair.vote = await this.vote(a, tx, `Open a clash with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM, bell at ${bell(pair.startTs)}`);
+      pair.vote = await this.vote(a, tx, `Open a clash with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM each, bell at ${bell(pair.startTs)}`);
     } catch (e) {
       pair.error = (e as Error).message;
     }
@@ -149,7 +149,7 @@ export class Matches {
         const id = await returnOf<bigint>(vote.hash!);
         const tx = await this.agon.clash.join(id, p.b.squad.vault, p.b.side);
         p.clash = String(id);
-        p.vote = await this.vote(p.b, tx, `Join clash #${id} with ${p.a.squad.name}: your ${call(p.b.side)} against ${call(p.a.side)}, ${p.stake} XLM, bell at ${bell(p.startTs)}`);
+        p.vote = await this.vote(p.b, tx, `Join clash #${id} with ${p.a.squad.name}: your ${call(p.b.side)} against ${call(p.a.side)}, ${p.stake} XLM each, bell at ${bell(p.startTs)}`);
       } catch (e) {
         p.error = (e as Error).message;
       }

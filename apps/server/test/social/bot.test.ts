@@ -48,7 +48,7 @@ test("a war is called and won in both squads' #wars, each once, and the card fol
   facts.putClash(open, "tx-open");
   const call = (await live.until("message", (e) => e.message.channel === "squad:20:wars")).message;
   expect(call).toMatchObject({ by: "bot", author: "", name: "Bot", text: "Tall Cranes challenges River Rats.", hash: "tx-open", signed: true, card: { kind: "clash", id: "85", status: "Open", war: { a: { name: "Tall Cranes" }, b: { name: "River Rats" } } } });
-  await live.until("notice", (e) => e.notice.kind === "challenge" && e.notice.squad === "20" && e.notice.clash === "85");
+  await live.until("notice", (e) => e.notice.kind === "challenge" && e.notice.squad === "20" && e.notice.clash === "85" && e.notice.text === "2 XLM each");
 
   facts.putClash(matched, "tx-join");
   await live.until("card", (e) => e.id === call.id && e.card.kind === "clash" && e.card.status === "Live");
@@ -129,8 +129,20 @@ test("a vote's card says what the vault would really do, whatever the proposer w
   // A real one: squad 1's vault opening clash 5 on testnet.
   const real = JSON.parse(readFileSync(new URL("../../../../packages/sdk/test/fixtures/squad-open-clash-auth.json", import.meta.url), "utf8")) as { auth: string };
   votes.push(vote("real", real.auth, "x"), vote("junk", "AAAA", "All fine"));
-  expect(await ada.client.card({ kind: "vote", squad: "1", id: "real" })).toMatchObject({ summary: expect.stringMatching(/^Open a 2 XLM fight: ETH up against ETH down, bell at \d\d:\d[05] UTC$/) });
+  expect(await ada.client.card({ kind: "vote", squad: "1", id: "real" })).toMatchObject({ summary: expect.stringMatching(/^Open a fight, 2 XLM each: ETH up against ETH down, bell at \d\d:\d[05] UTC$/) });
   expect(await ada.client.card({ kind: "vote", squad: "1", id: "junk" })).toMatchObject({ summary: "Something this app can't read. Look closely." });
+
+  // Joining names the stake the signature lets go, and no amount if it lets none go.
+  const pays = pay.rootInvocation;
+  const joining = (subs: xdr.SorobanAuthorizedInvocation[]) => {
+    const e = xdr.SorobanAuthorizationEntry.fromXDR(real.auth, "base64");
+    const side = (e.rootInvocation.function as { contractFn: xdr.InvokeContractArgs }).contractFn.args[1];
+    const f = new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contractId("clash")).toScAddress(), functionName: "join", args: [nativeToScVal(85n, { type: "u64" }), scv(vault), side] });
+    return new xdr.SorobanAuthorizationEntry({ credentials: e.credentials, rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(f), subInvocations: subs }) }).toXDR("base64");
+  };
+  votes.push(vote("join", joining([pays]), "x"), vote("free", joining([]), "x"));
+  expect(await ada.client.card({ kind: "vote", squad: "1", id: "join" })).toMatchObject({ summary: "Join fight #85 with ETH up, 5 XLM each" });
+  expect(await ada.client.card({ kind: "vote", squad: "1", id: "free" })).toMatchObject({ summary: "Join fight #85 with ETH up" });
 
   // It stays in its squad.
   await expect(nia.client.card({ kind: "vote", squad: "1", id: "lunch" })).rejects.toEqual(code("NOT_ALLOWED"));
