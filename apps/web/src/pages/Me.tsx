@@ -11,6 +11,7 @@ import { useWallet } from "../lib/wallet";
 import { OldWallet } from "../components/OldWallet";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
 import { useStore } from "../lib/social";
+import { TournamentCard, Ways } from "../bout/Card";
 import { agon, allClashes, useRoyales } from "../lib/arena";
 import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
@@ -237,12 +238,21 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         {error && <ErrorBox error={error} onRetry={() => (clash.reload(), history.reload())} />}
         {p?.blocked && <Empty art={ART.shield}>You blocked them</Empty>}
         {hidden && !p?.blocked && <Empty art={p?.you === "requested" ? ART.wait : ART.search}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
+        {!hidden && about?.tournament && <TournamentCard t={about.tournament} className="me-card" />}
         {!hidden && settled.length > 1 && (
           <section className="pnl" aria-label="Won and lost in clashes">
             <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Clash results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
           </section>
         )}
         {!hidden && <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />}
+        {!hidden && about?.tournament && !fresh && (
+          <section className="fights ways">
+            <div className="fights-h">
+              <h2>Ways to win</h2>
+            </div>
+            <Ways won={about.techniques} />
+          </section>
+        )}
         {!hidden && calls.length > 0 && (
           <section className="fights latest">
             <div className="fights-h">

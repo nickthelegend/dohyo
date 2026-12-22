@@ -87,8 +87,8 @@ function Hero() {
         Beat your rival.
       </h1>
       <div className="lx-go">
-        <Link className="lx-btn lx-btn-lg" to="/home">
-          Fight now
+        <Link className="lx-btn lx-btn-lg" to="/practice/bout">
+          Play a bout
         </Link>
       </div>
       {list.error && !list.data ? (
