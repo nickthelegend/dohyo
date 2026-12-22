@@ -5,7 +5,7 @@
  */
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, DEPLOYMENT, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
+  Agon, DEPLOYMENT, LOST_RACE, TESTNET, fetchRound, sendWithKeypair, statusOf, uncompressG1, AgonError, type Royale, type Tx,
 } from "@agon/sdk";
 
 export interface KeeperLog {
@@ -45,10 +45,14 @@ export class Keeper {
     console.log(`[keeper] ${action}${hash ? " " + hash : ""}${note ? " (" + note + ")" : ""}`);
   }
 
-  start(intervalMs = 15_000) {
+  /** Looks every 15 s, and every 4 s in the minute after a bell, when Reflector's price is about to land. */
+  start(slowMs = 15_000, fastMs = 4_000) {
+    let last = 0;
     const tick = async () => {
-      if (this.busy) return;
+      const afterBell = this.now() % 300;
+      if (this.busy || (Date.now() - last < slowMs && !(afterBell >= 20 && afterBell < 80))) return;
       this.busy = true;
+      last = Date.now();
       try {
         await this.scanRoomEvents();
         await this.clashes();
@@ -62,7 +66,7 @@ export class Keeper {
       }
     };
     void tick();
-    return setInterval(tick, intervalMs);
+    return setInterval(tick, fastMs);
   }
 
   private now() {
@@ -183,7 +187,7 @@ export class Keeper {
     } catch (e) {
       const msg = e instanceof AgonError ? e.message : (e as Error).message;
       // Not ready yet, or another keeper got there first.
-      if (/OraclePending|TooEarly|DrawPending|AlreadySettled|AlreadyRecorded|SeasonClosed/.test(msg)) return false;
+      if (msg.startsWith(LOST_RACE) || /OraclePending|TooEarly|DrawPending|AlreadySettled|AlreadyRecorded|SeasonClosed/.test(msg)) return false;
       this.note(action, undefined, `failed: ${msg.slice(0, 160)}`);
       return false;
     }
