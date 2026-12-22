@@ -6,7 +6,7 @@
 import { ART, CAST } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@agon/sdk";
+import { botLeft, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { cosign, fillWithHouse, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad } from "../lib/squad";
@@ -142,7 +142,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
       </div>
 
       <Sheet open={sheet === "fight"} onClose={() => setSheet(null)} title="Fight as the squad">
-        <SquadClash s={s} others={others.data ?? []} onDone={() => (match.reload(), votes.reload(), setSheet(null))} />
+        <SquadClash s={s} others={others.data ?? []} held={rec.data?.balance ?? 0n} votes={votes.data ?? []} onDone={() => (match.reload(), votes.reload(), setSheet(null))} />
       </Sheet>
       <Sheet open={sheet === "vault"} onClose={() => setSheet(null)} title="On chain">
         <dl className="kv big">
@@ -322,7 +322,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
   );
 }
 
-function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; onDone: () => void }) {
+function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: SquadWaiting[]; /** What the vault holds. */ held: bigint; votes: Proposal[]; onDone: () => void }) {
   const w = useWallet();
   const talk = useTalk();
   const now = useNow();
@@ -333,8 +333,11 @@ function SquadClash({ s, others, onDone }: { s: Squad; others: SquadWaiting[]; o
   const [stake, setStake] = useState("2");
   const [clashId, setClashId] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  // With a house seat the second signature takes seconds; two people need time to both open the page.
-  const start = nextBoundary(JOIN_LEAD + (s.members.some((x) => scriptedKind(x.address) === "house") ? 75 : 600), now);
+  // A house bot signs within seconds, but after one of two people only up to its daily limit. Two people need time to
+  // both open the page.
+  const people = s.members.filter((x) => scriptedKind(x.address) !== "house").length;
+  const quick = people < s.members.length && (people < 2 || (Number(stake) || 0) * 1e7 <= Number(botLeft(held, votes)));
+  const start = nextBoundary(JOIN_LEAD + (quick ? 75 : 600), now);
   const go = async () => {
     setErr(null);
     try {
@@ -446,6 +449,7 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
                 </>
               )}
             </span>
+            {pr.status === "collecting" && pr.needsTwo && <span>{pr.needsTwo}</span>}
             {pr.error && <ErrorBox error={pr.error} />}
           </span>
           {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">failed</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}
