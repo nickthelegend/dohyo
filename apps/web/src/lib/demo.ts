@@ -69,7 +69,7 @@ export function scriptedKind(address?: string | null): Scripted | null {
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   house: { tag: "Bot", what: `${PRODUCT}'s own bot, playing with its own testnet XLM. Registered as a bot on the Season contract.` },
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
-  probe: { tag: "Script", what: `An account made by one of ${PRODUCT}'s test scripts.` },
+  probe: { tag: "Test", what: `An account made by one of ${PRODUCT}'s test scripts.` },
 };
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
@@ -78,6 +78,6 @@ export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
 export function kindOfAll(addresses: (string | null | undefined)[]): string | null {
   const kinds = addresses.filter(Boolean).map((a) => scriptedKind(a));
   if (!kinds.length || kinds.some((k) => k === null)) return null;
-  const words: Record<Scripted, string> = { house: "Bots", demo: "Demo", probe: "Script" };
+  const words: Record<Scripted, string> = { house: "Bots", demo: "Demo", probe: "Test" };
   return [...new Set(kinds as Scripted[])].sort().reverse().map((k, i) => (i ? words[k].toLowerCase() : words[k])).join(" + ");
 }

@@ -186,7 +186,12 @@ function Replay({ c, now }: { c: Clash; now: number }) {
         <h2 id="one-h">
           {nameOf(names, c.winner)} took the <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
         </h2>
-        {kindOfAll([c.creator, c.joiner]) && <span className="chip-tag">{kindOfAll([c.creator, c.joiner])}</span>}
+        {/* Both corners were our own accounts, so it says so, with the transaction behind it. */}
+        {kindOfAll([c.creator, c.joiner]) && (
+          <a className="chip-tag" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
+            Our own test fight ↗
+          </a>
+        )}
         <span className="lx-one-sides">
           <Avatar address={c.winner} size={56} ring="gold" />
           <SideText s={won ? c.a : c.b} />
