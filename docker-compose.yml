@@ -8,6 +8,8 @@ services:
     environment:
       # Optional: turns on the AI coach. Everything else works without it.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      # "on" when a proxy of yours stands in front, so the fee limit counts visitors and not the proxy.
+      AGON_PROXY: ${AGON_PROXY:-}
     restart: unless-stopped
 volumes:
   agon-data:

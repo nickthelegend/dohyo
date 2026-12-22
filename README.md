@@ -69,7 +69,7 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 427 recorded transac
 
 Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are the originals. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
 
-**Storage paid ahead, Dec 22 2026:** testnet's storage rent rose more than 20 times that morning, and after a few quiet days a contract's next call could have cost more than the 429 XLM a normal transaction can pay. `pnpm extend:storage --send` paid the rent from outside: Clash, Rooms and Royale now run to Feb 23 2027, Season and Squads to Mar 25 2027, so no call has to top them up before Jan 24 2027, and the demo vault above and its three keys' accounts run to Jan 31 2027. The 78 transactions are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost.
+**Storage paid ahead, Dec 22 2026:** testnet's storage rent rose more than 20 times that morning, and after a few quiet days a contract's next call could have cost more than the 429 XLM a normal transaction can pay. `pnpm extend:storage --send` paid the rent from outside: Clash, Rooms and Royale now run to Feb 23 2027, Season and Squads to Mar 25 2027, so no call has to top them up before Jan 24 2027, and the demo vault above and its three keys' accounts run to Jan 31 2027. The 78 transactions are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost. A new player's own storage is paid when they play: the relay and the keeper get themselves more free testnet XLM when a call needs it, which is tested up to 4,000 XLM for 1 KB over 30 days, 33 times the price that afternoon ([table](TESTING.md#when-testnet-storage-gets-dear)).
 
 ## Screens
 
@@ -129,7 +129,7 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 
 Nothing is hosted yet. Both halves are ready:
 
-- **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front.
+- **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `AGON_PROXY=on`.
 - **Web app on Vercel, server elsewhere:** import the repo ([vercel.json](vercel.json) has the build), set `VITE_AGON_SERVER` to the server's `https://…/api` address and deploy.
 
 ## Layout

@@ -8,7 +8,7 @@ pnpm start
 Open the address it prints and press **Fight Talos now**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a clash and stakes 2 testnet XLM. Talos, a house bot, takes the other corner within about fifteen seconds.
 
 Your own verdict comes with Reflector's next prices, five to ten minutes after you press. While you wait:
-- Home shows the newest clash and the last results. The house bots fight each other there while network fees are normal; on Dec 22 testnet storage became dear and they stopped, so you may see the last real result instead.
+- Home shows the newest clash and the last results. The house bots fight each other there while network fees are normal; on Dec 22 testnet storage became dear and they stopped, so you may see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
 - **Rooms:** put 5 XLM in the room wallet and bet a round. Talos takes the other side.
 - **Squads:** start one and press **Seat house bots now**. The contract deploys a 2-of-3 vault while you watch. Fund it, press **Pick a fight**, then **Propose**, sign once, and a bot adds the second signature.
 - **Leaderboard:** this week's points, worked out by the Season contract, and the pot.

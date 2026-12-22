@@ -11,10 +11,43 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests,
 | Royale contract | `pnpm test:contracts` | 11 | 3-player deal by drand to the last one standing, start needs the committed round (verified through the real Lathra beacon WASM), the draw round is unpublished at creation, ties for last broken by drand, stale oracle voids, join and create rules, lone creator refunded, 16 players run 15 knockouts |
 | Season contract | `pnpm test:contracts` | 19 | a fight scores once, unfinished and made-up fights refused, house bots never score, the three-fight cap between two players, stakes under 1 XLM don't count, a late settle can't move a fight into the next week, no early or double close, unclaimed shares roll over, a winner who can't be paid doesn't block the others, a player with points can't turn into a bot |
 | Squads contract | `pnpm test:contracts` | 12 | the third join deploys a vault that two members can move and one can't, no seat without the link, a copied or replaced invite is refused, one person can't hold two keys, only the founder removes others, every change needs its owner's signature, older vaults are taken over only if the chain agrees |
-| SDK unit | `pnpm test` | 27 | prices on screen (thousands separators, steady decimals); the exact coins on offer; network fees: the spare fee added to every call, a normal transaction at the 429 XLM limit and a fee bump one stroop over it, Agon's own caps and their message, and one retry only when storage rent went up; auth-credential variants and per-context rule ids against a **real testnet auth entry** (`packages/sdk/test/fixtures`), drand timing, price, score and XLM units, squad invite passes, event paging, waiting out a full RPC queue |
-| Server | `pnpm test` | 27 | relay policy: sponsors Agon's contracts, XLM transfers, OZ account deploys and account self-calls, refuses everything else; which fights the house takes and which side; that it waits on a fight held for a friend, or opened through another server; the squad vote inbox refuses dropped, repeated or replaced signatures; a season record that was too dear is tried again; viewer and cheer counts; file serving can't leave the build folder |
-| SDK live testnet | `pnpm test:testnet` | 7 | queries Agon contract events in Soroban RPC's retention window, decodes the clash #4 settle call to the Clash contract on Horizon, Reflector XLM history, settled clash #4, fetches and BLS-verifies drand round 34906014, asks Clash, Royale and Rooms whether they accept every coin the app offers, and sends two calls from a throwaway account: a normal transaction offering 429.4967295 XLM and a fee bump offering one stroop more ([`b0a5a10a…`](https://stellar.expert/explorer/testnet/tx/b0a5a10ae2322e926ccedd6b82ed85521d94e3fc8857b852effe9a63a2777c3d)) |
-| **Total** | | **132** | |
+| SDK unit | `pnpm test` | 34 | prices on screen (thousands separators, steady decimals); the exact coins on offer; network fees: the 5% spare, a normal transaction at the 429 XLM limit and a fee bump one stroop over it, how many top-ups a call needs, the message when even four are too few, no top-ups on another network, and one retry only when storage rent went up; a new visitor's whole path at 500, 1,500 and 4,000 XLM per KB ([below](#when-testnet-storage-gets-dear)); auth-credential variants and per-context rule ids against a **real testnet auth entry** (`packages/sdk/test/fixtures`), drand timing, price, score and XLM units, squad invite passes, event paging, waiting out a full RPC queue |
+| Server | `pnpm test` | 29 | relay policy: sponsors Agon's contracts, XLM transfers, OZ account deploys and account self-calls, refuses everything else; what one visitor may cost it in a day; which fights the house takes and which side; that it waits on a fight held for a friend, or opened through another server; the squad vote inbox refuses dropped, repeated or replaced signatures; a season record that was too dear is tried again; viewer and cheer counts; file serving can't leave the build folder |
+| SDK live testnet | `pnpm test:testnet` | 8 | queries Agon contract events in Soroban RPC's retention window, decodes the clash #4 settle call to the Clash contract on Horizon, Reflector XLM history, settled clash #4, fetches and BLS-verifies drand round 34906014, asks Clash, Royale and Rooms whether they accept every coin the app offers, and sends two calls from a throwaway account: a normal transaction offering 429.4967295 XLM and a fee bump offering one stroop more ([`b0a5a10a…`](https://stellar.expert/explorer/testnet/tx/b0a5a10ae2322e926ccedd6b82ed85521d94e3fc8857b852effe9a63a2777c3d)). An almost empty account pays for a real room deposit by topping itself up first |
+| **Total** | | **142** | |
+
+## When testnet storage gets dear
+
+Most of a call's fee is rent for the storage it writes, and testnet's price for a new 1 KB entry for 30 days went from 10 to 121 XLM between 10:08 and 15:17 UTC on Dec 22. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.
+
+| Step | at 500 per KB | at 1,500 | at 4,000 |
+|---|---|---|---|
+| House bot signs in | 141 | 422 | 1,125 |
+| House bot fills its room wallet | 72 | 217 | 579 |
+| Make an account | 110 | 330 | 879 |
+| Get test XLM | 109 | 328 | 875 |
+| Open a clash | 708 | 2,124 | 5,664 |
+| Talos joins | 22 | 65 | 172 |
+| Settle the clash | 164 | 493 | 1,315 |
+| Score it for the season | 829 | 2,487 | 6,632 |
+| Room: put XLM in | 72 | 217 | 579 |
+| Room: first bet | 352 | 1,055 | 2,812 + a top-up |
+| Room: settle | 161 | 482 | 1,284 |
+| Start a squad | 923 | 2,770 | 7,387 |
+| Squad: seat 2 | 172 | 516 | 1,376 |
+| Squad: seat 3, vault opens | 600 | 1,800 | 4,801 |
+| Fund the vault | 109 | 328 | 875 |
+| Vault opens a clash | 1,015 | 3,045 + a top-up | 8,120 + a top-up |
+| Host a royale | 805 | 2,414 | 6,437 + a top-up |
+| Royale: score it, 3 players | 1,067 | 3,200 | 8,532 + a top-up |
+| Add to the season pot | 104 | 311 | 828 |
+| Close the season, pay three prizes | 524 | 1,572 | 4,192 + a top-up |
+
+Every step passes at all three. The relay, the keeper and the house bots each start with Friendbot's 10,000 XLM and top themselves up when the next call needs it. The player pays none of this. At 4,000 the whole visit costs the relay 33,580 XLM, inside the 49,995 one visitor may cost it in a day. A brand-new player can open a clash up to about 27,000 XLM per KB. Past that the app says so, with the price, and shows clash #83 with its transactions.
+
+What this doesn't cover: at 4,000, scoring a royale with eight or more players who have never scored before would cost more than one call can pay. It is still played and paid out, but not scored. Clashes, royales, squads and season scores keep their storage for 30 or 60 days. The deployed contracts set that, so a new visitor's storage can't be made shorter without new contracts.
+
+One real top-up, Dec 22 15:33 UTC: an account that could spend 2 XLM paid 18.21 XLM for a room deposit. Friendbot filled a throwaway account ([`f46b50dc…`](https://stellar.expert/explorer/testnet/tx/f46b50dc39c396fe29f6611e9a925e95bb3ad0c80a1c8402e7f81490cef04c1f)), it merged into the payer ([`423ef553…`](https://stellar.expert/explorer/testnet/tx/423ef553673d0172b28849efd73f1eef11d88f4fb7d822d5b9917a29ed485874)), and the deposit went through ([`278a7c3b…`](https://stellar.expert/explorer/testnet/tx/278a7c3b82403a208cb18a83af0754546d6b72154cb83bbc5bb2bce9d976a6a2)).
 
 ## End-to-end on testnet
 
