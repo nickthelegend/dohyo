@@ -1,21 +1,22 @@
 /**
- * A room, in Clashy's trade-page layout (app/src/app/trade/*): the market header and big price, the chart,
- * the round's Up/Down pools as Long/Short, then recent rounds, the season podium and the room chat
- * (Clashy's chat bubbles; the chat is off-chain on the Agon server and says so).
+ * A room. The price is the object: its line, the two sides you can take with what each pays, and one row to bet.
+ * The chat sits beside it on a desk and in a sheet on a phone (it is off-chain, on Agon's server, and says so).
  */
 import { useEffect, useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round, type PricePoint } from "@agon/sdk";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { DEPLOYMENT, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type ChatMessage } from "../lib/server";
-import { usePoll, useNow, utc, clock } from "../lib/hooks";
+import { usePoll, useMedia, useNow, useWidth, utc, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { useTick } from "../lib/live";
-import { AccountGate, ContractLink, ErrorBox, Loading, SignNote, Who, Xlm, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, BackBtn, BalancePill, CoinToken, DirPick, Pending, RankBadge, Seg, SkeletonRows, coinName } from "../components/ui";
+import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
+import { ART, AreaChart, Avatar, CoinToken, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
+import { Bar } from "../components/shell";
+import { Sheet } from "../components/sheet";
+import { useAct } from "../components/join";
 import { Coach } from "../components/Coach";
-import { Link } from "react-router-dom";
-import { CountUp, m as mm, reveal, useGlide } from "../components/motion";
+import { m as mm, reveal, useGlide } from "../components/motion";
 
 export default function RoomPage() {
   const { id = "" } = useParams();
@@ -23,11 +24,11 @@ export default function RoomPage() {
   if (room.loading && !room.data) return <Loading label={`Loading room #${id}`} />;
   if (room.error)
     return (
-      <div className="page narrow">
-        <div className="title-row">
-          <BackBtn to="/play/rooms" />
+      <div className="screen">
+        <Bar back="/play/rooms" />
+        <div className="wrap">
+          <ErrorBox error={/RoomNotFound/.test(room.error) ? `There is no room #${id}.` : room.error} onRetry={room.reload} />
         </div>
-        <ErrorBox error={/RoomNotFound/.test(room.error) ? `There is no room #${id}.` : room.error} onRetry={room.reload} />
       </div>
     );
   return <RoomView room={room.data!} />;
@@ -36,6 +37,9 @@ export default function RoomPage() {
 function RoomView({ room }: { room: Room }) {
   const w = useWallet();
   const now = useNow();
+  const [box, W] = useWidth(800);
+  const beside = useMedia("(min-width: 1240px)");
+  const [sheet, setSheet] = useState<"rounds" | "board" | "chat" | "coach" | "rules" | null>(null);
   const period = Number(room.period);
   const lock = Math.ceil((now + 1) / period) * period;
   const [target, setTarget] = useState<number | null>(null);
@@ -43,104 +47,91 @@ function RoomView({ room }: { room: Room }) {
   const round = usePoll(() => agon.rooms.round(room.id, lockTs), [room.id, lockTs, w.activity.length], 10_000);
   const hist = usePoll(() => agon.oracle.history(room.market, 24), [room.market.symbol, Math.floor(now / 60)], 0);
   const tick = useTick(room.market.symbol);
-  const price = tick?.price ?? (hist.data?.[0] ? priceToNumber(hist.data[0].price) : null);
+  const pts = (hist.data ?? []).slice().reverse();
+  const vals = pts.map((p) => priceToNumber(p.price));
+  const price = tick?.price ?? (vals.length ? vals[vals.length - 1] : null);
+  const chg = vals.length > 1 ? ((vals[vals.length - 1] - vals[0]) / vals[0]) * 100 : null;
+  const close = () => setSheet(null);
 
   return (
-    <div className="page">
-      <div className="title-row">
-        <BackBtn to="/play/rooms" />
-        <BalancePill balance={w.balance} signedIn={!!w.address} />
-      </div>
-      <section className="scene-head short room-head">
-        <img src={ART.arena} alt="" width={1536} height={1024} />
-        <div className="sh-body">
-          <div className="row" style={{ gap: 12 }}>
-            <CoinToken sym={room.market.symbol} size={48} />
-            <span>
-              <b style={{ display: "block", fontSize: 22, letterSpacing: "-0.4px" }}>{room.name}</b>
-              <span className="t-small">
-                {coinName(room.market.symbol)}, {period / 60}-minute rounds
-              </span>
+    <div className="screen room">
+      <Bar back="/play/rooms" title={room.name} />
+      <div className="room-cols">
+        <div className="room-main">
+          <header className="room-h">
+            <CoinToken sym={room.market.symbol} size={56} />
+            <p className="room-price num">{price === null ? "…" : `$${price.toPrecision(6)}`}</p>
+            {chg !== null && <span className={`num ${chg >= 0 ? "up" : "down"}`}>{`${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(2)}%`}</span>}
+            <span className="room-lock">
+              Locks in <b className="num">{clock(lockTs - now)}</b>
             </span>
+          </header>
+          <div ref={box} className="room-chart">
+            {hist.error ? <ErrorBox error={hist.error} onRetry={hist.reload} /> : <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} h={W < 700 ? 220 : 400} startAt={0} fmt={(v) => v.toPrecision(5)} ariaLabel={`${room.market.symbol} price over the last ${pts.length} Reflector records`} />}
           </div>
-          <h1 className="num">{price === null ? "…" : `$${price.toPrecision(6)}`}</h1>
-          <p className="sh-line">
-            Round locks in <b className="num sh-clock">{clock(lock - now)}</b>
+          <Bet room={room} lock={lock} lockTs={lockTs} period={period} pickRound={(k) => setTarget(lock + k)} round={round.data} error={round.error} onDone={round.reload} />
+          <Rounds room={room} lock={lock} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />
+          <nav className="room-nav" aria-label="More about this room">
+            {!beside && (
+              <button className="btn ghost" onClick={() => setSheet("chat")}>
+                Chat
+              </button>
+            )}
+            <button className="btn ghost" onClick={() => setSheet("board")}>
+              Board
+            </button>
+            <button className="btn ghost" onClick={() => setSheet("coach")}>
+              Coach
+            </button>
+            <button className="btn ghost" onClick={() => setSheet("rules")}>
+              Rules
+            </button>
+          </nav>
+        </div>
+        {beside && (
+          <aside className="room-chat" aria-label="Room chat">
+            <Chat room={room} />
+          </aside>
+        )}
+      </div>
+
+      <Sheet open={sheet === "chat"} onClose={close} title="Room chat">
+        <Chat room={room} />
+      </Sheet>
+      <Sheet open={sheet === "board"} onClose={close} title="This week in the room">
+        <Board room={room} />
+      </Sheet>
+      <Sheet open={sheet === "coach"} onClose={close} title="Coach">
+        <Coach context={{ room: room.id, market: room.market.symbol }} suggestions={[`How has ${room.market.symbol} moved over the last hour?`, "Explain the pools for the next round"]} />
+      </Sheet>
+      <Sheet open={sheet === "rules"} onClose={close} title="Rules">
+        <div className="fold-open">
+          <p>
+            Up wins if {room.market.symbol} is higher at {utc(lockTs + period)} than at {utc(lockTs)}. Reflector's prices decide.
           </p>
+          <p>Winners split the whole pool by what they put in. A flat price, one empty side or a missing price sends every bet back.</p>
+          <p>An empty side gets a bet from Talos, the house bot, when he is on.</p>
         </div>
-      </section>
-      <div className="cols areas fight-cols">
-        <div className="a-top">
-          <PriceCard room={room} hist={hist.data} error={hist.error} />
-        </div>
-        <div className="side a-act stack" style={{ gap: 12 }}>
-          <section className="panel">
-            <div className="row between">
-              <h2>Round locking {utc(lockTs)}</h2>
-              <span className="num" style={{ fontSize: 20, fontWeight: 700 }}>{clock(lockTs - now)}</span>
-            </div>
-            <div style={{ marginTop: 12 }}>
-              <Seg sm label="Which round" value={lockTs - lock} onChange={(k) => setTarget(lock + k)} items={[0, 1, 2].map((k) => ({ key: k * period, label: k === 0 ? "Next" : `+${k}` }))} />
-            </div>
-            <div style={{ marginTop: 14 }}>{round.error ? <ErrorBox error={round.error} onRetry={round.reload} /> : <Pools r={round.data} />}</div>
-            <p className="note left">
-              Up wins if {room.market.symbol} at {utc(lockTs + period)} is above its price at {utc(lockTs)}. Winners split the whole pool pro rata; flat, one-sided or missing prices refund everyone.
-            </p>
-            <div style={{ marginTop: 12 }}>
-              <AccountGate why="Bet with a passkey account.">
-                <BetForm room={room} lockTs={lockTs} round={round.data} onDone={round.reload} />
-              </AccountGate>
-            </div>
-          </section>
-        </div>
-        <div className="a-rest stack" style={{ gap: 12 }}>
-          <RecentRounds room={room} lock={lock} />
-          <Leaderboard room={room} />
-          <Chat room={room} />
-          <Coach context={{ room: room.id, market: room.market.symbol }} suggestions={[`How has ${room.market.symbol} moved over the last hour?`, "Explain the pools for the next round"]} />
-        </div>
-      </div>
+        <p className="links">
+          <span>
+            Contract <ContractLink id={DEPLOYMENT.rooms!} />
+          </span>
+        </p>
+      </Sheet>
     </div>
   );
 }
 
-function Pools({ r }: { r?: Round }) {
-  const { house } = useHouse();
-  if (!r) return <div className="skel" style={{ height: 78 }} />;
-  const up = Number(r.up_pool);
-  const dn = Number(r.down_pool);
-  const tot = up + dn;
-  return (
-    <div className="stack" style={{ gap: 10 }}>
-      <div className="splitbar" style={{ height: 12, borderRadius: 6 }}>
-        <i className="u" style={{ width: tot ? `${(up / tot) * 100}%` : "50%", opacity: tot ? 1 : 0.25 }} />
-        <i className="d" style={{ width: tot ? `${(dn / tot) * 100}%` : "50%", opacity: tot ? 1 : 0.25 }} />
-      </div>
-      <div className="grid2">
-        <div className="stat">
-          <div className="k up">▲ Up pool</div>
-          <div className="v"><CountUp value={up} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
-          <div className="t-small">{up && dn ? `pays ${(tot / up).toFixed(2)}x` : "—"}</div>
-        </div>
-        <div className="stat" style={{ textAlign: "right" }}>
-          <div className="k down">Down pool ▼</div>
-          <div className="v"><CountUp value={dn} format={(n) => stroopsToXlm(Math.round(n))} /> XLM</div>
-          <div className="t-small">{up && dn ? `pays ${(tot / dn).toFixed(2)}x` : "—"}</div>
-        </div>
-      </div>
-      <div className="t-small">{r.bettors.length ? `${r.bettors.length} player${r.bettors.length > 1 ? "s" : ""} in this round` : house?.ready ? "No bets yet. Go first and Talos, the house bot, takes the other side." : "No bets yet in this round."}</div>
-    </div>
-  );
-}
-
-function BetForm({ room, lockTs, round, onDone }: { room: Room; lockTs: number; round?: Round; onDone: () => void }) {
+/** Both sides with their pools and what they pay, then the amount and one button. */
+function Bet({ room, lock, lockTs, period, pickRound, round, error, onDone }: { room: Room; lock: number; lockTs: number; period: number; pickRound: (k: number) => void; round?: Round; error: string | null; onDone: () => void }) {
   const w = useWallet();
-  // The market cards in the lobby link here with ?side=up or ?side=down.
+  const act = useAct();
+  // The rows in the lobby link here with ?side=up or ?side=down.
   const [params] = useSearchParams();
   const [up, setUp] = useState(params.get("side") !== "down");
   const [amount, setAmount] = useState("1");
-  const bal = usePoll(() => agon.rooms.balance(w.address!), [w.address, w.activity.length], 15_000);
-  const mine = usePoll(() => agon.rooms.betOf(room.id, lockTs, w.address!), [room.id, lockTs, w.address, w.activity.length], 15_000);
+  const bal = usePoll(() => (w.address ? agon.rooms.balance(w.address) : Promise.resolve(null)), [w.address, w.activity.length], 15_000);
+  const mine = usePoll(() => (w.address ? agon.rooms.betOf(room.id, lockTs, w.address) : Promise.resolve(null)), [room.id, lockTs, w.address, w.activity.length], 15_000);
   const useSession = !!w.session;
   const v = (() => {
     try {
@@ -149,84 +140,95 @@ function BetForm({ room, lockTs, round, onDone }: { room: Room; lockTs: number; 
       return 0n;
     }
   })();
-  const pool = round ? (up ? round.up_pool : round.down_pool) : 0n;
-  const other = round ? (up ? round.down_pool : round.up_pool) : 0n;
+  const already = mine.data && mine.data.amount > 0n ? mine.data : null;
+  const side = already ? already.up : up;
+  const pools = { up: round?.up_pool ?? 0n, down: round?.down_pool ?? 0n };
+  const tot = Number(pools.up + pools.down);
+  const [pool, other] = side ? [pools.up, pools.down] : [pools.down, pools.up];
   const est = v > 0n && other > 0n ? v + (other * v) / (pool + v) : null;
-  const bet = async () => {
-    const tx = await agon.rooms.bet(w.address!, room.id, lockTs, up, v);
-    const label = `Bet ${amount} XLM ${up ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
+  const bet = act(async (who) => {
+    const tx = await agon.rooms.bet(who, room.id, lockTs, side, v);
+    const label = `Bet ${amount} XLM ${side ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
     if (useSession) await w.sendWithSession(tx, label);
     else await w.send(tx, label);
     onDone();
     mine.reload();
     bal.reload();
-  };
-  const deposit = async () => {
-    const tx = await agon.rooms.deposit(w.address!, xlmToStroops("5"));
-    await w.send(tx, "Deposited 5 XLM to your room wallet");
+  });
+  const deposit = act(async (who) => {
+    await w.send(await agon.rooms.deposit(who, xlmToStroops("5")), "Deposited 5 XLM to your room wallet");
     bal.reload();
+  });
+  const zone = (isUp: boolean) => {
+    const p = isUp ? pools.up : pools.down;
+    const o = isUp ? pools.down : pools.up;
+    return (
+      <button className={isUp ? "u" : "d"} aria-label={isUp ? "Up" : "Down"} aria-describedby={isUp ? "pool-up" : "pool-down"} aria-pressed={side === isUp} disabled={!!already && already.up !== isUp} onClick={() => setUp(isUp)} style={{ flexGrow: tot ? 1 + (Number(p) / tot) * 1.2 : 1 }}>
+        <b>
+          <span aria-hidden="true">{isUp ? "▲" : "▼"}</span> {isUp ? "Up" : "Down"}
+        </b>
+        <span id={isUp ? "pool-up" : "pool-down"} className="num">
+          {round ? `${stroopsToXlm(p, p ? 1 : 0)} XLM` : "…"}
+          {p > 0n && o > 0n ? <i>pays {(tot / Number(p)).toFixed(2)}x</i> : null}
+        </span>
+      </button>
+    );
   };
-  const already = mine.data && mine.data.amount > 0n ? mine.data : null;
+  const short = w.address && bal.data !== undefined && bal.data !== null && bal.data < v;
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <div className="row between t-small">
-        <span>Room wallet</span>
-        <span style={{ color: "var(--ink)" }}>{bal.data === undefined ? "…" : <Xlm v={bal.data} />}</span>
+    <section className="bet" aria-label="Bet on this round">
+      {error && <ErrorBox error={error} onRetry={onDone} />}
+      <div className="pools" role="group" aria-label="Direction">
+        {zone(true)}
+        {zone(false)}
       </div>
-      {already && (
-        <div className="ok">
-          You're in: {stroopsToXlm(already.amount)} XLM <b>{already.up ? "Up" : "Down"}</b>. You can add more on the same side.
-        </div>
-      )}
-      <DirPick up={up} onChange={setUp} sm lockUp={!!already && !already.up} lockDown={!!already && already.up} />
-      <label className="stack" style={{ gap: 6 }}>
-        <span className="t-small">Amount (XLM)</span>
-        <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
-      </label>
-      <div className="row between t-small">
-        <span>If right, at current pools</span>
-        <span className="num" style={{ color: "var(--ink)" }}>{est === null ? "needs bets on both sides" : `${stroopsToXlm(est)} XLM`}</span>
-      </div>
-      {bal.data !== undefined && bal.data < v ? (
-        <button className="btn block" disabled={!!w.busy} onClick={() => deposit().catch(w.report)}>
-          Deposit 5 XLM to the room wallet
-        </button>
-      ) : (
-        <button className={`btn lg block ${up ? "long" : "short"}`} disabled={!!w.busy || v <= 0n} onClick={() => bet().catch(w.report)}>
-          {w.busy ? <span className="spinner" /> : null} Bet {amount || 0} XLM {up ? "Up" : "Down"}
-        </button>
-      )}
-      <SignNote session={useSession} />
-      {!useSession && (
-        <Link to="/me" className="link" style={{ fontSize: 14.5, textAlign: "center", minHeight: 36, display: "grid", placeItems: "center" }}>
-          Start a Rooms session key to skip the passkey prompt ›
-        </Link>
-      )}
-    </div>
-  );
-}
-
-function PriceCard({ room, hist, error }: { room: Room; hist?: PricePoint[]; error: string | null }) {
-  const pts = (hist ?? []).slice().reverse();
-  const last = pts[pts.length - 1];
-  const first = pts[0];
-  const chg = last && first ? ((Number(last.price) - Number(first.price)) / Number(first.price)) * 100 : 0;
-  const vals = pts.map((p) => priceToNumber(p.price));
-  return (
-    <section className="panel">
-      <div className="row between wrap" style={{ gap: 8 }}>
-        <h2>Reflector's prices</h2>
-        <span className="t-small">
-          {last && <b className={chg >= 0 ? "up" : "down"}>{`${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(3)}%`}</b>} over {pts.length} records, one every five minutes{last ? `, latest ${utc(last.timestamp)}` : ""}
+      <div className="dock flat">
+        <Seg sm label="Which round" value={lockTs - lock} onChange={pickRound} items={[0, 1, 2].map((k) => ({ key: k * period, label: k === 0 ? "Next" : utc(lock + k * period).slice(0, 5) }))} />
+        <label className="amount">
+          <span className="sr-only">Amount (XLM)</span>
+          <input className="input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          <i>XLM</i>
+        </label>
+        {short ? (
+          <button className="btn lg" disabled={!!w.busy} onClick={deposit}>
+            {w.busy ? <span className="spinner" /> : null} Deposit 5 XLM
+          </button>
+        ) : (
+          <button className="btn lg" disabled={!!w.busy || v <= 0n} onClick={bet}>
+            {w.busy ? <span className="spinner" /> : null} Bet {amount || 0} XLM {side ? "Up" : "Down"}
+          </button>
+        )}
+        <span className="dock-note">
+          {already ? (
+            <b className="in">
+              You're in: {stroopsToXlm(already.amount)} XLM {already.up ? "Up" : "Down"}
+            </b>
+          ) : est !== null ? (
+            <>
+              Pays <b className="num gold">{stroopsToXlm(est)} XLM</b>
+            </>
+          ) : null}
+          {w.address && bal.data && !useSession ? (
+            <Link className="link" to="/me#session">
+              Skip the passkey
+            </Link>
+          ) : null}
+          {w.address && bal.data !== null && bal.data !== undefined && (
+            <span className="num">
+              Room wallet <b>{stroopsToXlm(bal.data)}</b>
+            </span>
+          )}
         </span>
       </div>
-      <div className="chart-card">{error ? <ErrorBox error={error} /> : <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} h={280} startAt={0} fmt={(v) => v.toPrecision(5)} ariaLabel={`${room.market.symbol} price over the last ${pts.length} Reflector records`} />}</div>
     </section>
   );
 }
 
-function RecentRounds({ room, lock }: { room: Room; lock: number }) {
+/** The last six locks as medals; tap for the pools, your payout and a manual settle. */
+function Rounds({ room, lock, open, onOpen, onClose }: { room: Room; lock: number; open: boolean; onOpen: () => void; onClose: () => void }) {
   const w = useWallet();
+  const act = useAct();
+  const now = useNow();
   const period = Number(room.period);
   const locks = [1, 2, 3, 4, 5, 6].map((k) => lock - k * period);
   const rounds = usePoll(
@@ -234,155 +236,107 @@ function RecentRounds({ room, lock }: { room: Room; lock: number }) {
     [room.id, lock, w.address, w.activity.length],
     20_000,
   );
-  const now = useNow();
-  const settle = async (l: number) => {
-    const tx = await agon.rooms.settle(room.id, l);
-    await w.send(tx, `Settled room ${room.id} round ${utc(l)}`);
-    rounds.reload();
+  const settle = (l: number) =>
+    act(async () => {
+      await w.send(await agon.rooms.settle(room.id, l), `Settled room ${room.id} round ${utc(l)}`);
+      rounds.reload();
+    });
+  if (rounds.error) return <ErrorBox error={rounds.error} onRetry={rounds.reload} />;
+  const played = (rounds.data ?? []).filter((x) => x.r.bettors.length > 0);
+  if (!played.length) return null;
+  const word = (r: Round, l: number) => {
+    const st = statusOf(r.status);
+    return st === "Settled" ? (r.outcome === 1 ? "Up won" : "Down won") : st === "Refunded" ? "Refunded" : now >= l + period + 20 ? "Settling" : "Running";
   };
-  const played = rounds.data?.filter((x) => x.r.bettors.length > 0) ?? [];
   return (
-    <section className="panel">
-      <div className="row between">
-        <h2>Recent rounds</h2>
-        <span className="t-small">last 6 locks</span>
-      </div>
-      {rounds.loading && !rounds.data ? (
-        <div style={{ marginTop: 10 }}>
-          <SkeletonRows n={2} h={52} />
-        </div>
-      ) : rounds.error ? (
-        <div style={{ marginTop: 10 }}>
-          <ErrorBox error={rounds.error} onRetry={rounds.reload} />
-        </div>
-      ) : played.length === 0 ? (
-        <Pending art={ART.emptyRing} title="No recent rounds" body="Nobody played the last six rounds. Bets on the next round show here once it locks." />
-      ) : (
-        <div className="list" style={{ marginTop: 6 }}>
-          {played.map(({ l, r, mine }) => {
-            const st = statusOf(r.status);
-            const ended = now >= l + period + 20;
-            return (
-              <div key={l} className="lrow">
-                <span className="grow">
-                  <span className="t-label num" style={{ display: "block" }}>{utc(l)}</span>
-                  <span className="t-small num">
-                    <span className="up">{stroopsToXlm(r.up_pool)}</span> up · <span className="down">{stroopsToXlm(r.down_pool)}</span> down
+    <>
+      <button className="medals" onClick={onOpen} aria-label="Recent rounds">
+        {[...played].reverse().map(({ l, r }) => {
+          const st = statusOf(r.status);
+          return (
+            <span key={l} className={st === "Settled" ? (r.outcome === 1 ? "u" : "d") : ""} title={`${utc(l)}: ${word(r, l)}`}>
+              <i aria-hidden="true">{st === "Settled" ? (r.outcome === 1 ? "▲" : "▼") : st === "Refunded" ? "=" : "…"}</i>
+              <span className="num">{utc(l).slice(0, 5)}</span>
+            </span>
+          );
+        })}
+        <em>Rounds</em>
+      </button>
+      <Sheet open={open} onClose={onClose} title="Recent rounds">
+        <div className="standings">
+          {played.map(({ l, r, mine }) => (
+            <div key={l}>
+              <span className="grow">
+                <b className="num">{utc(l)}</b>
+                <span className="num">
+                  <i className="up">{stroopsToXlm(r.up_pool)} up</i>, <i className="down">{stroopsToXlm(r.down_pool)} down</i>
+                </span>
+              </span>
+              <span className="end">
+                {statusOf(r.status) === "Open" && now >= l + period + 20 ? (
+                  <button className="btn sm ghost" disabled={!!w.busy} onClick={settle(l)}>
+                    Settle
+                  </button>
+                ) : (
+                  <b className={word(r, l) === "Up won" ? "up" : word(r, l) === "Down won" ? "down" : ""}>{word(r, l)}</b>
+                )}
+                {mine && mine.amount > 0n && (
+                  <span className="num">
+                    you {stroopsToXlm(mine.amount)} {mine.up ? "▲" : "▼"}
+                    {statusOf(r.status) !== "Open" && ` → ${stroopsToXlm(mine.payout)}`}
                   </span>
-                </span>
-                <span style={{ textAlign: "right" }}>
-                  {st === "Settled" ? (
-                    <span className={`chip-tag ${r.outcome === 1 ? "up" : "down"}`}>{r.outcome === 1 ? "▲ Up won" : "▼ Down won"}</span>
-                  ) : st === "Refunded" ? (
-                    <span className="chip-tag">refunded{r.stale ? " · no price" : ""}</span>
-                  ) : ended ? (
-                    <button className="btn sm ghost" disabled={!!w.busy || !w.address} onClick={() => settle(l).catch(w.report)}>
-                      Settle
-                    </button>
-                  ) : (
-                    <span className="chip-tag opp">running</span>
-                  )}
-                  {mine && mine.amount > 0n && (
-                    <span className="t-small num" style={{ display: "block", marginTop: 4 }}>
-                      you {stroopsToXlm(mine.amount)} {mine.up ? "▲" : "▼"}
-                      {st !== "Open" && <span className={mine.payout > mine.amount ? "up" : mine.payout === mine.amount ? "" : "down"}> → {stroopsToXlm(mine.payout)}</span>}
-                    </span>
-                  )}
-                </span>
-              </div>
-            );
-          })}
+                )}
+              </span>
+            </div>
+          ))}
         </div>
-      )}
-    </section>
+      </Sheet>
+    </>
   );
 }
 
-function Leaderboard({ room }: { room: Room }) {
+function Board({ room }: { room: Room }) {
   const w = useWallet();
   const names = useNames();
   const board = usePoll(async () => {
     const season = await agon.rooms.season();
     const rows = await agon.rooms.leaderboard(room.id, season, 0, 50);
-    return { season, rows: rows.slice().sort((a, b) => Number(b.stats.returned - b.stats.staked - (a.stats.returned - a.stats.staked))) };
+    return rows.slice().sort((a, b) => Number(b.stats.returned - b.stats.staked - (a.stats.returned - a.stats.staked)));
   }, [room.id, w.activity.length], 30_000);
-  const rows = board.data?.rows ?? [];
+  if (board.error) return <ErrorBox error={board.error} onRetry={board.reload} />;
+  if (!board.data) return <SkeletonRows n={4} h={56} />;
+  if (!board.data.length) return <Empty art={ART.emptyRing}>No settled rounds this week.</Empty>;
   return (
-    <section className="panel">
-      <div className="row between">
-        <h2>Leaderboard</h2>
-        <span className="t-small">
-          {board.data ? "this week, " : ""}
-          <ContractLink id={DEPLOYMENT.rooms!} />
-        </span>
-      </div>
-      {board.loading && !board.data ? (
-        <div style={{ marginTop: 10 }}>
-          <SkeletonRows n={1} h={120} />
-        </div>
-      ) : board.error ? (
-        <div style={{ marginTop: 10 }}>
-          <ErrorBox error={board.error} onRetry={board.reload} />
-        </div>
-      ) : rows.length === 0 ? (
-        <Pending art={ART.trophy} title="Nobody on the board yet" body="Settled rounds put players here: rounds, wins and net XLM for this season." />
-      ) : (
-        <>
-          <div className="podium">
-            {[1, 0, 2].map((i) => {
-              const s = rows[i];
-              const p = `p${i + 1}`;
-              if (!s)
-                return (
-                  <div key={i} className={`pod ${p} empty`}>
-                    <div className="who dim">open</div>
-                    <div className="step">{i + 1}</div>
-                  </div>
-                );
-              const net = s.stats.returned - s.stats.staked;
-              return (
-                <Link key={s.player} to={`/u/${s.player}`} className={`pod ${p}`}>
-                  {i === 0 && <img className="crown" src={ART.royale} alt="" />}
-                  <Avatar address={s.player} size={i === 0 ? 60 : 48} ring={i === 0 ? "gold" : undefined} />
-                  <div className="who lines-1">{nameOf(names, s.player)}</div>
-                  <div className={`pts ${net > 0n ? "up" : net < 0n ? "down" : ""}`}>
-                    {net > 0n ? "+" : ""}
-                    {stroopsToXlm(net)} XLM
-                  </div>
-                  <div className="step">{i + 1}</div>
-                </Link>
-              );
-            })}
-          </div>
-          <div className="list" style={{ marginTop: 8 }}>
-            {rows.map((s, i) => {
-              const net = s.stats.returned - s.stats.staked;
-              return (
-                <div key={s.player} className="lrow">
-                  <span className="t-label num" style={{ width: 22 }}>{i + 1}</span>
-                  <RankBadge wins={s.stats.wins} size={28} />
-                  <span className="grow">
-                    <Who a={s.player} you={w.address} />
-                    <span className="t-small" style={{ display: "block" }}>
-                      {s.stats.wins}/{s.stats.rounds} rounds won
-                    </span>
-                  </span>
-                  <span className={`t-num ${net > 0n ? "up" : net < 0n ? "down" : ""}`}>
-                    {net > 0n ? "+" : ""}
-                    {stroopsToXlm(net)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </>
-      )}
-    </section>
+    <div className="standings">
+      {board.data.map((s, i) => {
+        const net = s.stats.returned - s.stats.staked;
+        return (
+          <Link key={s.player} to={`/u/${s.player}`}>
+            <i className="num">{i + 1}</i>
+            <Avatar address={s.player} size={40} />
+            <RankBadge wins={s.stats.wins} size={28} />
+            <span className="grow">
+              <b className="lines-1">
+                {s.player === w.address ? "You" : nameOf(names, s.player)} <KindTag a={s.player} />
+              </b>
+              <span className="num">
+                {s.stats.wins} of {s.stats.rounds} won
+              </span>
+            </span>
+            <span className={`num ${net > 0n ? "up" : net < 0n ? "down" : ""}`}>
+              {net > 0n ? "+" : ""}
+              {stroopsToXlm(net)}
+            </span>
+          </Link>
+        );
+      })}
+    </div>
   );
 }
 
 function Chat({ room }: { room: Room }) {
   const w = useWallet();
+  const act = useAct();
   const names = useNames();
   const glide = useGlide();
   const [msgs, setMsgs] = useState<ChatMessage[]>([]);
@@ -406,23 +360,18 @@ function Chat({ room }: { room: Room }) {
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [msgs.length]);
-  const send = async () => {
-    if (!w.address || !text.trim()) return;
+  const send = act(async (who) => {
     try {
-      await api.say(room.id, w.address, text.trim());
+      await api.say(room.id, who, text.trim());
       setText("");
     } catch (e) {
       setErr((e as Error).message);
     }
-  };
+  });
   return (
-    <section className="panel">
-      <div className="row between">
-        <h2>Room chat</h2>
-        <span className="t-small">kept on Agon's server, not on chain</span>
-      </div>
-      <div className="chat-list" ref={list} style={{ marginTop: 10 }} aria-live="polite">
-        {msgs.length === 0 && !err && <p className="t-small" style={{ textAlign: "center", padding: "18px 0" }}>No messages yet. Say something to the room.</p>}
+    <div className="chat">
+      <div className="chat-list" ref={list} aria-live="polite">
+        {msgs.length === 0 && !err && <Empty art={ART.wave}>Say hello.</Empty>}
         {msgs.map((m) => {
           const mine = m.author === w.address;
           return (
@@ -434,25 +383,22 @@ function Chat({ room }: { room: Room }) {
           );
         })}
       </div>
-      {err && (
-        <div style={{ marginTop: 8 }}>
-          <ErrorBox error={err} />
-        </div>
-      )}
+      {err && <ErrorBox error={err} />}
       <form
         className="composer"
         onSubmit={(e) => {
           e.preventDefault();
-          void send();
+          if (text.trim()) send();
         }}
       >
-        <input className="input grow" maxLength={280} placeholder={w.address ? "Message the room" : "Sign in to chat"} disabled={!w.address} value={text} onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
-        <button className="send" disabled={!w.address || !text.trim()} aria-label="Send">
+        <input className="input grow" maxLength={280} placeholder="Message the room" value={text} onChange={(e) => setText(e.target.value)} aria-label="Chat message" />
+        <button className="send" disabled={!text.trim()} aria-label="Send">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" />
           </svg>
         </button>
       </form>
-    </section>
+      <p className="chat-src">Chat is off chain</p>
+    </div>
   );
 }
