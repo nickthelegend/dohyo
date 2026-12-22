@@ -183,4 +183,3 @@ export function useRace(c: Clash | undefined, now: number): Race {
 }
 
 export const pct = (m: number | null) => (m === null ? "–" : `${m >= 0 ? "+" : "−"}${Math.abs(m).toFixed(3)}%`);
-export const signCls = (m: number | null) => (m === null ? "dim" : m > 0 ? "up" : m < 0 ? "down" : "");

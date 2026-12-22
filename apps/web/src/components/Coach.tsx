@@ -6,7 +6,7 @@ import { ART } from "./ui";
 import { Landed } from "./motion";
 
 /**
- * Optional coach, laid out as Clashy's bot chat: Claude Haiku on the Agon server, answering from live
+ * Optional coach: Claude Haiku on the Agon server, answering from live
  * Reflector and contract reads. Its tool calls are shown as they ran. It has no key or wallet, so it
  * can't play for you.
  */
@@ -34,33 +34,24 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
     }
   };
   return (
-    <section className="card pad">
-      <div className="row" style={{ gap: 10 }}>
-        <img src={busy ? ART.think : ART.mascot} alt="" width={40} height={40} />
-        <span className="grow">
-          <span className="t-h2" style={{ display: "block" }}>Coach</span>
-          <span className="t-small">Claude Haiku · read-only tools</span>
-        </span>
-      </div>
+    <section className="coach">
+      <p className="coach-h">
+        <img src={health.error ? ART.storm : health.data && !health.data.coach ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
+        <span>Claude Haiku reads the chain. It can't bet.</span>
+      </p>
       {health.error ? (
-        <div style={{ marginTop: 10 }}>
-          <img className="state-art float" src={ART.storm} alt="" width={96} height={96} loading="lazy" />
-          <ErrorBox error={`The Agon server isn't reachable, so the coach is off: ${health.error}`} />
-        </div>
+        <ErrorBox error={`The coach is off. ${health.error}`} />
       ) : health.data && !health.data.coach ? (
-        <div style={{ marginTop: 10 }}>
-          <img className="state-art float" src={ART.setup} alt="" width={96} height={96} loading="lazy" />
-          <ErrorBox error="Setup required: the server has no ANTHROPIC_API_KEY, so the coach is off. Everything else works without it." />
-        </div>
+        <ErrorBox error="Setup required: the server has no ANTHROPIC_API_KEY." />
       ) : (
         <>
-          <div className="chat-list" style={{ marginTop: 10, maxHeight: 420 }} aria-live="polite">
+          <div className="chat-list" aria-live="polite">
             {asked && <div className="bubble mine">{asked}</div>}
             {reply?.steps?.map((s, i) => (
-              <div key={i} className="bubble" style={{ fontSize: 12.5 }}>
+              <div key={i} className="bubble tool">
                 <div className="who">tool · {s.tool}</div>
-                <code style={{ overflowWrap: "anywhere" }}>{JSON.stringify(s.input)}</code>
-                <div className="dim" style={{ overflowWrap: "anywhere", marginTop: 2 }}>
+                <code>{JSON.stringify(s.input)}</code>
+                <div className="dim">
                   → {s.output.slice(0, 220)}
                   {s.output.length > 220 ? "…" : ""}
                 </div>
@@ -74,7 +65,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
             {reply?.answer && <Landed key={reply.answer} className="bubble"><span style={{ whiteSpace: "pre-wrap" }}>{reply.answer}</span></Landed>}
           </div>
           {!asked && (
-            <div className="chips suggest" style={{ marginTop: 6 }}>
+            <div className="chips suggest">
               {suggestions.map((s) => (
                 <button key={s} disabled={busy} onClick={() => ask(s)}>
                   {s}
@@ -82,11 +73,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
               ))}
             </div>
           )}
-          {err && (
-            <div style={{ marginTop: 8 }}>
-              <ErrorBox error={err} />
-            </div>
-          )}
+          {err && <ErrorBox error={err} />}
           <form
             className="composer"
             onSubmit={(e) => {
@@ -94,14 +81,13 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
               if (q.trim()) void ask(q.trim());
             }}
           >
-            <input className="input grow" placeholder="Ask about this fight" value={q} maxLength={600} onChange={(e) => setQ(e.target.value)} aria-label="Question for the coach" />
+            <input className="input grow" placeholder={"room" in context ? "Ask about this room" : "Ask about this fight"} value={q} maxLength={600} onChange={(e) => setQ(e.target.value)} aria-label="Question for the coach" />
             <button className="send" disabled={busy || !q.trim()} aria-label="Ask the coach">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" />
               </svg>
             </button>
           </form>
-          <p className="note">The coach explains the data; it never picks a side or signs anything.</p>
         </>
       )}
     </section>

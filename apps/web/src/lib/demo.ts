@@ -65,14 +65,18 @@ export function scriptedKind(address?: string | null): Scripted | null {
   if (!address) return null;
   return HOUSE.has(address) ? "house" : (DEMO[address] ?? VAULTS.get(address) ?? null);
 }
-const SUFFIX: Record<Scripted, string> = { house: " (bot)", demo: " (demo)", probe: " (script)" };
-/** The label as plain text, for rows too tight for a chip. */
-export function kindSuffix(address?: string | null) {
-  const kind = scriptedKind(address);
-  return kind ? SUFFIX[kind] : "";
-}
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
-  house: { tag: "house bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },
-  demo: { tag: "demo player", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
-  probe: { tag: "script", what: "An account made by one of Agon's test scripts." },
+  house: { tag: "Bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },
+  demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
+  probe: { tag: "Script", what: "An account made by one of Agon's test scripts." },
 };
+/**
+ * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
+ * house bots, "Bots + demo" when it is a mix, and null as soon as one of them is a person.
+ */
+export function kindOfAll(addresses: (string | null | undefined)[]): string | null {
+  const kinds = addresses.filter(Boolean).map((a) => scriptedKind(a));
+  if (!kinds.length || kinds.some((k) => k === null)) return null;
+  const words: Record<Scripted, string> = { house: "Bots", demo: "Demo", probe: "Script" };
+  return [...new Set(kinds as Scripted[])].sort().reverse().map((k, i) => (i ? words[k].toLowerCase() : words[k])).join(" + ");
+}

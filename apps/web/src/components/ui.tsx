@@ -4,8 +4,8 @@
  */
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
-import { Link, useNavigate } from "react-router-dom";
-import { stroopsToXlm, market as marketInfo } from "@agon/sdk";
+import { useNavigate } from "react-router-dom";
+import { stroopsToXlm } from "@agon/sdk";
 import { houseName } from "../lib/demo";
 import { Pill, useCountUp } from "./motion";
 
@@ -55,6 +55,7 @@ export const ART = {
   podium: "/art/podium.webp",
   // The arena set (Dec 21): full scenes, and Talos the house bot.
   faceoff: "/art/arena-faceoff.webp",
+  faceoffTall: "/art/arena-faceoff-tall.webp",
   bellStrike: "/art/bell-strike.webp",
   pot: "/art/season-pot.webp",
   vault: "/art/squad-vault.webp",
@@ -143,23 +144,8 @@ export function CoinToken({ sym, size = 36 }: { sym: string; size?: number }) {
     </span>
   );
 }
-export function coinName(sym: string) {
-  try {
-    return marketInfo(sym).name;
-  } catch {
-    return sym;
-  }
-}
-
 /* ---------- small pieces ---------- */
 export const LiveDot = () => <span className="live-dot" aria-hidden="true" />;
-export function LivePill({ children = "LIVE" }: { children?: ReactNode }) {
-  return (
-    <span className="live-pill">
-      <LiveDot /> {children}
-    </span>
-  );
-}
 export function BackBtn({ to }: { to?: string }) {
   const nav = useNavigate();
   return (
@@ -168,36 +154,6 @@ export function BackBtn({ to }: { to?: string }) {
         <path d="M15 5l-7 7 7 7" />
       </svg>
     </button>
-  );
-}
-export function SectionHead({ title, more, to, onMore, note }: { title: ReactNode; more?: string; to?: string; onMore?: () => void; note?: string }) {
-  return (
-    <div className="section-head">
-      <h2>{title}</h2>
-      {note ? (
-        <span className="t-small">{note}</span>
-      ) : more && to ? (
-        <Link className="more" to={to}>
-          {more} ›
-        </Link>
-      ) : more ? (
-        <button className="more" onClick={onMore}>
-          {more} ›
-        </button>
-      ) : null}
-    </div>
-  );
-}
-
-export function UnderTabs<K extends string>({ items, value, onChange, label }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string }) {
-  return (
-    <div className="under-tabs" role="tablist" aria-label={label}>
-      {items.map((it) => (
-        <button key={it.key} role="tab" aria-selected={it.key === value} className={it.key === value ? "on" : ""} onClick={() => onChange(it.key)}>
-          {it.label}
-        </button>
-      ))}
-    </div>
   );
 }
 export function Chips<K extends string | number>({ items, value, onChange, light, label }: { items: { key: K; label: ReactNode }[]; value: K; onChange: (k: K) => void; light?: boolean; label: string }) {
@@ -238,35 +194,31 @@ export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; o
     </div>
   );
 }
-/** Clashy's "Pick a game" radio rows. */
-export function Choice({ on, onClick, icon, title, sub, tag }: { on: boolean; onClick: () => void; icon?: ReactNode; title: ReactNode; sub?: ReactNode; tag?: ReactNode }) {
+/** One option of a short list, with a picture. */
+export function Choice({ on, onClick, icon, title, sub }: { on: boolean; onClick: () => void; icon: ReactNode; title: string; sub: string }) {
   return (
     <button className="choice" aria-pressed={on} onClick={onClick}>
-      {icon && <span className="c-icon">{icon}</span>}
-      <span className="grow">
-        <span className="row" style={{ gap: 8 }}>
-          <span className="c-title">{title}</span>
-          {tag}
-        </span>
-        {sub && <span className="t-small" style={{ display: "block", marginTop: 2 }}>{sub}</span>}
+      <span className="c-icon">{icon}</span>
+      <span>
+        <span className="c-title">{title}</span>
+        <span className="c-sub">{sub}</span>
       </span>
-      <span className="radio" aria-hidden="true" />
     </button>
   );
 }
 
 /* ---------- states ---------- */
-export function Pending({ art = ART.empty, title, body, action }: { art?: string; title: string; body?: ReactNode; action?: ReactNode }) {
+/** Nothing here yet: one picture, one line and, if there is one, the way to change that. */
+export function Empty({ art, children }: { art: string; children: ReactNode }) {
   return (
-    <div className="pending">
-      <img src={art} alt="" width={112} height={112} loading="lazy" />
-      <div className="t-label">{title}</div>
-      {body && <p className="t-small">{body}</p>}
-      {action}
+    <div className="nothing">
+      <img src={art} alt="" width={640} height={640} loading="lazy" />
+      <p>{children}</p>
     </div>
   );
 }
-export function ErrorLine({ msg, onRetry }: { msg: string; onRetry?: () => void }) {
+
+export function ErrorLine({ msg, onRetry, retry = "Retry" }: { msg: string; onRetry?: () => void; retry?: string }) {
   return (
     <div className="err" role="alert">
       <span className="x" aria-hidden="true">!</span>
@@ -274,7 +226,7 @@ export function ErrorLine({ msg, onRetry }: { msg: string; onRetry?: () => void 
         <div>{msg}</div>
         {onRetry && (
           <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={onRetry}>
-            Retry
+            {retry}
           </button>
         )}
       </div>
@@ -309,6 +261,8 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
   const last = values[values.length - 1];
   const c = color ?? (last >= values[Math.min(startAt, values.length - 1)] ? "#30D158" : "#FF453A");
   const sy = y(values[Math.min(startAt, values.length - 1)]);
+  // "start" stands at the end of the line the price has left, so the two never cross.
+  const right = Math.abs(sy - y(last)) > 34;
   const hi_ = hover ?? values.length - 1;
   const move = (clientX: number, el: SVGSVGElement) => {
     const r = el.getBoundingClientRect();
@@ -337,7 +291,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
       <path d={`${d} L${x(values.length - 1)},${h} L${x(0)},${h} Z`} fill={`url(#g${id})`} />
       <line x1="0" x2={W} y1={sy} y2={sy} stroke="rgba(255,255,255,0.45)" strokeDasharray="5 5" vectorEffect="non-scaling-stroke" />
       <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <text x="10" y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
+      <text x={right ? W - 4 : 10} textAnchor={right ? "end" : "start"} y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
         start
       </text>
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}
@@ -374,14 +328,4 @@ export function tierOf(wins: number): Tier {
 export function RankBadge({ wins, size = 40 }: { wins: number; size?: number }) {
   const t = tierOf(wins);
   return <img src={`/art/rank-${t}.webp`} width={size} height={size} alt={`${t} rank`} title={`${t[0].toUpperCase()}${t.slice(1)} · ${wins} on-chain wins`} style={{ objectFit: "contain" }} />;
-}
-
-/** Balance pill (Clashy's top-right wallet pill). */
-export function BalancePill({ balance, signedIn }: { balance: bigint | null; signedIn: boolean }) {
-  return (
-    <Link to="/me" className="pill" aria-label={signedIn ? "Your account balance" : "Sign in"}>
-      <span className={`dot ${signedIn ? "" : "off"}`} />
-      {!signedIn ? "Sign in" : balance === null ? "…" : `${stroopsToXlm(balance, 2)} XLM`}
-    </Link>
-  );
 }

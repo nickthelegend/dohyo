@@ -1,16 +1,17 @@
 /**
- * The arena: one clash as a scene. Cyan corner on the left, marble on the right, the clock between them, and
- * both scores under the fighters. The bell is the moment the page is built around: it strikes when the fight
- * starts and when it ends, then the arena waits for Reflector and the numbers roll to the prices that decide.
+ * The arena: one clash as a scene, drawn to the edges. Your corner is on the left, the rival's on the right, the
+ * clock in the empty sky between them and both scores on the floor. The bell strikes when the fight starts and when
+ * it ends; then the arena waits for Reflector, and the numbers roll to the prices that decide.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { RESOLUTION, stroopsToXlm, type Clash, type Side } from "@agon/sdk";
+import { stroopsToXlm, type Clash, type Side } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
-import { houseName } from "../lib/demo";
+import { houseName, kindOfAll } from "../lib/demo";
 import { pct, type Race } from "../lib/live";
 import { KindTag, nameOf, useNames } from "./common";
+import { SideText } from "./clash-bits";
 import { ART, Avatar, CoinToken, LiveDot } from "./ui";
 import { AnimatePresence, EASE_OUT, m, useRoll } from "./motion";
 import { useReducedMotion } from "motion/react";
@@ -22,44 +23,31 @@ function ahead(c: Clash, race: Race, ph: Phase): "a" | "b" | null {
   return race.aNow > race.bNow ? "a" : "b";
 }
 
-const PILL: Record<Phase, string> = {
-  open: "Open: anyone can take the other corner",
-  waiting: "Matched: waiting for the bell",
-  live: "Live",
-  settling: "Final bell",
-  won: "Settled",
-  draw: "Draw",
-  void: "Void",
-  expired: "Expired",
-  cancelled: "Cancelled",
-};
+const STATE: Partial<Record<Phase, string>> = { open: "Open corner", waiting: "Next bell", live: "Live" };
+const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
 
 function Score({ v, on }: { v: number | null; on: boolean }) {
   const shown = useRoll(v, 320);
   return <div className={`st-score num ${on ? "on" : ""}`}>{pct(shown)}</div>;
 }
 
-function Fighter({ side, who, score, corner, lead, out, you, started }: { side?: Side; who?: string | null; score: number | null; corner: "a" | "b"; lead: boolean; out: boolean; you: boolean; started: boolean }) {
+function Fighter({ side, who, score, corner, lead, out, you, started, tag }: { side?: Side; who?: string | null; score: number | null; corner: "a" | "b"; lead: boolean; out: boolean; you: boolean; started: boolean; tag: boolean }) {
   const names = useNames();
   return (
     <div className={`st-fighter ${corner} ${lead ? "lead" : ""} ${out ? "out" : ""}`}>
-      {started ? <Score v={score} on={lead} /> : null}
+      {started && <Score v={score} on={lead} />}
       <div className="st-name">
-        {who ? <Avatar address={who} size={40} ring={corner === "a" ? "you" : "opp"} /> : <span className="st-seat" aria-hidden="true">?</span>}
+        {who ? <Avatar address={who} size={44} ring={corner === "a" ? "you" : "opp"} /> : <span className="st-seat" aria-hidden="true" />}
         <span className="st-id">
           <span className="st-who">
-            <b className="lines-1">{who ? nameOf(names, who) : "Open corner"}</b>
-            {you ? <span className="chip-tag you">you</span> : <KindTag a={who} />}
+            <b className="lines-1">{who ? (you ? "You" : nameOf(names, who)) : "Open corner"}</b>
+            {tag && <KindTag a={who} />}
           </span>
-          <span className="st-call">
-            {side ? (
-              <>
-                <CoinToken sym={side.market.symbol} size={20} /> {side.market.symbol} <b className={side.up ? "up" : "down"}>{side.up ? "▲ up" : "▼ down"}</b>
-              </>
-            ) : (
-              "picks any coin"
-            )}
-          </span>
+          {side && (
+            <span className="st-call">
+              <CoinToken sym={side.market.symbol} size={20} /> <SideText s={side} />
+            </span>
+          )}
         </span>
       </div>
     </div>
@@ -82,7 +70,20 @@ function useBell(ph: Phase) {
   return bell;
 }
 
-export function Stage({ c, now, race, you, size = "full", to, foot, oracle }: { c: Clash; now: number; race: Race; you?: string | null; size?: "full" | "hero"; to?: string; foot?: ReactNode; oracle?: { a: number; b: number } | null }) {
+/** Glaux against Talos when the house is in the other corner (or nobody is yet), two fists for everyone else. */
+export function Scene({ house, push = 0 }: { house: boolean; push?: number }) {
+  return (
+    <div className="st-scene" aria-hidden="true">
+      {house ? (
+        <img src={ART.faceoff} alt="" width={1536} height={1024} fetchPriority="high" />
+      ) : (
+        <img className="fists" src={ART.clashScene} alt="" width={1280} height={853} style={{ transform: `translateX(${push.toFixed(2)}%) scale(1.07)` }} fetchPriority="high" />
+      )}
+    </div>
+  );
+}
+
+export function Stage({ c, now, race, you, to, oracle, className = "" }: { c: Clash; now: number; race: Race; you?: string | null; to?: string; oracle?: { a: number; b: number } | null; className?: string }) {
   const names = useNames();
   const still = useReducedMotion();
   const ph = phaseOf(c, now);
@@ -97,18 +98,15 @@ export function Stage({ c, now, race, you, size = "full", to, foot, oracle }: { 
   const decided = ph === "won" || (!!oracle && ph === "settling" && !!lead);
   const winner = decided ? (lead === "a" ? c.creator : c.joiner) : null;
   const left = ph === "live" ? end - now : ph === "open" || ph === "waiting" ? start - now : 0;
-  const pot = stroopsToXlm(c.stake * 2n);
+  const pot = `${stroopsToXlm(c.stake * 2n)} XLM`;
   const started = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const share = known.aNow !== null && known.bNow !== null ? 50 + Math.max(-1, Math.min(1, (known.aNow - known.bNow) * 4)) * 44 : 50;
-  const since = Math.max(0, now - end);
+  const playing = !!you && (you === c.creator || you === c.joiner);
+  const kind = kindOfAll([c.creator, c.joiner]);
 
   return (
-    <section className={`stage ${size} is-${ph} ${bell ? "bell" : ""} ${lead ? `lead-${lead}` : ""} ${decided ? "decided" : ""}`} aria-label={`Clash ${c.id}`}>
-      <div className="st-scene" aria-hidden="true">
-        <img src={vsHouse ? ART.faceoff : ART.clashScene} alt="" width={1536} height={1024} className={vsHouse ? "" : "fists"} />
-        <span className="st-glow a" />
-        <span className="st-glow b" />
-      </div>
+    <section className={`stage is-${ph} ${vsHouse ? "duo" : "fists"} ${bell ? "bell" : ""} ${decided ? `decided won-${lead}` : ""} ${className}`} aria-label={`Clash ${c.id}`}>
+      <Scene house={vsHouse} push={started ? (share - 50) * 0.05 : 0} />
       <AnimatePresence>
         {bell && (
           <m.div key={bell} className="st-bell" initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { duration: 0.12 } }} exit={{ opacity: 0, transition: { duration: 0.35, ease: EASE_OUT } }} role="status">
@@ -121,52 +119,45 @@ export function Stage({ c, now, race, you, size = "full", to, foot, oracle }: { 
         )}
       </AnimatePresence>
 
-      <div className="st-top">
-        <span className={`st-pill ${ph === "live" ? "live" : ""}`}>
-          {ph === "live" && <LiveDot />}
-          {PILL[ph]}
-        </span>
-        <span className="st-pot">
-          <b className="num">{pot} XLM</b> pot · {(c.rounds * RESOLUTION) / 60} min
-        </span>
-      </div>
-
       <div className="st-mid">
         {left > 0 ? (
           <>
+            <div className="st-state">
+              {ph === "live" && <LiveDot />} {STATE[ph]}
+              {kind && <span className="chip-tag">{kind}</span>}
+            </div>
             <div className="st-clock num" role="timer" aria-label={`${ph === "live" ? "Final bell" : "Bell"} in ${clock(left)}`}>
               {clock(left)}
             </div>
-            <div className="st-note">{ph === "live" ? "to the final bell" : ph === "open" ? "for a rival to step in" : "to the bell"}</div>
-          </>
-        ) : ph === "settling" && !decided ? (
-          <>
-            <div className="st-clock word">Bell!</div>
-            <div className="st-note" role="status">
-              Reflector publishes the closing price about 30 s after it · {since}s
-            </div>
+            <div className="st-pot num">{pot} pot</div>
           </>
         ) : winner ? (
           <m.div key="won" initial={{ opacity: 0, scale: still ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
-            <div className="st-clock word won">{you && winner === you ? "You win" : you && (you === c.creator || you === c.joiner) ? "You lose" : `${nameOf(names, winner)} wins`}</div>
-            <div className="st-note">{ph === "won" ? `The contract paid ${pot} XLM` : `Reflector has spoken. The contract is paying ${pot} XLM`}</div>
+            <div className="st-clock word won">{playing ? (winner === you ? "You win" : "You lose") : `${nameOf(names, winner)} wins`}</div>
+            <div className="st-pot num">
+              {pot} {ph === "won" ? "paid" : "on its way"}
+              {kind && <span className="chip-tag">{kind}</span>}
+            </div>
           </m.div>
         ) : (
           <>
-            <div className="st-clock word">{ph === "draw" ? "Draw" : ph === "void" ? "No price" : ph === "expired" ? "No rival" : "Called off"}</div>
-            <div className="st-note">{ph === "void" ? "Reflector skipped a price, so both stakes went back" : ph === "draw" ? "Both stakes went back" : ph === "expired" ? "Nobody took the corner, so the stake goes back" : "The stake went back to its owner"}</div>
+            <div className="st-clock word">{WORD[ph]}</div>
+            <div className="st-pot plain" role="status">
+              {ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+            </div>
           </>
         )}
       </div>
 
       <div className="st-corners">
-        <Fighter side={c.a} who={c.creator} score={known.aNow} corner="a" lead={lead === "a"} out={decided && lead === "b"} you={!!you && you === c.creator} started={started} />
-        <Fighter side={c.b_open && !seatTaken ? undefined : c.b} who={c.joiner} score={known.bNow} corner="b" lead={lead === "b"} out={decided && lead === "a"} you={!!you && you === c.joiner} started={started} />
+        <Fighter side={c.a} who={c.creator} score={known.aNow} corner="a" lead={lead === "a"} out={decided && lead === "b"} you={!!you && you === c.creator} started={started} tag={!kind} />
+        <Fighter side={c.b_open && !seatTaken ? undefined : c.b} who={c.joiner} score={known.bNow} corner="b" lead={lead === "b"} out={decided && lead === "a"} you={!!you && you === c.joiner} started={started} tag={!kind} />
       </div>
-      <div className="st-tug" role="meter" aria-label={`Who is ahead in clash ${c.id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)}>
-        <i style={{ transform: `scaleX(${(started ? share : 50) / 100})` }} />
-      </div>
-      {foot}
+      {started && (
+        <div className="st-tug" role="meter" aria-label={`Who is ahead in clash ${c.id}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share)}>
+          <i style={{ transform: `scaleX(${share / 100})` }} />
+        </div>
+      )}
       {to && <Link className="st-link" to={to} aria-label={`Open clash ${c.id}, ${nameOf(names, c.creator)} against ${c.joiner ? nameOf(names, c.joiner) : "an open corner"}`} />}
     </section>
   );

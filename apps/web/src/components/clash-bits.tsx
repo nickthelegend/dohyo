@@ -1,11 +1,11 @@
-/** Clash pieces shared by Home, Play and the lobby, in Clashy's versus-row language. */
-import { Link } from "react-router-dom";
-import { stroopsToXlm, type Clash, type Side } from "@agon/sdk";
+/** Clash pieces shared by Home, the lobby, the landing and a profile: one fight as a row, and a list of them. */
+import { useState } from "react";
+import { statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
+import { kindOfAll } from "../lib/demo";
 import { KindTag, useNames, nameOf } from "./common";
 import { Avatar, CoinToken, LiveDot } from "./ui";
-import { scriptedKind } from "../lib/demo";
 import { MLink, reveal, useGlide, usePress } from "./motion";
 
 export function ago(sec: number, now: number) {
@@ -15,77 +15,123 @@ export function ago(sec: number, now: number) {
 
 export function SideText({ s }: { s: Side }) {
   return (
-    <span style={{ whiteSpace: "nowrap" }}>
-      {s.market.symbol} <span className={s.up ? "up" : "down"}>{s.up ? "▲ up" : "▼ down"}</span>
+    <span className="side-text">
+      {s.market.symbol} <b className={s.up ? "up" : "down"}>{s.up ? "▲ up" : "▼ down"}</b>
     </span>
   );
 }
 
-function Name({ a, win }: { a?: string | null; win?: boolean }) {
-  const names = useNames();
-  return (
-    <span className={win ? "up" : ""} style={{ fontWeight: 600 }}>
-      {nameOf(names, a)}
-      {scriptedKind(a) && (
-        <span style={{ marginLeft: 6, verticalAlign: 1, display: "inline-flex" }}>
-          <KindTag a={a} />
-        </span>
-      )}
-    </span>
-  );
-}
+const kindOf = (c: Clash) => kindOfAll([c.creator, c.joiner]);
 
-/** One clash as Clashy's VersusRow: both faces, the coin, the stake and how it ended (or that it is live). */
-export function VersusRow({ c, now, i = 0 }: { c: Clash; now: number; i?: number }) {
+/** In a row the crest already says it's a squad, so the name goes in whole. */
+const fighter = (names: Record<string, string>, a: string | null | undefined) => nameOf(names, a).replace(/ \(squad\)$/, "");
+
+/** One clash in a line: who beat whom, on which coin, for how much. `tag` is off when the list says it once. */
+export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number; i?: number; tag?: boolean }) {
   const glide = useGlide();
   const press = usePress();
+  const names = useNames();
   const ph = phaseOf(c, now);
-  const aWon = ph === "won" && c.winner === c.creator;
-  const bWon = ph === "won" && !!c.joiner && c.winner === c.joiner;
-  const status =
-    ph === "live" ? (
-      <span className="row" style={{ gap: 6, display: "inline-flex" }}>
-        <LiveDot />
-        <b className="brand-soft">Live</b> · {clock(clashEnd(c) - now)} left
-      </span>
-    ) : ph === "open" ? (
-      <span className="brand-soft">open · joins close in {clock(Number(c.start_ts) - now)}</span>
-    ) : ph === "waiting" ? (
-      <span>bell in {clock(Number(c.start_ts) - now)}</span>
-    ) : ph === "settling" ? (
-      <span>waiting for the closing price</span>
-    ) : ph === "won" || ph === "draw" || ph === "void" ? (
-      <span>{c.settled_at ? ago(Number(c.settled_at), now) : "settled"}</span>
-    ) : (
-      <span>{ph}</span>
-    );
+  const won = ph === "won";
+  const first = won ? c.winner : c.creator;
+  const second = won && c.winner === c.creator ? c.joiner : won ? c.creator : c.joiner;
+  const kind = kindOf(c);
   return (
-    <MLink {...press} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className="vs-row" aria-label={`Clash ${c.id}`}>
-      <span className="vs-faces" aria-hidden="true">
-        <Avatar address={c.creator} size={46} className={aWon ? "win" : ""} />
-        {c.joiner ? <Avatar address={c.joiner} size={46} className={bWon ? "win" : ""} /> : <span className="av" style={{ position: "absolute", left: 34, width: 46, height: 46, border: "2px dashed var(--s4)", background: "var(--s3)" }} />}
+    <MLink {...press} {...reveal(i)} layout={glide} to={`/clash/${c.id}`} className={`fight-row is-${ph}`} aria-label={`Clash ${c.id}`}>
+      <span className="fr-faces" aria-hidden="true">
+        <Avatar address={first} size={48} />
+        {second ? <Avatar address={second} size={36} /> : <span className="fr-seat" />}
       </span>
-      <span className="grow">
-        <span className="vs-line">
-          <Name a={c.creator} win={aWon} /> <span className="dim t-small">vs</span> {c.joiner ? <Name a={c.joiner} win={bWon} /> : <span className="dim">open seat</span>}
-        </span>
-        <span className="t-small lines-1" style={{ display: "block", marginTop: 3 }}>
-          {status} · {stroopsToXlm(c.stake)} XLM each
+      <span className="fr-who">
+        <b className="lines-1">
+          {fighter(names, first)} <i>{won ? "beat" : "vs"}</i> {second ? fighter(names, second) : "open seat"}
+        </b>
+        <span className="fr-sub">
+          <CoinToken sym={c.a.market.symbol} size={18} />
+          {!c.b_open && c.b.market.symbol !== c.a.market.symbol && <CoinToken sym={c.b.market.symbol} size={18} />}
+          {ph === "live" ? (
+            <>
+              <LiveDot /> {clock(clashEnd(c) - now)}
+            </>
+          ) : ph === "open" || ph === "waiting" ? (
+            <>bell in {clock(Number(c.start_ts) - now)}</>
+          ) : ph === "settling" ? (
+            "final bell"
+          ) : ph === "won" || ph === "draw" || ph === "void" ? (
+            c.settled_at ? ago(Number(c.settled_at), now) : "settled"
+          ) : (
+            ph
+          )}
+          {tag && kind ? <span className="chip-tag">{kind}</span> : tag ? <KindTag a={[first, second].find((a) => a && kindOfAll([a]))} /> : null}
         </span>
       </span>
-      <span className="stack" style={{ alignItems: "flex-end", gap: 4 }}>
-        <span className="coin-stack">
-          <CoinToken sym={c.a.market.symbol} size={28} />
-          {!c.b_open && c.b.market.symbol !== c.a.market.symbol && <CoinToken sym={c.b.market.symbol} size={28} />}
-        </span>
-        {ph === "won" ? (
-          <span className="t-small up" style={{ fontWeight: 700 }}>
-            +{stroopsToXlm(c.stake)}
-          </span>
-        ) : ph === "draw" || ph === "void" ? (
-          <span className="t-small">{ph === "void" ? "void" : "draw"}</span>
-        ) : null}
+      <span className={`fr-sum num ${won ? "gold" : ""}`}>
+        {won ? "+" : ""}
+        {stroopsToXlm(won ? c.stake : c.stake * 2n)}
       </span>
     </MLink>
   );
 }
+
+/** One royale in a line: who won it, or how far it is, and the pot. */
+export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: number }) {
+  const press = usePress();
+  const names = useNames();
+  const st = statusOf(r.status);
+  const start = Number(r.start_ts);
+  const kind = kindOfAll(r.entries.map((e) => e.player));
+  return (
+    <MLink {...reveal(i)} {...press} to={`/royale/${r.id}`} className="fight-row" aria-label={`Royale ${r.id}`}>
+      <span className="fr-faces" aria-hidden="true">
+        {(st === "Finished" ? [...r.entries].sort((a, b) => Number(b.player === r.winner) - Number(a.player === r.winner)) : r.entries).slice(0, 3).map((e, k) => (
+          <Avatar key={e.player} address={e.player} size={k ? 36 : 48} />
+        ))}
+      </span>
+      <span className="fr-who">
+        <b className="lines-1">{st === "Finished" ? `${nameOf(names, r.winner)} won` : st === "Live" ? `Round ${r.round + 1}` : st === "Open" ? (now < start ? "Joining" : "Dealing") : st}</b>
+        <span className="fr-sub">
+          {st === "Live" && <LiveDot />}
+          <span className="num">{st === "Open" && now < start ? clock(start - now) : `${r.entries.length} fighters`}</span>
+          {kind && <span className="chip-tag">{kind}</span>}
+        </span>
+      </span>
+      <span className="fr-sum num gold">{stroopsToXlm(r.stake * BigInt(r.entries.length), 0)}</span>
+    </MLink>
+  );
+}
+
+/** A list of fights: `max` of them, the rest behind "All". A list made only of bots says so once, at the top. */
+export function FightList({ list, now, title, max = 6, more, wide }: { list: Clash[]; now: number; title: string; max?: number; more?: string; wide?: boolean }) {
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, max);
+  const kinds = new Set(shown.map(kindOf));
+  const one = kinds.size === 1 ? [...kinds][0] : null;
+  return (
+    <section className="fights">
+      <div className="fights-h">
+        <h2>{title}</h2>
+        {one && <span className="chip-tag">{one}</span>}
+        {more ? (
+          <MLink className="more" to={more}>
+            All
+          </MLink>
+        ) : (
+          list.length > max && (
+            <button className="more" aria-expanded={all} onClick={() => setAll((x) => !x)}>
+              {all ? "Fewer" : "All"}
+            </button>
+          )
+        )}
+      </div>
+      <div className={`fights-in ${wide ? "wide" : ""}`}>
+        {shown.map((c, i) => (
+          <FightRow key={String(c.id)} c={c} now={now} i={i} tag={!one} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Fights worth a line in a list: decided ones, newest first. */
+export const decided = (list: Clash[]) => list.filter((c) => statusOf(c.status) === "Settled");
