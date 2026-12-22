@@ -181,8 +181,16 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, note, W, H
 
   const yb = y(base);
   const yp = y(price);
-  // The two tags stand apart when their prices don't.
-  const yt = beat && Math.abs(yb - yp) < 26 ? yp + (yb > yp || (yb === yp && bet?.up === false) ? 26 : -26) : yb;
+  // The two tags stand apart when their prices don't, the higher price on top, and both stay clear of the bell.
+  const [tagP, tagB] = ((): [number, number] => {
+    const roof = bet && bet.end > now ? 40 : 12;
+    if (!beat) return [Math.max(roof, yp), yb];
+    const under = yb > yp || (yb === yp && bet?.up === false);
+    const near = Math.abs(yb - yp) < 26;
+    const high = Math.max(roof, under ? yp : near ? yp - 26 : yb);
+    const low = Math.max(high + 26, under ? yb : yp);
+    return under ? [high, low] : [low, high];
+  })();
   const zone = bet && bet.end > now ? { x: Math.max(0, x(bet.start)), w: 0 } : null;
   if (zone) zone.w = right - zone.x;
   // Its word stands in the larger part of the filled side, clear of the price running through it.
@@ -235,7 +243,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, note, W, H
       {levels(lo, hi, H < 220 ? 3 : 6).map((v) => (
         <g key={v}>
           <line x1="0" x2={right} y1={y(v)} y2={y(v)} stroke="var(--line)" />
-          {Math.abs(y(v) - yp) > 20 && (!beat || Math.abs(y(v) - yt) > 20) && y(v) > (zone ? 34 : 8) && y(v) < bot - 4 && (
+          {Math.abs(y(v) - tagP) > 20 && (!beat || Math.abs(y(v) - tagB) > 20) && y(v) > (zone ? 34 : 8) && y(v) < bot - 4 && (
             <text x={W - R + 8} y={y(v) + 4.5} className="pc-t">
               {formatUsd(v)}
             </text>
@@ -322,11 +330,11 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, note, W, H
             <circle r={beat.locked ? 5 : 10} />
             {!beat.locked && <path d="M0 -5.6V5.6M-3 -3L0 -6L3 -3M-3 3L0 6L3 3" />}
           </g>
-          <Tag y={yt} W={W} R={R} s={formatUsd(base)} bg="var(--ink)" fg="#000" />
+          <Tag y={tagB} W={W} R={R} s={formatUsd(base)} bg="var(--ink)" fg="#000" />
         </g>
       )}
       <line x1={beat ? Math.max(0, X0 - slot) : 0} x2={right} y1={yp} y2={yp} stroke={rise ? "var(--up)" : "var(--down)"} strokeDasharray="2 3" strokeWidth="1.4" />
-      <Tag y={yp} W={W} R={R} s={formatUsd(price)} bg={rise ? "var(--up)" : "var(--down-btn)"} fg={rise ? "#03140a" : "#fff"} />
+      <Tag y={tagP} W={W} R={R} s={formatUsd(price)} bg={rise ? "var(--up)" : "var(--down-btn)"} fg={rise ? "#03140a" : "#fff"} />
 
       {at && (
         <g className="pc-cross">
