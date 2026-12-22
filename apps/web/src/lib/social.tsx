@@ -43,6 +43,8 @@ class Store {
   /** False while it isn't known yet whether this browser has a chat key. */
   settled = false;
   error: string | null = null;
+  /** The server was just set up and reads testnet for the first time. What was asked for comes when it's done. */
+  starting = false;
   link: "connecting" | "live" | "waiting" = "connecting";
   me: Me | null = null;
   threads = new Map<string, Thread>();
@@ -78,6 +80,9 @@ class Store {
   /** Whether a part of the page shows this channel. */
   showing(id: string) {
     return this.shown.has(id);
+  }
+  constructor() {
+    social.onStarting = (yes) => ((this.starting = yes), this.changed());
   }
   private changed() {
     this.version++;

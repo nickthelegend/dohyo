@@ -418,7 +418,7 @@ export class Social {
     const session = this.viewer(req);
     const viewer = session?.address ?? null;
     const signedIn = () => viewer ?? refuse("SIGN_IN", "Sign in first.");
-    if (x.feed && !x.feed.ready && path !== "/events" && path !== "/look") return refuse("CHAIN_DOWN", "This server is still reading the squads and fights from testnet. Try again in a few seconds.", { retryAfter: 3 });
+    if (x.feed && !x.feed.ready && path !== "/events" && path !== "/look") return refuse("STARTING", "This server is still reading the squads and fights from testnet. Try again in a few seconds.", { retryAfter: 1 });
     if (path === "/act" && post) {
       signedIn();
       return this.act(session!, (await body(req)) as unknown as Signed);

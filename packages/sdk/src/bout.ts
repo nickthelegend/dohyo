@@ -119,20 +119,14 @@ export function technique(path: readonly number[], winner: "a" | "b"): Technique
   const p = winner === "a" ? path : path.map((v) => -v);
   const n = p.length;
   const from = (k: number) => p.slice(Math.floor((n - 1) * k));
-  // Nearly out in the second half, and still won.
-  if (Math.min(...from(0.45)) < -0.55) return "utchari";
+  // More than halfway out in the second half, and still won.
+  if (Math.min(...from(0.45)) < -0.4) return "utchari";
   // Behind when the clappers started.
   if (Math.min(...from(0.88)) < 0) return "hatakikomi";
   if (p[n - 1] < 0.18) return "monoii";
-  let turns = 0;
-  let side = 0;
-  for (const v of p) {
-    const s = v > 0.05 ? 1 : v < -0.05 ? -1 : 0;
-    if (s && side && s !== side) turns++;
-    if (s) side = s;
-  }
-  if (turns >= 3) return "yorikiri";
-  if (p[n - 1] > 0.7 && Math.min(...from(0.1)) > 0.05) return "oshitaoshi";
+  // Behind for a quarter of the time or longer, and worked their way back.
+  if (p.filter((v) => v < -0.03).length >= n / 4) return "yorikiri";
+  if (p[n - 1] > 0.75 && Math.min(...from(0.1)) > 0.05) return "oshitaoshi";
   return "oshidashi";
 }
 

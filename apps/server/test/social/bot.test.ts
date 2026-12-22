@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { TESTNET, contractId } from "@agon/sdk";
+import { TESTNET, contractFor } from "@agon/sdk";
 import { movesOf, type ClashFact, type SquadFact } from "../../src/social/facts.ts";
 import { openSocial } from "../../src/social/index.ts";
 import type { Proposal } from "../../src/store.ts";
@@ -144,7 +144,7 @@ test("a vote's card says what the vault would really do, whatever the proposer w
   const joining = (subs: xdr.SorobanAuthorizedInvocation[]) => {
     const e = xdr.SorobanAuthorizationEntry.fromXDR(real.auth, "base64");
     const side = (e.rootInvocation.function as { contractFn: xdr.InvokeContractArgs }).contractFn.args[1];
-    const f = new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contractId("clash")).toScAddress(), functionName: "join", args: [nativeToScVal(85n, { type: "u64" }), scv(vault), side] });
+    const f = new xdr.InvokeContractArgs({ contractAddress: Address.fromString(contractFor("clash", 85)).toScAddress(), functionName: "join", args: [nativeToScVal(85n, { type: "u64" }), scv(vault), side] });
     return new xdr.SorobanAuthorizationEntry({ credentials: e.credentials, rootInvocation: new xdr.SorobanAuthorizedInvocation({ function: xdr.SorobanAuthorizedFunction.sorobanAuthorizedFunctionTypeContractFn(f), subInvocations: subs }) }).toXDR("base64");
   };
   votes.push(vote("join", joining([pays]), "x"), vote("free", joining([]), "x"));
@@ -160,7 +160,7 @@ test("the bot tells what a vault paid and got from the transactions themselves, 
   // Three transactions of clash 85 on testnet, as recorded: opened, joined and settled.
   const txs = JSON.parse(readFileSync(new URL("./moves.json", import.meta.url), "utf8")) as { hash: string; events: string[] }[];
   const read = (i: number, id: string) => movesOf(txs[i].events.map((e) => xdr.ContractEvent.fromXDR(e, "base64")), squad(id).vault!);
-  const fights = contractId("clash");
+  const fights = contractFor("clash", 85);
   expect([0, 1, 2].map((i) => read(i, "19"))).toEqual([{ clash: "85", moves: [{ out: true, other: fights, amount: "20000000" }] }, { clash: "85", moves: [] }, { clash: "85", moves: [] }]);
   expect([0, 1, 2].map((i) => read(i, "20"))).toEqual([{ clash: "85", moves: [] }, { clash: "85", moves: [{ out: true, other: fights, amount: "20000000" }] }, { clash: "85", moves: [{ out: false, other: fights, amount: "40000000" }] }]);
 

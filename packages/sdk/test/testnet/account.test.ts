@@ -1,6 +1,6 @@
 /** What a player on testnet is told, checked against testnet itself. */
 import { describe, expect, it } from "vitest";
-import { Agon, accountOf, birthOf, nextBoundary } from "../../src/index.js";
+import { Agon, JOIN_LEAD, RESOLUTION, accountOf, birthOf, openRound } from "../../src/index.js";
 
 /** smart-account-kit's shared deployer on testnet, and Ada's credential id from the Dec 17 demo run. Both are public. */
 const DEPLOYER = "GAAH4OT36RRCCAGKARGPN2HLHT2NOBVFHO4GUHA6CF7UKQ4MMV24WQ4N";
@@ -21,6 +21,6 @@ describe("an account that is short of XLM", () => {
   it("is told so, not that the clash is reserved for somebody else", async () => {
     const side = (up: boolean) => ({ market: { feed: 0, symbol: "XLM" }, up });
     const creator = accountOf(ADA, DEPLOYER);
-    await expect(new Agon().clash.open({ creator, a: side(true), b: side(false), stake: 10n ** 13n, startTs: nextBoundary(60), rounds: 1 })).rejects.toThrow("Not enough XLM for this.");
+    await expect(new Agon().clash.open({ creator, a: side(true), b: side(false), stake: 10n ** 13n, startTs: openRound(RESOLUTION, undefined, JOIN_LEAD + 30), rounds: 1 })).rejects.toThrow("Not enough XLM for this.");
   }, 60_000);
 });

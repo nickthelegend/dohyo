@@ -788,6 +788,7 @@ export type SocialErrorCode =
   | "SLOW_DOWN" // see `retryAfter`
   | "SETUP_REQUIRED"
   | "CHAIN_DOWN" // testnet didn't answer
+  | "STARTING" // a new server is reading testnet for the first time: the client waits by itself
   | "OFFLINE" // the server didn't answer
   | "INTERNAL";
 
@@ -1192,6 +1193,9 @@ export class SocialClient {
   private readonly fetcher: typeof fetch;
   /** The open stream's name, once it said hello. */
   private stream: string | null = null;
+  /** Hears when a call has to wait for a new server's first read of testnet, and when that is over. */
+  onStarting: ((yes: boolean) => void) | null = null;
+  private waiting = 0;
   private looking: { open: string[]; clash?: string } = { open: [] };
 
   constructor(private readonly o: SocialOptions) {
@@ -1507,7 +1511,28 @@ export class SocialClient {
     }
   }
 
+  /**
+   * One call. A server that was just set up reads testnet once before it answers, which takes seconds: it does nothing
+   * with a call until then and says so, and the call waits.
+   */
   private async send<T>(method: "GET" | "POST", path: string, body?: unknown, base = this.base): Promise<T> {
+    const end = Date.now() + STARTING_MS;
+    let waits = false;
+    try {
+      for (;;)
+        try {
+          return await this.once<T>(method, path, body, base);
+        } catch (e) {
+          if (!(e instanceof SocialError) || e.code !== "STARTING" || Date.now() > end) throw e;
+          if (!waits && !this.waiting++) this.onStarting?.(true);
+          waits = true;
+          await new Promise((ok) => setTimeout(ok, (e.retryAfter ?? 1) * 1000));
+        }
+    } finally {
+      if (waits && !--this.waiting) this.onStarting?.(false);
+    }
+  }
+  private async once<T>(method: "GET" | "POST", path: string, body: unknown, base: string): Promise<T> {
     let res: Response;
     try {
       res = await this.fetcher(base + path, {
@@ -1528,6 +1553,9 @@ const query = (q: Record<string, string | number | boolean | undefined>) => {
   const p = new URLSearchParams(Object.entries(q).flatMap(([k, v]) => (v === undefined || v === false ? [] : [[k, String(v)]])));
   return p.size ? `?${p}` : "";
 };
+
+/** How long a call waits for a server's first read of testnet before it gives up and says why. */
+const STARTING_MS = 60_000;
 
 async function problem(res: Response): Promise<SocialError> {
   const b = (await res.json().catch(() => null)) as { error?: string; code?: SocialErrorCode; retryAfter?: number; result?: unknown } | null;
