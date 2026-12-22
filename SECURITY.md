@@ -12,7 +12,7 @@ Dohyo is testnet-only and unaudited. Here is what protects the players, and what
 Looked for on purpose in Dec 2026, next to the four minutes before a bell. None of these is changed:
 - **Rooms.** How a round's pool is split is public, so whoever bets last can take the thinner side at better odds. That is how a shared pool works, and the later bets move the odds back.
 - **Royale.** The picks are public and the worst coin goes out each round, so a calm coin can last longer. Everybody can pick it, but only one player gets it.
-- **Royale's draw.** The drand round that deals the coins comes out after the last seat is taken. Nobody can pick by it.
+- **Royale's draw.** The drand round that deals the coins comes out after the opening bell, when nobody can join any more. Nobody can pick by it.
 - **Clash.** The second player sees the first one's side before joining. Only what the price does from the opening bell on counts, so that tells them nothing about the result.
 - **Calling a clash off.** Its creator can cancel until somebody joins. It costs nobody anything.
 
