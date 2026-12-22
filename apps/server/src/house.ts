@@ -51,6 +51,9 @@ export interface HouseLog {
   seconds?: number;
 }
 
+/** What the bots are called, and whose key each one has. The first season knows them as Talos, Milon and Atalanta. */
+export const BOTS = [["Iwao", "TALOS"], ["Kashi", "MILON"], ["Sugi", "ATALANTA"]] as const;
+
 /** The corner a bot takes: the one on offer, or a random one that isn't the opponent's. */
 export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt, moves: (symbol: string) => boolean = () => true): Side {
   if (!c.b_open) return c.b;
@@ -110,8 +113,7 @@ export class House {
   private tooDear = false;
 
   constructor(keys: Keys) {
-    // The accounts are the ones the first season knows as Talos, Milon and Atalanta, so their keys keep those names.
-    this.bots = [new Bot("Iwao", keys.TALOS), new Bot("Kashi", keys.MILON), new Bot("Sugi", keys.ATALANTA)];
+    this.bots = BOTS.map(([name, role]) => new Bot(name, keys[role]));
     this.addresses = new Set(this.bots.map((b) => b.address));
   }
 

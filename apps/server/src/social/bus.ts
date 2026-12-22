@@ -22,6 +22,7 @@ export type Ref =
   | { type: "post_changed"; id: number }
   | { type: "notice"; id: number }
   | { type: "member_joined"; squad: string; who: string }
+  | { type: "bout"; clash: string }
   | Extract<SocialEvent, { type: "read" | "seen" | "squad_changed" | "member_left" | "dm_changed" }>;
 
 export interface Conn {

@@ -7,27 +7,17 @@
  * on it, so those fights show Reflector's two prices and no line in between.
  */
 import { useEffect, useMemo, useState } from "react";
-import { RESOLUTION, statusOf, type Clash, type Side } from "@agon/sdk";
+import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@agon/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 import { onReturn } from "./wake";
 
-const COINS = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"];
-export function product(symbol: string): string | null {
-  if (symbol === "MATIC") return "POL-USD";
-  return COINS.includes(symbol) ? `${symbol}-USD` : null;
-}
+/** Where the exchange trades a coin, or null. */
+export const product = coinbaseProduct;
 
 /* ---- one shared socket ---- */
 export type Tick = { price: number; at: number };
-export interface Candle {
-  /** Its opening time, in seconds. */
-  t: number;
-  o: number;
-  h: number;
-  l: number;
-  c: number;
-}
+export type Candle = Minute;
 const last = new Map<string, Tick>();
 /** When the exchange last said this coin's price still stands, by a trade or by a heartbeat. */
 const alive = new Map<string, number>();
@@ -161,25 +151,9 @@ export function join(rows: readonly Candle[], minutes: readonly Candle[], step =
   return out;
 }
 
-/**
- * The average price between two moments. A coin's Reflector price is not the price at its time stamp but the average
- * of the five minutes before it (reflector-node, docs/how-it-works.md), so this is what a bell is worth.
- */
-export function average(rows: readonly Candle[], from: number, to: number): number | null {
-  let sum = 0;
-  let secs = 0;
-  for (let i = rows.length - 1; i >= 0; i--) {
-    const c = rows[i];
-    if (c.t >= to) continue;
-    if (c.t + 60 <= from) break;
-    const s = Math.min(c.t + 60, to) - Math.max(c.t, from);
-    sum += ((c.o + c.h + c.l + c.c) / 4) * s;
-    secs += s;
-  }
-  return secs ? sum / secs : null;
-}
-/** What Reflector would publish at `t`, going by one exchange. */
-export const trailing = (rows: readonly Candle[], t: number) => average(rows, t - RESOLUTION, t);
+// A coin's Reflector price is not the price at its time stamp but the average of the five minutes before it
+// (reflector-node, docs/how-it-works.md), so `trailing` is what a bell is worth, going by one exchange.
+export { average, trailing };
 
 /* ---- every trade, for the two coins of the fight on screen ---- */
 interface Trade {

@@ -71,8 +71,9 @@ const note = (what: string, hash?: string, failed?: true) => {
 
 // ---------- the server ----------
 let app: ChildProcess | undefined;
+let up: Promise<void> = Promise.resolve();
+const ended = (p: ChildProcess) => p.exitCode !== null || p.signalCode !== null;
 async function start() {
-  const out = createWriteStream(`${LIVE}server.log`, { flags: "a" });
   // The contracts are built into the SDK, so its copy is written first, or the server would run on the live ones.
   writeFileSync(OUT, deploymentSource());
   // The pages aren't needed: everything here goes through the server's API.
@@ -80,21 +81,45 @@ async function start() {
   if (sdk.status !== 0) throw new Error(`the SDK doesn't build: ${sdk.stdout.slice(-400)}`);
   const built = readFileSync(`${ROOT}packages/sdk/dist/deployment.js`, "utf8");
   check([OLD, NEW].every((s) => built.includes(s.clash)), "the server is built for the rehearsal's contracts");
+  up = boot();
+  await up;
+}
+async function boot() {
+  const out = createWriteStream(`${LIVE}server.log`, { flags: "a" });
   const env = { ...process.env, AGON_SERVER_PORT: String(PORT), AGON_DATA: `${LIVE}agon.json`, AGON_KEYS: `${LIVE}keys.json`, COACH_DAILY_USD: "" };
-  app = spawn(process.execPath, ["--import", "tsx", "apps/server/src/main.ts"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] });
-  app.stdout!.pipe(out);
-  app.stderr!.pipe(out);
+  const me = (app = spawn(process.execPath, ["--import", "tsx", "apps/server/src/main.ts"], { cwd: ROOT, env, stdio: ["ignore", "pipe", "pipe"] }));
+  me.stdout!.pipe(out);
+  me.stderr!.pipe(out);
+  // A machine short of memory may stop the server. Then it comes back with its files, as it would anywhere.
+  me.once("exit", (code, signal) => {
+    if (app !== me) return;
+    note(`The server was stopped from outside (${signal ?? code}). It starts again with its files.`);
+    up = boot();
+    up.catch(() => undefined);
+  });
   await until("the server and its bots", 240_000, async () => {
-    if (app!.exitCode !== null) throw new Error(`the server ended with ${app!.exitCode}, see ${LIVE}server.log`);
     const h = (await (await fetch(`${API}/health`)).json()) as { starting: string | null; house: { ready: boolean } };
     return !h.starting && h.house.ready;
   });
 }
 async function stop() {
-  if (!app || app.exitCode !== null) return;
-  const gone = new Promise((ok) => app!.once("exit", ok));
-  app.kill("SIGTERM");
+  const it = app;
+  app = undefined;
+  if (!it || ended(it)) return;
+  const gone = new Promise((ok) => it.once("exit", ok));
+  it.kill("SIGTERM");
   await gone;
+}
+/** Asks the server, and once more if it went away meanwhile. A signed call can't land twice, and a vote counts a person once. */
+async function asked<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    if (!/fetch failed|isn't answering|terminated|socket/.test((e as Error).message)) throw e;
+    await wait(3_000);
+    await up;
+    return fn();
+  }
 }
 /** The script everybody uses, and what it said. */
 function change(to: string): { ok: boolean; said: string } {
@@ -131,7 +156,7 @@ class Player {
     const valid = (await server.getLatestLedger()).sequence + 60;
     const mine = (a: string) => credentialAddress(xdr.SorobanAuthorizationEntry.fromXDR(a, "base64")) === this.address;
     const auth = await Promise.all(call.auth.map((a) => (mine(a) ? this.sign(a, valid) : a)));
-    return (await (await fetch(`${API}/relay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ func: call.func, auth }) })).json()) as never;
+    return asked(async () => (await (await fetch(`${API}/relay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ func: call.func, auth }) })).json()) as never);
   }
   /** One rule for the call and everything it calls in turn. */
   private sign(auth: string, expiration: number) {
@@ -179,11 +204,11 @@ async function transfer(from: string, to: string, n: number) {
   return { built: rpc.assembleTransaction(tx, sim).build() };
 }
 const votes = {
-  propose: (p: Player, id: string, call: ReturnType<typeof vaultCall>) => p.social.game<Vote>("POST", `/squads/${id}/proposals`, call as never),
-  get: (p: Player, id: string, vote: string) => p.social.game<Vote>("GET", `/squads/${id}/proposals/${vote}`),
+  propose: (p: Player, id: string, call: ReturnType<typeof vaultCall>) => asked(() => p.social.game<Vote>("POST", `/squads/${id}/proposals`, call as never)),
+  get: (p: Player, id: string, vote: string) => asked(() => p.social.game<Vote>("GET", `/squads/${id}/proposals/${vote}`)),
   async sign(p: Player, id: string, v: Vote) {
     const auth = await signAuthEntryWithSigners(v.auth, [p.key.at(SITE)], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: v.contextRuleIds, expiration: v.expiration });
-    return p.social.game<Vote>("POST", `/squads/${id}/proposals/${v.id}`, { auth } as never);
+    return asked(() => p.social.game<Vote>("POST", `/squads/${id}/proposals/${v.id}`, { auth } as never));
   },
 };
 
@@ -362,7 +387,8 @@ async function main() {
   if (mine) await ada.send(`Ada takes ${stroopsToXlm(mine)} XLM out of the new Rooms`, await again.rooms.takeBack(ada.address, mine));
   const back = await over("clash", g, 900_000);
   note(`#${g}, open when it went back, is ${back.status.toLowerCase()} on the new contract. Winner: ${who(back.winner)}`);
-  await ada.send(`Ada calls off #${h}`, await again.clash.cancel(h));
+  // Nobody joined this one, so the keeper gives the stake back at its bell.
+  check((await over("clash", h, 300_000)).status === "Cancelled", `Ada's stake in #${h} went back`);
   note("Done: everything that was open ended where it began, in both directions.");
 }
 

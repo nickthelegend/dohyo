@@ -98,6 +98,9 @@ CREATE TABLE IF NOT EXISTS plays (id INTEGER PRIMARY KEY, who TEXT NOT NULL, at 
 CREATE INDEX IF NOT EXISTS plays_who ON plays (who, at);
 -- a party game as it was last told, for its card
 CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL, party TEXT NOT NULL);
+-- a fight's ring and how it was won, the same for everybody. seen: 0 when there were no minute prices to see it by
+CREATE TABLE IF NOT EXISTS bouts (clash TEXT PRIMARY KEY, pull REAL, winner TEXT, technique TEXT, seen INTEGER) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS bouts_winner ON bouts (winner) WHERE winner IS NOT NULL;
 `;
 
 export class Db {
