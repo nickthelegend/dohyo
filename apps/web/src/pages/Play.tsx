@@ -11,7 +11,7 @@ import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { usePoll, useNow, utc, clock } from "../lib/hooks";
-import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
+import { agon, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
@@ -22,10 +22,10 @@ import { Sheet } from "../components/sheet";
 import { Glyph } from "../games/glyphs";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
-import { houseName } from "../lib/demo";
+import { hasPerson, houseName } from "../lib/demo";
 import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
-import { useOffer } from "../lib/prices";
+import { useNowPrices, useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
 
@@ -53,14 +53,16 @@ function Arena() {
   const squads = usePoll(allSquads, [], 60_000);
   const pot = usePoll(async () => (await agon.season.summary(await agon.season.season())).pot, [], 60_000);
   const all = list.data ?? [];
-  const live = all.filter((c) => phaseOf(c, now) === "live").length;
-  const waiting = all.filter((c) => phaseOf(c, now) === "open").length;
-  const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts)).length;
+  // Only what people play is counted here: our own tests and bots would look like a crowd that isn't there.
+  const live = all.filter((c) => phaseOf(c, now) === "live" && hasPerson([c.creator, c.joiner])).length;
+  const waiting = all.filter((c) => phaseOf(c, now) === "open" && hasPerson([c.creator])).length;
+  const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts) && hasPerson(r.entries.map((e) => e.player))).length;
+  const teams = (squads.data ?? []).filter((s) => hasPerson(s.members.map((x) => x.address))).length;
   const modes = [
-    { to: "/play/clash", art: ART.clashScene, at: "50% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
+    { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
     { to: "/play/rooms", art: ART.arena, at: "12% 60%", t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
-    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: squads.data ? `${squads.data.length} on chain` : "Three keys" },
+    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: teams > 1 ? `${teams} on chain` : "Build yours" },
   ];
   return (
     <div className="screen hub">
@@ -369,8 +371,7 @@ function RoomRow({ room, rests, i = 0 }: { room: Room; /** Its coin hardly moves
   const period = Number(room.period);
   const lock = openRound(period, now, BET_LEAD);
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
-  const hour = usePoll(() => lastHour(room.market), [room.market.symbol, Math.floor(now / 60)], 0);
-  const h = hour.data;
+  const at = useNowPrices([room.market.symbol])[room.market.symbol];
   const up = round.data ? Number(round.data.up_pool) / 1e7 : 0;
   const dn = round.data ? Number(round.data.down_pool) / 1e7 : 0;
   const tot = up + dn;
@@ -383,10 +384,10 @@ function RoomRow({ room, rests, i = 0 }: { room: Room; /** Its coin hardly moves
           <b className="lines-1">{room.name}</b>
           <span className="num">{clock(lock - BET_LEAD - now)}</span>
         </span>
-        <Spark values={h?.vals ?? []} up={(h?.move ?? 0) >= 0} />
+        <Spark values={at?.day ?? []} up={(at?.move ?? 0) >= 0} />
         <span className="rr-price">
-          <b className="num">{h ? `$${formatUsd(h.price)}` : hour.error ? "–" : "…"}</b>
-          {h && <Move of={h} />}
+          <b className="num">{at ? `$${formatUsd(at.price)}` : "…"}</b>
+          {at && <Move of={{ move: at.move, over: "24 h" }} />}
         </span>
         <span className="rr-bet">
           <span className="num">{tot > 0 ? `${tot.toFixed(0)} XLM pot` : rests ? "Resting" : "Bet"}</span>
@@ -405,7 +406,7 @@ function RoomRow({ room, rests, i = 0 }: { room: Room; /** Its coin hardly moves
   );
 }
 
-/** The last hour of Reflector's own records, without axes: a glance, not a chart. */
+/** A coin's day without axes: a glance, not a chart. */
 function Spark({ values, up }: { values: number[]; up: boolean }) {
   if (values.length < 2) return <span className="spark" />;
   const lo = Math.min(...values);

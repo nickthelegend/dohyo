@@ -81,6 +81,9 @@ export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
   probe: { tag: "Test", what: `An account made by one of ${PRODUCT}'s test scripts.` },
 };
+/** Somebody in it isn't marked as a bot, a demo player or a test: a person, as far as this app knows. */
+export const hasPerson = (addresses: (string | null | undefined)[]) => addresses.some((a) => a && scriptedKind(a) === null);
+
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
  * house bots, "Bots + demo" when it is a mix, and null as soon as one of them is a person.

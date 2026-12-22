@@ -7,12 +7,13 @@
 import { ART, CAST, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
-import { agon, clashEnd, lastHour, phaseOf, useClashes } from "../lib/arena";
+import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
+import { useNowPrices } from "../lib/prices";
 import { bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
-import { kindOfAll } from "../lib/demo";
+import { hasPerson, kindOfAll } from "../lib/demo";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
 import { Wordmark } from "../components/shell";
@@ -119,40 +120,30 @@ function Hero() {
   );
 }
 
-/* ---------- Reflector's prices ---------- */
+/* ---------- the prices, as everywhere in the app ---------- */
 
 const BOARD = ["BTC", "ETH", "XLM", "SOL", "XAU", "EUR"] as const;
-function usePrices() {
-  return usePoll(
-    () =>
-      Promise.all(
-        BOARD.map(async (s) => ({ s, h: await lastHour({ feed: market(s).feed, symbol: s }) })),
-      ),
-    [],
-    60_000,
-  );
-}
 
 function PriceBand() {
-  const prices = usePrices();
+  const prices = useNowPrices(BOARD);
   return (
-    <section className="lx-band" aria-label="Reflector prices on testnet">
+    <section className="lx-band" aria-label="Prices now">
       <div className="lx-wrap lx-band-in">
         {BOARD.map((sym) => {
-          const h = prices.data?.find((x) => x.s === sym)?.h;
-          const chg = h?.move ?? null;
+          const at = prices[sym];
+          const chg = at?.move ?? null;
           return (
             <span key={sym} className="lx-tick">
               <CoinToken sym={sym} size={28} />
               <span>
-                <b className="num">{h ? `$${formatUsd(h.price)}` : prices.error ? "—" : "…"}</b>
-                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(2)}%`}{h && chg !== null && <small> {h.over}</small>}</i>
+                <b className="num">{at ? `$${formatUsd(at.price)}` : "…"}</b>
+                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(2)}%`}{chg !== null && <small> 24 h</small>}</i>
               </span>
             </span>
           );
         })}
         <a className="lx-band-src" href="https://reflector.network" target="_blank" rel="noreferrer">
-          Reflector ↗
+          Reflector decides ↗
         </a>
       </div>
     </section>
@@ -234,27 +225,31 @@ function Live() {
         agon.season.season().then((n) => agon.season.summary(n)),
       ]);
       const royaleMax = royales.reduce((mx, r) => (Number(r.id) > mx ? Number(r.id) : mx), 0);
-      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, pot: `${stroopsToXlm(season.pot, 0)} XLM` };
+      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
     },
     [],
     60_000,
   );
   const list = useClashes(0, 20_000);
   const ev = usePoll(() => recentEvents(8), [], 60_000);
-  const stats: [string, number | string | undefined, string][] = [
-    ["fights", counts.data?.clashes, "/play/clash"],
+  /** Most of the newest ones are our own tests and bots: then the number says so. */
+  const ours = (who: (string | null | undefined)[][] = []) => who.filter((x) => !hasPerson(x)).length * 2 > who.length;
+  const stats: [name: string, n: number | string | undefined, to: string, ours?: boolean][] = [
+    ["fights", counts.data?.clashes, "/play/clash", ours(list.data?.map((c) => [c.creator, c.joiner]))],
     ["rooms", counts.data?.rooms, "/play/rooms"],
-    ["royales", counts.data?.royales, "/play/royale"],
+    ["royales", counts.data?.royales, "/play/royale", ours(counts.data?.tables)],
     ["this week's pot", counts.data?.pot, "/leaderboard"],
   ];
   return (
     <section className="lx-sec" id="live" aria-label="Live on testnet">
       <div className="lx-wrap">
         <div className="lx-stats">
-          {stats.map(([k, v, to], i) => (
+          {stats.map(([k, v, to, tests], i) => (
             <Link key={k} to={to} className="lx-stat">
               <b className={`num ${i === 3 ? "lx-gold" : ""}`}>{v === undefined ? (counts.error ? "—" : "…") : v}</b>
-              <span>{k}</span>
+              <span>
+                {k} {tests && <i className="chip-tag">Mostly tests and bots</i>}
+              </span>
             </Link>
           ))}
         </div>
