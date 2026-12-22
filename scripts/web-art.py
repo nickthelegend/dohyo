@@ -1,7 +1,7 @@
 """The app's pictures from the drawings: scenes edge to edge, figures and things cut to the drawing on a clear square.
 The fighters in the ring have their own script, fighter-belts.py.
 
-    python3 scripts/web-art.py <folder with <name>.png> [name ...]      (needs Pillow, fonttools and brotli; with names, only those objects)
+    python3 scripts/web-art.py <folder with <name>.png> [name ...]      (needs Pillow, fonttools and brotli; with names, only those scenes and objects)
 
 Writes apps/web/public/art/<name>.webp for the drawings it finds, and says which are missing.
 """
@@ -19,7 +19,7 @@ OUT = ROOT / "apps/web/public/art"
 PRODUCT = re.search(r'PRODUCT = "(\w+)"', (ROOT / "packages/sdk/src/brand.ts").read_text()).group(1)
 LINE = ["Call the price.", "Beat your rival."]
 # Scenes: the longest side they are ever shown at on a wide desk, twice for sharp screens where it stays light.
-SCENES = {"ring-night": 1536, "ring-tall": 1024, "push-wide": 1536, "push-tall": 1024, "nose-to-nose": 1536, "bell-strike": 1536, "pot-night": 1536, "squad-house": 1536, "royale-ring": 1536, "tunnel": 1536, "winner": 1536, "training": 1536, "banner-shelf": 1536}
+SCENES = {"royale-floor": 1536, "royale-floor-tall": 1536, "ring-night": 1536, "ring-tall": 1024, "push-wide": 1536, "push-tall": 1024, "nose-to-nose": 1536, "bell-strike": 1536, "pot-night": 1536, "squad-house": 1536, "royale-ring": 1536, "tunnel": 1536, "winner": 1536, "training": 1536, "banner-shelf": 1536}
 # Kaji's moods, twice the size they are shown at: 230 px at most, but these three also stand 480 px wide on a desk,
 # so they have a second file for that.
 KAJI = ["ready", "win", "lost", "sit", "waving", "thinking", "waiting", "searching", "cheering", "shrugging", "asleep", "sad", "storm", "refund", "setup", "rankup"]
@@ -35,6 +35,7 @@ OBJECTS = {
     "cup": [("trophy", 640)],
     "steps": [("podium", 640)],
     "crown": [("tile-royale", 640)],
+    "pot": [("royale-cup", 640)],
     "scale": [("stakes-scale", 640)],
     "bell": [("bell", 640)],
     "chest": [("escrow-chest", 640)],
@@ -51,6 +52,8 @@ OBJECTS = {
     "mark": [("ring-mark", 256), ("ring-mark-512.png", 512), ("ring-icon-64.png", 64)],
     **{f"rank-{i + 1}": [(f"rank-{r}", 512)] for i, r in enumerate(["straw", "bronze", "silver", "gold", "cyan", "black"])},
 }
+# Cut to its edges instead of a square: a stand on the floor of a royale, placed by its own outline.
+EDGES = {"block": 480}
 MOST = 400_000
 
 
@@ -77,19 +80,29 @@ def thing(name):
             write(square, file)
 
 
+def edges(name):
+    im = Image.open(RAW / f"{name}.png").convert("RGBA")
+    im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+    write(im.resize((EDGES[name], round(im.height * EDGES[name] / im.width)), Image.LANCZOS), name)
+
+
+def scene(name):
+    im = Image.open(RAW / f"{name}.png").convert("RGB")
+    im.thumbnail((SCENES[name], SCENES[name]), Image.LANCZOS)
+    write(im, name)
+
+
 if sys.argv[2:]:
     for name in sys.argv[2:]:
-        thing(name)
+        (scene if name in SCENES else edges if name in EDGES else thing)(name)
     sys.exit()
 
 missing = []
-for name, side in SCENES.items():
-    if not (RAW / f"{name}.png").exists():
+for name in [*SCENES, *EDGES]:
+    if (RAW / f"{name}.png").exists():
+        (scene if name in SCENES else edges)(name)
+    else:
         missing.append(name)
-        continue
-    im = Image.open(RAW / f"{name}.png").convert("RGB")
-    im.thumbnail((side, side), Image.LANCZOS)
-    write(im, name)
 
 
 def figure(pose, side, name):

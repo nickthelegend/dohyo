@@ -78,6 +78,8 @@
 .n-row b > span:last-child { font-weight: 450; color: var(--muted); }
 .n-row b > span:only-child { font-weight: 650; color: var(--ink); }
 .n-row .grow > span { font-size: 16px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.n-row .grow > span.up { color: var(--up); font-weight: 600; }
+.n-row .grow > span.down { color: var(--down); font-weight: 600; }
 .n-row time { font-size: 14px; color: var(--dim); white-space: nowrap; }
 .n-row.fresh { background: var(--t-brand); box-shadow: inset 3px 0 0 var(--brand); }
 .n-row > a:hover b > span:last-child { color: var(--ink); }

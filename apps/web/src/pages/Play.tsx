@@ -352,7 +352,7 @@ function RoomsLobby() {
               {house?.ready && <span>{CAST.rival} (Bot) bets against you in empty rooms.</span>}
               {shown.length > 6 && (
                 <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-                  {every ? "Fewer" : `All ${shown.length}`}
+                  {every ? "Fewer" : "All"}
                 </button>
               )}
             </div>

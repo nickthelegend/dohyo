@@ -110,6 +110,7 @@
 .chan-open { padding: 24px 0 20px; }
 .chan-open img { width: 148px; height: 148px; object-fit: contain; margin-left: -8px; }
 .chan-open h3 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.1; margin-top: 8px; }
+.chan-open .btn { margin-top: 18px; }
 
 .gate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px 24px 60px; }
 .gate img { width: min(56vw, 230px); height: auto; }
