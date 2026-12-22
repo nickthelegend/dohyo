@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "vitest run test"
+    "test": "vitest run test --exclude 'test/testnet/**'",
+    "test:testnet": "vitest run test/testnet --no-file-parallelism"
   },
   "dependencies": {
     "@agon/sdk": "workspace:*",
