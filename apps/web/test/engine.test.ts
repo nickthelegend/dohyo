@@ -135,6 +135,28 @@ describe("the bout's engine", () => {
     // And it is still a throw, not a fall.
     expect(highest).toBeGreaterThan(150);
   }, 60_000);
+  it("the winner's fist stays in the picture through every jump, and on a tall screen one of the jumps is a big one", () => {
+    const out: string[] = [];
+    for (const [w, h] of [[390, 398], [390, 342], [823, 420], [1204, 510], [1204, 450]])
+      for (const p of NAMES)
+        for (const side of ["a", "b"] as const) {
+          sheet = [w, h];
+          const b = side === "a" ? at(0.6, { a: lookOf(p), b: lookOf("sugi") }) : at(-0.6, { a: lookOf("sugi"), b: lookOf(p) });
+          b.end(side);
+          wind(1.6);
+          let [top, high] = [0, 0];
+          for (let t = 1.6; t < 9; t += 1 / 60) {
+            wind(1 / 60);
+            const x = b.see();
+            top = Math.max(top, -x.top);
+            high = Math.max(high, x.hop);
+          }
+          if (top > 1) out.push(`${p} loses ${top.toFixed(0)} px at the top at ${w}x${h}`);
+          if (w < h * 1.7 && high < 100) out.push(`${p} jumps only ${high.toFixed(0)} units at ${w}x${h}`);
+          b.stop();
+        }
+    expect(out).toEqual([]);
+  }, 60_000);
   it("a tap on Cheer moves nobody", () => {
     const run = (cheers: boolean) => {
       dice(3);
