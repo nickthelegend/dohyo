@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Account, Address, FeeBumpTransaction, Keypair, Operation, SorobanDataBuilder, Transaction, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
-import { EACH, FEE_LIMIT, INCLUSION_FEE, TESTNET, WALLET_LIMIT, fitted, networkFee, payWith, plan, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
+import { EACH, FEE_LIMIT, INCLUSION_FEE, SPARE, TESTNET, WALLET_LIMIT, fitted, growth, networkFee, payWith, plan, rentWentUp, sendTwice, withMargin } from "../../src/index.js";
 
 const ROOM = FEE_LIMIT - INCLUSION_FEE;
 const payer = Keypair.random();
@@ -47,8 +47,25 @@ const TRAPPED = answer(-2);
 const RENT = answer(-5);
 
 describe("fees", () => {
-  it("signs for 5% more than the network asked", () => {
+  it("signs for 5% more than the network asked, and never less than 0.1 XLM more", () => {
     expect(withMargin(100_000_000n)).toBe(105_000_000n);
+    expect(withMargin(20_000_000n)).toBe(21_000_000n);
+    expect(withMargin(4_000_000n)).toBe(5_000_000n);
+    expect(withMargin(0n)).toBe(SPARE);
+  });
+
+  it("covers a call quoted at 0.005 XLM that costs 0.035 one ledger later, which 5% alone does not", () => {
+    const [quoted, charged] = [50_000n, 350_000n];
+    expect(quoted + quoted / 20n).toBeLessThan(charged);
+    expect(plan(quoted, EACH).fee).toBeGreaterThan(charged);
+  });
+
+  it("puts the growth it measured on top the second time", () => {
+    expect(growth(700n, 400n)).toBe(300n);
+    expect(growth(400n, 700n)).toBe(0n);
+    expect(growth(700n)).toBe(0n);
+    const [before, now] = [1_000_000_000n, 1_500_000_000n];
+    expect(plan(now, EACH, 4, growth(now, before)).fee).toBe(1_500_000_000n + 75_000_000n + 500_000_000n);
   });
 
   it("sends the dearest call that fits as a normal transaction", () => {
@@ -73,6 +90,7 @@ describe("fees", () => {
     const xlm = (n: number) => BigInt(n) * 10_000_000n;
     expect(plan(xlm(100), xlm(9_999))).toEqual({ fee: withMargin(xlm(100)), topUps: 0 });
     expect(plan(xlm(100), xlm(106)).topUps).toBe(0);
+    expect(plan(xlm(100), xlm(106), 4, xlm(1)).topUps).toBe(1);
     expect(plan(xlm(100), xlm(105)).topUps).toBe(1);
     expect(plan(xlm(9_800), xlm(9_999)).topUps).toBe(1);
     expect(plan(xlm(20_000), xlm(500)).topUps).toBe(3);
@@ -102,12 +120,12 @@ describe("fees", () => {
 
   it("sends once more after a rent failure, once only, and never after another failure", async () => {
     const run = async (answers: rpc.Api.GetTransactionResponse[]) => {
-      let n = 0;
-      const last = await sendTwice(async () => ({ res: answers[n++] }));
-      return { n, last: last.res };
+      const told: (bigint | undefined)[] = [];
+      const { got, resent } = await sendTwice(async (before) => (told.push(before), { got: answers[told.length - 1], asked: BigInt(told.length) }));
+      return { told, got, resent };
     };
-    expect(await run([RENT, TRAPPED])).toEqual({ n: 2, last: TRAPPED });
-    expect(await run([RENT, RENT, RENT])).toMatchObject({ n: 2 });
-    expect(await run([TRAPPED, RENT])).toMatchObject({ n: 1 });
+    expect(await run([RENT, TRAPPED])).toEqual({ told: [undefined, 1n], got: TRAPPED, resent: true });
+    expect(await run([RENT, RENT, RENT])).toMatchObject({ told: [undefined, 1n], got: RENT });
+    expect(await run([TRAPPED, RENT])).toMatchObject({ told: [undefined], resent: false });
   });
 });

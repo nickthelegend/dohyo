@@ -9,7 +9,7 @@ import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./deployment.js";
 import { TESTNET } from "./network.js";
 import { AgonError, NOT_ENOUGH, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
-import { INCLUSION_FEE, pay, roomy, sendTwice } from "./fees.js";
+import { INCLUSION_FEE, pay, roomy } from "./fees.js";
 
 export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
 export type Tx<T = unknown> = contract.AssembledTransaction<T>;
@@ -161,12 +161,8 @@ export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promis
     if (t.needsNonInvokerSigningBy().length) throw new AgonError("this call needs somebody else's signature too");
     return { tx: bare(t.built!), sim: t.simulation as rpc.Api.SimulateTransactionSuccessResponse };
   };
-  const once = async () => {
-    const { hash, got } = await pay(server, kp, make);
-    return { hash, res: got };
-  };
   try {
-    const { hash, res } = await sendTwice(once);
+    const { hash, got: res } = await pay(server, kp, make);
     if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`${LOST_RACE} (${res.status} ${hash})`);
     const result = res.returnValue === undefined ? (undefined as T) : unwrap<T>(t.options.parseResultXdr(res.returnValue), h.errors);
     return { hash, result, ledger: res.ledger };

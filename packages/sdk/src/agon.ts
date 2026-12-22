@@ -3,7 +3,7 @@ import { Buffer } from "buffer";
 import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Handle, contractId, patient, server, type Tx } from "./chain.js";
 import { AgonError } from "./errors.js";
-import { INCLUSION_FEE, pay, plan, sendTwice, tooDear } from "./fees.js";
+import { INCLUSION_FEE, growth, pay, plan, tooDear, type Make } from "./fees.js";
 import { fund } from "./top-up.js";
 import { TESTNET, RESOLUTION, STROOPS } from "./network.js";
 import type {
@@ -305,8 +305,8 @@ export async function fundFromFriendbot(to: string): Promise<{ hash: string; amo
   const temp = Keypair.random();
   const from = temp.publicKey();
   await fund(server, TESTNET.friendbot, from);
-  const have = BigInt((await patient(() => server.getAccountEntry(from))).balance);
-  let amount = have - 10n * STROOPS;
+  const balance = async () => BigInt((await patient(() => server.getAccountEntry(from))).balance);
+  let amount = (await balance()) - 10n * STROOPS;
   const build = async () => {
     const tx = new TransactionBuilder(await server.getAccount(from), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
       .addOperation(new Contract(TESTNET.xlm).call("transfer", new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(amount, { type: "i128" })))
@@ -316,20 +316,19 @@ export async function fundFromFriendbot(to: string): Promise<{ hash: string; amo
     if (rpc.Api.isSimulationError(sim)) throw new AgonError(`The test XLM couldn't be sent: ${sim.error.split("\n")[0]}`);
     return { tx, sim };
   };
-  const make = async () => {
+  const make: Make = async (before) => {
+    const have = await balance(); // a first try that failed has cost a little
     for (;;) {
       const b = await build();
-      const fee = plan(BigInt(b.sim.minResourceFee), have, 0).fee + INCLUSION_FEE;
+      const asked = BigInt(b.sim.minResourceFee);
+      const fee = plan(asked, have, 0, growth(asked, before)).fee + INCLUSION_FEE;
       // The whole fee is taken before the transfer runs, and an account has to keep 1 XLM. Whole XLM only, one spare.
       if (amount + fee + STROOPS <= have) return b;
       amount = ((have - fee) / STROOPS - 2n) * STROOPS;
-      if (amount <= 0n) throw tooDear(BigInt(b.sim.minResourceFee));
+      if (amount <= 0n) throw tooDear(asked);
     }
   };
-  const { hash, res } = await sendTwice(async () => {
-    const { hash, got } = await pay(server, temp, make, { maxTopUps: 0 });
-    return { hash, res: got };
-  });
-  if (res.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`The test XLM didn't arrive (${res.status} ${hash}). Try again.`);
+  const { hash, got } = await pay(server, temp, make, { maxTopUps: 0 });
+  if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`The test XLM didn't arrive (${got.status} ${hash}). Try again.`);
   return { hash, amount };
 }

@@ -23,8 +23,19 @@ export const WALLET_LIMIT = EACH * BigInt(MOST + 1);
 
 const xlm = (stroops: bigint) => Math.ceil(Number(stroops) / 1e7).toLocaleString("en-US");
 
-/** The resource fee to sign for: what simulation asked and 5% more. Its own estimate is already about 15% high. */
-export const withMargin = (resourceFee: bigint) => resourceFee + resourceFee / 20n;
+/**
+ * The least spare fee, 0.1 XLM. The game's contracts extend their storage on every call. In the ledger somebody else just
+ * did that there is nothing left to extend, so simulation quotes nothing for it; one ledger later the same call costs
+ * about 0.03 XLM more. On a call that costs 0.4 XLM, 5% is less than that.
+ */
+export const SPARE = 1_000_000n;
+/**
+ * The resource fee to sign for: what simulation asked, and 5% or SPARE more, whichever is more. A second try also adds
+ * what the price `grew` by since the first.
+ */
+export const withMargin = (resourceFee: bigint, grew = 0n) => resourceFee + (resourceFee / 20n > SPARE ? resourceFee / 20n : SPARE) + grew;
+/** How much more a call asks for than the one before it did, if there was one. */
+export const growth = (asked: bigint, before?: bigint) => (before !== undefined && asked > before ? asked - before : 0n);
 
 /** How a too-dear error starts, so the app can offer a past fight instead. */
 export const TOO_DEAR = "Testnet storage is too dear right now";
@@ -34,8 +45,8 @@ export const tooDear = (resourceFee: bigint) => new AgonError(`${TOO_DEAR}: this
  * How to pay for a call that asks for `asked` stroops from an account that can spend `have`: the fee to sign for, and
  * how many top-ups come first. Only as many as it needs; the spare fee gives way before the call does.
  */
-export function plan(asked: bigint, have: bigint, maxTopUps = MOST): { fee: bigint; topUps: number } {
-  const want = withMargin(asked) + INCLUSION_FEE;
+export function plan(asked: bigint, have: bigint, maxTopUps = MOST, grew = 0n): { fee: bigint; topUps: number } {
+  const want = withMargin(asked, grew) + INCLUSION_FEE;
   const short = want > have ? want - have : 0n;
   const topUps = Math.min(maxTopUps, Number((short + EACH - 1n) / EACH));
   const can = have + BigInt(topUps) * EACH;
@@ -66,29 +77,41 @@ export interface PayOptions {
   maxTopUps?: number;
   /** Told when the account needs more test XLM, and again when it has it. */
   onTopUp?: (busy: boolean) => void;
+  /** Told what the ledger took, for each transaction that reached it, the failed one included. */
+  onCharged?: (fee: bigint) => void;
 }
+/** Builds and simulates a call. On the second try it gets what the first one asked for. */
+export type Make = (before?: bigint) => Promise<Priced>;
 
 /**
- * Pays for a call and sends it once: tops the payer up if it has to, then signs with the spare fee, in a fee bump if a
- * normal transaction has no room for it. `make` builds and simulates the call; it runs again after a top-up, because by
- * then the price may have moved and the first one may have run out of time.
+ * Pays for a call: tops the payer up if it has to, then signs with the spare fee, in a fee bump if a normal transaction
+ * has no room for it. `make` runs again after a top-up, because by then the price may have moved and the first one may
+ * have run out of time. If the ledger turns the call away because its price went up, it is simulated again and sent once
+ * more with that growth on top. `resent` says so: then nobody else should try again.
  */
-export async function pay(server: rpc.Server, payer: Keypair, make: () => Promise<Priced>, { maxTopUps, onTopUp }: PayOptions = {}) {
+export function pay(server: rpc.Server, payer: Keypair, make: Make, { maxTopUps, onTopUp, onCharged }: PayOptions = {}) {
   const who = payer.publicKey();
-  let { tx, sim } = await make();
-  let { fee, topUps } = plan(BigInt(sim.minResourceFee), await spendable(server, who), maxTopUps);
-  if (topUps) {
-    onTopUp?.(true);
-    try {
-      // Counted per call: the relay and the keeper pay for everyone, so theirs can't be four for ever.
-      await topUp(server, who, BigInt(topUps) * EACH, { used: 0 });
-    } finally {
-      onTopUp?.(false);
+  return sendTwice(async (before) => {
+    const price = async (tops?: number) => {
+      const { tx, sim } = await make(before);
+      const asked = BigInt(sim.minResourceFee);
+      return { tx, sim, asked, ...plan(asked, await spendable(server, who), tops, growth(asked, before)) };
+    };
+    let p = await price(maxTopUps);
+    if (p.topUps) {
+      onTopUp?.(true);
+      try {
+        // Counted per call: the relay and the keeper pay for everyone, so theirs can't be four for ever.
+        await topUp(server, who, BigInt(p.topUps) * EACH, { used: 0 });
+      } finally {
+        onTopUp?.(false);
+      }
+      p = await price(0);
     }
-    ({ tx, sim } = await make());
-    ({ fee } = plan(BigInt(sim.minResourceFee), await spendable(server, who), 0));
-  }
-  return sendOnce(server, payWith(payer, tx, sim, Number(fee)));
+    const { hash, got } = await sendOnce(server, payWith(payer, p.tx, p.sim, Number(p.fee)));
+    onCharged?.(got.resultXdr.feeCharged);
+    return { hash, got, asked: p.asked };
+  });
 }
 
 /** What the network asks for a simulated call, in stroops, before any margin. */
@@ -106,7 +129,7 @@ export function rentWentUp(res: rpc.Api.GetTransactionResponse | undefined): boo
 }
 
 /** Sends, and sends exactly once more if the only thing wrong was the rent. `send` must simulate again each time. */
-export async function sendTwice<T extends { res?: rpc.Api.GetTransactionResponse }>(send: () => Promise<T>): Promise<T> {
+export async function sendTwice<T extends { got: rpc.Api.GetTransactionResponse; asked: bigint }>(send: (before?: bigint) => Promise<T>): Promise<T & { resent: boolean }> {
   const first = await send();
-  return rentWentUp(first.res) ? send() : first;
+  return rentWentUp(first.got) ? { ...(await send(first.asked)), resent: true } : { ...first, resent: false };
 }

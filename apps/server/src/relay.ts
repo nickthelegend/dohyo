@@ -119,13 +119,13 @@ export class Relay {
     return this.serial(async () => {
       const first = await this.submit(op, visitor);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
-      // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt. The
-      // same single retry covers rent that went up between simulation and the ledger.
-      return first.data?.status === "FAILED" ? this.submit(op, visitor) : first;
+      // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
+      // A call that failed over its rent has had its second try already, inside `pay`.
+      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor) : first).result;
     });
   }
 
-  private async submit(op: xdr.Operation, visitor: string): Promise<RelayResult> {
+  private async submit(op: xdr.Operation, visitor: string): Promise<{ result: RelayResult; resent?: boolean }> {
     const make = async () => {
       const tx = new TransactionBuilder(await this.server.getAccount(this.kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
         .addOperation(op)
@@ -137,15 +137,14 @@ export class Relay {
       return { tx, sim };
     };
     try {
-      const { hash, got } = await pay(this.server, this.kp, make, { onTopUp: (busy) => (this.toppingUp = busy) });
-      this.allowance.add(visitor, got.resultXdr.feeCharged);
-      if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { success: false, error: `transaction ${got.status}: ${hash}`, code: "ONCHAIN_FAILED", data: { hash, status: got.status } };
-      return { success: true, data: { hash, status: "SUCCESS", ledger: got.ledger } };
+      const { hash, got, resent } = await pay(this.server, this.kp, make, { onTopUp: (busy) => (this.toppingUp = busy), onCharged: (fee) => this.allowance.add(visitor, fee) });
+      if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { result: { success: false, error: `transaction ${got.status}: ${hash}`, code: "ONCHAIN_FAILED", data: { hash, status: got.status } }, resent };
+      return { result: { success: true, data: { hash, status: "SUCCESS", ledger: got.ledger } } };
     } catch (e) {
       // It may still land, so it must not be sent a second time as a new transaction.
-      if (e instanceof SentError) return { success: false, error: e.message, code: "UNCONFIRMED", data: { hash: e.hash, status: "UNKNOWN" } };
-      if (e instanceof AgonError) return { success: false, error: e.message, code: CODES[e.name_ ?? ""] ?? "FUNDING_FAILED" };
-      return { success: false, error: `send failed: ${(e as Error).message.slice(0, 600)}`, code: "ONCHAIN_FAILED" };
+      if (e instanceof SentError) return { result: { success: false, error: e.message, code: "UNCONFIRMED", data: { hash: e.hash, status: "UNKNOWN" } } };
+      if (e instanceof AgonError) return { result: { success: false, error: e.message, code: CODES[e.name_ ?? ""] ?? "FUNDING_FAILED" } };
+      return { result: { success: false, error: `send failed: ${(e as Error).message.slice(0, 600)}`, code: "ONCHAIN_FAILED" } };
     }
   }
 }
