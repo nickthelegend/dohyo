@@ -153,7 +153,7 @@ test("script in a message or a name stays harmless text, and characters that lie
 
 test("somebody flooding is stopped, and told when to go on", async () => {
   const [ada, bo] = [await w.enter(ADA), await w.enter(BO)];
-  const all = await Promise.allSettled(Array.from({ length: 12 }, (_, i) => ada.client.say(GENERAL, { text: `spam ${i}` })));
+  const all = await Promise.allSettled(Array.from({ length: 15 }, (_, i) => ada.client.say(GENERAL, { text: `spam ${i}` })));
   const no = all.filter((r) => r.status === "rejected").map((r) => (r as PromiseRejectedResult).reason);
   expect(no.length).toBeGreaterThanOrEqual(5);
   for (const e of no) expect(e).toMatchObject({ code: "SLOW_DOWN", status: 429 });

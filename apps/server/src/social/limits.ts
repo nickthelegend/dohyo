@@ -5,7 +5,7 @@
 import { refuse } from "./errors.ts";
 
 const KINDS = {
-  message: { burst: 6, perMinute: 30 },
+  message: { burst: 8, perMinute: 30 },
   react: { burst: 20, perMinute: 60 },
   post: { burst: 3, perMinute: 6 },
   people: { burst: 15, perMinute: 30 },

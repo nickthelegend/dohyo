@@ -66,6 +66,10 @@ export class World {
     this.http.closeAllConnections();
     await new Promise((ok) => this.http.close(ok));
   }
+  /** As if everybody had been quiet for a while. The limits have a test of their own. */
+  rest() {
+    (this.social.x.limits as unknown as { buckets: Map<string, unknown> }).buckets.clear();
+  }
   get db(): Db {
     return this.social.x.db;
   }
