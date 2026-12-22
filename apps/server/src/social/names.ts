@@ -52,10 +52,14 @@ const alike = (a: string, b: string) => !!looks(a) && looks(a) === looks(b);
 /** Names that would look like the app speaking. */
 const RESERVED = ["bot", "house bot", "coach", "claude", "captain", "house", "admin", "moderator", "mod", "support", "system", "server", "official", "everyone", "here", PRODUCT, `${PRODUCT} team`, `${PRODUCT} bot`, `${PRODUCT} support`];
 
+/** What the house bots were called until Dec 22. The first Season contract still says so, so nobody else takes these. */
+const BOTS_BEFORE = ["Talos", "Milon", "Atalanta"];
+
 /** The house's bot this name imitates, or what else it can't be, in words. Null if it is nobody's. */
 export function imitates(x: Context, name: string): string | null {
   const words = [name, ...name.split(/[\s._-]+/)];
   for (const bot of x.house().values()) if (words.some((w) => alike(w, bot))) return `That name looks like ${bot}, one of the house bots. Pick another one.`;
+  for (const bot of BOTS_BEFORE) if (words.some((w) => alike(w, bot))) return `That name looks like ${bot}, a house bot's name from before. Pick another one.`;
   return RESERVED.some((r) => alike(name, r)) ? "That name looks like the app itself. Pick another one." : null;
 }
 /** The same for a squad's captain, whoever else that is. */
