@@ -154,7 +154,7 @@ export function Stage({ c, now, race, you, size = "full", to, foot, oracle }: { 
         ) : (
           <>
             <div className="st-clock word">{ph === "draw" ? "Draw" : ph === "void" ? "No price" : ph === "expired" ? "No rival" : "Called off"}</div>
-            <div className="st-note">{ph === "void" ? "Reflector skipped a price, so both stakes went back" : ph === "draw" ? "Both stakes went back" : "The stake goes back to its owner"}</div>
+            <div className="st-note">{ph === "void" ? "Reflector skipped a price, so both stakes went back" : ph === "draw" ? "Both stakes went back" : ph === "expired" ? "Nobody took the corner, so the stake goes back" : "The stake went back to its owner"}</div>
           </>
         )}
       </div>

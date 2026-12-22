@@ -77,6 +77,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const youA = !!w.address && w.address === c.creator;
   const playing = youA || (!!w.address && w.address === c.joiner);
   const drawn = ph === "live" || ph === "settling" || done;
+  const unfought = ph === "expired" || ph === "cancelled";
   // The oracle's verdict closes the line the moment it is published, a few seconds before the contract pays.
   const shown = oracle && !race.final ? { ...race, final: true, a: [...race.a.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.a }], b: [...race.b.filter((p) => p.t < race.span - 5), { t: race.span, v: oracle.b }] } : race;
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
@@ -99,7 +100,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         <div className="a-top stack" style={{ gap: 14 }}>
           <section className="panel">
             <div className="row between wrap" style={{ gap: 6 }}>
-              <h2>{drawn ? "The race" : "Where the prices are"}</h2>
+              <h2>{drawn ? "The race" : unfought ? `${c.a.market.symbol} right now` : "Where the prices are"}</h2>
               <Watching c={c} live={ph === "live"} names={names} />
             </div>
             {drawn && (race.line || race.final || oracle) ? (
@@ -114,18 +115,18 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
             ) : drawn ? (
               <p className="sub" style={{ padding: "28px 0" }}>There is no free live feed for this market. Reflector's closing price lands about 30 seconds after the final bell.</p>
             ) : (
-              <PriceCard side={c.a} start={start} end={end} now={now} stored={false} />
+              <PriceCard side={c.a} start={unfought ? now - 3600 : start} end={unfought ? now + RESOLUTION : end} now={now} stored={false} />
             )}
           </section>
         </div>
         <div className="a-rest stack" style={{ gap: 14 }}>
-          <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />
+          {!unfought && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
           {done && <ShareCard c={c} />}
-          <details className="panel">
+          {!unfought && <details className="panel">
             <summary>Reflector's five-minute records around this fight</summary>
             <PriceCard side={c.a} start={start} end={end} now={now} stored={done && !c.stale && c.a_start > 0n} />
             {bSide && bSide.market.symbol !== c.a.market.symbol && <PriceCard side={bSide} start={start} end={end} now={now} stored={done && !c.stale && c.b_start > 0n} />}
-          </details>
+          </details>}
           <Rules c={c} start={start} end={end} />
           <Coach context={{ clash: Number(c.id) }} suggestions={["Explain this fight's score so far", `How has ${c.a.market.symbol} moved in the last hour?`]} />
         </div>
@@ -222,7 +223,12 @@ function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: 
   };
   const settledTx = keeper.data?.log.find((l) => l.hash && l.action === `settle clash #${c.id}`)?.hash;
   const decided = ph === "won" || ph === "draw" || ph === "void";
-  const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = [
+  const unfought = ph === "expired" || ph === "cancelled";
+  const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought ? [
+    { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
+    { t: "No rival", s: ph === "expired" ? `Nobody took the corner before ${utc(start)}` : "Nobody took the corner", on: "done" },
+    { t: "Stake returned", s: ph === "expired" ? "Agon's keeper sends it back. Anyone else can too" : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
+  ] : [
     { t: "Both stakes locked", s: c.joiner ? `${pot} XLM sits in the contract` : ph === "open" ? `Needs a rival before ${utc(start)}` : "Nobody took the corner", on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
     { t: "Opening bell", s: `Reflector's ${utc(start)} price`, on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
     { t: "Final bell", s: `Reflector's ${utc(end)} price, published about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
@@ -253,7 +259,7 @@ function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: 
         </section>
       )}
       <section className="panel">
-        <h2>{decided ? "How it went" : "What happens next"}</h2>
+        <h2>{decided || unfought ? "How it went" : "What happens next"}</h2>
         <ol className="steps">
           {steps.map((s) => (
             <li key={s.t} className={s.on}>
@@ -287,6 +293,15 @@ function Act({ c, ph, now, playing, youA, reload }: { c: Clash; ph: Phase; now: 
           )}
         </p>
       </section>
+      {unfought && (
+        <section className="panel">
+          <h2>Get a rival in seconds</h2>
+          <p className="sub">{house?.ready ? "Talos, the house bot, answers in seconds and puts up his own testnet XLM." : "Open a clash and send a friend the link."}</p>
+          <Link className="btn block" style={{ marginTop: 12, height: 52 }} to="/play/clash">
+            {house?.ready ? "Fight Talos" : "Open a clash"}
+          </Link>
+        </section>
+      )}
       {(ph === "live" || ph === "waiting" || ph === "settling") && (
         <section className="panel">
           <h2>{playing ? "Bring a crowd" : "Your turn next"}</h2>

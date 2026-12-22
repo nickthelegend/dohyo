@@ -65,6 +65,12 @@ export function scriptedKind(address?: string | null): Scripted | null {
   if (!address) return null;
   return HOUSE.has(address) ? "house" : (DEMO[address] ?? VAULTS.get(address) ?? null);
 }
+const SUFFIX: Record<Scripted, string> = { house: " (bot)", demo: " (demo)", probe: " (script)" };
+/** The label as plain text, for rows too tight for a chip. */
+export function kindSuffix(address?: string | null) {
+  const kind = scriptedKind(address);
+  return kind ? SUFFIX[kind] : "";
+}
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   house: { tag: "house bot", what: "Agon's own bot, playing with its own testnet XLM. Registered as a bot on the Season contract." },
   demo: { tag: "demo player", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },

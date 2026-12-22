@@ -9,6 +9,7 @@ import { useWallet } from "../lib/wallet";
 import { allSquads, myMember, startSquad, type Squad } from "../lib/squad";
 import { usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
+import { kindSuffix } from "../lib/demo";
 import { AccountGate, ContractLink, ErrorBox, SignNote } from "../components/common";
 import { ART, Avatar, BackBtn, BalancePill, Pending, SectionHead, SkeletonRows } from "../components/ui";
 import { MLink, reveal } from "../components/motion";
@@ -116,7 +117,7 @@ function SquadCard({ s, r, i, you }: { s: Squad; r?: SquadRecord; i: number; you
           <b className="lines-1">{s.name}</b>
           {you && <span className="chip-tag you">yours</span>}
         </span>
-        <span className="t-small lines-1">{s.members.map((x) => x.name).join(", ")}</span>
+        <span className="t-small lines-1">{s.members.map((x) => x.name + kindSuffix(x.address)).join(", ")}</span>
       </span>
       <span className="sq-num">
         {s.vault ? (

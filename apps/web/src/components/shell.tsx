@@ -10,7 +10,7 @@ import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { agon, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "./common";
-import { scriptedKind } from "../lib/demo";
+import { kindSuffix } from "../lib/demo";
 import { ART, Avatar, LiveDot } from "./ui";
 import { Dot, MLink, Pill, useGlide } from "./motion";
 
@@ -134,7 +134,6 @@ export function Sidebar() {
   );
 }
 
-const TAG = { house: " (bot)", demo: " (demo)", probe: " (script)", person: "" };
 /** Right rail: what is live on chain right now, and squads. Read from the contracts and the squad registry. */
 export function RightRail() {
   const w = useWallet();
@@ -152,7 +151,7 @@ export function RightRail() {
   const deployed = (squads.data ?? []).filter((s) => s.vault);
   const glide = useGlide();
   // Scripted accounts keep their label here too.
-  const label = (a?: string | null) => `${nameOf(names, a)}${TAG[scriptedKind(a) ?? "person"]}`;
+  const label = (a?: string | null) => `${nameOf(names, a)}${kindSuffix(a)}`;
   return (
     <aside className="rail" aria-label="Live on chain">
       <div className="row between">
