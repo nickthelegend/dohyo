@@ -62,7 +62,9 @@ export function Ring({ ref, a, b, phase, ready = true, at = 0, winner = null, pa
   useEffect(() => {
     let gone = false;
     let own: Bout | null = null;
-    void Promise.all([picture(RING), firstLook(a), b && firstLook(b)]).then(
+    // A fight that is over needs its last poses at once; one that goes on can wait for them.
+    const look = async (w: Wrestler): Promise<Look> => ({ ...(await firstLook(w)), ...(now.current.phase === "over" ? await lastLook(w).catch(() => ({})) : {}) });
+    void Promise.all([picture(RING), look(a), b && look(b)]).then(
       ([ring, la, lb]) => {
         if (gone || !canvas.current) return;
         looks.current = { a: la, b: lb };

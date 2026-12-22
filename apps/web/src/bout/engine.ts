@@ -874,8 +874,10 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   return {
     cast(a, b) {
       const came = !o.b && !!b;
+      const other = o.a.ready.img !== a.ready.img;
       o.a = a;
       o.b = b;
+      if (other && phase === "rest" && !still) (A = man("a")), (A.leap = 0), (A.x = RING.x - 1010);
       // Somebody takes the free corner while we look: they leap into it.
       if (came && phase === "rest" && !still) (B = man("b")), (B.leap = 0), (B.x = RING.x + 1010);
     },
