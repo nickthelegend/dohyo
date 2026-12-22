@@ -50,7 +50,7 @@ if (major < 22 || (major === 22 && minor < 12)) {
   process.exit(1);
 }
 build("@agon/sdk", "packages/sdk/dist/index.js", ["packages/sdk/src", "packages/sdk/tsconfig.json"]);
-build("@agon/web", "apps/web/dist/index.html", ["apps/web/src", "apps/web/public", "apps/web/index.html", "apps/web/vite.config.ts", "packages/sdk/src", "deployments/squads-v1.json"]);
+build("@agon/web", "apps/web/dist/index.html", ["apps/web/src", "apps/web/public", "apps/web/index.html", "apps/web/vite.config.ts", "packages/sdk/src", "deployments/squads-v1.json", "deployments/script-accounts.json"]);
 
 const asked = Number(process.env.AGON_PORT ?? 5190);
 let port = asked;
