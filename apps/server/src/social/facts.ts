@@ -393,13 +393,16 @@ export class Feed {
   }
 
   private async records() {
-    const vaults = [...this.facts.squads.values()].filter((s) => s.vault);
-    for (let i = 0; i < vaults.length; i += 5) await Promise.all(vaults.slice(i, i + 5).map((s) => this.record(s.id)));
+    await this.record(...this.facts.squads.keys());
     this.recordsAt = Date.now();
   }
-  async record(squad: string) {
-    const r = await this.agon.squads.record(BigInt(squad), this.facts.squads.get(squad)?.vault);
-    this.facts.putRecord(squad, { balance: String(r.balance), fights: r.stats.fights, wins: r.stats.wins, losses: r.stats.losses, draws: r.stats.draws });
+  async record(...squads: string[]) {
+    const vaults = squads.flatMap((id) => ((v) => (v ? [[id, v] as const] : []))(this.facts.squads.get(id)?.vault));
+    const found = await this.agon.squads.records(vaults.map(([, v]) => v));
+    for (const [id, v] of vaults) {
+      const { balance, stats: s } = found.get(v)!;
+      this.facts.putRecord(id, { balance: String(balance), fights: s.fights, wins: s.wins, losses: s.losses, draws: s.draws });
+    }
   }
 
   /**
@@ -588,7 +591,7 @@ export class Feed {
         await this.vault({ squad: s.id, hash: e.txHash });
       }
     }
-    for (const id of touched) await this.record(id);
+    if (touched.size) await this.record(...touched);
   }
 }
 
