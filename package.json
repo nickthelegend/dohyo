@@ -30,7 +30,9 @@
     "extend:storage": "tsx scripts/extend-storage.ts",
     "late-pick": "tsx scripts/late-pick.ts",
     "write:deployment": "tsx scripts/write-deployment.ts",
-    "switch:contracts": "tsx scripts/switch-contracts.ts"
+    "switch:contracts": "tsx scripts/switch-contracts.ts",
+    "rehearse:deploy": "AGON_DEPLOYMENT=rehearsal tsx scripts/deploy-rehearsal.ts",
+    "rehearse": "AGON_DEPLOYMENT=rehearsal tsx e2e/rehearsal.ts"
   },
   "devDependencies": {
     "@noble/curves": "^2.5.0",

@@ -3,9 +3,9 @@
  * Every step is handed to `saved`, so a deployment that stops halfway goes on where it was.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { Address, Keypair, Operation, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { RoomsApi, SEASON, sendWithKeypair, type GameSet, type Room } from "../packages/sdk/src/index.ts";
+import { RoomsApi, SEASON, sendWithKeypair, server, type GameSet, type Room } from "../packages/sdk/src/index.ts";
 import { submit } from "./lib.ts";
 
 export const GAMES = ["clash", "rooms", "royale", "season"] as const;
@@ -37,16 +37,28 @@ export interface Plan {
   after?: { set: GameSet; firstClash: number; firstRoyale: number; firstSeason: number };
 }
 
-export async function upload(deployer: Keypair, name: string, file: string, args: xdr.ScVal[]): Promise<Deployment> {
+/** The transaction that put this code on testnet, if one of ours did and it is still there. */
+async function uploaded(wasmHash: string): Promise<string | undefined> {
+  const code = xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: Buffer.from(wasmHash, "hex") }));
+  if (!(await server.getLedgerEntries(code)).entries[0]?.liveUntilLedgerSeq) return undefined;
+  for (const file of ["testnet", "rehearsal"]) {
+    const path = new URL(`../deployments/${file}.json`, import.meta.url);
+    if (!existsSync(path)) continue;
+    const d = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, Record<string, unknown>>>;
+    for (const s of [...Object.values(d.sets ?? {}), ...Object.values(d.pending ?? {})]) for (const c of Object.values(s) as Partial<Deployment>[]) if (c?.wasmHash === wasmHash) return c.uploadTx;
+  }
+}
+
+export async function deployOne(deployer: Keypair, name: string, file: string, args: xdr.ScVal[]): Promise<Deployment> {
   const wasm = readFileSync(file);
   const wasmHash = createHash("sha256").update(wasm).digest("hex");
-  const up = await submit(deployer, Operation.uploadContractWasm({ wasm }), `${name}: upload`);
+  const uploadTx = (await uploaded(wasmHash)) ?? (await submit(deployer, Operation.uploadContractWasm({ wasm }), `${name}: upload`)).hash;
   const dep = await submit(
     deployer,
     Operation.createCustomContract({ address: new Address(deployer.publicKey()), wasmHash: Buffer.from(wasmHash, "hex"), salt: randomBytes(32), constructorArgs: args }),
     `${name}: deploy`,
   );
-  return { contract: Address.fromScVal(dep.returnValue!).toString(), wasmHash, uploadTx: up.hash, deployTx: dep.hash, deployLedger: dep.ledger, deployedAt: new Date().toISOString() };
+  return { contract: Address.fromScVal(dep.returnValue!).toString(), wasmHash, uploadTx, deployTx: dep.hash, deployLedger: dep.ledger, deployedAt: new Date().toISOString() };
 }
 
 export async function deploySet(p: Plan, done: Partial<SetRecord>, saved: (s: Partial<SetRecord>) => void): Promise<SetRecord> {
@@ -66,7 +78,7 @@ export async function deploySet(p: Plan, done: Partial<SetRecord>, saved: (s: Pa
   done.firstRoyale = a?.firstRoyale ?? 1;
   if (a) done.firstSeason = a.firstSeason;
   for (const name of GAMES) {
-    if (!done[name]) saved(Object.assign(done, { [name]: await upload(p.deployer, name, p.wasm(name), args[name]()) }));
+    if (!done[name]) saved(Object.assign(done, { [name]: await deployOne(p.deployer, name, p.wasm(name), args[name]()) }));
     console.log(`  ${name}: ${done[name]!.contract}`);
   }
   return done as SetRecord;

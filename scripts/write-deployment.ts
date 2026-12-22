@@ -3,11 +3,14 @@
  * are in use. To go back to older ones, add a line to its `timeline` and run this.
  *
  *   pnpm write:deployment
+ *
+ * AGON_DEPLOYMENT=rehearsal takes deployments/rehearsal.json instead, for trying a change of contracts on testnet with
+ * addresses of its own (e2e/rehearsal.ts). Nobody else sets that, and a unit test fails if its result is ever committed.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const JSON_FILE = fileURLToPath(new URL("../deployments/testnet.json", import.meta.url));
+export const DEPLOYMENTS = fileURLToPath(new URL(`../deployments/${process.env.AGON_DEPLOYMENT === "rehearsal" ? "rehearsal" : "testnet"}.json`, import.meta.url));
 export const OUT = fileURLToPath(new URL("../packages/sdk/src/deployment.ts", import.meta.url));
 const GAMES = ["clash", "rooms", "royale", "season"] as const;
 
@@ -17,10 +20,10 @@ interface File {
   timeline: { from: number; set: string }[];
   squads: { contract: string };
 }
-export function deploymentSource(d = JSON.parse(readFileSync(JSON_FILE, "utf8")) as File): string {
+export function deploymentSource(d = JSON.parse(readFileSync(DEPLOYMENTS, "utf8")) as File): string {
   const sets = Object.fromEntries(Object.entries(d.sets).map(([name, s]) => [name, { ...Object.fromEntries(GAMES.map((g) => [g, s[g].contract])), firstClash: s.firstClash, firstRoyale: s.firstRoyale }]));
   const data = { sets, timeline: d.timeline, squads: d.squads.contract, deployer: d.deployer };
-  return `/** Written from deployments/testnet.json by scripts/write-deployment.ts. */\nimport type { Deployed } from "./sets.js";\n\nexport const DEPLOYED: Deployed = ${JSON.stringify(data, null, 2)};\n`;
+  return `/** Written from ${DEPLOYMENTS.replace(/^.*\/(?=deployments\/)/, "")} by scripts/write-deployment.ts. */\nimport type { Deployed } from "./sets.js";\n\nexport const DEPLOYED: Deployed = ${JSON.stringify(data, null, 2)};\n`;
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   writeFileSync(OUT, deploymentSource());
