@@ -28,7 +28,7 @@ const LOUD = 0.22;
 let ctx: AudioContext | null = null;
 let out: GainNode | null = null;
 /** A browser lets a page make sound only after a tap. Until then the sounds are skipped, not saved up. */
-function awake(): AudioContext | null {
+export function awake(): AudioContext | null {
   if (!navigator.userActivation?.hasBeenActive) return null;
   if (!ctx) {
     ctx = new AudioContext();
@@ -39,7 +39,7 @@ function awake(): AudioContext | null {
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
 }
-function tone(c: AudioContext, hz: number, at: number, long: number, loud: number, type: OscillatorType = "sine") {
+export function tone(c: AudioContext, hz: number, at: number, long: number, loud: number, type: OscillatorType = "sine") {
   const o = c.createOscillator();
   const g = c.createGain();
   o.type = type;
@@ -51,6 +51,8 @@ function tone(c: AudioContext, hz: number, at: number, long: number, loud: numbe
   o.start(at);
   o.stop(at + long + 0.02);
 }
+/** Where every sound goes, so one loudness counts for all. */
+export const speaker = () => out!;
 /** Wood on wood: a very short burst of noise around one pitch. */
 function wood(c: AudioContext, at: number, hz: number) {
   const n = c.createBufferSource();
