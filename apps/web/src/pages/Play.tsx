@@ -209,7 +209,7 @@ function ClashLobby() {
             <span className="lines-1">vs {foe}</span> {rival === "house" && <span className="chip-tag">Bot</span>}
           </b>
           <span>
-            {them ? `${them.sym} ${them.up ? "up" : "down"}` : "any coin"}, {rounds * 5} min
+            {them ? `They get: ${them.sym} ${them.up ? "up" : "down"}` : "They pick a coin"}, {rounds * 5} min
           </span>
           <em>Change</em>
         </button>
