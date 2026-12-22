@@ -30,7 +30,7 @@ drawings.
   of him, all of them stickers too.
 - **Hana, Goro, Mimi, Old Sen, Leo and Taku** are the six a player can choose from. Everybody has their own outline, so
   they can be told apart in solid black.
-- **Iwao, Kashi and Sugi** are the house bots: wooden training dummies in dark walnut, pale oak and red cedar, so nobody
+- **Iwao, Kashi and Sugi** are the house bots: wooden training dummies, one dark, one pale, one red, so nobody
   takes them for people.
 
 A drawing is never presented as a real person: the player's name or address is always next to it.
