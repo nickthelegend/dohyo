@@ -14,11 +14,11 @@ pnpm start
 ```
 
 1. Open the address it prints (`http://localhost:5190`, or the next free port).
-2. Press **Fight Talos now** and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
+2. Press **Fight Talos now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
 3. Talos, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The two lines race until the bell.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
-A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** Clashes that are already running are on the Home screen, so you can watch a bell within five minutes of starting, and every settled clash stays open to read.
+A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen, so you can watch a bell within five minutes of starting, and every settled clash stays open to read.
 
 Ctrl-C stops everything. The first start takes longer (it builds the web app and funds its own testnet accounts).
 
@@ -73,11 +73,11 @@ Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are
 
 | Landing | Home |
 |---|---|
-| ![Landing page with a live fight in the hero](docs/screens/landing.jpg) | ![Home, with the one-tap fight and the clashes running now](docs/screens/home.jpg) |
+| ![Landing page with a live fight in the hero](docs/screens/landing.jpg) | ![Home: the newest fight, one row of controls and the last results](docs/screens/home.jpg) |
 | **A decided clash** (the prices the contract stored) | **A squad and its vault** |
-| ![A decided clash: the pot, both coins' moves and the rematch button](docs/screens/clash-result.jpg) | ![A squad page: three seats, the vault balance and an open vote](docs/screens/squad.jpg) |
+| ![A decided clash: the winner, both coins' moves and the race between the bells](docs/screens/clash-result.jpg) | ![A squad page: its three key holders, the vault balance and the votes](docs/screens/squad.jpg) |
 | **This week's season** | **Play** |
-| ![Season leaderboard with the pot and the sponsor form](docs/screens/season.jpg) | ![Play hub with clash, rooms, royale and squads](docs/screens/play.jpg) |
+| ![The week's podium with the pot](docs/screens/season.jpg) | ![Play: clash, rooms, royale and squads side by side](docs/screens/play.jpg) |
 
 The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, marble for the rival, laurel gold for winners) and the art are Agon's own, with Glaux the owl brawler as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Agon's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
 
@@ -87,12 +87,12 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 |---|---|
 | Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
 | Your account | A real OpenZeppelin smart account behind a passkey. Agon's server pays the network fee, and only for Agon's contracts, XLM transfers and setting up accounts |
-| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. They are labelled "house bot" everywhere, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition so there is always a fight to watch |
-| **Players marked "demo player" or "script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Agon has no outside users yet |
+| **Talos, Milon and Atalanta** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. They pick a side at random, see nothing you can't, earn no points and can't win the pot. When nobody is playing, two of them put on an exhibition so there is always a fight to watch |
+| **Players tagged "Demo" or "Script"** | Accounts our own test runs made (`pnpm demo`, `pnpm solo`, `pnpm test:browser`). Their transactions are real; they are not other people. Agon has no outside users yet |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
 | The moving line during a fight | Coinbase's public ticker, for watching only. The verdict uses Reflector alone, so the line can end on one side and the verdict on the other in a close fight |
-| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Agon server's own file, and labelled so. A fresh server starts without them; the squads, fights and scores are read from the chain |
-| AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY`. Without it the panel says "Setup required" and nothing else changes |
+| Room chat, cheers, viewer counts, display names, half-signed votes | Off chain, in the Agon server's own file, and labelled so where you type. A fresh server starts without them; the squads, fights and scores are read from the chain |
+| AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY`. Without it the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 
 **Left out on purpose:** a Zenex Pro leg (Zenex lists only mainnet deployments, and a mock would be fake), and squad-against-squad matchmaking (a squad's clash is open to anyone, another squad's vault included, but nothing pairs squads up).
@@ -151,7 +151,7 @@ docs                 ART.md, screens/
 
 Only work from Dec 14 to 29 2026 should be scored. Agon was written in this window, in this repo. What came from elsewhere:
 
-- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (stadium hero, live Reflector price band, the four steps of a clash, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
+- **Clashy's UI** (Nick's earlier PvP trading game on Solana/Base, `projects/clashy`): Agon's web app is a port of Clashy's screens and component kit, rewired to Agon's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Agon's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. On Dec 22 the screens were recomposed around Agon's own scenes: the right rail and the card stacks are gone, and rarer controls open in sheets. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Agon's own landing (the newest fight as the hero, live Reflector prices, one real settled fight, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Agon's modes too. **Not reused:** Clashy's contracts, server, data or art. Agon's contracts, SDK, server and every number on screen are Agon's own, read from Stellar testnet.
 - **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Agon does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.

@@ -66,57 +66,58 @@ medium, palette and silhouette.
 
 | File | Size | Where it's used |
 |---|---|---|
-| `arena-faceoff.webp` | 1536×1024 | **Dec 22.** Home and clash page: Glaux and Talos either side of the clock; Play's Clash tile |
-| `talos.webp`, `talos-face.webp` | 900², 320² | **Dec 22.** The house rival, full body and as his avatar |
+| `arena-faceoff.webp` | 1536×1024 | **Dec 22.** Landing hero, Home, a clash against the house, the signed-out profile, Play's Clash slant |
+| `arena-faceoff-tall.webp` | 1080×1500 | **Dec 22.** The landing hero and the signed-out profile on a phone. No new drawing: the arena from `arena-faceoff`, with `talos` and `mascot` placed in it |
+| `talos.webp`, `talos-face.webp` | 900², 320² | **Dec 22.** The house rival: `talos-face` is his avatar everywhere; the full body is part of `arena-faceoff-tall` |
 | `bell-strike.webp` | 1536×1024 | **Dec 22.** The bell between rounds and at the end of a fight |
-| `season-pot.webp` | 1536×1024 | **Dec 22.** The season page's header |
-| `squad-vault.webp` | 1536×1024 | **Dec 22.** Squads headers |
-| `royale-ring.webp` | 1536×1024 | **Dec 22.** Royale headers |
+| `season-pot.webp` | 1536×1024 | **Dec 22.** The "Add to the pot" sheet on the leaderboard |
+| `squad-vault.webp` | 1536×1024 | **Dec 22.** Squads page and Play's Squads slant |
+| `royale-ring.webp` | 1536×1024 | **Dec 22.** Royale page and Play's Royale slant |
 | `lost-tunnel.webp` | 1536×1024 | **Dec 22.** 404 page |
-| `stadium.webp` | 1600×1067 | **New.** Landing hero: Glaux on a marble starting block in a floodlit night stadium, a cyan price line across the sky |
-| `stakes-scale.webp` | 640² transparent | **New.** Landing step 2, "Lock the same stake": a level marble scale with equal coin stacks |
-| `oracle-lighthouse.webp` | 640² transparent | **New.** Landing step 3 and the proof panel: a marble lighthouse whose gold mirror casts a cyan beam (Reflector) |
-| `podium.webp` | 640² transparent | **New.** Landing modes section, under Glaux's victory pose |
-| `mascot.webp` | 640² transparent | Home clash hero, coach |
-| `mascot-win.webp` | 640² | Clash result when you win; landing podium |
-| `mascot-ko.webp` | 640² | Clash result when you lose |
+| `stadium.webp` | 1600×1067 | The landing's last call |
+| `stakes-scale.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `oracle-lighthouse.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `podium.webp` | 640² transparent | Leaderboard: a week with nobody on it yet |
+| `mascot.webp` | 640² transparent | The coach; part of `arena-faceoff-tall` |
+| `mascot-win.webp` | 640² | In the set, not on a screen since the Dec 22 recomposition |
+| `mascot-ko.webp` | 640² | In the set, not on a screen since the Dec 22 recomposition |
 | `mark.webp`, `mark-512.png`, `icon-64.png` | 512² / 64² | Wordmark, favicon, touch icon |
 | `og.jpg` | 1200×800 | Social card (Glaux in a fighting stance) |
-| `banner.webp` | 1400 wide | Profile banner: a trophy shelf |
-| `tile-clash.webp` | 640² transparent | Clash mode and landing step 1: a cyan and a marble gauntlet meeting |
-| `tile-rooms.webp` | 640² transparent | Rooms mode: a colosseum ring with green Up and red Down banners |
-| `tile-royale.webp` | 640² transparent | Royale mode and podium crowns: a laurel crown on a column |
-| `tile-squads.webp` | 640² transparent | Squads mode: three shields and a pennant |
-| `trophy.webp` | 640² transparent | Leaderboard, pot cards, the "settled" step, landing step 4 |
-| `crest.webp` | 640² transparent | Squads screen: a temple with a feather banner |
-| `radar.webp` | 640² transparent | Empty and "searching" states, open corner |
-| `empty.webp` | 640² transparent | Generic empty state: Glaux on a pedestal with an hourglass |
+| `banner.webp` | 1400 wide | Profile and player pages: a trophy shelf |
+| `tile-clash.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `tile-rooms.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `tile-royale.webp` | 640² transparent | Side nav, Royale |
+| `tile-squads.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `trophy.webp` | 640² transparent | Side nav, the leaderboard's pot, the season line on Play |
+| `crest.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `radar.webp` | 640² transparent | Clash setup: "They choose" (an open corner) |
+| `empty.webp` | 640² transparent | Home: no contract events in the last day |
 | `av-1.webp` … `av-8.webp` | 256² | Player avatars, picked from the address hash (art only, not real people) |
 | `rank-bronze/silver/gold/platinum/obsidian/diamond.webp` | 512² transparent | Rank badges by on-chain wins |
 | `tab-home/rooms/play/squads/you.webp` | 160² transparent | Phone tab bar and desktop sidebar icons |
-| `glaux-lost.webp` | 640² transparent | 404 page |
-| `glaux-draw.webp` | 640² transparent | Clash result: a settled draw |
-| `glaux-refund.webp` | 640² transparent | Clash result: refunded or void fight; the "No rival" expired state |
+| `glaux-lost.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `glaux-draw.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `glaux-refund.webp` | 640² transparent | A called-off clash: the stake went back |
 | `glaux-think.webp` | 640² transparent | Coach header while it is answering |
 | `glaux-setup.webp` | 640² transparent | Coach: Setup required (server has no Anthropic key) |
 | `glaux-storm.webp` | 640² transparent | Coach: Agon server unreachable |
-| `glaux-search.webp` | 640² transparent | "No open challenges", "No clashes yet", "Waiting for a rival" |
-| `glaux-wait.webp` | 640² transparent | Clash page: matched, waiting for the bell |
-| `glaux-wave.webp` | 640² transparent | Landing final call ("Your rival is one link away") |
-| `glaux-cheer.webp` | 640² transparent | "No squad vaults yet" |
-| `rank-up.webp` | 640² transparent | Leaderboard: the ladder header |
-| `bell.webp` | 640² transparent | Clash page: settling (waiting for the closing price) |
-| `sundial.webp` | 640² transparent | Room page: the round-locking card header |
-| `reflector-shield.webp` | 640² transparent | Clash page: the Settlement card header (Reflector prices) |
-| `amphora-lots.webp` | 640² transparent | Royale: the drand coin pick and "Waiting for the deal" |
-| `escrow-chest.webp` | 640² transparent | Clash page: "Take the other corner" header |
-| `scroll-quill.webp` | 640² transparent | Squad page: "No proposals yet" |
-| `seal-ring.webp` | 640² transparent | Squad page: "Members only" (two passkeys sign) |
-| `empty-ring.webp` | 640² transparent | "No rooms yet" and "No recent rounds" |
-| `empty-bracket.webp` | 640² transparent | "No royales yet" |
-| `laurel-empty.webp` | 640² transparent | "No results yet" (home) and "No settled fights yet" (profile) |
-| `arena-night.webp` | 1280×853 | Room page: scene banner (cyan and marble floodlights) |
-| `clash-scene.webp` | 1280×853 | Clash page: scene banner (a cyan and a marble gauntlet colliding) |
+| `glaux-search.webp` | 640² transparent | A clash no rival joined |
+| `glaux-wait.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `glaux-wave.webp` | 640² transparent | The "Pick your name" sheet, the coach, an empty room chat |
+| `glaux-cheer.webp` | 640² transparent | A squad that still has open seats |
+| `rank-up.webp` | 640² transparent | The ranks sheet on a profile |
+| `bell.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `sundial.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `reflector-shield.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `amphora-lots.webp` | 640² transparent | Royale: "Waiting for the deal" and the drand pick |
+| `escrow-chest.webp` | 640² transparent | A squad's vault, and the "Take the corner" sheet |
+| `scroll-quill.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `seal-ring.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `empty-ring.webp` | 640² transparent | Rooms: nothing matches the filter; a room with no settled rounds |
+| `empty-bracket.webp` | 640² transparent | In the set, not on a screen since the Dec 22 recomposition |
+| `laurel-empty.webp` | 640² transparent | Profile: no transactions from this browser yet |
+| `arena-night.webp` | 1280×853 | Rooms page and Play's Rooms slant |
+| `clash-scene.webp` | 1280×853 | A clash between two players, landing |
 
 Avatars are illustrations given out by address, and the app always shows the player's on-chain address or chosen name
 next to them, so no art stands in for a real person.
