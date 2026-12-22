@@ -119,6 +119,20 @@ export function Who({ a, you, avatar, strong = true }: { a?: string | null; you?
   );
 }
 
+/** How far a price moved, and over how long. */
+export function Move({ of }: { of: { move: number | null; over: string } }) {
+  if (of.move === null) return null;
+  return (
+    <span className="move num">
+      <b className={of.move >= 0 ? "up" : "down"}>
+        {of.move >= 0 ? "+" : "−"}
+        {Math.abs(of.move).toFixed(2)}%
+      </b>{" "}
+      {of.over}
+    </span>
+  );
+}
+
 /** The popular markets as logos, the rest in "More". */
 const QUICK = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "LINK", "XAU", "EUR", "GBP"];
 /** `few` keeps the first ones on screen and moves the rest into "More" too. */

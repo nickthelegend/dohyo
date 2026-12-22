@@ -5,7 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { useNavigate } from "react-router-dom";
-import { stroopsToXlm } from "@agon/sdk";
+import { formatUsd, stroopsToXlm } from "@agon/sdk";
 import { houseName } from "../lib/demo";
 import { Pill, useCountUp } from "./motion";
 
@@ -259,7 +259,7 @@ export function SkeletonRows({ n = 3, h = 70 }: { n?: number; h?: number }) {
 }
 
 /* ---------- charts (Clashy PriceChart: area, dashed start line, end label; crosshair on hover/touch) ---------- */
-export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (v: number) => v.toPrecision(6), ariaLabel }: { values: number[]; labels?: string[]; h?: number; color?: string; startAt?: number; fmt?: (v: number) => string; ariaLabel: string }) {
+export function AreaChart({ values, labels, h = 220, color, startAt = 0, from: origin = "start", fmt = (v: number) => formatUsd(v), ariaLabel }: { values: number[]; labels?: string[]; h?: number; color?: string; startAt?: number; from?: string; fmt?: (v: number) => string; ariaLabel: string }) {
   const id = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);
   // Drawn at the width it has, so the labels are never squeezed or stretched.
@@ -270,7 +270,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
   const pad = (hi - lo || Math.abs(hi) * 0.001 || 1) * 0.12;
   const L = lo - pad;
   const H = hi + pad;
-  const x = (i: number) => 8 + (i * (W - 80)) / Math.max(1, values.length - 1);
+  const x = (i: number) => 8 + (i * (W - 90)) / Math.max(1, values.length - 1);
   const y = (v: number) => 10 + (1 - (v - L) / (H - L)) * (h - 20);
   const d = values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
   const last = values[values.length - 1];
@@ -285,7 +285,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
   const move = (clientX: number, el: SVGSVGElement) => {
     const r = el.getBoundingClientRect();
     const px = ((clientX - r.left) / r.width) * W;
-    const i = Math.round(((px - 8) / (W - 80)) * (values.length - 1));
+    const i = Math.round(((px - 8) / (W - 90)) * (values.length - 1));
     setHover(Math.max(0, Math.min(values.length - 1, i)));
   };
   return (
@@ -311,7 +311,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, fmt = (
       <path d={d} fill="none" stroke={c} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       {begun && (
         <text x={right ? W - 4 : 10} textAnchor={right ? "end" : "start"} y={sy - 7} fill="#7AF0F9" fontSize="13" fontWeight="600" stroke="#070D10" strokeWidth="5" paintOrder="stroke" strokeLinejoin="round">
-          start
+          {origin}
         </text>
       )}
       {hover !== null && <line x1={x(hover)} x2={x(hover)} y1="0" y2={h} stroke="rgba(255,255,255,0.35)" vectorEffect="non-scaling-stroke" />}

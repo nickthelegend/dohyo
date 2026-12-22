@@ -6,9 +6,9 @@
  */
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, TESTNET, contractUrl, priceToNumber, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
-import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
+import { agon, clashEnd, lastHour, phaseOf, useClashes } from "../lib/arena";
 import { useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
 import { kindOfAll } from "../lib/demo";
@@ -125,11 +125,7 @@ function usePrices() {
   return usePoll(
     () =>
       Promise.all(
-        BOARD.map(async (s) => {
-          const feed = s === "XAU" || s === "EUR" ? 1 : 0;
-          const h = await agon.oracle.history({ feed, symbol: s }, 2);
-          return { s, now: h[0], prev: h[1] };
-        }),
+        BOARD.map(async (s) => ({ s, h: await lastHour({ feed: market(s).feed, symbol: s }) })),
       ),
     [],
     60_000,
@@ -142,14 +138,14 @@ function PriceBand() {
     <section className="lx-band" aria-label="Reflector prices on testnet">
       <div className="lx-wrap lx-band-in">
         {BOARD.map((sym) => {
-          const p = prices.data?.find((x) => x.s === sym);
-          const chg = p?.now && p?.prev ? ((Number(p.now.price) - Number(p.prev.price)) / Number(p.prev.price)) * 100 : null;
+          const h = prices.data?.find((x) => x.s === sym)?.h;
+          const chg = h?.move ?? null;
           return (
             <span key={sym} className="lx-tick">
               <CoinToken sym={sym} size={28} />
               <span>
-                <b className="num">{p?.now ? `$${priceToNumber(p.now.price).toPrecision(5)}` : prices.error ? "—" : "…"}</b>
-                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(3)}%`}</i>
+                <b className="num">{h ? `$${formatUsd(h.price)}` : prices.error ? "—" : "…"}</b>
+                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(2)}%`}{h && chg !== null && <small> {h.over}</small>}</i>
               </span>
             </span>
           );
@@ -181,7 +177,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
   const names = useNames();
   const race = useRace(c, now);
   const [ref, W] = useWidth(1200);
-  const usd = (v: bigint) => `$${priceToNumber(v).toPrecision(6)}`;
+  const usd = (v: bigint) => `$${formatUsd(v, 1)}`;
   const won = c.winner === c.creator;
   return (
     <>

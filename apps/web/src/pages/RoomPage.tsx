@@ -4,13 +4,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { DEPLOYMENT, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { DEPLOYMENT, formatUsd, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type ChatMessage } from "../lib/server";
 import { usePoll, useMedia, useNow, useWidth, utc, clock } from "../lib/hooks";
-import { agon } from "../lib/arena";
-import { useTick } from "../lib/live";
-import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
+import { agon, lastHour } from "../lib/arena";
+import { ContractLink, ErrorBox, KindTag, Loading, Move, useNames, nameOf } from "../components/common";
 import { ART, AreaChart, Avatar, CoinToken, Empty, RankBadge, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -45,12 +44,8 @@ function RoomView({ room }: { room: Room }) {
   const [target, setTarget] = useState<number | null>(null);
   const lockTs = target && target >= lock ? target : lock;
   const round = usePoll(() => agon.rooms.round(room.id, lockTs), [room.id, lockTs, w.activity.length], 10_000);
-  const hist = usePoll(() => agon.oracle.history(room.market, 24), [room.market.symbol, Math.floor(now / 60)], 0);
-  const tick = useTick(room.market.symbol);
-  const pts = (hist.data ?? []).slice().reverse();
-  const vals = pts.map((p) => priceToNumber(p.price));
-  const price = tick?.price ?? (vals.length ? vals[vals.length - 1] : null);
-  const chg = vals.length > 1 ? ((vals[vals.length - 1] - vals[0]) / vals[0]) * 100 : null;
+  const hour = usePoll(() => lastHour(room.market), [room.market.symbol, Math.floor(now / 60)], 0);
+  const h = hour.data;
   const close = () => setSheet(null);
 
   return (
@@ -60,14 +55,14 @@ function RoomView({ room }: { room: Room }) {
         <div className="room-main">
           <header className="room-h">
             <CoinToken sym={room.market.symbol} size={56} />
-            <p className="room-price num">{price === null ? "…" : `$${price.toPrecision(6)}`}</p>
-            {chg !== null && <span className={`num ${chg >= 0 ? "up" : "down"}`}>{`${chg >= 0 ? "+" : "−"}${Math.abs(chg).toFixed(2)}%`}</span>}
+            <p className="room-price num">{h ? `$${formatUsd(h.price)}` : hour.error ? "–" : "…"}</p>
+            {h && <Move of={h} />}
             <span className="room-lock">
               Locks in <b className="num">{clock(lockTs - now)}</b>
             </span>
           </header>
           <div ref={box} className="room-chart">
-            {hist.error ? <ErrorBox error={hist.error} onRetry={hist.reload} /> : <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} h={W < 700 ? 220 : 400} startAt={0} fmt={(v) => v.toPrecision(5)} ariaLabel={`${room.market.symbol} price over the last ${pts.length} Reflector records`} />}
+            {hour.error && !h ? <ErrorBox error={hour.error} onRetry={hour.reload} /> : <AreaChart values={h?.vals ?? []} labels={h?.pts.map((p) => utc(p.timestamp))} h={W < 700 ? 220 : 400} from={`${h?.over} ago`} ariaLabel={`${room.market.symbol} on Reflector over the last ${h?.over}`} />}
           </div>
           <Bet room={room} lock={lock} lockTs={lockTs} period={period} pickRound={(k) => setTarget(lock + k)} round={round.data} error={round.error} onDone={round.reload} />
           <Rounds room={room} lock={lock} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />

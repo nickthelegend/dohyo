@@ -52,6 +52,7 @@
 .lx-tick > span:last-child { display: grid; }
 .lx-tick b { font-size: 18px; letter-spacing: -0.4px; }
 .lx-tick i { font-size: 15px; font-weight: 600; }
+.lx-tick small { font-size: inherit; font-weight: 500; color: var(--muted); }
 .lx-band-src { color: var(--muted); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .lx-band-src:hover { color: var(--ink); }
 

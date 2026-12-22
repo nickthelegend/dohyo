@@ -5,12 +5,12 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
+import { FIGHT_MARKETS, RESOLUTION, formatUsd, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, useWidth, utc, clock } from "../lib/hooks";
-import { agon, phaseOf, useClashes, useRoyales } from "../lib/arena";
-import { CoinPicker, ErrorBox, SignNote, useHouse, useNames, nameOf } from "../components/common";
+import { agon, lastHour, phaseOf, useClashes, useRoyales } from "../lib/arena";
+import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { ART, Choice, Chips, CoinToken, DirPick, Empty, LiveDot, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -131,7 +131,7 @@ function Fork({ sym, up, onUp }: { sym: string; up: boolean; onUp: (up: boolean)
         <CoinToken sym={sym} size={phone ? 72 : 112} />
       </span>
       <p className="fork-price">
-        <b className="num">{price ? `$${price.toPrecision(5)}` : hist.error ? "No price" : "…"}</b>
+        <b className="num">{price ? `$${formatUsd(price)}` : hist.error ? "No price" : "…"}</b>
         <span>{sym}</span>
       </p>
       <DirPick up={up} onChange={onUp} />
@@ -392,11 +392,8 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
   const period = Number(room.period);
   const lock = Math.ceil((now + 1) / period) * period;
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
-  const hist = usePoll(() => agon.oracle.history(room.market, 20), [room.market.symbol], 60_000);
-  const tick = useTick(room.market.symbol);
-  const line = (hist.data ?? []).map((p) => priceToNumber(p.price)).reverse();
-  const [p0, p1] = hist.data ?? [];
-  const change = p0 && p1 ? ((Number(p0.price) - Number(p1.price)) / Number(p1.price)) * 100 : undefined;
+  const hour = usePoll(() => lastHour(room.market), [room.market.symbol, Math.floor(now / 60)], 0);
+  const h = hour.data;
   const up = round.data ? Number(round.data.up_pool) / 1e7 : 0;
   const dn = round.data ? Number(round.data.down_pool) / 1e7 : 0;
   const tot = up + dn;
@@ -409,15 +406,10 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
           <b className="lines-1">{room.name}</b>
           <span className="num">{clock(lock - now)}</span>
         </span>
-        <Spark values={line} up={(change ?? 0) >= 0} />
+        <Spark values={h?.vals ?? []} up={(h?.move ?? 0) >= 0} />
         <span className="rr-price">
-          <b className="num">{tick ? `$${tick.price.toPrecision(5)}` : p0 ? `$${priceToNumber(p0.price).toPrecision(5)}` : hist.error ? "–" : "…"}</b>
-          {change !== undefined && (
-            <span className={`num ${change >= 0 ? "up" : "down"}`}>
-              {change >= 0 ? "+" : "−"}
-              {Math.abs(change).toFixed(2)}%
-            </span>
-          )}
+          <b className="num">{h ? `$${formatUsd(h.price)}` : hour.error ? "–" : "…"}</b>
+          {h && <Move of={h} />}
         </span>
       </Link>
       <div className="rr-bet">
@@ -442,7 +434,7 @@ function RoomRow({ room, i = 0 }: { room: Room; i?: number }) {
   );
 }
 
-/** The last hour and a half of Reflector's own records, without axes: a glance, not a chart. */
+/** The last hour of Reflector's own records, without axes: a glance, not a chart. */
 function Spark({ values, up }: { values: number[]; up: boolean }) {
   if (values.length < 2) return <span className="spark" />;
   const lo = Math.min(...values);

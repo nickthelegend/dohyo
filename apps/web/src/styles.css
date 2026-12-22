@@ -474,6 +474,8 @@ i, em { font-style: normal; }
 .splitbar i { display: block; height: 100%; transition: width 0.6s var(--ease); }
 .splitbar .u { background: var(--up); }
 .splitbar .d { background: var(--down); }
+.move { color: var(--muted); font-weight: 500; white-space: nowrap; }
+.move b { font-weight: 600; }
 .area-chart svg { display: block; width: 100%; }
 
 /* ---------- arrivals ---------- */

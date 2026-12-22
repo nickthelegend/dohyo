@@ -5,7 +5,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, RESOLUTION, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, RESOLUTION, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useNow, useWidth, utc, clock, short } from "../lib/hooks";
@@ -201,7 +201,7 @@ function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<s
   );
 }
 
-const usd = (n: number | null) => (n === null ? "–" : `$${n.toPrecision(6)}`);
+const usd = (n: number | null) => (n === null ? "–" : `$${formatUsd(n, 1)}`);
 /** The only numbers the contract reads: one Reflector price per corner at each bell. */
 function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: Side; bells: Bells; start: number; end: number; am: number | null; bm: number | null; names: Record<string, string> }) {
   const rows = [
@@ -461,7 +461,7 @@ function PriceCard({ side, start, end, now, stored, h = 200 }: { side: Side; sta
               : "Too old for Reflector's history."}
         </p>
       ) : (
-        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} fmt={(v) => v.toPrecision(5)} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records${idx < 0 ? "" : "; the dashed line is the start price"}`} />
+        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records${idx < 0 ? "" : "; the dashed line is the start price"}`} />
       )}
     </div>
   );
