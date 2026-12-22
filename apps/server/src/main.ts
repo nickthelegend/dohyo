@@ -39,6 +39,7 @@ const relayKp = keys.RELAYER;
 const keeperKp = keys.KEEPER;
 const relay = new Relay(relayKp);
 const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
+relay.onPlayer = (address) => house?.meet(address);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
 
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
@@ -135,6 +136,12 @@ const server = createServer(async (req, res) => {
     const hold = /^\/house\/hold\/(clash|royale)\/(\d+)$/.exec(p);
     if (hold && req.method === "POST") {
       house?.hold(hold[1] as "clash" | "royale", hold[2]);
+      return send(res, 200, { ok: true });
+    }
+    if (p === "/house/meet" && req.method === "POST") {
+      const b = await body<{ address?: string }>(req);
+      if (!isAccount(b.address)) return send(res, 400, { error: "address must be a Stellar account or contract" });
+      house?.meet(b.address);
       return send(res, 200, { ok: true });
     }
     const fill = /^\/house\/squad\/(\d+)$/.exec(p);

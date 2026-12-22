@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { Keypair } from "@stellar/stellar-sdk";
 import type { Clash } from "@agon/sdk";
-import { HOUSE_MAX_STAKE, pickSide, wants } from "../src/house.ts";
+import { HOUSE_MAX_STAKE, House, pickSide, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
 const bots = new Set(["TALOS", "MILON"]);
@@ -41,5 +42,26 @@ describe("the corner the house picks", () => {
       const s = pickSide(c);
       expect(s.market.symbol === "BTC" && s.up).toBe(false);
     }
+  });
+});
+
+describe("fights that may be meant for a friend", () => {
+  const key = () => Keypair.random();
+  const house = new House({ RELAYER: key(), KEEPER: key(), TALOS: key(), MILON: key(), ATALANTA: key() });
+  const local = key().publicKey();
+  const elsewhere = key().publicKey();
+  house.meet(local);
+
+  it("takes a fight opened through this server at once", () => {
+    expect(house.waits("clash", 1n, local)).toBe(false);
+  });
+  it("waits on one opened through another server, which alone knows if it is held", () => {
+    expect(house.waits("clash", 2n, elsewhere)).toBe(true);
+    expect(house.waits("royale", 2n, elsewhere)).toBe(true);
+  });
+  it("waits on a local one its player kept for a friend", () => {
+    house.hold("clash", "3");
+    expect(house.waits("clash", 3n, local)).toBe(true);
+    expect(house.waits("royale", 3n, local)).toBe(false);
   });
 });

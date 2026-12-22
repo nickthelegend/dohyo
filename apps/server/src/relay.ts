@@ -51,6 +51,8 @@ export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
 
 export class Relay {
   private queue: Promise<unknown> = Promise.resolve();
+  /** Told about every account whose call passes through here. */
+  onPlayer?: (address: string) => void;
   constructor(
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
@@ -76,6 +78,11 @@ export class Relay {
     }
     const why = refusal(func, auth);
     if (why) return { success: false, error: why, code: "UNAUTHORIZED" };
+    // Before it is sent: the house may see the new fight on chain sooner than this call returns.
+    for (const a of auth) {
+      const who = credentialAddress(a);
+      if (who) this.onPlayer?.(who);
+    }
     return this.serial(async () => {
       const first = await this.submit(func, auth);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still

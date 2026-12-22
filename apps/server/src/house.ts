@@ -2,8 +2,10 @@
  * The house bots: Talos, Milon and Atalanta. Each is an ordinary testnet account with its own XLM, playing
  * through the same public contract calls as anyone else. They exist so one person can play every mode alone.
  *
- * - Talos takes any open clash within ten seconds. With an open corner it picks a market and direction at
- *   random; otherwise it takes the side on offer. It never sees anything a player can't.
+ * - Talos takes a clash opened through this server within seconds. With an open corner it picks a market and
+ *   direction at random; otherwise it takes the side on offer. It never sees anything a player can't.
+ * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
+ *   it alone until just before the bell.
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
  * - With nobody fighting, Talos and Milon put on an exhibition each round, so there is always a live fight.
  * - They hold squad seats when a founder asks, and add their signature after a human member has signed.
@@ -84,6 +86,8 @@ export class House {
   error?: string;
   private addresses: Set<string>;
   private held = new Map<string, number>();
+  /** Accounts that play through this server. */
+  private known = new Set<string>();
   /** Work already started, by key, so a slow transaction is never sent twice. */
   private doing = new Set<string>();
   private lastSeen = Date.now();
@@ -120,6 +124,15 @@ export class House {
   hold(kind: "clash" | "royale", id: string) {
     this.held.set(`${kind}:${id}`, Date.now());
     for (const [k, at] of this.held) if (Date.now() - at > 3_600_000) this.held.delete(k);
+  }
+
+  /** An account that plays through this server, so its open fights are the house's to take at once. */
+  meet(address: string) {
+    this.known.add(address);
+  }
+  /** Whether a fight is left for a friend until just before the bell. */
+  waits(kind: "clash" | "royale", id: bigint, creator: string) {
+    return this.held.has(`${kind}:${id}`) || !this.known.has(creator);
   }
 
   /** Funds, labels and starts the bots. */
@@ -195,7 +208,7 @@ export class House {
     const list = await this.talos.agon.clash.list(0n, 20);
     const now = this.now();
     for (const c of list) {
-      if (!wants(c, this.addresses, now, this.held.has(`clash:${c.id}`))) continue;
+      if (!wants(c, this.addresses, now, this.waits("clash", c.id, c.creator))) continue;
       const b = this.bots.find((x) => x.address === c.invited) ?? this.talos;
       const side = pickSide(c);
       this.once(`clash:${c.id}`, b, `took clash #${c.id} with ${side.market.symbol} ${side.up ? "up" : "down"}`, async () => {
@@ -256,7 +269,7 @@ export class House {
       const left = Number(r.start_ts) - now;
       if (statusOf(r.status) !== "Open" || left < JOIN_MARGIN || r.stake > HOUSE_MAX_STAKE) continue;
       if (!r.entries.some((e) => !this.has(e.player))) continue;
-      if (this.held.has(`royale:${r.id}`) && left > HOLD_UNTIL) continue;
+      if (left > HOLD_UNTIL && this.waits("royale", r.id, r.creator)) continue;
       const free = this.bots.filter((b) => !r.entries.some((e) => e.player === b.address));
       for (const b of free.slice(0, r.max_players - r.entries.length)) this.enter(b, r);
     }

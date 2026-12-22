@@ -59,6 +59,7 @@ const nameOf = (a?: string | null) => house.bots.find((b) => b.address === a)?.n
 const fb = await fetch(`${TESTNET.friendbot}?addr=${who}`);
 if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
 noteScriptAccount(who, "pnpm solo");
+await server("/house/meet", { address: who }); // this script signs for itself, so the relay never sees it
 console.log(`playing as ${who}\n`);
 
 // --- a clash with an open corner ---
