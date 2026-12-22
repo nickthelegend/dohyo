@@ -10,7 +10,7 @@ import { social } from "../lib/social-client";
 import { useStore, useTalk } from "../lib/social";
 import { useFeed, useThreadOf } from "../lib/calls";
 import { CallPost } from "../components/CallCard";
-import { FightList } from "../components/clash-bits";
+import { FightList, SideText } from "../components/clash-bits";
 import { useAct, useJoin } from "../components/join";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -37,11 +37,13 @@ export default function Calls() {
             {s.standing === "ready" ? (
               <Chips label="Whose calls" light value={who} onChange={setWho} items={[{ key: "all", label: "Everyone" }, { key: "following", label: "Following" }]} />
             ) : (
-              <span />
+              <h2>Calls</h2>
             )}
-            <button className="btn" onClick={start}>
-              New call
-            </button>
+            {!!f.posts?.length && (
+              <button className="btn" onClick={start}>
+                New call
+              </button>
+            )}
           </div>
           {f.fresh.length > 0 && (
             <button className="btn sm calls-new" onClick={f.showFresh}>
@@ -123,7 +125,7 @@ export function NewCall({ onDone, clash }: { onDone: () => void; clash?: string 
               <CoinToken sym={you.market.symbol} size={40} />
               <span className="grow">
                 <b>
-                  {you.market.symbol} <span className={you.up ? "up" : "down"}>{you.up ? "▲" : "▼"}</span>
+                  <SideText s={you} />
                 </b>
                 <span className="lines-1">{foe ? `vs ${nameOf(names, foe)}` : "Open corner"}</span>
               </span>

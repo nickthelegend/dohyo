@@ -121,7 +121,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
     );
   const drawn = ph === "live" || ph === "settling" || ph === "won";
   return (
-    <div className={`call is-${ph}`} ref={ref}>
+    <div className={`call-card is-${ph}`} ref={ref}>
       <Head
         symbol={me.symbol}
         up={me.up}
@@ -181,7 +181,7 @@ function BetCall({ b, by }: { b: BetCard; by: string }) {
   const on = b.status === "Open" && now < b.endTs;
   const xlm = (v: string) => `${stroopsToXlm(BigInt(v), 0)} XLM`;
   return (
-    <div className="call" ref={ref}>
+    <div className="call-card" ref={ref}>
       <Head
         symbol={b.symbol}
         up={b.up}

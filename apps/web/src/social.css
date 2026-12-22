@@ -296,7 +296,7 @@
 .mine-list { display: grid; }
 .mine-list button { display: flex; align-items: center; gap: 14px; min-height: 68px; text-align: left; border-top: 1px solid var(--line); font-size: 17px; }
 .mine-list button:first-child { border-top: 0; }
-.mine-list .grow span { display: block; font-size: 15px; color: var(--muted); }
+.mine-list .grow > span { display: block; font-size: 15px; color: var(--muted); }
 
 /* ---------- a phone: the channel is the whole screen ---------- */
 @media (max-width: 899px) {
