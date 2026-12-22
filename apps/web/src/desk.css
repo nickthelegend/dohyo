@@ -26,7 +26,9 @@
 .pc-ranges button:hover { color: var(--ink); }
 .pc-ranges button[aria-pressed="true"] { color: var(--ink); }
 .pc-kind { display: grid; place-items: center; }
-.pc-src { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.pc-src { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.pc-src:hover { color: var(--ink); }
+.pc.small .pc-src { min-height: 34px; }
 .pc-src::before { content: ""; width: 20px; height: 8px; background: radial-gradient(circle 4px, var(--ink) 90%, transparent) 50% 50% / 8px 8px no-repeat, linear-gradient(var(--ink), var(--ink)) 50% 50% / 100% 2px no-repeat; }
 .pc-src.down { color: var(--gold-ink); }
 .pc.small { height: 236px; margin-bottom: 12px; }

@@ -212,7 +212,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
         <span>
           <b className="num">{usd(c.a_end)}</b> final bell
         </span>
-        <span className="src ring">Reflector decides</span>
+        <span className="src ring">These lines decide</span>
         <a className="lx-link" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
           Payout ↗
         </a>

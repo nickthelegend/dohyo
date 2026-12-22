@@ -28,6 +28,7 @@ import { BellStrike, Stage } from "../components/Stage";
 import { RingFace, Taunts } from "../components/Push";
 import { Crest } from "../chat/crest";
 import { CallPick } from "../components/Desk";
+import { Decides } from "../components/Decides";
 import { PriceChart, Quote } from "../components/PriceChart";
 import { useAct } from "../components/join";
 import { AcceptWar, useMyVaults } from "../components/war";
@@ -147,7 +148,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
                   )}
                   <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
                   <div className="track-foot">
-                    <span className="pc-src">Reflector decides</span>
+                    <Decides lines />
                     <Watching c={c} live={ph === "live"} names={names} war={sides} />
                   </div>
                 </>

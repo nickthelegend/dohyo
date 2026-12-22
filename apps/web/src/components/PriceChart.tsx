@@ -12,6 +12,7 @@ import { formatUsd, market } from "@agon/sdk";
 import { useNow, useSize } from "../lib/hooks";
 import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, ties, type Decider, type Dot, type Range } from "../lib/prices";
 import { product, type Candle } from "../lib/live";
+import { Decides } from "./Decides";
 import { CoinToken } from "./ui";
 
 export interface Bet {
@@ -98,7 +99,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
             )}
           </span>
         )}
-        <span className={`pc-src ${q.down ? "down" : ""}`}>{q.down ? "Coinbase is down" : "Reflector decides"}</span>
+        <Decides from={live || !q.at ? undefined : q.at} down={q.down} />
       </div>
     </section>
   );
