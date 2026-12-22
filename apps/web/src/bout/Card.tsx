@@ -8,19 +8,20 @@ const STAR = "M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21l1.3-7L1.9 9.1l7-
 
 /** White star won, dark star lost, and the places still free. `fresh` marks the last one as just earned. */
 export function TournamentCard({ t, fresh, className = "" }: { t: Tournament; fresh?: boolean; className?: string }) {
-  const more = MOVE_UP - t.wins;
   const wins = `${t.wins} ${t.wins === 1 ? "win" : "wins"}`;
   return (
     <section className={`tcard ${t.up ? "made" : ""} ${className}`} aria-label={`Tournament card: ${wins}, ${t.losses} lost, ${t.left} to go`}>
-      <p>
-        <b className="num">{wins}</b>
-        <span className="num">{t.up ? "A winning card" : more > t.left ? `${t.losses} lost` : `${more} more for a winning card`}</span>
-      </p>
-      <svg viewBox={`0 0 ${CARD * 25 - 1} 24`} aria-hidden="true">
-        {Array.from({ length: CARD }, (_, i) => (
-          <path key={i} d={STAR} transform={`translate(${i * 25})`} className={`${i < t.bouts.length ? (t.bouts[i] ? "w" : "l") : ""} ${fresh && i === t.bouts.length - 1 ? "new" : ""}`} />
-        ))}
-      </svg>
+      <div>
+        <p>
+          <b className="num">{wins}</b>
+          <span className="num">{t.up ? "Card won" : MOVE_UP - t.wins > t.left ? "Card lost" : `${MOVE_UP - t.wins} to go`}</span>
+        </p>
+        <svg viewBox={`0 0 ${CARD * 25 - 1} 24`} aria-hidden="true">
+          {Array.from({ length: CARD }, (_, i) => (
+            <path key={i} d={STAR} transform={`translate(${i * 25})`} className={`${i < t.bouts.length ? (t.bouts[i] ? "w" : "l") : ""} ${fresh && i === t.bouts.length - 1 ? "new" : ""}`} />
+          ))}
+        </svg>
+      </div>
     </section>
   );
 }

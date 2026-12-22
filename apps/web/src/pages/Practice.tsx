@@ -37,7 +37,7 @@ function Hall() {
         <MLink to="/practice/bout" className="hall-tile hall-bout" {...reveal(0)}>
           <img src={wrestler(me, "").push} alt="" />
           <img className="b" src={wrestler("iwao", "-white").push} alt="" />
-          <b>Bout</b>
+          <b>Fight</b>
         </MLink>
         {GAMES.map((g, i) => (
           <MLink key={g.slug} to={`/practice/${g.slug}`} className="hall-tile" {...reveal(i + 1)}>

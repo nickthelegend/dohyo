@@ -14,6 +14,8 @@ const RING = { x: 768, y: 702, rx: 588, ry: 123 };
 const FLOOR = RING.y + 14;
 /** World units per pixel of a fighter's picture. All of them share one scale, so the small stay small. */
 const PX = 306 / 694;
+/** How fast a jump comes down again. */
+const FALL = 2300;
 const TALL = 306;
 /** The empty corner, when nobody stands there yet. */
 const APART = 206;
@@ -134,6 +136,8 @@ export interface Seen {
   top: number;
   left: number;
   right: number;
+  /** How high the highest of them is off the ground, in world units. */
+  hop: number;
   floor: number;
   /** The lowest foot. */
   low: number;
@@ -166,6 +170,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   let out = OUT;
   /** How hard the one in the air was thrown. */
   let thrown = OUT.up;
+  let leapt = false;
   const pair = { x: RING.x, v: 0 };
   const cam = { x: RING.x, y: 560, w: 900, h: 560, cx: RING.x, cy: 560 };
   const spirit = { a: 0, b: 0 };
@@ -306,6 +311,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     } else if (A.charge || B.charge || A.pose !== "push") gripped();
     const [won, lost] = side === "a" ? [A, B] : [B, A];
     won.won = true;
+    leapt = false;
     if (cut || still) {
       won.x = RING.x - d * 60;
       won.pose = "win";
@@ -367,6 +373,16 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     }
     return up;
   }
+
+  /** The winner has the picture to themselves, after the loser was seen sitting down. */
+  const alone = () => phase === "over" && out === OUT && since >= 2.3 && since < 5.8;
+  /** How fast to jump for joy: as wanted, but no higher than the picture goes while the loser has to stay in it too. */
+  function joy(m: Man, v: number) {
+    const room = Math.min(W / (vw / vh), H + OVER) * 0.97 - cutOf(m).h * PX - 16 - (out.z + 34);
+    return alone() ? v : Math.min(v, Math.sqrt(2 * FALL * Math.max(12, room)));
+  }
+  /** How far a shaking picture moves at its edge. */
+  const rattle = () => 32 * trauma * trauma;
 
   function step(dt: number) {
     since += dt;
@@ -535,12 +551,18 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
           m.x = damp(m.x, RING.x - d * 60, 3.2, dt);
           const c = lookOf(m).win;
           // Two or three jumps for joy. Whoever is drawn in mid-air never comes to rest on a toe: they keep hopping.
-          if (!still && (c?.air || since < 6) && m.hop === 0 && since - m.jumped > (m.jumped ? (c?.air ? 0.02 : 0.7) : 0)) (m.up = m.jumped ? (c?.air ? 420 : 340) : out === OUT ? 760 : 460), m.jumped || say("jump"), (m.jumped = since);
+          // One of the jumps is the big one: the first that has the room.
+          if (!still && (c?.air || since < 6) && m.hop === 0 && since - m.jumped > (m.jumped ? (c?.air ? 0.02 : 0.7) : 0)) {
+            m.up = joy(m, out === OUT && !leapt ? 760 : !m.jumped ? 460 : c?.air ? 420 : 340);
+            leapt ||= m.up > 700;
+            m.jumped || say("jump");
+            m.jumped = since;
+          }
         }
         if (!still && (m.up || m.hop)) {
           const fall = m.up;
           m.hop += m.up * dt;
-          m.up -= 2300 * dt;
+          m.up -= FALL * dt;
           if (m.hop <= 0) (m.hop = 0), (m.up = 0), fall < -300 && since < 6 && thud(m, fall < -440 ? 1.5 : 0.5);
         }
       } else if (!m.landed) {
@@ -599,9 +621,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     }
     // Whoever stands there fits between the names and the picture's lower edge, feet and all.
     const fits = (at: Pose) => Math.max(...there().map((m) => (phase === "over" && !m.won ? 0 : (lookOf(m)[at] ?? lookOf(m).ready).h)));
-    const alone = phase === "over" && out === OUT && since >= 2.3 && since < 5.8;
     const tall = fits(phase === "over" && since >= 1.75 ? "win" : phase === "live" || phase === "hold" || phase === "over" ? "push" : "ready") * PX + 16;
-    const low = phase === "over" && !alone ? out.z + 34 : 46;
+    const low = phase === "over" && !alone() ? out.z + 34 : 46;
     const share = clamp(1 - names / vh, 0.5, 1);
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
     w = clamp(Math.max(w * clamp(wide / 1.05, 0.78, 1.2), ((tall + low) / share) * wide), 420, Math.min(W, (H + OVER) * wide));
@@ -611,7 +632,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     // Whoever flies is seen whole, from the first moment to the last: the camera opens up as they do.
     const flier = phase === "over" && since < AIR + 0.02 ? there().find((m) => !m.won && !m.landed) : undefined;
     const seat = flier && { ...body(flier), low: FLOOR + Math.max(46, flier.z + 34) };
-    const need = seat ? Math.min(W, (H + OVER) * wide, (seat.low - seat.top + 14) * wide) : 0;
+    const over = 14 + rattle();
+    const need = seat ? Math.min(W, (H + OVER) * wide, (seat.low - seat.top + over) * wide) : 0;
     w = Math.max(w, need);
     if (snap) (cam.w = w), (cam.x = x), (cam.y = y), (snap = false);
     const rate = phase === "over" && since < 0.3 ? 9 : 3.2;
@@ -621,9 +643,12 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     cam.w = Math.max(cam.w, need);
     cam.h = cam.w / wide;
     if (seat) {
-      cam.y = clamp(cam.y, seat.low - cam.h / 2, Math.max(seat.low - cam.h / 2, seat.top - 14 + cam.h / 2));
+      cam.y = clamp(cam.y, seat.low - cam.h / 2, Math.max(seat.low - cam.h / 2, seat.top - over + cam.h / 2));
       cam.x = clamp(cam.x, seat.right + 8 - cam.w / 2, Math.max(seat.right + 8 - cam.w / 2, seat.left - 8 + cam.w / 2));
     }
+    // And whoever jumps for joy takes the picture up with them.
+    const top = Math.min(...there().map((m) => (m.pose === "win" ? body(m).top : Infinity)));
+    if (phase === "over" && !still) cam.y = Math.min(cam.y, top - over + cam.h / 2);
     cam.cx = clamp(cam.x, cam.w / 2, W - cam.w / 2);
     cam.cy = clamp(cam.y, cam.h / 2 - OVER, H - cam.h / 2);
   }
@@ -969,9 +994,10 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       const reachOf = (m: Man) => m.x + m.dir * pushing(m).reach * PX;
       return {
         phase, lead, edge, a: seen(A), b: o.b ? seen(B) : null,
-        top: onY(Math.min(...men.map((m) => body(m).top))),
+        top: onY(Math.min(...men.map((m) => body(m).top)) - rattle()),
         left: onX(Math.min(...men.map((m) => body(m).left))),
         right: onX(Math.max(...men.map((m) => body(m).right))),
+        hop: Math.max(...men.map((m) => m.hop)),
         floor: onY(FLOOR + 40),
         low: onY(FLOOR + Math.max(...men.map((m) => m.z))),
         gap: o.b ? reachOf(B) - reachOf(A) : 0,

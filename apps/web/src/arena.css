@@ -559,13 +559,9 @@
 .rank-btn:hover { color: var(--brand-soft); }
 .profile .dock { border-top: 1px solid var(--line); }
 .pnl { padding-top: 24px; }
-/* The card of fifteen on Home and on a profile: words left, stars right, so the stars keep a sane size on a desk. */
+/* The card of fifteen on Home and on a profile. With room it is one row by itself (bout/card.css). */
 .home-card, .me-card { display: block; margin-top: 24px; }
-.me-card { display: grid; }
-@media (min-width: 700px) {
-  .home-card .tcard, .me-card { grid-template-columns: minmax(0, auto) minmax(0, 560px); align-items: center; justify-content: space-between; padding: 18px 24px; }
-  .home-card .tcard p, .me-card p { gap: 14px; }
-}
+@media (min-width: 700px) { .home-card .tcard, .me-card { padding: 18px 24px; } }
 @container (max-width: 919px) {
   .medallion { gap: 24px 28px; }
   .medallion .av { width: 128px; height: 128px; }

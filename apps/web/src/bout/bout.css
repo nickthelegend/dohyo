@@ -56,6 +56,8 @@
 .bout-cast img { width: 100%; height: 100%; object-fit: cover; }
 .bout-cast button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--brand); }
 .bout-note { min-height: 18px; text-wrap: balance; font-size: 14px; line-height: 18px; color: var(--muted); text-align: center; }
+.bout-verdict { display: grid; place-items: center; height: 56px; margin: 0; font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -1px; }
+.bout-verdict.won { color: var(--gold-ink); }
 .cheer { position: relative; overflow: hidden; touch-action: manipulation; }
 .cheer i { position: absolute; inset: 0; background: #fff; opacity: 0; }
 .cheer.beat i { animation: beat 0.3s; }
@@ -77,8 +79,9 @@
 
 @media (min-width: 900px) {
   .practice-bout { height: 100dvh; min-height: 680px; }
-  .practice-bout > .ring { flex-basis: 58%; }
-  .bout-lines { flex-basis: 27%; }
+  /* The lines are what you call, so on a desk they get a third of its height; the hall above the heads gives way. */
+  .practice-bout > .ring { flex-basis: 0; }
+  .bout-lines { flex: 0 0 33.5%; }
   .bout-hud { padding: 16px 28px 0; }
   .bout-who { font-size: 24px; line-height: 28px; }
   .bout-who span { font-size: 17px; }
@@ -86,9 +89,14 @@
   .bout-clock.word { font-size: 46px; }
   .bout-name { padding-top: 14px; font-size: 52px; }
   .past-head { left: 28px; }
-  .bout-dock { padding: 10px 28px 18px; justify-items: center; }
-  .bout-dock > *, .bout-dock > .btn.lg { width: min(100%, 640px); }
-  .bout-cast { width: min(100%, 440px); }
+  .bout-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; padding: 10px 28px 18px; }
+  .bout-dock > .btn.lg, .bout-verdict { width: min(100%, 640px); }
+  .bout-dock > .bout-note { flex: 1 0 100%; }
+  .bout-cast { width: 440px; }
+  .bout-dock > .dir { width: 400px; }
+  .bout-cast button { height: 66px; aspect-ratio: auto; }
+  .bout-end { width: 420px; }
+  .found { min-width: 260px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .shout { animation-name: shout-still; }

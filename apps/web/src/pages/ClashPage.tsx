@@ -59,11 +59,11 @@ export default function ClashPage() {
       <div className="screen">
         <Bar back="/play/clash" />
         <div className="wrap">
-          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no clash #${id}.` : c.error} onRetry={c.reload} />
+          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no fight #${id}.` : c.error} onRetry={c.reload} />
         </div>
       </div>
     );
-  if (!c.data) return <Loading label={`Loading clash #${id}`} />;
+  if (!c.data) return <Loading label={`Loading fight #${id}`} />;
   return <Fight key={id} c={c.data} ph={ph!} now={now} reload={c.reload} />;
 }
 
@@ -110,6 +110,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   useEffect(() => setView(null), [ph]);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
+  // On a desk the stickers have room between the buttons, and the lines get their row.
+  const inDock = useMedia("(min-width: 1400px), (min-width: 1000px) and (max-width: 1239px)");
   const s = useStore();
   const id = String(c.id);
   useEffect(() => store.watch(id), [id]);
@@ -147,7 +149,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
     <div className="screen clash">
       <div className="room-cols">
       <div className="clash-main">
-      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Clash"} #${c.id}`} />
+      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Fight"} #${c.id}`} />
       {off ? (
         <CalledOff c={c} ph={ph} pair={pair}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
@@ -176,10 +178,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
             </section>
             <Taunts list={s.taunts} />
           </div>
-          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
+          {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
       </div>
       {beside && (
         <aside className="room-chat" aria-label="Ringside chat">
@@ -191,7 +193,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         {talk}
       </Sheet>
 
-      <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Clash #${c.id}`}>
+      <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Fight #${c.id}`}>
         <Steps c={c} ph={ph} now={now} />
         {!off && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
         <OnChain c={c} />
@@ -326,7 +328,7 @@ function CalledOff({ c, ph, pair, children }: { c: Clash; ph: Phase; pair: Retur
   const locked = ph === "expired";
   const mine = c.creator === w.address || (both && c.joiner === w.address);
   return (
-    <section className="off" aria-label={`Clash ${c.id}`}>
+    <section className="off" aria-label={`Fight ${c.id}`}>
       {both && pair.b ? (
         <div className="off-ring">
           <Ring a={pair.a} b={pair.b} phase="even" pace={0.22} leads={{ a: "", b: "" }} label={`${nameOf(names, c.creator)} and ${nameOf(names, c.joiner!)} bow`} />
@@ -469,7 +471,7 @@ function OnChain({ c }: { c: Clash }) {
 }
 
 /** One row: the action that fits this phase and this visitor, then Share and Details. */
-function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "post" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
+function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "post" | "join" | "chat") => void; reload: () => void; chat?: boolean; /** Between the buttons, on a desk. */ mid?: ReactNode }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();
@@ -484,16 +486,16 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   const canSettle = st === "Matched" && now >= end + 60;
   const canCancel = (st === "Open" && (youA || now >= start)) || (st === "Matched" && now >= end + 86400);
   const settle = act(async () => {
-    await w.send(await agon.clash.settle(c.id), `Settled clash #${c.id}`);
+    await w.send(await agon.clash.settle(c.id), `Settled fight #${c.id}`);
     reload();
   });
   const cancel = act(async () => {
-    await w.send(await agon.clash.cancel(c.id), `Cancelled clash #${c.id}`);
+    await w.send(await agon.clash.cancel(c.id), `Called off fight #${c.id}`);
     reload();
   });
   const take = act(async (who) => {
     await mayPlay(c.stake);
-    await w.send(await agon.clash.join(c.id, who, c.b), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+    await w.send(await agon.clash.join(c.id, who, c.b), `Joined fight #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     reload();
   });
   const spin = w.busy ? <span className="spinner" /> : null;
@@ -542,7 +544,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? `Fight ${CAST.rival}` : "Your own fight"}
+        {house?.ready ? `Fight ${CAST.rival}` : "Fight"}
       </Link>
     );
   return (
@@ -553,6 +555,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
           {st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
         </button>
       )}
+      {mid}
       <span className="dock-end">
         {chat && <More label="Chat" d="M4 5h16v11H9l-5 4z" onClick={() => open("chat")} />}
         <More label="Share" d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" onClick={() => open("share")} />
@@ -605,7 +608,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
     );
   return (
     <Link className="btn lg" to={`/play/clash?rematch=${c.id}`}>
-      Fight it yourself
+      Fight
     </Link>
   );
 }
@@ -674,7 +677,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   const offered = (s: string) => offer.ok(c.a.market.symbol, s, c.rounds);
   const join = act(async (who) => {
     await mayPlay(c.stake);
-    await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+    await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined fight #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     onDone();
   });
   return (
@@ -692,7 +695,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
 function Card({ c }: { c: Clash }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <ErrorBox error={`The card needs the ${PRODUCT} server. Try again soon.`} />;
-  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Clash #${c.id} result card`} onError={() => setFailed(true)} width={1200} height={630} />;
+  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Fight #${c.id}, the result card`} onError={() => setFailed(true)} width={1200} height={630} />;
 }
 
 function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {
