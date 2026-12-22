@@ -21,7 +21,8 @@ const TEXT = new Set([".html", ".js", ".css", ".json", ".svg"]);
 
 /**
  * The file to answer a GET with, or null if it belongs to the API. A real file wins; a page address (a browser
- * asking for HTML) gets index.html, because the app does its own routing. `/api/…` is always the API.
+ * asking for HTML) gets index.html, because the app does its own routing, and so does `/` for anyone. `/api/…` is
+ * always the API.
  */
 export function pick(dist: string, path: string, accept: string): string | null {
   if (path === "/api" || path.startsWith("/api/")) return null;
@@ -34,7 +35,7 @@ export function pick(dist: string, path: string, accept: string): string | null 
   }
   const file = resolve(join(root, name));
   if ((file === root || file.startsWith(root + sep)) && !name.includes("\0") && existsSync(file) && statSync(file).isFile()) return file;
-  return accept.includes("text/html") ? join(root, "index.html") : null;
+  return path === "/" || accept.includes("text/html") ? join(root, "index.html") : null;
 }
 
 /** Answers with a file from the web build. Returns false when the request is for the API. */

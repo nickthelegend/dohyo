@@ -17,6 +17,7 @@ test("files, pages and API calls go to the right place", () => {
   // The app's own addresses load the app, even where the API has a route of the same name.
   expect(pick(dist, "/squads/4", HTML)).toBe(join(dist, "index.html"));
   expect(pick(dist, "/", HTML)).toBe(join(dist, "index.html"));
+  expect(pick(dist, "/", "*/*")).toBe(join(dist, "index.html"));
   expect(pick(dist, "/squads/4", "*/*")).toBeNull();
   expect(pick(dist, "/api/squads/4", HTML)).toBeNull();
 });
