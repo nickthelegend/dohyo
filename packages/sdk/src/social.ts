@@ -17,7 +17,7 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { Account, Address, buildAuthorizationEntryPreimage, hash, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { closesAt } from "./agon.js";
 import { patient, server as testnet } from "./chain.js";
-import { TESTNET } from "./network.js";
+import { TESTNET, stroopsToXlm } from "./network.js";
 import { credentialAddress } from "./relay.js";
 import type { ClashStatus, RoundStatus, RoyaleStatus } from "./types.js";
 
@@ -26,6 +26,8 @@ import type { ClashStatus, RoundStatus, RoyaleStatus } from "./types.js";
 export const SOCIAL_LIMITS = {
   /** Characters in a chat message, a call, a name, a bio, a channel name and its topic. */
   text: 1_000,
+  /** The highest limit of fights a day somebody can set for themselves. */
+  playFights: 1_000,
   post: 280,
   name: 24,
   bio: 160,
@@ -99,6 +101,37 @@ export interface Settings {
   /** Whose messages arrive without a request: everybody's, or only those of people you follow. */
   dms: "everyone" | "following";
   notify: Record<NoticeKind, boolean>;
+}
+
+/**
+ * What somebody set for themselves, and what they have used of it today. This app's relay won't pay for a fight above
+ * it. The account isn't locked: a player who pays their own fees can still call the contracts, so never say it is.
+ */
+export interface PlayLimits {
+  /** `most` null: no limit. `next`: a looser one that was asked for, and when it begins. */
+  fights: { most: number | null; today: number; next: { most: number | null; at: number } | null };
+  /** Test XLM staked, in stroops. */
+  xlm: { most: string | null; today: string; next: { most: string | null; at: number } | null };
+  /** This app starts nothing before then. Null: not on a break. */
+  breakUntil: number | null;
+  /** Midnight UTC, when `today` starts again. Show it in the player's own time: 05:30 in India. */
+  dayEnds: number;
+}
+
+/** Stroops as XLM, to the last one. */
+export const exactXlm = (stroops: string | bigint) => stroopsToXlm(BigInt(stroops), 7).replace(/\.?0+$/, "");
+/**
+ * Why this app won't start a fight with this stake now, or null if it will. The app asks before the passkey prompt and
+ * gets the player's own time. The relay asks again and says it in UTC.
+ */
+export function playRefusal(l: PlayLimits, stake: bigint, timeZone?: string): string | null {
+  const at = (ms: number, day = false) => `${new Intl.DateTimeFormat("en-GB", { ...(day ? { day: "numeric", month: "short" } : {}), hour: "2-digit", minute: "2-digit", timeZone }).format(ms)}${timeZone === "UTC" ? " UTC" : ""}`;
+  if (l.breakUntil !== null) return `You're on a break. This app won't start more fights until ${at(l.breakUntil, true)}.`;
+  const resets = `It resets at ${at(l.dayEnds)}.`;
+  if (l.fights.most !== null && l.fights.today >= l.fights.most) return `This app won't start more fights today. You set ${l.fights.most} a day as your most. ${resets}`;
+  const all = BigInt(l.xlm.today) + stake;
+  if (l.xlm.most !== null && all > BigInt(l.xlm.most)) return `This app won't start that fight today. It would make ${exactXlm(all)} XLM, and you set ${exactXlm(l.xlm.most)} a day as your most. ${resets}`;
+  return null;
 }
 
 /* ------------------------------------------------ cards: facts about a fight, read from the chain by the server */
@@ -552,6 +585,10 @@ export interface SocialActions {
   "post.like": { in: { id: number; on: boolean }; out: { likes: number } };
   "post.delete": { in: { id: number }; out: { ok: true } };
 
+  /** Your own most a day, or null for none. Stricter counts at once, looser after 24 hours. `xlm` is stroops. */
+  "play.limits": { in: { fights?: number | null; xlm?: string | null }; out: PlayLimits };
+  /** A break of 1, 7 or 30 days. 0 ends it, 24 hours from now. */
+  "play.break": { in: { days: number }; out: PlayLimits };
   "taunt.throw": { in: { clash: string; sticker: string }; out: { ok: true } };
   /** Ends this chat key now, or every key of the account. */
   "session.end": { in: { everywhere?: boolean }; out: { ok: true } };
@@ -1172,6 +1209,10 @@ export class SocialClient {
 
   me() {
     return this.request<Me>("GET", "/me");
+  }
+  /** Your own limits and what you have used of them today. Change them with `act("play.limits", …)` and `act("play.break", …)`. */
+  limits() {
+    return this.request<PlayLimits>("GET", "/limits");
   }
   /** Newest first page, or the one before `before`, or the one around a quoted message. */
   messages(channel: string, q: { before?: number; around?: number; limit?: number } = {}) {

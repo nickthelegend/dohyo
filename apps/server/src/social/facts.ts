@@ -281,6 +281,9 @@ const native = (v: xdr.ScVal): unknown => {
 /** How long to wait for a transaction that testnet doesn't know yet. */
 const PATIENCE = 10 * 60_000;
 
+/** What became of a transaction. */
+export type Fate = "landed" | "failed" | "unknown";
+
 /** A squad's vote that the relay has sent. */
 export interface Sent {
   squad: string;
@@ -404,6 +407,14 @@ export class Feed {
     const since = Math.max(Number(this.db.meta("moves_since")), Date.now() - 7 * 24 * 3_600_000);
     const all = new Map<string, { squad: string; hash: string }>([...this.waiting, ...this.sent().filter((v) => v.at > since).map((v) => [`${v.squad}/${v.hash}`, v] as const)]);
     for (const v of all.values()) await this.vault(v);
+  }
+
+  /** Asks for a transaction nobody could tell about at `since`. One that testnet still doesn't have when its minute to land is long over never will. */
+  async fate(hash: string, since: number): Promise<Fate> {
+    const tx = await patient(() => this.chain.getTransaction(hash));
+    if (tx.status === rpc.Api.GetTransactionStatus.SUCCESS) return "landed";
+    if (tx.status === rpc.Api.GetTransactionStatus.FAILED) return "failed";
+    return tx.latestLedgerCloseTime * 1000 > since + 3 * 60_000 ? "failed" : "unknown";
   }
 
   /** Reads one clash. Null if the contract has no such number. */
@@ -551,6 +562,4 @@ async function asked<T>(fn: () => Promise<T>): Promise<T | null> {
   }
 }
 
-/** To the last stroop, for what really moved. */
-export const exactly = (stroops: string) => stroopsToXlm(BigInt(stroops), 7).replace(/\.?0+$/, "");
 export const xlm = (stroops: string) => Number(BigInt(stroops) / (STROOPS / 100n)) / 100;

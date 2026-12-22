@@ -13,12 +13,14 @@ import { ed25519 } from "@noble/curves/ed25519.js";
 import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import {
-  Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, sendWithKeypair, server, squadChannel, stroopsToXlm, vaultCall, verifyProof, webAuthArgs,
-  webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
+  Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, fundFromFriendbot, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, returnOf, ruleIdsFor, sendWithKeypair, server, squadChannel,
+  statusOf, stroopsToXlm, vaultCall, verifyProof, webAuthArgs, webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
 } from "@agon/sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
 import { Inbox } from "../../src/inbox.ts";
 import { Relay, type RelayResult } from "../../src/relay.ts";
+import { Db } from "../../src/social/db.ts";
+import { Facts, Feed } from "../../src/social/facts.ts";
 import { describeVote } from "../../src/social/votes.ts";
 import { chainAccepts, findSquad } from "../../src/squads.ts";
 import { Store, type Proposal } from "../../src/store.ts";
@@ -118,6 +120,43 @@ it("a card can only show a fight that is on testnet", async () => {
   await expect(me.say("room:1", { card: { kind: "clash", id: "99999999" } })).rejects.toMatchObject({ code: "NOT_ON_CHAIN" });
   await expect(me.say("room:1", { card: { kind: "bet", room: 1, lockTs: 1_797_500_100, player: ada } })).rejects.toMatchObject({ code: "NOT_ON_CHAIN" });
   await expect(me.say("room:1", { text: "I won", card: { kind: "clash", id: "86", winner: ada } as never })).rejects.toMatchObject({ code: "BAD_INPUT" });
+}, BOTH);
+
+it("a player's own limit stops the relay before it pays, in a second browser too, and never stops them calling a fight off", async () => {
+  const [me, again] = [client(), client()];
+  await me.signIn(ada, passkey.signEntry(SITE));
+  await again.signIn(ada, passkey.signEntry(SITE));
+  await Promise.all([fundFromFriendbot(ada), until("the relay's account", () => /relay and keeper funded/.test(log), 120_000)]);
+  const agon = new Agon();
+  const relay = async (tx: { built?: Parameters<typeof hostCall>[0] }) => {
+    const c = hostCall(tx.built!);
+    const until = (await server.getLatestLedger()).sequence + 60;
+    // One rule for the call and one for the transfer under it.
+    const auth = await Promise.all(c.auth.map((a) => signAuthEntryWithSigners(a, [passkey.at(SITE)], { networkPassphrase: TESTNET.passphrase, authDigestScheme: KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash], contextRuleIds: ruleIdsFor(xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"), 0), expiration: until })));
+    const r = await fetch(`${base}/relay`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ func: c.func, auth }) });
+    return (await r.json()) as RelayResult;
+  };
+  // Only an account nobody has may join, so that no bot takes it.
+  const open = async () => agon.clash.open({ creator: ada, a: { market: { feed: market("ETH").feed, symbol: "ETH" }, up: true }, stake: xlmToStroops(1), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: Keypair.random().publicKey() });
+
+  expect(await me.act("play.limits", { fights: 1 })).toMatchObject({ fights: { most: 1, today: 0 } });
+  const first = await relay(await open());
+  expect(first).toMatchObject({ success: true });
+  const hash = first.data!.hash;
+  expect(await again.limits()).toMatchObject({ fights: { most: 1, today: 1 }, xlm: { today: String(xlmToStroops(1)) } });
+  expect(await relay(await open())).toEqual({ success: false, code: "PLAY_LIMIT", error: "This app won't start more fights today. You set 1 a day as your most. It resets at 00:00 UTC." });
+  await again.act("play.break", { days: 30 });
+  const id = await returnOf<bigint>(hash);
+  const off = await relay(await agon.clash.cancel(id));
+  expect(off).toMatchObject({ success: true });
+  expect(statusOf((await agon.clash.get(id)).status)).toBe("Cancelled");
+  console.log(`clash ${id} opened in ${hash}, called off on a break in ${off.data!.hash}`);
+
+  // How a call's fate is looked up when the relay couldn't tell.
+  const db = new Db(":memory:");
+  const feed = new Feed(db, new Facts(db));
+  const never = Buffer.from(ed25519.utils.randomSecretKey()).toString("hex");
+  expect(await Promise.all([feed.fate(hash, Date.now()), feed.fate(never, Date.now()), feed.fate(never, Date.now() - 600_000)])).toEqual(["landed", "unknown", "failed"]);
 }, BOTH);
 
 it("the podium, a profile and Discover say what the contracts say", async () => {

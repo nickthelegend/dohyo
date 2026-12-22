@@ -6,6 +6,7 @@ import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
 import type { Facts, Feed } from "./facts.ts";
 import type { Limits } from "./limits.ts";
+import type { PlayBook } from "./play.ts";
 import type { SignIn } from "./sign-in.ts";
 import type { Proposal } from "../store.ts";
 
@@ -17,6 +18,8 @@ export interface Context {
   sign: SignIn;
   bus: Bus;
   limits: Limits;
+  /** What players set as their own most. */
+  play: PlayBook;
   /** The house's own fighters, by address. */
   house: () => Map<string, string>;
   /** The squads' signing inbox. It lives in the server's other store. */

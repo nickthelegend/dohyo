@@ -7,6 +7,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
+import type { xdr } from "@stellar/stellar-sdk";
 import type { ActionName, CardRef, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
 import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
@@ -24,6 +25,7 @@ import { Limits, type LimitKind } from "./limits.ts";
 import * as notes from "./notices.ts";
 import { podium, taunt } from "./fights.ts";
 import * as people from "./people.ts";
+import { PlayBook, type Answer } from "./play.ts";
 import * as posts from "./posts.ts";
 import { search } from "./search.ts";
 import { SignIn, allowedHomes, loadSecrets, type Secrets, type Viewer } from "./sign-in.ts";
@@ -79,7 +81,7 @@ export class Social {
     const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
     const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
-    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes };
+    this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db) };
     this.actions = this.handlers();
     for (const id of facts.squads.keys()) chat.openChannels(this.x, id);
     facts.onChange((c) => {
@@ -104,8 +106,16 @@ export class Social {
     careful("the coach", () => this.change(() => coach.leftOpen(this.x)));
     this.timers.push(
       setInterval(() => careful("presence", () => this.look()), 2_000),
-      setInterval(() => careful("tidying up", () => this.x.sign.tidy()), 60_000),
+      setInterval(() => careful("tidying up", () => (this.x.sign.tidy(), this.x.play.tidy())), 60_000),
     );
+    if (this.x.feed) this.timers.push(setInterval(() => void this.lookUp(this.x.feed!), 10_000));
+  }
+  private looking = false;
+  private async lookUp(feed: Feed) {
+    if (this.looking) return;
+    this.looking = true;
+    await this.x.play.check((hash, since) => feed.fate(hash, since)).catch((e) => !this.stopped && console.error("[social] a call's fate stays open:", (e as Error).message?.slice(0, 200)));
+    this.looking = false;
   }
   /** Its account only has to exist: the web-auth contract asks it for a signature, never for XLM. */
   private async fund(wait = 3_000): Promise<void> {
@@ -257,6 +267,8 @@ export class Social {
       "post.send": { limit: "post", do: (x, v, s) => posts.send(x, v, s) },
       "post.like": { limit: "react", do: (x, v, s) => posts.like(x, v, s) },
       "post.delete": { limit: "react", do: (x, v, s) => posts.remove(x, v, s.body) },
+      "play.limits": { limit: "other", do: (x, v, s) => x.play.set(v, s.body) },
+      "play.break": { limit: "other", do: (x, v, s) => x.play.rest(v, s.body) },
       "taunt.throw": { limit: "taunt", do: (x, v, s) => taunt(x, v, s.body) },
       "session.end": {
         limit: "other",
@@ -439,6 +451,8 @@ export class Social {
     switch (path) {
       case "/me":
         return this.me(signedIn());
+      case "/limits":
+        return x.play.of(signedIn());
       case "/requests":
         return people.followRequests(x, signedIn());
       case "/notices":
@@ -503,6 +517,11 @@ export class Social {
     return nameOf(this.x, address);
   }
 
+  /** Asked by the relay before it pays for a call: may this app start what it starts? */
+  plays(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Answer {
+    return this.x.play.start(func, auth);
+  }
+
   /** Runs a change that isn't a signed action, and tells its readers. */
   private change<T>(fn: () => T): T {
     const out = this.x.db.tx(fn);
@@ -522,8 +541,10 @@ function careful(what: string, fn: () => void) {
 
 /** What answers when the chat's data can't be opened. Fights go on. Nobody may speak unsigned meanwhile. */
 class Closed {
-  constructor(why: unknown) {
+  private readonly play: PlayBook;
+  constructor(why: unknown, dbFile: string) {
     console.error("[social] Chat is off, because its data can't be opened. Everything else runs.", why);
+    this.play = new PlayBook(null, dbFile);
   }
   async handle(_req: IncomingMessage, res: ServerResponse, path: string): Promise<boolean> {
     if (path !== "/social" && !path.startsWith("/social/")) return false;
@@ -539,6 +560,9 @@ class Closed {
   nameOf(): string {
     return "";
   }
+  plays(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Answer {
+    return this.play.start(func, auth);
+  }
   /** What it spends couldn't be counted. */
   coachOff(): string {
     return "Setup required: the server can't open the data where the coach's spending is counted.";
@@ -551,7 +575,7 @@ export function openSocial(o: SocialSetup): Social | Closed {
   try {
     return new Social(o);
   } catch (e) {
-    return new Closed(e);
+    return new Closed(e, o.db);
   }
 }
 

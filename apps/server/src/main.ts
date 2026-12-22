@@ -56,6 +56,7 @@ const social = openSocial({
   votes: () => store.data.proposals,
   visitor: (req) => visitor(req),
 });
+relay.plays = (func, auth) => social.plays(func, auth);
 
 /** The squads' votes. */
 const inbox = new Inbox({

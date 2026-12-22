@@ -3,12 +3,12 @@
  * once, with the transaction where there is one. It never posts for the house's own fights.
  */
 import type { CardRef } from "@agon/sdk";
-import { gameAt, squadChannel } from "@agon/sdk";
+import { exactXlm, gameAt, squadChannel } from "@agon/sdk";
 import { keep } from "./cards.ts";
 import { scopeOf } from "./chat.ts";
 import { nameOf, type Context } from "./context.ts";
 import type { Change, ClashFact, SquadFact } from "./facts.ts";
-import { exactly, xlm } from "./facts.ts";
+import { xlm } from "./facts.ts";
 import { notify } from "./notices.ts";
 import { describeVote } from "./votes.ts";
 
@@ -30,7 +30,7 @@ export function tell(x: Context, c: Change) {
 
 function moved(x: Context, c: Extract<Change, { kind: "moved" }>) {
   const lines = c.moves.map((m) => {
-    const amount = `${exactly(m.amount)} XLM`;
+    const amount = `${exactXlm(m.amount)} XLM`;
     if (c.clash && gameAt(m.other)?.game === "clash") return m.out ? `The vault paid ${amount} into fight #${c.clash}.` : `Fight #${c.clash} paid the vault ${amount}.`;
     return m.out ? `The vault paid ${name(x, m.other)} ${amount}.` : `${name(x, m.other)} paid the vault ${amount}.`;
   });
