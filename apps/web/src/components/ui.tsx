@@ -122,6 +122,8 @@ const LOGO: Record<string, string> = {
   EUR: "/coins/eurusd.svg",
   GBP: "/coins/gbpusd.svg",
 };
+// Only in the practice games: no contract settles on these.
+for (const c of "BNB DOGE LTC ZEC NEAR ONDO SUI TAO WLD AERO ENA INJ AAVE ARB OP TIA RENDER LDO PENDLE SEI".split(" ")) LOGO[c] = `/coins/${c.toLowerCase()}.webp`;
 const DISC: Record<string, [string, string]> = {
   XLM: ["#0f0f12", "✦"],
   DOT: ["#e6007a", "●"],
