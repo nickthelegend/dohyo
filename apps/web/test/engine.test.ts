@@ -108,6 +108,33 @@ describe("the bout's engine", () => {
         }
     expect(out).toEqual([]);
   }, 60_000);
+  it("whoever is thrown stays in the picture with head and feet, all the way down", () => {
+    const out: string[] = [];
+    let highest = 0;
+    for (const [w, h] of [[390, 398], [390, 367], [768, 420], [823, 480], [823, 420], [1204, 510], [1204, 450]])
+      for (const p of NAMES)
+        for (const side of ["a", "b"] as const) {
+          sheet = [w, h];
+          const loser = lookOf(p);
+          const b = side === "a" ? at(0.6, { a: lookOf("hana"), b: loser }) : at(-0.6, { a: loser, b: lookOf("hana") });
+          wind(2);
+          b.end(side);
+          let [top, sides] = [0, 0];
+          for (let t = 0; t < 1.45; t += 1 / 60) {
+            wind(1 / 60);
+            const x = b.see();
+            top = Math.max(top, -x.top);
+            sides = Math.max(sides, -x.left, x.right - w);
+            highest = Math.max(highest, h * 0.5 - x.top);
+          }
+          if (top > 1) out.push(`${p} loses ${top.toFixed(0)} px at the top at ${w}x${h}`);
+          if (sides > 1) out.push(`${p} loses ${sides.toFixed(0)} px at the side at ${w}x${h}`);
+          b.stop();
+        }
+    expect(out).toEqual([]);
+    // And it is still a throw, not a fall.
+    expect(highest).toBeGreaterThan(150);
+  }, 60_000);
   it("a tap on Cheer moves nobody", () => {
     const run = (cheers: boolean) => {
       dice(3);

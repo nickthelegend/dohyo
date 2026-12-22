@@ -130,8 +130,10 @@ export interface Seen {
   edge: number;
   a: { x: number; pose: Pose; head: DOMRect } | null;
   b: { x: number; pose: Pose; head: DOMRect } | null;
-  /** The highest topknot, and the ground under the feet. */
+  /** The box around everybody, however they turn, and the ground under the feet. */
   top: number;
+  left: number;
+  right: number;
   floor: number;
   /** The lowest foot. */
   low: number;
@@ -162,6 +164,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   let snap = true;
   let names = 0;
   let out = OUT;
+  /** How hard the one in the air was thrown. */
+  let thrown = OUT.up;
   const pair = { x: RING.x, v: 0 };
   const cam = { x: RING.x, y: 560, w: 900, h: 560, cx: RING.x, cy: 560 };
   const spirit = { a: 0, b: 0 };
@@ -185,6 +189,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   const lookOf = (m: Man) => (m === A ? o.a : (o.b ?? o.a));
   const there = () => (o.b ? [A, B] : [A]);
   const cutOf = (m: Man): Cut => lookOf(m)[m.pose] ?? lookOf(m).ready;
+  /** What of a picture stands on the fighter's place: the feet, or in the air, where nothing stands, its middle. */
+  const footOf = (m: Man) => (m.pose === "lost" ? cutOf(m).w / 2 : cutOf(m).foot);
   const pushing = (m: Man): Cut => lookOf(m).push ?? lookOf(m).ready;
   /** From the point where the hands of the two meet to the middle of a fighter's feet. */
   const grip = (m: Man) => pushing(m).reach * PX - 5;
@@ -314,7 +320,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     lost.pose = lookOf(lost).lost ? "lost" : "ready";
     lost.x = pair.x + d * 150;
     lost.lean = lost.vl = 0;
-    lost.up = out.up;
+    lost.up = thrown = lift(lost);
     lost.vx = (RING.x + d * out.x - lost.x) / AIR;
     won.pose = "push";
     won.vl = 0;
@@ -332,6 +338,35 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   }
   /** Seconds in the air for whoever is thrown out. */
   const AIR = 1.15;
+  /** How far round somebody has turned in the air, and how near to us they are, at a part of the flight. */
+  const turned = (k: number) => TAU * k * k * (3 - 2 * k);
+  const neared = (k: number) => out.z * k * k;
+  /** The box around somebody's whole body, turned as it is, in world units. The corners of a picture are empty, so a little less than all of it. */
+  function body(m: Man, { z, spin, hop }: Pick<Man, "z" | "spin" | "hop"> = m) {
+    const c = cutOf(m);
+    const big = (1 + (z / out.z) * NEARER) * PX * 0.94;
+    const [sin, cos] = [Math.sin(spin), Math.cos(spin)];
+    // From the point they turn around to the middle of the picture.
+    const [dx, dy] = [m.dir * (c.w / 2 - footOf(m)), -0.05 * c.h];
+    const [x, y] = [m.x + (dx * cos - dy * sin) * big, FLOOR + z - hop - 0.45 * c.h * big + (dx * sin + dy * cos) * big];
+    const [w, h] = [((Math.abs(cos) * c.w + Math.abs(sin) * c.h) / 2) * big, ((Math.abs(sin) * c.w + Math.abs(cos) * c.h) / 2) * big];
+    return { left: x - w, right: x + w, top: y - h, bottom: y + h };
+  }
+  /** How hard to throw: as high as goes, with feet and head inside the tallest picture this screen can show. */
+  function lift(m: Man) {
+    const most = Math.min(W / (vw / vh), H + OVER) * 0.97;
+    let up = out.up;
+    for (; up > 60; up -= 30) {
+      let fits = true;
+      for (let k = 0.05; k <= 1 && fits; k += 0.05) {
+        const z = neared(k);
+        const b = body(m, { z, spin: -m.dir * turned(k), hop: up * AIR * k * (1 - k) });
+        fits = FLOOR + Math.max(46, z + 34) - b.top <= most;
+      }
+      if (fits) break;
+    }
+    return up;
+  }
 
   function step(dt: number) {
     since += dt;
@@ -513,9 +548,9 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
         const k = clamp(since / AIR, 0, 1);
         m.x += m.vx * dt;
         m.hop += m.up * dt;
-        m.up -= ((2 * out.up) / AIR) * dt;
-        m.z = out.z * k * k;
-        m.spin = d * TAU * (k * k * (3 - 2 * k));
+        m.up -= ((2 * thrown) / AIR) * dt;
+        m.z = neared(k);
+        m.spin = d * turned(k);
         if (k === 1) {
           m.landed = since;
           m.hop = 0;
@@ -573,12 +608,22 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     const h = (snap ? w : cam.w) / wide;
     const [up, down] = [FLOOR - tall + h * (share - 0.5), FLOOR + low - h / 2];
     const y = up > down ? clamp(RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.12 : 0.03), down, up) : (up + down) / 2;
+    // Whoever flies is seen whole, from the first moment to the last: the camera opens up as they do.
+    const flier = phase === "over" && since < AIR + 0.02 ? there().find((m) => !m.won && !m.landed) : undefined;
+    const seat = flier && { ...body(flier), low: FLOOR + Math.max(46, flier.z + 34) };
+    const need = seat ? Math.min(W, (H + OVER) * wide, (seat.low - seat.top + 14) * wide) : 0;
+    w = Math.max(w, need);
     if (snap) (cam.w = w), (cam.x = x), (cam.y = y), (snap = false);
     const rate = phase === "over" && since < 0.3 ? 9 : 3.2;
     cam.w = damp(cam.w, w, rate, dt);
     cam.x = damp(cam.x, x, rate, dt);
     cam.y = damp(cam.y, y, rate, dt);
+    cam.w = Math.max(cam.w, need);
     cam.h = cam.w / wide;
+    if (seat) {
+      cam.y = clamp(cam.y, seat.low - cam.h / 2, Math.max(seat.low - cam.h / 2, seat.top - 14 + cam.h / 2));
+      cam.x = clamp(cam.x, seat.right + 8 - cam.w / 2, Math.max(seat.right + 8 - cam.w / 2, seat.left - 8 + cam.w / 2));
+    }
     cam.cx = clamp(cam.x, cam.w / 2, W - cam.w / 2);
     cam.cy = clamp(cam.y, cam.h / 2 - OVER, H - cam.h / 2);
   }
@@ -648,10 +693,10 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     if (m.glow > 0.03) {
       g.globalAlpha = Math.min(1, m.glow * 1.3);
       const a = aura(c, m.side);
-      g.drawImage(a, -c.foot - 24 / 0.25, -c.h - 24 / 0.25, a.width / 0.25, a.height / 0.25);
+      g.drawImage(a, -footOf(m) - 24 / 0.25, -c.h - 24 / 0.25, a.width / 0.25, a.height / 0.25);
       g.globalAlpha = 1;
     }
-    g.drawImage(c.img, -c.foot, -c.h);
+    g.drawImage(c.img, -footOf(m), -c.h);
     g.restore();
   }
   /** Dust is one cloud with one outline: all the dark discs first, then all the light ones. */
@@ -912,7 +957,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     cheer(side, combo = 1) {
       spirit[side] = Math.min(1.4, 0.7 + combo * 0.1);
       const m = side === "a" ? A : B;
-      m.vs += 1.7;
+      if (!still) m.vs += 1.7;
       add(5, () => ({ k: "drop", x: m.x + rand(-90, 90), y: RING.y - rand(120, 330), vx: rand(-60, 60), vy: -rand(200, 460), r: rand(3, 6), life: 0, long: 0.7 }));
     },
     under(px) {
@@ -924,7 +969,9 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       const reachOf = (m: Man) => m.x + m.dir * pushing(m).reach * PX;
       return {
         phase, lead, edge, a: seen(A), b: o.b ? seen(B) : null,
-        top: onY(Math.min(...men.map((m) => FLOOR + m.z - m.hop - cutOf(m).h * PX * m.sq))),
+        top: onY(Math.min(...men.map((m) => body(m).top))),
+        left: onX(Math.min(...men.map((m) => body(m).left))),
+        right: onX(Math.max(...men.map((m) => body(m).right))),
         floor: onY(FLOOR + 40),
         low: onY(FLOOR + Math.max(...men.map((m) => m.z))),
         gap: o.b ? reachOf(B) - reachOf(A) : 0,
