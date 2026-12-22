@@ -86,8 +86,8 @@ async function run(name: string, input: Record<string, unknown>): Promise<string
       down_pool_xlm: stroopsToXlm(r.down_pool),
       bettors: r.bettors.length,
       status: statusOf(r.status),
-      start: r.start_price ? formatUsd(r.start_price) : null,
-      end: r.end_price ? formatUsd(r.end_price) : null,
+      start: r.start_price ? formatUsd(r.start_price, 1) : null,
+      end: r.end_price ? formatUsd(r.end_price, 1) : null,
     });
   }
   return `unknown tool ${name}`;

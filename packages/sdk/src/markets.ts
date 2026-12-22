@@ -58,11 +58,15 @@ export function priceToNumber(p: bigint): number {
   return Number(p) / 1e14;
 }
 
-export function formatUsd(p: bigint | number): string {
+/**
+ * A dollar price with thousands separators and a fixed number of decimals for its size, so it never changes width as
+ * it ticks: 45,324 / 1,465.60 / 57.270 / 0.11108. `extra` adds digits, for a verdict decided in the last one.
+ */
+export function formatUsd(p: bigint | number, extra = 0): string {
   const v = typeof p === "bigint" ? priceToNumber(p) : p;
-  if (v >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
-  if (v >= 1) return v.toFixed(4);
-  return v.toPrecision(5);
+  const a = Math.abs(v);
+  const digits = a >= 10_000 ? (extra ? 2 : 0) : a >= 100 || a === 0 ? 2 : extra + (a >= 10 ? 3 : a >= 1 ? 4 : 4 - Math.floor(Math.log10(a)));
+  return v.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 /** Contract score (SCORE_SCALE = 1e9 = +100%) as a percent string. */

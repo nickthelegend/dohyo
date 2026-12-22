@@ -1,6 +1,6 @@
 /** Opening a clash, the same way from Home, the lobby and a rematch. */
 import { useNavigate } from "react-router-dom";
-import { market, nextBoundary, resultOf, stroopsToXlm, xlmToStroops, type Clash, type Side } from "@agon/sdk";
+import { market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
 import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
@@ -43,5 +43,5 @@ export function useOpenClash() {
 export function rematchTerms(c: Clash, me: string): Terms | null {
   if (!c.joiner || (me !== c.creator && me !== c.joiner)) return null;
   const mine = me === c.creator;
-  return { a: mine ? c.a : c.b, b: mine ? c.b : c.a, stake: Number(stroopsToXlm(c.stake, 7)), rounds: c.rounds, invited: mine ? c.joiner : c.creator };
+  return { a: mine ? c.a : c.b, b: mine ? c.b : c.a, stake: Number(c.stake) / 1e7, rounds: c.rounds, invited: mine ? c.joiner : c.creator };
 }

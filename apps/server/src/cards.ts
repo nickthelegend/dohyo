@@ -22,7 +22,7 @@ export async function clashCard(id: bigint, names: Record<string, string>): Prom
     <text font-size="22" fill="#9db0b5" font-family="Inter, Arial" letter-spacing="3">${esc(label.toUpperCase())}</text>
     <text y="70" font-size="64" font-weight="800" fill="${won ? color : "#eef9fa"}" font-family="Inter, Arial">${esc(side.market.symbol)} ${side.up ? "▲" : "▼"}</text>
     ${done && !c.stale ? `<text y="120" font-size="32" fill="${score > 0n ? "#30d158" : score < 0n ? "#ff453a" : "#eef9fa"}" font-family="JetBrains Mono, monospace">${esc(scorePct(score))}</text>
-    <text y="160" font-size="20" fill="#9db0b5" font-family="JetBrains Mono, monospace">${esc(formatUsd(s0))} → ${esc(formatUsd(s1))}</text>` : ""}
+    <text y="160" font-size="20" fill="#9db0b5" font-family="JetBrains Mono, monospace">${esc(formatUsd(s0, 1))} → ${esc(formatUsd(s1, 1))}</text>` : ""}
     ${won ? `<text y="210" font-size="26" font-weight="800" fill="#d4af37" font-family="Inter, Arial" letter-spacing="4">WINNER</text>` : ""}
   </g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">

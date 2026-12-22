@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roundAt, roundTime, roundMessage, drawRound, QUICKNET, DRAW_LEAD_ROUNDS } from "../../src/drand.js";
-import { priceToNumber, scorePct } from "../../src/markets.js";
+import { formatUsd, priceToNumber, scorePct } from "../../src/markets.js";
 import { stroopsToXlm, xlmToStroops } from "../../src/network.js";
 
 describe("drand quicknet timing", () => {
@@ -19,6 +19,23 @@ describe("drand quicknet timing", () => {
   });
 });
 
+describe("prices on screen", () => {
+  it("groups thousands and keeps the decimals steady for a price's size", () => {
+    expect(formatUsd(45324)).toBe("45,324");
+    expect(formatUsd(1465.6)).toBe("1,465.60");
+    expect(formatUsd(214.3)).toBe("214.30");
+    expect(formatUsd(57.27)).toBe("57.270");
+    expect(formatUsd(1.09)).toBe("1.0900");
+    expect(formatUsd(0.1111)).toBe("0.11110");
+    expect(formatUsd(0.0099)).toBe("0.0099000");
+    expect(formatUsd(11916500000000n)).toBe("0.11917");
+  });
+  it("adds digits where a verdict needs them", () => {
+    expect(formatUsd(45324.5, 1)).toBe("45,324.50");
+    expect(formatUsd(0.111079, 1)).toBe("0.111079");
+  });
+});
+
 describe("units", () => {
   it("Reflector prices carry 14 decimals", () => {
     expect(priceToNumber(11916500000000n)).toBeCloseTo(0.119165, 6);
@@ -30,5 +47,6 @@ describe("units", () => {
   it("XLM round-trips through stroops", () => {
     expect(xlmToStroops("2")).toBe(20_000_000n);
     expect(stroopsToXlm(xlmToStroops("1.5"))).toBe("1.50");
+    expect(stroopsToXlm(xlmToStroops("9995"))).toBe("9,995.00");
   });
 });

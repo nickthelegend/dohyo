@@ -43,7 +43,7 @@ export function stroopsToXlm(s: bigint | number, shown = 2): string {
   const v = BigInt(s);
   const neg = v < 0n;
   const a = neg ? -v : v;
-  const whole = a / STROOPS;
+  const whole = (a / STROOPS).toLocaleString("en-US");
   const frac = (a % STROOPS).toString().padStart(7, "0").slice(0, shown);
   return `${neg ? "-" : ""}${whole}${shown ? "." + frac : ""}`;
 }

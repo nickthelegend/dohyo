@@ -181,7 +181,7 @@ function ClashLobby() {
       setOSym(theirs.market.symbol);
       setOUp(theirs.up);
     }
-    const xlm = Number(stroopsToXlm(c.stake, 7));
+    const xlm = Number(c.stake) / 1e7;
     setStake(xlm);
     setRounds(c.rounds);
     const playing = w.address === c.creator || w.address === c.joiner;
