@@ -26,20 +26,20 @@ GROUNDS = {
 }
 # Per fighter: how high the head is in each drawing (only the ratios count), and the round picture's centre and radius in "ready".
 CAST = {
-    "hana": ({"ready": 407, "push": 358, "win": 289, "lost": 334, "sit": 425}, (790, 235, 262)),
-    "goro": ({"ready": 266, "push": 266, "win": 311, "lost": 279, "sit": 332}, (625, 400, 215)),
-    "mimi": ({"ready": 338, "push": 328, "win": 291, "lost": 362}, (835, 400, 235)),
-    "sen": ({"ready": 210, "push": 227, "win": 216, "lost": 235}, (640, 185, 205)),
-    "leo": ({"ready": 283, "push": 297, "win": 272, "lost": 317}, (600, 215, 235)),
-    "taku": ({"ready": 227, "push": 218, "win": 193, "lost": 254}, (645, 165, 175)),
-    "kaji": ({"ready": 462, "push": 365, "win": 383, "lost": 393, "sit": 380}, (850, 240, 255)),
-    "iwao": ({"ready": 427, "push": 363, "win": 350, "lost": 278}, (825, 235, 245)),
+    "hana": ({"ready": 407, "push": 358, "win": 289, "lost": 334, "sit": 423}, (790, 235, 262)),
+    "goro": ({"ready": 266, "push": 266, "win": 311, "lost": 279, "sit": 330}, (625, 400, 215)),
+    "mimi": ({"ready": 338, "push": 328, "win": 291, "lost": 362, "sit": 466}, (835, 400, 235)),
+    "sen": ({"ready": 210, "push": 227, "win": 216, "lost": 235, "sit": 262}, (640, 185, 205)),
+    "leo": ({"ready": 283, "push": 297, "win": 272, "lost": 317, "sit": 351}, (600, 215, 235)),
+    "taku": ({"ready": 227, "push": 218, "win": 193, "lost": 254, "sit": 345}, (645, 165, 175)),
+    "kaji": ({"ready": 462, "push": 365, "win": 383, "lost": 393, "sit": 397}, (850, 240, 255)),
+    "iwao": ({"ready": 427, "push": 363, "win": 350, "lost": 278, "sit": 436}, (825, 235, 245)),
 }
 # The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
-WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540}}
+WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540, "sit": 560}}
 
 # Leo has gold hair tips at the height of the rope: his rope is right of and below these.
-MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "win": (460, 540), "lost": (420, 430)}}
+MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "win": (460, 540), "lost": (420, 430), "sit": (540, 800)}}
 
 
 def ramp(x, lo, hi, soft):
