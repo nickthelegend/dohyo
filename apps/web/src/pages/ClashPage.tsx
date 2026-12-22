@@ -6,7 +6,7 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type Side } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
@@ -15,14 +15,16 @@ import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { settleLine, useRace } from "../lib/live";
 import { useQuote } from "../lib/prices";
-import { CoinPicker, ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
-import { ART, AreaChart, Avatar, CoinToken, DirPick, LiveDot, Seg } from "../components/ui";
+import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
+import { ART, AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
 import { BellStrike, Stage } from "../components/Stage";
-import { Taunts } from "../components/Push";
+import { RingFace, Taunts } from "../components/Push";
+import { Crest } from "../chat/crest";
+import { CallPick } from "../components/Desk";
 import { PriceChart, Quote } from "../components/PriceChart";
 import { useAct } from "../components/join";
 import { AcceptWar, useMyVaults } from "../components/war";
@@ -77,7 +79,7 @@ const move = (s: Side, p: [number | null, number | null]) => (p[0] && p[1] ? ((p
 function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reload: () => void }) {
   const w = useWallet();
   const names = useNames();
-  const race = useRace(c, now);
+  const race = useRace(c, now, true);
   const bells = useBells(c, now);
   const [sheet, setSheet] = useState<"details" | "share" | "join" | "chat" | null>(null);
   const start = Number(c.start_ts);
@@ -91,6 +93,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const oracle = ph === "settling" && !race.final && am !== null && bm !== null;
   const shown = oracle ? { ...race, final: true, a: settleLine(race.a, race.span, am), b: settleLine(race.b, race.span, bm), aNow: am, bNow: bm } : race;
   const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
+  const running = ph === "live" || ph === "settling";
+  // While it runs: the fight itself, or one corner's coin. Every bell brings the fight back.
+  const [view, setView] = useState<"a" | "b" | null>(null);
+  useEffect(() => setView(null), [ph]);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
   const s = useStore();
@@ -117,16 +123,21 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
           <div className="fight-pic">
             <Stage c={c} now={now} race={shown} you={w.address} sure={oracle} war={sides} />
             <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
-              {begun && (shown.a.length > 0 || (race.line && !blocked)) ? (
+              {begun && !(running && view) && (shown.a.length > 0 || (race.line && !blocked)) ? (
                 <>
-                  <Race race={shown} start={start} live={ph === "live"} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
+                  {running && (
+                    <div className="track-coin over">
+                      <Which c={c} value={view} onChange={setView} fight />
+                    </div>
+                  )}
+                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
                   <div className="track-foot">
                     <span className="pc-src">Reflector decides</span>
-                    <Watching c={c} live={ph === "live"} names={names} />
+                    <Watching c={c} live={ph === "live"} names={names} war={sides} />
                   </div>
                 </>
               ) : (
-                <Coin c={c} now={now} you={w.address} />
+                <Coin c={c} now={now} you={w.address} view={view} onView={setView} fight={running && race.line && !blocked} />
               )}
             </section>
             <Taunts list={s.taunts} />
@@ -182,43 +193,67 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   );
 }
 
-/** Before the bell, and for a coin without a live line: its own chart, with what has to happen for this corner to win. */
-function Coin({ c, now, you }: { c: Clash; now: number; you?: string | null }) {
-  const start = Number(c.start_ts);
-  const mine = you && you === c.joiner ? c.b : !you || you === c.creator || c.b_open ? c.a : c.joiner ? c.a : c.b;
-  const [k, setK] = useState<Side>(mine);
-  const other = c.b_open && !c.joiner ? undefined : c.b;
-  const against = !!other && other.market.symbol !== c.a.market.symbol;
-  const side = against ? k : mine;
+/** The coins of a fight, and while it runs the fight itself. */
+function Which({ c, value, onChange, fight }: { c: Clash; value: "a" | "b" | null; onChange: (v: "a" | "b" | null) => void; fight?: boolean }) {
+  const two = !(c.b_open && !c.joiner) && c.b.market.symbol !== c.a.market.symbol;
+  if (!two && !fight) return null;
+  return (
+    <Seg
+      sm
+      label="What to show"
+      value={value ?? (fight ? "fight" : "a")}
+      onChange={(k) => onChange(k === "fight" ? null : k)}
+      items={[...(fight ? [{ key: "fight" as const, label: "Fight" }] : []), { key: "a" as const, label: c.a.market.symbol }, ...(two ? [{ key: "b" as const, label: c.b.market.symbol }] : [])]}
+    />
+  );
+}
+
+/** A corner's own coin: before the bell, for a coin without a live line, and one tap away while the fight runs. */
+function Coin({ c, now, you, view, onView, fight }: { c: Clash; now: number; you?: string | null; view: "a" | "b" | null; onView: (v: "a" | "b" | null) => void; fight: boolean }) {
+  // Yours; in an open fight the corner a visitor would take; otherwise the left one.
+  const mine = you && you === c.joiner ? "b" : you === c.creator || c.b_open || c.joiner ? "a" : "b";
+  const k = view ?? mine;
+  const side = c[k];
+  const same = c.a.market.symbol === c.b.market.symbol || (c.b_open && !c.joiner);
   return (
     <>
       <div className="track-coin">
-        {against ? (
-          <Seg sm label="Which coin" value={side.market.symbol} onChange={(s) => setK(s === c.a.market.symbol ? c.a : c.b)} items={[c.a, c.b].map((s) => ({ key: s.market.symbol, label: s.market.symbol }))} />
-        ) : null}
+        <Which c={c} value={same ? (view && "a") : fight ? view : k} onChange={onView} fight={fight} />
+        {same && !fight && (
+          <b className="track-sym">
+            <CoinToken sym={side.market.symbol} size={30} /> {side.market.symbol}
+          </b>
+        )}
         <Quote symbol={side.market.symbol} />
       </div>
-      <PriceChart key={side.market.symbol} symbol={side.market.symbol} bet={now < clashEnd(c) ? { up: side.up, start, end: clashEnd(c), word: against ? "Score" : undefined } : undefined} />
+      <PriceChart key={side.market.symbol} symbol={side.market.symbol} bet={now < clashEnd(c) ? { up: side.up, start: Number(c.start_ts), end: clashEnd(c) } : undefined} />
     </>
   );
 }
 
-/** Minutes to go: a fight that is already on, one tap away. The clock in the top bar leads back. */
+/** Minutes to go: another fight, one that is already on. The clock in the top bar leads back. */
 function Meanwhile({ c, now }: { c: Clash; now: number }) {
-  const names = useNames();
   const list = useClashes();
   const on = (list.data ?? []).find((x) => x.id !== c.id && phaseOf(x, now) === "live" && clashEnd(x) - now > 20);
-  if (!on) return null;
+  return on ? <OtherFight key={String(on.id)} on={on} same={on.creator === c.creator && on.joiner === c.joiner} now={now} /> : null;
+}
+function OtherFight({ on, same, now }: { on: Clash; /** The same two as on this page. */ same: boolean; now: number }) {
+  const names = useNames();
+  const { aNow: a, bNow: b } = useRace(on, now);
+  const [na, nb] = [on.creator, on.joiner].map((x) => bare(nameOf(names, x)));
   return (
     <Link className="meanwhile" to={`/clash/${on.id}`}>
-      <Avatar address={on.creator} size={36} />
-      <Avatar address={on.joiner} size={36} />
-      <b className="lines-1">
-        {bare(nameOf(names, on.creator))} vs {bare(nameOf(names, on.joiner))}
-      </b>
-      <span className="num">
-        <LiveDot /> {clock(clashEnd(on) - now)}
+      <LiveDot />
+      <span className="grow">
+        <b className="lines-1">
+          Live now: {same ? "their last fight" : `${na} vs ${nb}`}, #{String(on.id)}
+        </b>
+        <span className="lines-1">
+          {a !== null && b !== null && a !== b ? `${a > b ? na : nb} leads, ` : ""}
+          {on.a.market.symbol} <i className={on.a.up ? "up" : "down"}>{on.a.up ? "▲" : "▼"}</i> against {on.b.market.symbol} <i className={on.b.up ? "up" : "down"}>{on.b.up ? "▲" : "▼"}</i>
+        </span>
       </span>
+      <b className="num">{clock(clashEnd(on) - now)}</b>
     </Link>
   );
 }
@@ -269,7 +304,7 @@ function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNo
 }
 
 /** How many browsers have this fight open, and a cheer for each corner. */
-function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<string, string> }) {
+function Watching({ c, live, names, war }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"] }) {
   const [crowd, setCrowd] = useState<Crowd | null>(null);
   const beat = usePoll(() => api.watch(c.id).then((x) => (setCrowd(x), x)), [c.id], 6_000);
   if (beat.error || !crowd) return null;
@@ -280,7 +315,7 @@ function Watching({ c, live, names }: { c: Clash; live: boolean; names: Record<s
         c.joiner &&
         ([c.creator, c.joiner] as string[]).map((who, k) => (
           <button key={who} className={k ? "b" : "a"} onClick={() => cheer(k as 0 | 1)} aria-label={`Cheer for ${nameOf(names, who)}, ${crowd.cheers[k]} so far`}>
-            <Avatar address={who} size={26} />
+            {war ? <Crest s={k ? war.b : war.a} size={26} /> : <RingFace who={who} corner={k ? "b" : "a"} size={26} />}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.b key={crowd.cheers[k]} className="num" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.18 }}>
                 {crowd.cheers[k]}
@@ -442,7 +477,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   else if (ph === "open")
     main = c.b_open ? (
       <button className="btn lg" onClick={() => open("join")}>
-        Take the corner · {stroopsToXlm(c.stake)} XLM
+        Take the corner for {stroopsToXlm(c.stake, 0)} XLM
       </button>
     ) : (
       <button className="btn lg" disabled={!!w.busy} onClick={take}>
@@ -581,9 +616,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   });
   return (
     <>
-      <img className="sheet-spot" src={ART.escrow} alt="" width={640} height={640} />
-      <CoinPicker value={sym} onChange={setSym} label="Your coin" />
-      <DirPick up={up} onChange={setUp} />
+      <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" bet={{ start: Number(c.start_ts), end: clashEnd(c) }} />
       <button className="btn lg block" disabled={!!w.busy} onClick={join}>
         {w.busy ? <span className="spinner" /> : null} Lock {stroopsToXlm(c.stake)} XLM and fight
       </button>

@@ -6,7 +6,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useMotionTemplate, useReducedMotion, useSpring, useTransform } from "motion/react";
 import { AnimatePresence, m } from "./motion";
-import { ART } from "./ui";
+import { ART, Avatar } from "./ui";
+import { houseName } from "../lib/demo";
 import { stickerById } from "../chat/stickers";
 import type { Taunt } from "../lib/social";
 
@@ -44,6 +45,14 @@ const Bales = ({ front }: { front: boolean }) => (
       ))}
   </>
 );
+
+/** The face of whoever stands in the ring, for every other place on a fight's page that means the same fighter. */
+export function RingFace({ who, corner, size, ring }: { who?: string | null; corner: "a" | "b"; size: number; ring?: "you" | "opp" | "gold" }) {
+  // Talos is himself in the ring; everybody else fights as the owl of their corner.
+  if (corner === "b" && houseName(who) === "Talos") return <Avatar address={who} size={size} ring={ring} />;
+  const face = <span className={`ring-face ${corner}`} style={{ width: size, height: size }} />;
+  return ring ? <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{face}</span> : face;
+}
 
 export interface PushProps {
   /** Scores in %, null before the bell. */

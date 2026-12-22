@@ -12,9 +12,9 @@ import { houseName, kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
 import { KindTag, bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
-import { ART, Avatar, CoinToken, LiveDot } from "./ui";
+import { ART, CoinToken, LiveDot } from "./ui";
 import { AnimatePresence, EASE_OUT, m } from "./motion";
-import { Push } from "./Push";
+import { Push, RingFace } from "./Push";
 import { Keys } from "./war";
 import { Crest } from "../chat/crest";
 
@@ -30,7 +30,7 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
           <Crest s={squad} size={52} />
         </Link>
       ) : who ? (
-        <Avatar address={who} size={48} ring={corner === "a" ? "you" : "opp"} />
+        <RingFace who={who} corner={corner} size={48} ring={corner === "a" ? "you" : "opp"} />
       ) : (
         <span className="st-seat" aria-hidden="true" />
       )}
@@ -95,7 +95,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
   const decided = ph === "won" || (sure && ph === "settling" && !!lead);
   const winner = decided ? (lead === "a" ? c.creator : c.joiner) : null;
   const left = ph === "live" ? end - now : ph === "open" ? closesAt(c.start_ts) - now : ph === "waiting" ? Number(c.start_ts) - now : 0;
-  const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM`;
+  const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM pot`;
   const started = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const playing = !!you && (you === c.creator || you === c.joiner);
   const lost = playing && !!winner && winner !== you;
@@ -130,7 +130,7 @@ export function Stage({ c, now, race, you, sure, war }: { c: Clash; now: number;
               {ph === "live" && <LiveDot />} {STATE[ph]}
             </i>
           )}
-          {left > 0 ? pot : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${bare(nameOf(names, winner))}` : "paid"}` : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+          {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${bare(nameOf(names, winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
           {kind && <span className="chip-tag">{kind}</span>}
         </span>
       </div>

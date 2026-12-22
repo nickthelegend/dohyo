@@ -11,7 +11,7 @@ import { pct, type Pt, type Race as RaceData } from "../lib/live";
 import { Crest } from "../chat/crest";
 import { BellMark, levels } from "./PriceChart";
 import { bare } from "./common";
-import { Avatar } from "./ui";
+import { RingFace } from "./Push";
 
 export interface Corner {
   who?: string | null;
@@ -57,14 +57,14 @@ function leads(a: Pt[], b: Pt[]): { by: "a" | "b"; pts: { t: number; a: number; 
   return out;
 }
 
-export function Race({ race, start, live, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
+export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
   const [box, W, H] = useSize();
   const { a, b, span, final } = race;
   const narrow = W < 560;
   const face = narrow ? 40 : 54;
   // The labels stand right of the lines' ends, so the last bell leaves room for them.
   const R = narrow ? 112 : 168;
-  const top = 30;
+  const top = head ? 62 : 30;
   const bot = H - 28;
   const vs = [...a, ...b].map((p) => p.v);
   let hi = Math.max(0.012, ...vs);
@@ -97,7 +97,7 @@ export function Race({ race, start, live, a: ca, b: cb, h }: { race: RaceData; /
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
       <span className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={{ left: x(p.t), top: ly }}>
-        {c.squad ? <Crest s={c.squad} size={face} /> : <Avatar address={c.who} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
+        {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         <span>
           <b className="num">{pct(p.v)}</b>
           <i className="lines-1">{bare(c.name)}</i>
