@@ -52,10 +52,13 @@ export interface HouseLog {
 }
 
 /** The corner a bot takes: the one on offer, or a random one that isn't the opponent's. */
-export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt): Side {
+export function pickSide(c: Pick<Clash, "a" | "b" | "b_open">, rand: (n: number) => number = randomInt, moves: (symbol: string) => boolean = () => true): Side {
   if (!c.b_open) return c.b;
+  const lively = HOUSE_MARKETS.filter((m) => moves(m.symbol));
+  // On a day when none of them moves, a player who waits still gets a fight.
+  const from = lively.length ? lively : HOUSE_MARKETS;
   for (;;) {
-    const m = HOUSE_MARKETS[rand(HOUSE_MARKETS.length)];
+    const m = from[rand(from.length)];
     const side = { market: { feed: m.feed, symbol: m.symbol }, up: rand(2) === 1 };
     if (side.market.symbol !== c.a.market.symbol || side.up !== c.a.up) return side;
   }
@@ -91,6 +94,8 @@ export class House {
   readonly log: HouseLog[] = [];
   ready = false;
   error?: string;
+  /** Whether a fight on these coins at this length is offered (still.ts), rather than one that would only tie. */
+  moves: (a: string, b: string | null, rounds: number) => boolean = () => true;
   private addresses: Set<string>;
   private held = new Map<string, { at: number; visitor: string }>();
   /** Accounts that play through this server. */
@@ -230,7 +235,7 @@ export class House {
     for (const c of list) {
       if (!wants(c, this.addresses, now, this.waits("clash", c.id, c.creator))) continue;
       const b = this.bots.find((x) => x.address === c.invited) ?? this.iwao;
-      const side = pickSide(c);
+      const side = pickSide(c, undefined, (s) => this.moves(c.a.market.symbol, s, Number(c.rounds)));
       this.once(`clash:${c.id}`, b, `took clash #${c.id} with ${side.market.symbol} ${side.up ? "up" : "down"}`, async () => {
         const { hash } = await b.send(b.agon.clash.h, () => b.agon.clash.join(c.id, b.address, side));
         return { hash, seconds: this.now() - Number(c.created_at) };
@@ -246,8 +251,9 @@ export class House {
     const bell = nextBoundary(JOIN_LEAD + 20, now);
     if (bell - now > 298) return;
     if (list.some((c) => Number(c.start_ts) === bell && statusOf(c.status) === "Matched")) return;
-    const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true });
-    const b = pickSide({ a, b: a, b_open: true });
+    const a = pickSide({ a: { market: { feed: 0, symbol: "" }, up: true }, b: { market: { feed: 0, symbol: "" }, up: true }, b_open: true }, undefined, (s) => this.moves(s, null, 1));
+    const b = pickSide({ a, b: a, b_open: true }, undefined, (s) => this.moves(a.market.symbol, s, 1));
+    if (!this.moves(a.market.symbol, b.market.symbol, 1)) return;
     const { kashi, iwao } = this;
     const open = () => kashi.agon.clash.open({ creator: kashi.address, a, b, stake: XLM, startTs: bell, rounds: 1, invited: iwao.address });
     if (!(await this.affordable(bell, open))) return;

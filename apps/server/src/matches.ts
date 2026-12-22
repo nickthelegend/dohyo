@@ -50,16 +50,19 @@ export interface MatchState {
 const call = (s: Side) => `${s.market.symbol} ${s.up ? "up" : "down"}`;
 const bell = (ts: number) => new Date(ts * 1000).toISOString().slice(11, 16) + " UTC";
 
-/** Whether these two can fight: same stake, not the same call, and no person sitting in both. */
-export function fits(a: Waiting, b: Waiting, isHouse: (who: string) => boolean): boolean {
-  return a.stake === b.stake && a.squad.vault !== b.squad.vault && call(a.side) !== call(b.side) && !a.squad.members.some((m) => !isHouse(m) && b.squad.members.includes(m));
+/** Why a fight between these two coins would only tie, or null (still.ts). A squad's fight is one round. */
+export type Still = (a: string, b: string | null, rounds: number) => string | null;
+
+/** Whether these two can fight: same stake, not the same call, no person sitting in both, and coins that move. */
+export function fits(a: Waiting, b: Waiting, isHouse: (who: string) => boolean, still: Still = () => null): boolean {
+  return !still(a.side.market.symbol, b.side.market.symbol, 1) && a.stake === b.stake && a.squad.vault !== b.squad.vault && call(a.side) !== call(b.side) && !a.squad.members.some((m) => !isHouse(m) && b.squad.members.includes(m));
 }
 
 /** The next two squads to fight, the longest waiting first. */
-export function nextPair(list: Waiting[], now: number, isHouse: (who: string) => boolean): [Waiting, Waiting] | null {
+export function nextPair(list: Waiting[], now: number, isHouse: (who: string) => boolean, still?: Still): [Waiting, Waiting] | null {
   const here = list.filter((w) => now - w.seen < GONE_MS).sort((x, y) => x.since - y.since);
   for (const [i, a] of here.entries()) {
-    const b = here.slice(i + 1).find((x) => fits(a, x, isHouse));
+    const b = here.slice(i + 1).find((x) => fits(a, x, isHouse, still));
     if (b) return [a, b];
   }
   return null;
@@ -78,6 +81,7 @@ export class Matches {
     private readonly drop: (id: string, why: string) => void,
     /** Whether a house bot in this squad signs for this stake right after one person. */
     private readonly quick: (squad: VaultSquad, stake: bigint) => Promise<boolean>,
+    private readonly still: Still,
   ) {
     setInterval(() => this.expire(), 5_000).unref();
   }
@@ -90,6 +94,8 @@ export class Matches {
   async wait(squad: VaultSquad, by: string, symbol: string, up: boolean, stake: number) {
     if (!STAKES.includes(stake)) throw new Error(`Pick a stake of ${STAKES.join(", ")} XLM.`);
     if (this.current(squad.id)) throw new Error("Your squad already has a rival.");
+    const ties = this.still(symbol, null, 1);
+    if (ties) throw new Error(ties);
     const held = await xlmBalance(squad.vault);
     if (held < BigInt(stake) * XLM) throw new Error(`The vault holds ${stroopsToXlm(held)} XLM. Fund it first.`);
     const side = { market: { feed: market(symbol).feed, symbol }, up };
@@ -121,7 +127,7 @@ export class Matches {
   }
 
   private async pairUp() {
-    const two = nextPair([...this.waiting.values()], Date.now(), this.isHouse);
+    const two = nextPair([...this.waiting.values()], Date.now(), this.isHouse, this.still);
     if (!two) return;
     const [a, b] = two;
     this.waiting.delete(a.squad.id);

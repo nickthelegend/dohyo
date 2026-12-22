@@ -25,6 +25,8 @@ export interface InboxSetup {
   balance(vault: string): Promise<bigint>;
   /** What the call does, in words. */
   describe(auth: string): string;
+  /** Why a fight on this coin would only tie, or null (still.ts). */
+  still(func: xdr.HostFunction): Promise<string | null>;
   relay(call: { func: string; auth: string[] }, visitor: string): Promise<RelayResult>;
   isHouse(address: string): boolean;
   /** The house bot with a seat among these members. */
@@ -105,7 +107,10 @@ export class Inbox {
     }
     const kind = voteKind(String(vote.func), entry, squad.vault);
     if (vote.otherAuth?.length || !kind) refuse("BAD_INPUT", "A squad can vote here on fights and on sending XLM from its vault. This is something else.");
-    if (outdated(xdr.HostFunction.fromXDR(String(vote.func), "base64"))) refuse("BAD_INPUT", OUTDATED);
+    const func = xdr.HostFunction.fromXDR(String(vote.func), "base64");
+    if (outdated(func)) refuse("BAD_INPUT", OUTDATED);
+    const ties = kind === "fight" ? await this.ask(() => this.o.still(func)) : null;
+    if (ties) refuse("BAD_INPUT", ties);
     const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
     const auth = unsigned(entry);
     const pr: Proposal = {

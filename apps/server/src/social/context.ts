@@ -73,7 +73,7 @@ export function nameOf(x: Context, address: string): string {
   // The name they signed when they took a seat in a squad.
   for (const id of x.facts.keysOf(address)) {
     const m = x.facts.squads.get(id)?.members.find((y) => y.address === address);
-    // Anybody can sign "Talos (house bot)" there. Only the house's own accounts, above, may be called that.
+    // Anybody can sign "Iwao (house bot)" there. Only the house's own accounts, above, may be called that.
     if (m?.name) return oneAlphabet(m.name) && !imitates(x, m.name.replace(/ \(house bot\)$/, "")) ? m.name : "";
   }
   return x.facts.squadOfVault(address)?.name ?? "";

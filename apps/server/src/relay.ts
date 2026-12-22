@@ -93,6 +93,8 @@ export class Relay {
   onPlayer?: (address: string) => void;
   /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
   plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
+  /** Why a fight on this coin would only tie, or null (still.ts). It may ask testnet, and throws when that doesn't answer. */
+  still?: (func: xdr.HostFunction) => Promise<string | null>;
   constructor(
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
@@ -135,9 +137,11 @@ export class Relay {
       entry = into && "bell" in into ? into : start === null ? null : { bell: start };
       const late = entry && tooClose(entry, await this.bells.now());
       if (late) return { success: false, error: late, code: "BELL_TOO_CLOSE" };
+      const ties = await this.still?.(func);
+      if (ties) return { success: false, error: ties, code: "HARDLY_MOVES" };
     } catch (e) {
       if (e instanceof AgonError && e.name_ === "BadCall") return { success: false, error: e.message, code: "INVALID_PARAMS" };
-      return { success: false, error: "Stellar testnet isn't answering, so the bell couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
+      return { success: false, error: "Stellar testnet isn't answering, so this couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
     }
     // Last, because it counts: from here on the call is sent, or its count is given back.
     const play = this.plays?.(func, auth);
