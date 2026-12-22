@@ -180,7 +180,8 @@
 .fr-sub { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--muted); white-space: nowrap; }
 .fr-sum { font-size: 22px; font-weight: 700; letter-spacing: -0.6px; }
 @container (min-width: 700px) {
-  .fights-in.wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 32px; }
+  /* Three across at most; one or two fights share the whole width. */
+  .fights-in.wide { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(300px, 30%), 1fr)); column-gap: 32px; }
 }
 
 /* ---------- a clash ---------- */
