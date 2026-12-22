@@ -69,7 +69,7 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `message.send` | whoever may read the channel, signed in | text up to 1,000 characters, a sticker, a card, a reply, up to 10 mentions |
 | `message.delete` | its author, or the captain | |
 | `message.react` | readers | one emoji, up to 20 different ones on a message |
-| `profile.edit`, `settings.edit` | yourself | a name belongs to whoever signs for it first |
+| `profile.edit`, `settings.edit` | yourself | a name belongs to whoever signs for it first, keeps to one alphabet, and can't look like a house bot, the app or a captain |
 | `play.limits {fights?, xlm?}` | yourself | the most fights and test XLM (in stroops) this app starts for you a day; `null` for none |
 | `play.break {days}` | yourself | 1, 7 or 30 days without new fights; 0 ends it 24 hours later |
 | `person.follow`, `follow.answer` | | a private profile is asked |
