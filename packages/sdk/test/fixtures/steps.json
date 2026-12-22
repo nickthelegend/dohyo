@@ -1,0 +1,125 @@
+{
+ "about": "What a new visitor's steps store on Stellar, in KB-days of new rent, read from the ledger changes of these real testnet transactions. The network's price turns it into XLM.",
+ "steps": [
+  {
+   "step": "House bot signs in",
+   "payer": "house",
+   "kbDays": 8.44,
+   "hash": "567e8cccce0e738abf4ab0534a5ec4edb599867c752f6b3265314ee380f12eff"
+  },
+  {
+   "step": "House bot fills its room wallet",
+   "payer": "house",
+   "kbDays": 4.34,
+   "hash": "4d48d82f3f87fe69425197b4226c6fdcddd1d58dab10784fd8de1c1530a448b4"
+  },
+  {
+   "step": "Make an account",
+   "payer": "relay",
+   "kbDays": 6.59,
+   "hash": "7c68c45811eac29d7618aa7d41b12d6cbcce8821f79c724f7b59993c5e89b54f"
+  },
+  {
+   "step": "Get test XLM",
+   "payer": "throwaway",
+   "kbDays": 6.56,
+   "hash": "bddb9b52e02a26cc07ed3f248a196c79830dde3eb940f04f5555607a4d909666"
+  },
+  {
+   "step": "Open a clash",
+   "payer": "relay",
+   "kbDays": 42.48,
+   "hash": "db447bcf0eff6393ca273508762398cc754fc344428dc45c3af5cbb6d043d14f"
+  },
+  {
+   "step": "Talos joins",
+   "payer": "house",
+   "kbDays": 1.29,
+   "hash": "381a4fadc9256edf4ed7468e2e6db7565d03d8b89f291696e4e0aa3eac0c062d"
+  },
+  {
+   "step": "Settle the clash",
+   "payer": "keeper",
+   "kbDays": 9.86,
+   "hash": "243447b43fd0dfd9ac539585e3c9240e6654b84788ee586078e12e10507c9d00"
+  },
+  {
+   "step": "Score it for the season",
+   "payer": "keeper",
+   "kbDays": 49.74,
+   "hash": "6250ae1a3b4b686cd929aabfa2ee7b05149dbe45762e3b4f03478687dea3e534"
+  },
+  {
+   "step": "Room: put XLM in",
+   "payer": "relay",
+   "kbDays": 4.34,
+   "hash": "5d1dea7b31318235b53786aafe1ccefe260f048af8b29dc2ecfc2332e698fb36"
+  },
+  {
+   "step": "Room: first bet",
+   "payer": "relay",
+   "kbDays": 21.09,
+   "hash": "7d5aeb35c68fc9322d55add3321fd64ec8fb8857e7384e632d8bf4fb2b10d32c"
+  },
+  {
+   "step": "Room: settle",
+   "payer": "keeper",
+   "kbDays": 9.63,
+   "hash": "6466b361fc276ca9e67f759c8b2b6cc8f0849b481a47fa4bd5767151f0045b1f"
+  },
+  {
+   "step": "Start a squad",
+   "payer": "relay",
+   "kbDays": 55.4,
+   "hash": "085732845449d546703a528666616de9c43d9ed82457b12b607f6def75f91c8f"
+  },
+  {
+   "step": "Squad: seat 2",
+   "payer": "house",
+   "kbDays": 10.32,
+   "hash": "0efdfe034a67ae68645b72de109fc7ec7c73e71e2d19e9be8eeae66c62b08465"
+  },
+  {
+   "step": "Squad: seat 3, vault opens",
+   "payer": "house",
+   "kbDays": 36.01,
+   "hash": "9f1452c065770a19fd5bb9eab47782434e5441c91ad74919195f09375e6f7821"
+  },
+  {
+   "step": "Fund the vault",
+   "payer": "relay",
+   "kbDays": 6.56,
+   "hash": "91a916dcb032de6b3f00b28542aaaee4683a25a2524749ce9d9195f5096e780b"
+  },
+  {
+   "step": "Vault opens a clash",
+   "payer": "relay",
+   "kbDays": 60.9,
+   "hash": "749b9c2581d6fe202ed72c64c587caad0315d181e8c46411c7a857cebd459a04"
+  },
+  {
+   "step": "Host a royale",
+   "payer": "relay",
+   "kbDays": 48.28,
+   "hash": "a86c39b7b92327116ef5403d3d793afa75030377e1c55b04a8f752aeb3f7aedf"
+  },
+  {
+   "step": "Royale: score it, 3 players",
+   "payer": "keeper",
+   "kbDays": 63.99,
+   "hash": "60e4288561aa91cbfc2b86aa33f044cd94fc6b8d48d83ea6242ecc2719709903"
+  },
+  {
+   "step": "Add to the season pot",
+   "payer": "relay",
+   "kbDays": 6.21,
+   "hash": "26b533f8bb3236a91bded0d3ce1190346c8e5e0b2e7ec323d5086cabea6a152a"
+  },
+  {
+   "step": "Close the season, pay three prizes",
+   "payer": "keeper",
+   "kbDays": 31.44,
+   "hash": "b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14"
+  }
+ ]
+}
