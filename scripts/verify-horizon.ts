@@ -57,7 +57,7 @@ const who = JSON.parse(readFileSync(new URL("../deployments/server-accounts.json
 const names = Object.keys(who).filter((n) => n !== "note");
 const have = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await spendable(server, who[n])]))) as Record<string, bigint>;
 const perKb = await storagePrice();
-console.log(`\nStorage costs ${perKb.toFixed(0)} XLM per KB for 30 days`);
+console.log(`\nStorage costs ${perKb.toFixed(2)} XLM per KB for 30 days`);
 for (const n of names) {
   const left = n === "relay" || n === "keeper" || n === "talos" ? fightsLeft({ [n]: have[n] } as Record<Payer, bigint>, perKb) : null;
   const room = left === null || n === "talos" ? await new Agon(who[n]).rooms.balance(who[n]) : null;

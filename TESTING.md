@@ -18,7 +18,7 @@ CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests,
 
 ## When testnet storage gets dear
 
-Most of a call's fee is rent for the storage it writes, and testnet's price for a new 1 KB entry for 30 days went from 10 to 121 XLM between 10:08 and 15:17 UTC on Dec 22. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.
+Most of a call's fee is rent for the storage it writes, and on Dec 22 testnet's price for a new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to 121 at 15:17 and about 190 by the evening. At 18:40 testnet raised its storage target from 7 to 9 GB and the price fell to 0.20. It can come back when testnet holds more than 9 GB. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.
 
 | Step | at 500 per KB | at 1,500 | at 4,000 |
 |---|---|---|---|
@@ -67,7 +67,7 @@ One real top-up, Dec 22 15:33 UTC: an account that could spend 2 XLM paid 18.21 
 | Three-player live demo | `pnpm demo` (server + web running) | Dec 17 15:22–15:40 UTC: Clash #4 knockout, Rooms round with a session-key bet and a passkey bet, Royale #2 with 3 fighters to the last one standing, squad 2-of-3 vault deploy, fund and a clash opened with 2 passkey signatures |
 | Smart-account probe | `npx tsx scripts/probe-account.ts` | fresh OZ account deploys, deposits and bets through the relay |
 | Three-player live demo, re-run | `AGON_WEB=http://localhost:5202 pnpm demo` | Dec 18 04:52–05:10 UTC after the web motion commit: Clash #7 knockout, a session-key bet and a passkey bet settled in Room #1, Royale #4 with 3 fighters to the last one standing, squad vault deploy, fund and Clash #8 opened with 2 passkey signatures. The 04:42 attempt stopped at the script's own "5.00 XLM" text check (the vault card renders "5.00XLM"); the check was fixed |
-| Every recorded tx on Horizon | `pnpm verify` | **601/601** successful, Dec 22 16:20 UTC |
+| Every recorded tx on Horizon | `pnpm verify` | **619/619** successful, Dec 22 18:55 UTC |
 | Reproducible WASM | `pnpm build:contracts` in a clean clone | The SHA-256 of all five contracts matches the WASM deployed at their IDs (Clash, Rooms and Royale checked Dec 19, Season and Squads Dec 21) |
 | Haiku coach | `POST /coach` | `claude-haiku-5-5` answered about clash #4 after one visible `get_clash` tool call; Dec 19 it names the winning corner and its player from the stored start and end prices |
 
