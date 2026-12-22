@@ -4,24 +4,37 @@ Agon is testnet-only and unaudited. Here is what protects the players, and what 
 
 ## Settlement
 - **Nobody submits a price.** Clash, Rooms and Royale call Reflector's `price(asset, timestamp)` themselves, for the exact 300 s boundaries the fight started and ended on. Joining and betting close at or before the start boundary, before that boundary's price exists.
-- **Missing data refunds.** If Reflector has no record for a boundary, the fight or round is void and every stake goes back. Nothing is decided by a fallback price.
-- **Settle is permissionless.** Anyone can call `settle`, `start` or `advance`; Agon's keeper only does it on time. A dead keeper delays payouts but can't change them.
+- **Missing data refunds.** If Reflector has no record for a boundary, the fight or round is void and every stake goes back. Nothing is decided by a fallback price. If nobody takes a clash before its bell, `cancel` is open to anyone and can only return the stake to its owner; the keeper calls it.
+- **Settle is permissionless.** Anyone can call `settle`, `start`, `advance`, `record_clash`, `record_royale` or `close`; Agon's keeper only does it on time. A dead keeper delays payouts but can't change them.
 - **Royale randomness** comes from a drand quicknet round fixed at creation, in the future relative to the entry window. The contract verifies its BLS signature through Lathra's beacon before dealing.
+
+## Seasons
+- **Nobody reports a score.** `record_clash(id)` and `record_royale(id)` take only a number and read the finished fight from the Clash and Royale contracts fixed at deploy. Each fight counts once, in the week of its own final bell, however late it is settled.
+- **Farming is capped, not impossible.** Two accounts score at most three fights against each other a week, a player at most three royales, and a stake under 1 XLM scores nothing. Someone willing to run many funded accounts could still climb. On testnet XLM is free, so treat the board as a game and not as proof of skill.
+- **The pot only pays out.** `sponsor` has no refund. `close` works two hours after the week ends, pays first, second and third 50/30/20 in that call, and works once. A winner who can't receive XLM doesn't block the others; their share rolls into the next pot, like the share of any place nobody took.
+- **House bots can't win.** A bot declares itself with its own signature, after which it never scores and is never paid. An account that already has points can't declare itself a bot.
 
 ## Accounts and keys
 - Players are OpenZeppelin smart accounts. The passkey (secp256r1, WebAuthn) never leaves the device's authenticator; Agon never sees a private key.
 - **Session keys** are Ed25519 keys held in this browser's localStorage and added as an on-chain context rule that can only call the **Rooms** contract, until an expiry ledger. Rooms bets draw on the player's in-contract room wallet, and withdrawals only pay the player's own account, so a stolen session key can place Rooms bets with the room-wallet balance but cannot move XLM out. "Forget this key" deletes it from the browser; the rule itself stays until its expiry ledger.
-- **Squad vaults** are smart accounts with three WebAuthn signers and a threshold-2 policy. Proposals wait in Agon's off-chain inbox, but the vault checks signatures on chain: the server can't forge or drop a signer. The worst it can do is not relay a proposal.
+- **Squad vaults** are smart accounts with three signers and a threshold-2 policy. The Squads contract deploys each one itself when the third member joins, so a vault listed there can't be anything else. Half-signed votes wait in Agon's off-chain inbox. The vault checks signatures on chain, and the inbox refuses an entry that drops, repeats or replaces one. The worst the server can do is not relay a vote.
+- **Squad invites** are one-time ed25519 keys. The public half is on chain and the private half is in the link, after the `#`, so it never reaches a server. A joiner signs their own address with it, so a pass copied off the network is useless to anyone else. Whoever has the link can take a seat, and the founder can replace the link or empty a seat until the squad is full.
+- **House bots in a squad** sign from the server with plain ed25519 keys, and only after a human member has signed. A squad with two house seats can be moved by whoever runs the server. The app says so before you seat them.
 
 ## The fee relay
-- It pays testnet fees only for: calls to the Clash, Rooms and Royale contracts, the native XLM SAC, deploys of the OZ smart-account WASM (`c514d35e…b9e1`), and a smart account calling itself (admin ops like adding a session-key rule). Everything else is refused (`apps/server/src/relay.ts`, tested in `apps/server/test`).
+- It pays testnet fees only for: calls to the Clash, Rooms, Royale, Season and Squads contracts, the native XLM SAC, deploys of the OZ smart-account WASM (`c514d35e…b9e1`), and a smart account calling itself (admin ops like adding a session-key rule). Everything else is refused (`apps/server/src/relay.ts`, tested in `apps/server/test`).
 - Resource fees are capped at 5 XLM per transaction. Because XLM transfers are sponsored, anyone could use the relay for fee-free testnet transfers from their own account; on mainnet this would need rate limits.
-- Relay and keeper keys are testnet CLI identities, copied into the gitignored `apps/server/.env`. No key is printed or committed.
+- The relay, the keeper and the house bots use testnet accounts the server makes on first start and keeps in the gitignored `apps/server/data/keys.json`, readable only by its owner. To bring your own, `pnpm server:env` copies two Stellar CLI identities into the gitignored `apps/server/.env`. No key is printed or committed.
 
 ## Off-chain parts
-- Room chat, display names, the squad proposal inbox and share cards live on the Agon server. They are labelled off-chain in the UI and are not authoritative: results always come from the contracts.
+- Room chat, cheers, viewer counts, display names, half-signed squad votes and share cards live on the Agon server. They are labelled off-chain in the UI and are not authoritative: results always come from the contracts.
 - The Haiku coach has read-only tools (clash, room and price reads). It has no signing tools and never places a bet.
+
+- The moving line during a fight is Coinbase's public ticker, fetched by the browser. It decides nothing.
+
+## Attack tests
+Each of these is refused on chain in `contracts/*/src/test.rs`: settling early or twice, joining after the bell, recording a fight twice or before it is final, a bot scoring, a player with points turning into a bot, closing a season early or twice, taking a squad seat without the link, with a pass copied from the network or with a replaced link, one person holding two of the three keys, and moving a vault with one signature.
 
 ## Known limits
 - No audit. Contracts are not upgradeable. Testnet only.
-- Squads open a clash as one corner. Squad-vs-squad matching isn't built.
+- A squad's clash is open to anyone, another squad's vault included. Nothing pairs squads up.

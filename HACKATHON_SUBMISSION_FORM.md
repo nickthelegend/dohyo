@@ -5,27 +5,29 @@ Due **Dec 29 2026 20:00 UTC**. Prize amounts and tracks: copy them from the even
 | Field | Answer |
 |---|---|
 | Project name | Agon |
-| Tagline | Price fights settled by the oracle: 1v1 clashes, prediction rooms, drand royales and 2-of-3 passkey squads on Stellar. |
+| Tagline | Bet a friend, or a house bot, that your coin will beat theirs in five minutes. A Stellar contract reads the oracle and pays the winner. |
 | Network | Stellar testnet |
-| Repository | _Nick: public repo URL after you push (local only for now)_ |
-| Demo video | _to record: live product, three browsers, Horizon proof_ |
-| Live app | _not hosted yet_ |
+| Repository | https://github.com/nickthelegend/agon _(private until submission)_ |
+| Demo video | _to record_ |
+| Live app | _not hosted yet; `pnpm install && pnpm start` runs all of it, and the Dockerfile and vercel.json are ready_ |
 | Team | Nivesh Gajengi |
 
 ## Description
-Agon turns price moves into fights. Two players stake equal XLM and each backs an asset and a direction. At the start and end boundaries, the Clash contract reads Reflector's `price(asset, timestamp)` itself, so no one can time or feed the result, and the winner gets both stakes in one transaction. Rooms run parimutuel Up/Down rounds every 5, 15 or 60 minutes, with an on-chain leaderboard. Royale deals up to 16 fighters their assets from a drand round, verified on chain through Lathra's beacon, and knocks out the worst performer every boundary. Squads share a 2-of-3 passkey smart-account vault and fight as one corner.
+Agon turns price moves into fights. Two players stake equal XLM and each backs an asset and a direction. At the start and end boundaries, the Clash contract reads Reflector's `price(asset, timestamp)` itself, so no one can time or feed the result, and the winner gets both stakes in one transaction. Rooms run parimutuel Up/Down rounds every 5, 15 or 60 minutes, with an on-chain leaderboard. Royale deals up to 16 fighters their assets from a drand round, verified on chain through Lathra's beacon, and knocks out the worst performer every boundary. Squads are registered on chain: the contract deploys a 2-of-3 passkey vault when the third member joins, and the vault fights as one corner. Every week the Season contract reads the finished fights, keeps the leaderboard and pays the top three from a pot anyone can add to.
+
+One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms, fill royales and sit in squads with their own testnet XLM. They earn no points and can't win the pot.
 
 ## How it uses Stellar
-- Three Soroban contracts (soroban-sdk 30) settle every mode with Reflector v7 boundary prices; missing data refunds.
+- Five Soroban contracts (soroban-sdk 30). Clash, Rooms and Royale settle on Reflector v7 boundary prices, and missing data refunds. Season reads their results across contracts and pays out. Squads deploys OpenZeppelin smart accounts itself.
 - OpenZeppelin smart accounts with passkeys for every player; session keys as context rules scoped to Rooms; 2-of-3 WebAuthn threshold vaults for squads.
 - A fee relay sponsors only Agon's contracts, XLM transfers, OZ account deploys and account self-admin.
 - drand quicknet randomness verified with BLS12-381 on chain (Lathra's beacon).
 - Native XLM SAC for every stake.
 
 ## Proof
-- Contracts: Clash `CBEKQA…SMYVC`, Rooms `CD6KE3…CPFJGFE`, Royale `CAXDAA…7GKKB` (full IDs and links in README).
-- 73 transactions from the live three-player demo runs (Dec 17 and Dec 18) and the deployment, every one verified on Horizon with `pnpm verify`.
-- 62 tests (40 contract with the real Reflector and beacon WASMs, 11 SDK unit, 6 server, 5 live testnet), all re-run from a clean clone on Dec 19 ([JUDGE-FRESH-CLONE.md](JUDGE-FRESH-CLONE.md)).
+- Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
+- `pnpm verify` looks up 311 recorded transactions on Horizon: the deploys, three three-player runs, one-person runs against the house, and a season copy with recorded fights.
+- 116 tests: 71 contract tests against the real Reflector and beacon WASMs, 15 SDK unit, 25 server, 5 live testnet. CI runs the contract and unit tests, the typecheck, the web build and the Docker image on every push.
 
 ## Reuse disclosure
-The app screens are ported from Nick's earlier Clashy game (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Agon's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Agon's modes. No Clashy contracts, server code, data or art is reused: Agon's art is new (anime cel style in black, cyan and laurel gold, docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. All Agon code was written Dec 17 2026.
+The app screens are ported from Nick's earlier Clashy game (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Agon's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Agon's modes. No Clashy contracts, server code, data or art is reused: Agon's art is new (anime cel style in black, cyan and laurel gold, generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. All Agon code was written between Dec 17 and 22 2026.
