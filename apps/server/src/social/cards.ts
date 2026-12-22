@@ -3,6 +3,7 @@ import { canonical, squadLevel, type Card, type CardRef, type CardSide, type Cla
 import { account, chainId, count, nameOf, only, type Context } from "./context.ts";
 import type { BetFact, ClashFact, SideFact } from "./facts.ts";
 import { refuse } from "./errors.ts";
+import { describeVote } from "./votes.ts";
 
 const missing = (what: string): never => refuse("NOT_ON_CHAIN", `${what} isn't on the Stellar testnet contract, so it can't be shown.`);
 
@@ -97,7 +98,7 @@ export function writeCard(x: Context, ref: CardRef): Card | undefined {
     }
     case "vote": {
       const v = x.votes().find((p) => p.id === ref.id && p.squad === ref.squad);
-      return v && { kind: "vote", squad: v.squad, id: v.id, summary: v.summary, signers: v.signers, needed: 2, status: v.status, hash: v.hash, error: v.error, checkedAt };
+      return v && { kind: "vote", squad: v.squad, id: v.id, summary: describeVote(x, v), signers: v.signers, needed: 2, status: v.status, hash: v.hash, error: v.error, checkedAt };
     }
   }
 }

@@ -267,11 +267,13 @@ export class Feed {
     let ready = false;
     const step = async () => {
       try {
+        // The events first: they bring the transaction of what happened while this server was off. Then everything they
+        // might not have told, and on the very first start that is all of it.
+        await this.follow();
         if (!ready) {
           await this.readAll();
           ready = true;
         }
-        await this.follow();
         if (Date.now() - this.recordsAt > RECORDS_EVERY) await this.records();
         this.facts.checkedAt = Date.now();
         if (this.down) console.log("[social] testnet answers again");
@@ -291,8 +293,6 @@ export class Feed {
 
   /** Everything once: squads, rooms and every clash and royale that wasn't over when last seen. */
   async readAll() {
-    // The events that arrive while this reads are read after it, so the place to follow from is taken first.
-    if (!this.db.meta("feed_cursor") && !this.db.meta("feed_ledger")) this.db.setMeta("feed_ledger", String((await patient(() => this.chain.getLatestLedger())).sequence));
     for (let before = 0n; ; ) {
       const page = await this.agon.squads.list(before, 25);
       for (const s of page) this.facts.putSquad(squadFact(s));
@@ -402,9 +402,9 @@ export class Feed {
     const latest = (await patient(() => this.chain.getLatestLedger())).sequence;
     let cursor = this.db.meta("feed_cursor");
     const first = async () => {
+      if (!this.db.meta("feed_cursor")) return this.chain.getEvents({ startLedger: latest, filters, limit: 200 });
       const { oldestLedger } = await patient(() => this.chain.getHealth());
-      const from = Math.max(FIRST_DEPLOY_LEDGER, oldestLedger + 1, Number(this.db.meta("feed_ledger") ?? latest));
-      return this.chain.getEvents({ startLedger: Math.min(from, latest), filters, limit: 200 });
+      return this.chain.getEvents({ startLedger: Math.min(Math.max(FIRST_DEPLOY_LEDGER, oldestLedger + 1), latest), filters, limit: 200 });
     };
     // Down for longer than the RPC keeps events (about a week): start from the oldest it has. The state was read anyway.
     let page = await patient(() => (cursor ? this.chain.getEvents({ cursor, filters, limit: 200 }) : first())).catch((e) => {

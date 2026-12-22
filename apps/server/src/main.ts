@@ -22,7 +22,7 @@ import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
-import { Social } from "./social/index.ts";
+import { openSocial } from "./social/index.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -78,7 +78,7 @@ const matches = new Matches(
 );
 
 /** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
-const social = new Social({
+const social = openSocial({
   db: join(dirname(store.file), "social.db"),
   secrets: join(dirname(store.file), "social-keys.json"),
   old: store.file,

@@ -15,11 +15,13 @@ import { checkCard, keep, writeCard } from "./cards.ts";
 import * as chat from "./chat.ts";
 import { account, apart, maySee, nameOf, person, presenceOf, roleIn, type Commit, type Context } from "./context.ts";
 import { Db, importOld } from "./db.ts";
+import * as bot from "./bot.ts";
 import { Refused, refuse } from "./errors.ts";
 import { Facts, Feed } from "./facts.ts";
 import { Limits, type LimitKind } from "./limits.ts";
 import * as notes from "./notices.ts";
 import * as people from "./people.ts";
+import { search } from "./search.ts";
 import { SignIn, allowedHomes, loadSecrets, type Secrets, type Viewer } from "./sign-in.ts";
 import * as squads from "./squads.ts";
 
@@ -56,6 +58,7 @@ export class Social {
   private readonly timers: ReturnType<typeof setTimeout>[] = [];
   private readonly visitor: (req: IncomingMessage) => string;
   private readonly actions: Handlers;
+  private readonly votes = new bot.VoteWatch();
   /** What the watchers of each fight and the friends of each person were told last. */
   private readonly told = { presence: new Map<string, string>(), crowd: new Map<string, number>(), leaving: new Map<string, number>() };
 
@@ -80,6 +83,7 @@ export class Social {
       else if (c.kind === "clash") this.cardMoved({ kind: "clash", id: c.now.id });
       else if (c.kind === "royale") this.cardMoved({ kind: "royale", id: c.now.id });
       else for (const b of facts.betsIn(c.room, c.lockTs)) this.cardMoved({ kind: "bet", room: b.room, lockTs: b.lockTs, player: b.player });
+      careful("the bot", () => bot.tell(this.x, c));
       bus.flush();
     });
   }
@@ -88,9 +92,10 @@ export class Social {
   start() {
     this.x.feed?.start();
     if (this.x.feed) void this.fund();
+    this.votes.look(this.x);
     this.timers.push(
-      setInterval(() => this.look(), 2_000),
-      setInterval(() => this.x.sign.tidy(), 60_000),
+      setInterval(() => careful("presence", () => this.look()), 2_000),
+      setInterval(() => careful("tidying up", () => this.x.sign.tidy()), 60_000),
     );
   }
   /** Its account only has to exist: the web-auth contract asks it for a signature, never for XLM. */
@@ -169,6 +174,8 @@ export class Social {
   private look() {
     const { x, told } = this;
     const now = Date.now();
+    for (const ref of this.votes.look(x)) this.cardMoved(ref);
+    x.bus.flush();
     const live = x.facts.live();
     const all = new Set([...[...x.bus.conns.values()].flatMap((c) => c.viewer?.address ?? []), ...live.flatMap((c) => [c.creator, c.joiner!]), ...told.presence.keys()]);
     for (const who of all) {
@@ -400,6 +407,8 @@ export class Social {
         return people.followRequests(x, signedIn());
       case "/notices":
         return notes.notices(x, signedIn(), number(q.get("before")));
+      case "/search":
+        return search(x, q.get("q"), viewer);
       case "/discover":
         return squads.discover(x, viewer);
     }
@@ -439,6 +448,40 @@ export class Social {
     const out = this.x.db.tx(fn);
     this.x.bus.flush();
     return out;
+  }
+}
+
+/** Fights run in this process too, so nothing that breaks here on its own may end it. */
+function careful(what: string, fn: () => void) {
+  try {
+    fn();
+  } catch (e) {
+    console.error(`[social] ${what} failed:`, e);
+  }
+}
+
+/** What answers when the chat's data can't be opened. Fights go on. Nobody may speak unsigned meanwhile. */
+class Closed {
+  constructor(why: unknown) {
+    console.error("[social] Chat is off, because its data can't be opened. Everything else runs.", why);
+  }
+  async handle(_req: IncomingMessage, res: ServerResponse, path: string): Promise<boolean> {
+    if (path !== "/social" && !path.startsWith("/social/")) return false;
+    reply(res, 503, { error: "Chat is off: this server can't open its chat data. Fights work as usual.", code: "SETUP_REQUIRED" });
+    return true;
+  }
+  speaksFor(): boolean {
+    return true;
+  }
+  start() {}
+  stop() {}
+}
+/** The social server, or its closed sign. */
+export function openSocial(o: SocialSetup): Social | Closed {
+  try {
+    return new Social(o);
+  } catch (e) {
+    return new Closed(e);
   }
 }
 
