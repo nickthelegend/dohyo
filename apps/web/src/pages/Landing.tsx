@@ -441,7 +441,7 @@ function Footer() {
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
           <Link to="/play/squads">Squads</Link>
-          <Link to="/leaderboard">Leaderboard</Link>
+          <Link to="/leaderboard">Ranks</Link>
           <a href="https://drand.love" target="_blank" rel="noreferrer">
             drand ↗
           </a>
