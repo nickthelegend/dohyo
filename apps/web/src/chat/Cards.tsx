@@ -1,0 +1,219 @@
+/**
+ * Cards inside a message: a challenge, a fight, a vault's vote, a bet, a royale, a squad. The server reads what they
+ * say from the chain; a live fight's lead comes from the same live line as the fight's own page.
+ */
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
+import { useWallet } from "../lib/wallet";
+import { useNow, usePoll, clock } from "../lib/hooks";
+import { agon } from "../lib/arena";
+import { sideOf } from "../lib/fight";
+import { useRace, pct } from "../lib/live";
+import { api } from "../lib/server";
+import { cosign, loadSquad, type Proposal } from "../lib/squad";
+import { useStore } from "../lib/social";
+import { TxLink } from "../components/common";
+import { useAct } from "../components/join";
+import { Avatar, CoinToken, LiveDot } from "../components/ui";
+import { Crest } from "./crest";
+
+export function CardView({ card }: { card: Card }) {
+  if (card.kind === "clash") return <Clash c={card} />;
+  if (card.kind === "vote") return <Vote v={card} />;
+  if (card.kind === "bet") return <Bet b={card} />;
+  if (card.kind === "royale") return <Royale r={card} />;
+  return <SquadLine s={card} />;
+}
+
+const Call = ({ symbol, up }: { symbol: string; up: boolean }) => (
+  <span className="cc-call">
+    <CoinToken sym={symbol} size={20} />
+    {symbol} <b className={up ? "up" : "down"}>{up ? "▲" : "▼"}</b>
+  </span>
+);
+
+function Corner({ s, side, war, won, lost, score }: { s: CardSide; side: "a" | "b"; war?: { id: string; crest: string; name: string }; won: boolean; lost: boolean; score?: number | null }) {
+  return (
+    <span className={`cc-corner ${side} ${won ? "won" : ""} ${lost ? "lost" : ""}`}>
+      {war ? <Crest s={war} size={48} /> : s.player ? <Avatar address={s.player} size={48} ring={won ? "gold" : side === "a" ? "you" : "opp"} /> : <span className="seat" style={{ width: 54, height: 54 }} />}
+      <b className="lines-1">{war?.name ?? (s.player ? s.name || "Fighter" : "Open corner")}</b>
+      {score !== undefined && score !== null ? <span className="cc-score num">{pct(score)}</span> : s.symbol ? <Call symbol={s.symbol} up={s.up} /> : <span className="dim">Any coin</span>}
+    </span>
+  );
+}
+
+/** Two corners on one rope. Before the bell the button takes the open one; after it the rope shows who is being pushed. */
+function Clash({ c }: { c: ClashCard }) {
+  const w = useWallet();
+  const act = useAct();
+  const now = useNow();
+  const live = c.status === "Live" || (c.status === "Matched" && now >= c.startTs);
+  const chain = usePoll(() => (live ? agon.clash.get(BigInt(c.id)) : Promise.resolve(undefined)), [live, c.id]);
+  const race = useRace(chain.data, now);
+  const over = c.status === "Settled" || c.status === "Refunded";
+  const open = c.status === "Open" && now < c.startTs;
+  const final = (s: CardSide) => (s.score === undefined ? null : Number(s.score) / 1e7);
+  const [a, b] = over ? [final(c.a), final(c.b)] : live ? [race.aNow, race.bNow] : [undefined, undefined];
+  const share = typeof a === "number" && typeof b === "number" ? 50 + Math.max(-1, Math.min(1, (a - b) * 4)) * 38 : 50;
+  const take = act(async (who) => {
+    const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
+    await w.send(await agon.clash.join(BigInt(c.id), who, side), `Joined clash #${c.id} for ${stroopsToXlm(BigInt(c.stake))} XLM`);
+  });
+  const title = open ? "Challenge" : c.war ? "Squad war" : "Clash";
+  return (
+    <div className={`card cc ${live ? "live" : ""}`}>
+      <header>
+        <b>
+          {title} <span className="num">#{c.id}</span>
+        </b>
+        <span className="cc-state num">
+          {live ? (
+            now < c.endTs ? (
+              <>
+                <LiveDot /> {clock(c.endTs - now)}
+              </>
+            ) : (
+              "Final bell"
+            )
+          ) : over ? (
+            c.winner ? "Over" : "Stakes went back"
+          ) : now < c.startTs && (open || c.status === "Matched") ? (
+            `Bell in ${clock(c.startTs - now)}`
+          ) : (
+            "Never started"
+          )}
+        </span>
+      </header>
+      <div className="cc-ring">
+        <Corner s={c.a} side="a" war={c.war?.a} won={!!c.winner && c.winner === c.a.player} lost={!!c.winner && c.winner !== c.a.player} score={a} />
+        <span className={`cc-pot num ${c.winner ? "gold" : ""}`}>
+          <b>{stroopsToXlm(BigInt(c.stake) * 2n, 0)}</b> XLM
+        </span>
+        <Corner s={c.b} side="b" war={c.war?.b} won={!!c.winner && c.winner === c.b.player} lost={!!c.winner && c.winner !== c.b.player} score={b} />
+        {(live || over) && (
+          <i className="cc-rope" aria-hidden="true">
+            <i style={{ width: `${share}%` }} />
+          </i>
+        )}
+      </div>
+      <footer>
+        {open && canAccept(c, w.address, now * 1000) ? (
+          <button className="btn sm grow" disabled={!!w.busy} onClick={take}>
+            {w.busy ? <span className="spinner" /> : null} Fight it · {stroopsToXlm(BigInt(c.stake), 0)} XLM
+          </button>
+        ) : null}
+        <Link className={`btn sm ghost ${open && canAccept(c, w.address, now * 1000) ? "" : "grow"}`} to={`/clash/${c.id}`}>
+          {live ? "Watch" : over ? "See the fight" : "Open"}
+        </Link>
+      </footer>
+    </div>
+  );
+}
+
+/** A vault's vote: three keys, two of them move it. */
+function Vote({ v }: { v: VoteCard }) {
+  const w = useWallet();
+  const s = useStore();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const holders = (s.mates.get(v.squad) ?? []).filter((x) => x.key);
+  const mine = holders.some((x) => x.address === w.address) && !v.signers.includes(w.address ?? "");
+  const sign = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const [squad, votes] = await Promise.all([loadSquad(v.squad), api.get<Proposal[]>(`/squads/${v.squad}/proposals`)]);
+      const pr = votes.find((x) => x.id === v.id);
+      const me = squad.members.find((x) => x.address === w.address && x.credentialId);
+      if (!pr || !me) throw new Error("This vote can't be signed from this browser.");
+      const done = await cosign(squad, pr, me);
+      if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`card vc is-${v.status}`}>
+      <header>
+        <b>The vault votes</b>
+        <span className={`cc-state num ${v.status === "submitted" ? "up" : v.status === "failed" ? "down" : ""}`}>{v.status === "submitted" ? "Sent" : v.status === "failed" ? "Failed" : `${v.signers.length} of ${v.needed}`}</span>
+      </header>
+      <p>{v.summary}</p>
+      <div className="vc-keys">
+        {holders.map((x) => {
+          const signed = v.signers.includes(x.address);
+          return (
+            <span key={x.address} className={signed ? "signed" : ""} title={`${x.name || "Fighter"}${signed ? " signed" : " hasn't signed"}`}>
+              <Avatar address={x.address} size={36} />
+              <i aria-hidden="true">{signed ? "✓" : ""}</i>
+              <span className="sr-only">
+                {x.name || "Fighter"} {signed ? "signed" : "hasn't signed"}
+              </span>
+            </span>
+          );
+        })}
+        {v.status === "collecting" && mine && (
+          <button className="btn sm grow" disabled={busy} onClick={() => void sign()}>
+            {busy ? <span className="spinner" /> : null} Sign with my passkey
+          </button>
+        )}
+        {v.hash && <TxLink hash={v.hash} />}
+      </div>
+      {(err || v.error) && <p className="card-err">{err ?? v.error}</p>}
+    </div>
+  );
+}
+
+function Bet({ b }: { b: BetCard }) {
+  return (
+    <Link className="card line" to={`/rooms/${b.room}`}>
+      <CoinToken sym={b.symbol} size={44} />
+      <span className="grow">
+        <b className="lines-1">{b.roomName}</b>
+        <Call symbol={b.symbol} up={b.up} />
+      </span>
+      <span className="num">
+        {b.won === true ? <b className="gold">+{stroopsToXlm(BigInt(b.payout))}</b> : <b>{stroopsToXlm(BigInt(b.amount))}</b>}
+        <span>{b.won === null ? "XLM on it" : b.won ? "XLM won" : "XLM lost"}</span>
+      </span>
+    </Link>
+  );
+}
+
+function Royale({ r }: { r: RoyaleCard }) {
+  return (
+    <Link className="card line" to={`/royale/${r.id}`}>
+      <img src="/art/tile-royale.webp" alt="" width={52} height={52} />
+      <span className="grow">
+        <b>Royale #{r.id}</b>
+        <span className="num">
+          {r.players} of {r.maxPlayers} in
+        </span>
+      </span>
+      <span className="num">
+        <b className="gold">{stroopsToXlm(BigInt(r.stake) * BigInt(r.players), 0)}</b>
+        <span>XLM pot</span>
+      </span>
+    </Link>
+  );
+}
+
+function SquadLine({ s }: { s: SquadCard }) {
+  return (
+    <Link className="card line" to={`/squads/${s.id}`}>
+      <Crest s={s} size={52} />
+      <span className="grow">
+        <b className="lines-1">{s.name}</b>
+        <span>Level {s.level}</span>
+      </span>
+      <span className="num">
+        <b>{s.wins} won</b>
+        <span>{stroopsToXlm(BigInt(s.balance), 0)} XLM</span>
+      </span>
+    </Link>
+  );
+}
+
