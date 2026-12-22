@@ -8,7 +8,8 @@
  *
  * With each contract go the entries that every player uses or that a demo needs: the rooms, the house bots' flags,
  * records and room wallets, the demo squads, and the contracts' own XLM balances. The smart accounts in ACCOUNTS and
- * the contracts of others that Dohyo calls go to the longest the network allows. The keeper, the relay and the bots
+ * the contracts of others that Dohyo calls go to the longest the network allows. An entry that is archived already is
+ * restored first, so that nothing depends on an RPC doing that in its simulations. The keeper, the relay and the bots
  * themselves are classic accounts, which pay no rent.
  *
  *   pnpm extend:storage                       print expiry dates and today's cost, send nothing
@@ -96,19 +97,16 @@ async function touched([contract, fn, ...args]: Call): Promise<xdr.LedgerKey[]> 
   if (rpc.Api.isSimulationError(sim)) throw new Error(`${contract} ${fn}: ${sim.error.split("\n")[0]}`);
   return [...sim.transactionData.getReadOnly(), ...sim.transactionData.getReadWrite()].filter((k: any) => k.type === "contractData" && k.contractData.durability.name === "persistent" && k.contractData.key.type !== "scvLedgerKeyContractInstance");
 }
-/** The contract's instance, the code it runs, and the entries its reads touch, from the network. */
-async function keysOf(t: Target): Promise<xdr.LedgerKey[]> {
+/** The contract's instance, the code it runs, and the entries its reads touch, from the network. `live` is without the archived ones. */
+async function keysOf(t: Target): Promise<{ keys: xdr.LedgerKey[]; live: xdr.LedgerKey[]; archived: xdr.LedgerKey[] }> {
   const e = (await server.getLedgerEntries(instanceKey(t.id))).entries[0] as any;
-  if (!e) throw new Error(`${t.name}: ${t.id} has no live instance on testnet`);
+  if (!e) throw new Error(`${t.name}: ${t.id} has no instance on testnet`);
   const code = e.val.contractData.val.instance.executable;
   const keys: xdr.LedgerKey[] = [instanceKey(t.id), ...(code.type === "contractExecutableWasm" ? [xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: code.wasmHash }))] : [])];
   for (const call of t.calls) keys.push(...(await touched(call)));
-  // A bot that never fought has no record yet. An archived entry has to be restored first, which a call does by itself.
-  const found = (await server.getLedgerEntries(...keys)).entries;
-  const archived = found.filter((x) => !x.liveUntilLedgerSeq).length;
-  if (archived) console.log(`${t.name}: ${archived} of its entries are archived already, and stay that way`);
-  const there = new Set(found.filter((x) => x.liveUntilLedgerSeq).map((x) => x.key.toXDR("base64")));
-  return [...new Map(keys.map((k) => [k.toXDR("base64"), k])).entries()].filter(([k]) => there.has(k)).map(([, k]) => k);
+  const alive = new Map((await server.getLedgerEntries(...keys)).entries.map((x) => [x.key.toXDR("base64"), !!x.liveUntilLedgerSeq]));
+  const there = [...new Map(keys.map((k) => [k.toXDR("base64"), k])).entries()].filter(([k]) => alive.has(k)); // a bot that never fought has no record yet
+  return { keys: there.map(([, k]) => k), live: there.filter(([k]) => alive.get(k)).map(([, k]) => k), archived: there.filter(([k]) => !alive.get(k)).map(([, k]) => k) };
 }
 /** The longest an entry may live from now, in ledgers. */
 async function longest(): Promise<number> {
@@ -125,11 +123,12 @@ async function expiry(t: Target, keys: xdr.LedgerKey[]) {
   return { first: Math.min(...until), last: Math.max(...until), now: res.latestLedger };
 }
 
-/** Simulated XLM for making these entries live `extendTo` ledgers from now, and the transaction to do it. */
-async function simulate(t: Target, keys: xdr.LedgerKey[], extendTo: number, source: string) {
-  const build = (fee: string, data: any, account: any) =>
-    new TransactionBuilder(account, { fee, networkPassphrase: TESTNET.passphrase }).addOperation(Operation.extendFootprintTtl({ extendTo })).setSorobanData(data).setTimeout(60).build();
-  const sim = await server.simulateTransaction(build("100", new SorobanDataBuilder().setReadOnly(keys).build(), await server.getAccount(source)));
+/** Simulated XLM for making these entries live `extendTo` ledgers from now, or for restoring archived ones, and the transaction to do it. */
+async function simulate(t: Target, keys: xdr.LedgerKey[], extendTo: number | "restore", source: string) {
+  const op = extendTo === "restore" ? Operation.restoreFootprint({}) : Operation.extendFootprintTtl({ extendTo });
+  const data = extendTo === "restore" ? new SorobanDataBuilder().setReadWrite(keys).build() : new SorobanDataBuilder().setReadOnly(keys).build();
+  const build = (fee: string, data: any, account: any) => new TransactionBuilder(account, { fee, networkPassphrase: TESTNET.passphrase }).addOperation(op).setSorobanData(data).setTimeout(60).build();
+  const sim = await server.simulateTransaction(build("100", data, await server.getAccount(source)));
   if (rpc.Api.isSimulationError(sim)) throw new Error(`${t.name}: simulation failed: ${sim.error}`);
   return {
     cost: Number(sim.minResourceFee) / 1e7,
@@ -167,19 +166,25 @@ async function payer(need: number): Promise<Keypair> {
 
 console.log(`${day(new Date())} UTC: a new 1 KB entry for 30 days costs ${(await storagePrice()).toFixed(2)} XLM`);
 const most = await longest();
-const plan: { t: Target; keys: xdr.LedgerKey[]; goal: number }[] = [];
+const plan: { t: Target; keys: xdr.LedgerKey[]; archived: xdr.LedgerKey[]; goal: number }[] = [];
 let total = 0;
 for (const t of targets) {
-  const keys = await keysOf(t);
-  const e = await expiry(t, keys);
+  const { keys, live, archived } = await keysOf(t);
+  if (archived.length) {
+    const { cost } = await simulate(t, archived, "restore", d.deployer);
+    total += cost;
+    console.log(`${t.name}: ${archived.length} of its ${keys.length} entries are archived. Restoring them costs ${cost.toFixed(2)} XLM, and extending them comes on top`);
+  }
+  if (!live.length) throw new Error(`${t.name}: everything it has is archived`);
+  const e = await expiry(t, live);
   // Everything lives until `--until` and what a write would top it up to, if the network allows that much.
   const wanted = t.keep === undefined ? most : Math.ceil((until.getTime() - Date.now()) / 5000) + t.keep * DAY;
   const goal = e.now + Math.min(most, wanted);
   const missing = goal - e.first;
-  const cost = missing > 0 ? (await simulate(t, keys, goal - e.now, d.deployer)).cost : 0;
+  const cost = missing > 0 ? (await simulate(t, live, goal - e.now, d.deployer)).cost : 0;
   total += cost;
-  plan.push({ t, keys, goal });
-  const lives = `${keys.length} entries, the first ends ${day(at(e.first, e.now))}`;
+  plan.push({ t, keys, archived, goal });
+  const lives = `${live.length} entries, the first ends ${day(at(e.first, e.now))}`;
   const topUp = t.keep === undefined ? "" : `, first top-up ${day(at(goal - t.keep * DAY, e.now)).slice(0, 10)}`;
   console.log(`${t.name.padEnd(17)} ${lives}  ${missing > 0 ? `+${(missing / DAY).toFixed(1)} days to ${day(at(goal, e.now)).slice(0, 10)}${topUp}: ${cost.toFixed(2)} XLM` : "far enough"}`);
 }
@@ -189,8 +194,36 @@ if (!send) {
   process.exit(0);
 }
 
-for (const { t, keys, goal } of plan) {
+/** Signs, sends and writes down one payment. False when testnet wants it later. */
+async function paid(t: Target, from: Keypair, s: Awaited<ReturnType<typeof simulate>>, days: number, what: string): Promise<number | false> {
+  const before = await spare(from.publicKey());
+  const tx = await s.tx();
+  tx.sign(from);
+  console.log(`${t.name}: ${what}, simulated ${s.cost.toFixed(2)} XLM, may pay up to ${(Number(tx.fee) / 1e7).toFixed(2)}`);
+  const sent = await server.sendTransaction(tx);
+  if (sent.status === "TRY_AGAIN_LATER") {
+    await wait(5000);
+    return false;
+  }
+  if (sent.status !== "PENDING") throw new Error(`${t.name}: testnet refused ${sent.hash}: ${sent.status}`);
+  const res = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
+  if (res.status !== "SUCCESS") throw new Error(`${t.name}: ${sent.hash} ended ${res.status}`);
+  const xlm = before - (await spare(from.publicKey()));
+  appendFileSync(LOG, JSON.stringify({ name: t.name, hash: sent.hash, ledger: res.ledger, days, xlm, payer: from.publicKey(), at: new Date().toISOString() }) + "\n");
+  console.log(`  paid ${xlm.toFixed(2)} XLM  ${sent.hash}`);
+  return xlm;
+}
+for (const { t, keys, archived, goal } of plan) {
   let spent = 0;
+  while (archived.length) {
+    const from = await payer(STEP_MAX);
+    const s = await simulate(t, archived, "restore", from.publicKey());
+    if (s.cost * HEADROOM > STEP_MAX) throw new Error(`${t.name}: restoring costs ${s.cost.toFixed(2)} XLM, over ${STEP_MAX}; stopped here`);
+    const xlm = await paid(t, from, s, 0, `restoring ${archived.length} archived`);
+    if (xlm === false) continue;
+    spent += xlm;
+    break;
+  }
   for (;;) {
     const e = await expiry(t, keys);
     const missing = goal - e.first;
@@ -202,22 +235,7 @@ for (const { t, keys, goal } of plan) {
     const from = await payer(STEP_MAX);
     const s = await simulate(t, keys, e.first - e.now + step, from.publicKey());
     if (s.cost * HEADROOM > STEP_MAX) continue; // the price rose in between: size the step again
-    const before = await spare(from.publicKey());
-    const tx = await s.tx();
-    tx.sign(from);
-    console.log(`${t.name}: +${(step / DAY).toFixed(2)} days, simulated ${s.cost.toFixed(2)} XLM, may pay up to ${(Number(tx.fee) / 1e7).toFixed(2)}`);
-    const sent = await server.sendTransaction(tx);
-    if (sent.status === "TRY_AGAIN_LATER") {
-      await wait(5000);
-      continue;
-    }
-    if (sent.status !== "PENDING") throw new Error(`${t.name}: testnet refused ${sent.hash}: ${sent.status}`);
-    const res = await server.pollTransaction(sent.hash, { attempts: 60, sleepStrategy: () => 1000 });
-    if (res.status !== "SUCCESS") throw new Error(`${t.name}: ${sent.hash} ended ${res.status}`);
-    const paid = before - (await spare(from.publicKey()));
-    spent += paid;
-    appendFileSync(LOG, JSON.stringify({ name: t.name, hash: sent.hash, ledger: res.ledger, days: step / DAY, xlm: paid, payer: from.publicKey(), at: new Date().toISOString() }) + "\n");
-    console.log(`  paid ${paid.toFixed(2)} XLM  ${sent.hash}`);
+    spent += (await paid(t, from, s, step / DAY, `+${(step / DAY).toFixed(2)} days`)) || 0;
   }
   const e = await expiry(t, keys);
   console.log(`${t.name} done: ${spent.toFixed(2)} XLM. Its ${keys.length} entries live to ${day(at(e.first, e.now))} UTC or longer`);
