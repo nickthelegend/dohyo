@@ -63,11 +63,12 @@ function sideOf(x: Context, player: string | null, s: SideFact, over: boolean, o
 export function clashCard(x: Context, c: ClashFact, now = Date.now()): ClashCard {
   const over = c.status === "Settled" || c.status === "Refunded";
   const war = x.facts.warOf(c);
+  const technique = x.bouts.technique(c.id);
   return {
     kind: "clash", id: c.id, status: c.status === "Matched" && now / 1000 >= c.startTs ? "Live" : c.status, stake: c.stake,
     startTs: c.startTs, endTs: c.startTs + c.rounds * RESOLUTION, rounds: c.rounds,
     a: sideOf(x, c.creator, c.a, over), b: sideOf(x, c.joiner, c.b, over, c.bOpen && !c.joiner),
-    invited: c.invited, winner: c.winner, stale: c.stale, ...(war ? { war: { a: brief(x, war.a.id), b: brief(x, war.b.id) } } : {}),
+    invited: c.invited, winner: c.winner, stale: c.stale, ...(technique ? { technique } : {}), ...(war ? { war: { a: brief(x, war.a.id), b: brief(x, war.b.id) } } : {}),
   };
 }
 function betCard(x: Context, b: BetFact): Card {

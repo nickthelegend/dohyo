@@ -42,6 +42,8 @@ const named = (s: string) => market(s).name.replace(/ \(.*/, "");
 
 export class Stillness {
   latest: Still | null = null;
+  /** The prices it was measured from. */
+  days: ReadonlyMap<string, Day> | null = null;
   error: string | null = null;
   private timer?: NodeJS.Timeout;
   private rooms = new Map<number, { symbol: string; rounds: number }>();
@@ -63,7 +65,8 @@ export class Stillness {
   }
   async refresh(): Promise<boolean> {
     try {
-      this.latest = measure(await this.chain.days(this.now()), Math.floor(this.now() / 1000));
+      this.days = await this.chain.days(this.now());
+      this.latest = measure(this.days, Math.floor(this.now() / 1000));
       this.error = null;
       return true;
     } catch (e) {

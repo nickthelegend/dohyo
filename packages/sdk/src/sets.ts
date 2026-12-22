@@ -69,7 +69,7 @@ export function gameAt(address: string): { game: Game; set: GameSet } | null {
  * Squads that `pnpm rehearse` founded. The Squads registry isn't deployed twice and never forgets a squad, so they are on
  * it for good. The app leaves them out of its lists.
  */
-export const REHEARSAL_SQUADS: ReadonlySet<string> = new Set(["48", "49", "50"]);
+export const REHEARSAL_SQUADS: ReadonlySet<string> = new Set(["48", "49", "50", "51"]);
 
 /** Today's contracts by name. */
 export const DEPLOYMENT = {

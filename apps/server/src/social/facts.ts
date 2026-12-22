@@ -60,6 +60,11 @@ export interface RoomFact {
   symbol: string;
   period: number;
 }
+export interface ScoredFact {
+  season: number;
+  /** False when it gave nobody points: void, a small stake, only bots, or the same two too often that week. */
+  counted: boolean;
+}
 export interface BetFact {
   room: number;
   lockTs: number;
@@ -78,6 +83,7 @@ export type Change =
   | { kind: "royale"; before: RoyaleFact | null; now: RoyaleFact; hash?: string }
   | { kind: "round"; room: number; lockTs: number; hash?: string }
   | { kind: "record"; squad: string }
+  | { kind: "scored"; clash: string }
   | ({ kind: "moved"; squad: string; hash: string } & Moves);
 
 /** XLM one transaction moved in and out of an account. */
@@ -100,6 +106,8 @@ export class Facts {
   readonly royales = new Map<string, RoyaleFact>();
   readonly rooms = new Map<number, RoomFact>();
   private readonly bets = new Map<string, BetFact>();
+  /** What the Season contract made of a finished clash. */
+  readonly scored = new Map<string, ScoredFact>();
   private readonly records = new Map<string, Omit<SquadFacts, "warsWon">>();
   /** squads by member, and by vault */
   private readonly of = new Map<string, Set<string>>();
@@ -117,6 +125,7 @@ export class Facts {
       else if (r.kind === "room") this.rooms.set(Number(r.id), v);
       else if (r.kind === "record") this.records.set(r.id, v);
       else if (r.kind === "bet") this.bets.set(r.id, v);
+      else if (r.kind === "scored") this.scored.set(r.id, v);
     }
   }
 
@@ -201,6 +210,13 @@ export class Facts {
     return this.live().find((c) => (c.creator === address || c.joiner === address) && Date.now() / 1000 < c.startTs + c.rounds * RESOLUTION);
   }
 
+  putScored(clash: string, s: ScoredFact) {
+    if (this.scored.has(clash)) return; // the contract scores a fight once
+    this.scored.set(clash, s);
+    this.keep("scored", clash, s, true);
+    this.tell({ kind: "scored", clash });
+  }
+
   putRoyale(now: RoyaleFact, hash?: string) {
     const before = this.royales.get(now.id) ?? null;
     if (before && JSON.stringify(before) === JSON.stringify(now)) return;
@@ -270,6 +286,8 @@ const roomFact = (r: Room): RoomFact => ({ id: r.id, name: r.name, symbol: r.mar
 const EVERY = 6_000;
 /** Balances move without an event of ours: somebody can send a vault XLM. */
 const RECORDS_EVERY = 60_000;
+/** The keeper scores a fight up to a minute after its end. */
+const SCORES_EVERY = 15_000;
 
 const native = (v: xdr.ScVal): unknown => {
   try {
@@ -297,6 +315,7 @@ export class Feed {
   private timer?: ReturnType<typeof setTimeout>;
   private stopped = false;
   private recordsAt = 0;
+  private scoresAt = 0;
   private down = false;
 
   constructor(
@@ -322,6 +341,7 @@ export class Feed {
         }
         await this.sentVotes();
         if (Date.now() - this.recordsAt > RECORDS_EVERY) await this.records();
+        if (Date.now() - this.scoresAt > SCORES_EVERY) await this.scores();
         this.facts.checkedAt = Date.now();
         if (this.down) console.log("[social] testnet answers again");
         this.down = false;
@@ -496,12 +516,33 @@ export class Feed {
   }
 
   /** Reads the events since last time, and then whatever they name. */
-  async follow() {
-    const filters = eventFilters(["clash", "rooms", "royale"], true);
+  follow() {
+    return this.walk("feed_cursor", eventFilters(["clash", "rooms", "royale"], true), false, (events) => this.apply(events));
+  }
+  /** Which fights the Season contracts scored, from their own events: a week of them on the first start. */
+  async scores() {
+    await this.walk("season_cursor", eventFilters(["season"]), true, (events) => {
+      for (const e of events) {
+        const [kind, action, season] = e.topic.map(native);
+        const v = native(e.value) as { royale?: boolean; id?: bigint; counted?: boolean } | undefined;
+        if (kind === "season" && action === "record" && v && !v.royale) this.facts.putScored(String(v.id), { season: Number(season), counted: !!v.counted });
+      }
+    });
+    if (!this.scored) this.db.setMeta("season_read", "1");
+    this.scoresAt = Date.now();
+  }
+  /** False until those have been read once. */
+  get scored(): boolean {
+    return (this.wasScored ||= !!this.db.meta("season_read"));
+  }
+  private wasScored = false;
+
+  /** Follows the events of some contracts from where `key` says it was. The first time from now on, or with `all` from the oldest there are. */
+  private async walk(key: string, filters: rpc.Api.EventFilter[], all: boolean, each: (events: rpc.Api.EventResponse[]) => Promise<void> | void) {
     const latest = (await patient(() => this.chain.getLatestLedger())).sequence;
-    let cursor = this.db.meta("feed_cursor");
+    let cursor = this.db.meta(key);
     const first = async () => {
-      if (!this.db.meta("feed_cursor")) return this.chain.getEvents({ startLedger: latest, filters, limit: 200 });
+      if (!all && !this.db.meta(key)) return this.chain.getEvents({ startLedger: latest, filters, limit: 200 });
       const { oldestLedger } = await patient(() => this.chain.getHealth());
       return this.chain.getEvents({ startLedger: Math.min(Math.max(FIRST_DEPLOY_LEDGER, oldestLedger + 1), latest), filters, limit: 200 });
     };
@@ -512,8 +553,8 @@ export class Feed {
       return first();
     });
     for (let i = 0; i < 60; i++) {
-      await this.apply(page.events as rpc.Api.EventResponse[]);
-      this.db.setMeta("feed_cursor", page.cursor);
+      await each(page.events as rpc.Api.EventResponse[]);
+      this.db.setMeta(key, page.cursor);
       if (cursorLedger(page.cursor) >= latest - 1) return;
       const at = page.cursor;
       page = await patient(() => this.chain.getEvents({ cursor: at, filters, limit: 200 }));
