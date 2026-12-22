@@ -238,7 +238,7 @@ export function Unlock() {
         <ErrorBox error={s.error} onRetry={() => void store.load()} />
       </div>
     );
-  if (s.standing === "loading" || w.restoring) return <div className="writer closed" role="status" aria-label="Opening your chat" />;
+  if (s.standing === "loading" || !s.settled) return <div className="writer closed" role="status" aria-label="Opening your chat" />;
   return (
     <div className="writer closed">
       <span className="unlock">
