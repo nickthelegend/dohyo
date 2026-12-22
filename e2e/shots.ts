@@ -64,8 +64,8 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/${name}${tag}-${w}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
     console.log(`${name}${tag}-${w}: overflow ${over}, errors ${errors.length}${errors.length ? " " + errors.slice(0, 3).join(" | ") : ""}`);
-    const a = (await page.evaluate(AUDIT)) as Record<"low" | "tiny" | "small", [string, string][]>;
-    for (const k of ["low", "tiny", "small"] as const) if (a[k].length) console.log(`   ${k}: ${a[k].slice(0, 12).map(([t, v]) => `"${t}" ${v}`).join(", ")}`);
+    const a = (await page.evaluate(AUDIT)) as Record<"wide" | "low" | "tiny" | "small", [string, string][]>;
+    for (const k of ["wide", "low", "tiny", "small"] as const) if (a[k].length) console.log(`   ${k}: ${a[k].slice(0, 12).map(([t, v]) => `"${t}" ${v}`).join(", ")}`);
   }
   await page.close();
 }

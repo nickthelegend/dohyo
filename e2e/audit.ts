@@ -1,6 +1,6 @@
 /**
  * What a screenshot can't show, measured on the page: text under 4.5:1 (3:1 when large), text under 13 px,
- * and touch targets under 44 px. Text over artwork is skipped, because its background isn't one colour.
+ * touch targets under 44 px, and anything that runs past the right edge (a clipped page reports no overflow). Text over artwork is skipped, because its background isn't one colour.
  * Runs in the page, so it is a string: no build step sits between this and the browser.
  */
 export const AUDIT = `(() => {
@@ -42,5 +42,11 @@ export const AUDIT = `(() => {
     const h = a.content !== "none" && a.position === "absolute" ? Math.max(r.height, parseFloat(a.height) || 0) : r.height;
     if (h < 43.5) small.set(label(e), Math.round(r.width) + "x" + Math.round(h));
   }
-  return { low: [...low], tiny: [...tiny], small: [...small] };
+  const wide = new Map();
+  const cut = (e) => { for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { if (getComputedStyle(n).overflowX !== "visible") return true; } return false; };
+  for (const e of document.querySelectorAll("main *, .page *")) {
+    const r = e.getBoundingClientRect();
+    if (r.right > innerWidth + 1 && r.width > 0 && r.left < innerWidth && !cut(e)) wide.set(label(e), Math.round(r.right - innerWidth) + "px");
+  }
+  return { wide: [...wide], low: [...low], tiny: [...tiny], small: [...small] };
 })()`;
