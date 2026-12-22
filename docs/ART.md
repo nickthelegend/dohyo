@@ -46,7 +46,7 @@ The full drawings are not in the repo. Two scripts make the app's files from the
 | `kaji-<mood>.webp` | [`scripts/web-art.py`](../scripts/web-art.py) | The mascot's moods |
 | `ring-mark*`, `ring-icon-64`, `share-card` | the same | The name's mark (the ring from above: straw rope, two starting lines), the browser icon, the card of a shared link |
 | `tab-*`, `rank-*`, `tile-*` and other things | the same, by name | The tab icons, the six belts of the ranks, objects. They keep the file names of the first set |
-| `ring-*`, `push-*`, `nose-to-nose`, `bell-strike`, `pot-night`, `squad-house`, `royale-ring`, `tunnel`, `winner`, `training` | the same | The scenes, edge to edge, under 400 KB each |
+| `ring-*`, `push-*`, `nose-to-nose`, `bell-strike`, `pot-night`, `squad-house`, `royale-ring`, `royale-floor`, `royale-floor-tall`, `tunnel`, `winner`, `training` | the same | The scenes, edge to edge, under 400 KB each |
 
 [`apps/web/src/art.ts`](../apps/web/src/art.ts) lists every place a picture can stand and the file that stands there.
 No other file in the app names a picture, except the page's head ([`head.ts`](../apps/web/src/head.ts)).
