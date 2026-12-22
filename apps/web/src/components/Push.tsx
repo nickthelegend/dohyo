@@ -1,5 +1,6 @@
 /** What the ring lends to the rest of a fight's page: the round faces of the two, and the stickers that fly over them. */
-import { fighterOf, isBot } from "../art";
+import { faceOf } from "../fighters";
+import { usePicture } from "../lib/names";
 import { useReducedMotion } from "motion/react";
 import { AnimatePresence, m } from "./motion";
 import { stickerById } from "../chat/stickers";
@@ -11,7 +12,8 @@ export const pushOf = (a: number | null, b: number | null) => leadIn(a, b, null)
 
 /** The face of whoever stands in the ring, for every other place on a fight's page that means the same fighter. */
 export function RingFace({ who, src, corner, size, ring }: { who?: string | null; /** A face from the bout, looking right like all of those. */ src?: string; corner: "a" | "b"; size: number; ring?: "you" | "opp" | "gold" }) {
-  const face = <img className={`ring-face ${corner === "b" && (src || !isBot(who)) ? "b" : ""}`} src={src ?? fighterOf(who, corner).face} width={size} height={size} alt="" />;
+  const picture = usePicture(who ?? "");
+  const face = <img className={`ring-face ${corner === "b" ? "b" : ""}`} src={src ?? faceOf(who, picture)} width={size} height={size} alt="" />;
   return ring ? <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{face}</span> : face;
 }
 
