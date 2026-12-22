@@ -20,7 +20,9 @@ import { Refused, refuse } from "./errors.ts";
 import { Facts, Feed } from "./facts.ts";
 import { Limits, type LimitKind } from "./limits.ts";
 import * as notes from "./notices.ts";
+import { podium, taunt } from "./fights.ts";
 import * as people from "./people.ts";
+import * as posts from "./posts.ts";
 import { search } from "./search.ts";
 import { SignIn, allowedHomes, loadSecrets, type Secrets, type Viewer } from "./sign-in.ts";
 import * as squads from "./squads.ts";
@@ -148,9 +150,14 @@ export class Social {
         const notice = notes.writeNotice(x, ref.id, viewer);
         return notice && { type: "notice", notice };
       }
-      case "post":
-      case "post_changed":
-        return null;
+      case "post": {
+        const p = posts.postRow(x, ref.id);
+        return p && !p.deleted && posts.maySeePost(x, p, viewer) ? { type: "post", post: posts.writePost(x, p, viewer) } : null;
+      }
+      case "post_changed": {
+        const p = posts.postRow(x, ref.id);
+        return p && posts.maySeePost(x, p, viewer) ? { type: "post_changed", id: p.id, ...posts.counts(x, p.id), call: posts.callOf(x, p), ...(p.deleted ? { deleted: true } : {}) } : null;
+      }
       default:
         return ref;
     }
@@ -158,6 +165,7 @@ export class Social {
 
   private cardMoved(ref: CardRef) {
     for (const m of this.x.db.all<{ id: number; channel: string }>("SELECT id, channel FROM messages WHERE card = ? ORDER BY id DESC LIMIT 200", keep(ref))) this.x.bus.publish(chat.scopeOf(m.channel), { type: "card", channel: m.channel, id: m.id });
+    for (const p of this.x.db.all<{ id: number }>("SELECT id FROM posts WHERE call = ? ORDER BY id DESC LIMIT 200", keep(ref))) this.x.bus.publish("all", { type: "post_changed", id: p.id });
   }
   /** Seats are taken and given up on chain. A friend who takes one stops being a friend: they are more than that now. */
   private seatsMoved(before: string[], now: string[], squad: string) {
@@ -238,6 +246,10 @@ export class Social {
       "invite.revoke": { limit: "squad", do: (x, v, s) => squads.revokeInvite(x, v, s.body) },
       "squad.join": { limit: "squad", do: (x, v, s) => squads.join(x, v, s.body) },
       "squad.leave": { limit: "squad", do: (x, v, s) => squads.leave(x, v, s.body) },
+      "post.send": { limit: "post", do: (x, v, s) => posts.send(x, v, s) },
+      "post.like": { limit: "react", do: (x, v, s) => posts.like(x, v, s) },
+      "post.delete": { limit: "react", do: (x, v, s) => posts.remove(x, v, s.body) },
+      "taunt.throw": { limit: "taunt", do: (x, v, s) => taunt(x, v, s.body) },
       "session.end": {
         limit: "other",
         do: (x, v, s) => () => {
@@ -343,6 +355,7 @@ export class Social {
     const session = this.viewer(req);
     const viewer = session?.address ?? null;
     const signedIn = () => viewer ?? refuse("SIGN_IN", "Sign in first.");
+    if (x.feed && !x.feed.ready && path !== "/events" && path !== "/look") return refuse("CHAIN_DOWN", "This server is still reading the squads and fights from testnet. Try again in a few seconds.", { retryAfter: 3 });
     if (path === "/act" && post) {
       signedIn();
       return this.act(session!, (await body(req)) as unknown as Signed);
@@ -366,7 +379,7 @@ export class Social {
       switch (path) {
         case "/look": {
           if (!Array.isArray(b.open) || b.open.length > 50) return refuse("BAD_INPUT", "Say which channels are open.");
-          const open = b.open.map(String).filter((id) => chat.mayRead(x, id, viewer));
+          const open = b.open.map((id) => String(id).slice(0, 200)); // whether they may read each one is asked with every event
           if (!x.bus.look(String(b.stream), session, open, watched(b.clash))) return refuse("NOT_FOUND", "That stream has closed.");
           return { ok: true };
         }
@@ -407,6 +420,10 @@ export class Social {
         return people.followRequests(x, signedIn());
       case "/notices":
         return notes.notices(x, signedIn(), number(q.get("before")));
+      case "/podium":
+        return podium(x, viewer);
+      case "/posts":
+        return posts.feed(x, viewer, { before: number(q.get("before")), of: q.get("of") ? account(q.get("of")) : undefined, following: q.get("following") === "true" });
       case "/search":
         return search(x, q.get("q"), viewer);
       case "/discover":
@@ -417,6 +434,8 @@ export class Social {
       const c = await fresh(decode(messages[1]));
       return chat.page(x, c.id, viewer, { before: number(q.get("before")), around: number(q.get("around")), limit: number(q.get("limit")) });
     }
+    const aPost = /^\/posts\/(\d{1,15})$/.exec(path);
+    if (aPost) return posts.thread(x, Number(aPost[1]), viewer);
     const someone = /^\/people\/([A-Z2-7]{56})(\/followers|\/following)?$/.exec(path);
     if (someone) {
       const who = account(someone[1]);

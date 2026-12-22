@@ -215,6 +215,9 @@ export class Facts {
   betsIn(room: number, lockTs: number): BetFact[] {
     return [...this.bets.values()].filter((b) => b.room === room && b.lockTs === lockTs);
   }
+  openBets(): BetFact[] {
+    return [...this.bets.values()].filter((b) => b.status === "Open");
+  }
   roundsOver(room: number, lockTs: number, hash?: string) {
     this.tell({ kind: "round", room, lockTs, hash });
   }
@@ -272,6 +275,7 @@ export class Feed {
         await this.follow();
         if (!ready) {
           await this.readAll();
+          this.db.setMeta("feed_ready", "1");
           ready = true;
         }
         if (Date.now() - this.recordsAt > RECORDS_EVERY) await this.records();
@@ -286,6 +290,11 @@ export class Feed {
     };
     void step();
   }
+  /** False until testnet has been read once. Before that, an empty list or a zero would be a guess. */
+  get ready(): boolean {
+    return (this.wasReady ||= !!this.db.meta("feed_ready"));
+  }
+  private wasReady = false;
   stop() {
     this.stopped = true;
     clearTimeout(this.timer);
@@ -313,12 +322,14 @@ export class Feed {
       before = BigInt(page.at(-1)!.id);
     }
     for (const c of [...this.facts.running.values()]) await this.clash(c.id);
+    for (const b of this.facts.openBets()) await this.bet(b.room, b.lockTs, b.player);
     for (const r of await this.agon.royale.list(0n, 20)) this.facts.putRoyale(royaleFact(r));
     await this.records();
   }
 
   private async records() {
-    for (const s of this.facts.squads.values()) if (s.vault) await this.record(s.id);
+    const vaults = [...this.facts.squads.values()].filter((s) => s.vault);
+    for (let i = 0; i < vaults.length; i += 5) await Promise.all(vaults.slice(i, i + 5).map((s) => this.record(s.id)));
     this.recordsAt = Date.now();
   }
   async record(squad: string) {
@@ -366,6 +377,13 @@ export class Feed {
     const board = await this.board();
     const mine = board?.find((r) => r.player === who)?.points ?? 0;
     return mine > 0 ? 1 + board!.filter((r) => r.points > mine).length : null;
+  }
+  /** This season's week, in unix seconds. */
+  week(): Promise<{ from: number; to: number } | null> {
+    return this.remember("week", 60_000, async () => {
+      const s = await this.agon.season.summary(await this.agon.season.season());
+      return { from: Number(s.start_ts), to: Number(s.end_ts) };
+    });
   }
   private board() {
     return this.remember("board", 60_000, async () => (await this.agon.season.board(await this.agon.season.season())).map((r) => ({ player: r.player, points: r.points })));
