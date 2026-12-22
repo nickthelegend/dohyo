@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-22T01:09:44.206Z",
+  "written": "2026-12-22T02:01:12.624Z",
   "network": "testnet",
   "transactions": [
     {
@@ -1729,6 +1729,228 @@
       "hash": "2699a822b331a6a8592c4f11ce57cc5bab74466ab983dff420864710cffe9279",
       "ledger": 6375613,
       "at": "2026-12-22T01:08:42Z"
+    },
+    {
+      "label": "Clash #40 knockout",
+      "hash": "e2d5c39d52ed1477985f96241c8617f21175175c4b3929d87ecb8a2d846315f9",
+      "ledger": 6375636,
+      "at": "2026-12-22T01:10:37Z"
+    },
+    {
+      "label": "Clash #42 opened, 1.00 XLM a corner",
+      "hash": "80a46a36799c875a26febf16dcb19e4cf1e544a85a1c7c0b851fffd2c987ed11",
+      "ledger": 6375671,
+      "at": "2026-12-22T01:13:32Z"
+    },
+    {
+      "label": "Clash #42 matched",
+      "hash": "7a4e4ae109343fe09a57a3abee081b78d0099585650c32020e5c5bc5fd204ff5",
+      "ledger": 6375673,
+      "at": "2026-12-22T01:13:42Z"
+    },
+    {
+      "label": "Clash #43 opened, 2.00 XLM a corner",
+      "hash": "990b916706482a62cf2191fc101ed8552550e74f8985a35b01b529130586b813",
+      "ledger": 6375676,
+      "at": "2026-12-22T01:13:57Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "8bbf7cadd689fb7ed02a5cbdebd8029d72e710b4275a399d2ebd133840f117d4",
+      "ledger": 6375678,
+      "at": "2026-12-22T01:14:07Z"
+    },
+    {
+      "label": "Clash #43 matched",
+      "hash": "5dd28291865e9a62531c18c4886fbc7fce59ab0faa42576608f163adfb02f422",
+      "ledger": 6375678,
+      "at": "2026-12-22T01:14:07Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Up",
+      "hash": "f56e64dd9ad26dcb93bc6a7a3ef9b2c0b7c1b787d34c2782a09d4d56801818ef",
+      "ledger": 6375680,
+      "at": "2026-12-22T01:14:17Z"
+    },
+    {
+      "label": "Talos registered as a house bot",
+      "hash": "f3898e30801c380bd1423dd10c3a5e790244e8816b84140fab5e5f56c741776d",
+      "ledger": 6375681,
+      "at": "2026-12-22T01:14:22Z"
+    },
+    {
+      "label": "Milon registered as a house bot",
+      "hash": "0f9492b1fecfc8826a09e98968254becb24818beb13066afbd94710ff25cf90d",
+      "ledger": 6375681,
+      "at": "2026-12-22T01:14:22Z"
+    },
+    {
+      "label": "Atalanta registered as a house bot",
+      "hash": "d3a7989abd7c209017ba8ff946be3b71a1f724dd5e0af65b923cb6fd324f3dc7",
+      "ledger": 6375681,
+      "at": "2026-12-22T01:14:22Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Down",
+      "hash": "9c157083881dd07b0daadcec0e6a15973eb5ec40520f1b2614b0617d56fcc263",
+      "ledger": 6375681,
+      "at": "2026-12-22T01:14:22Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "d38cb11bec5385a9671b53d7711b47901137147d26cd36fdfac5a346d3a8c174",
+      "ledger": 6375682,
+      "at": "2026-12-22T01:14:27Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "3d05fabe5c795382a27f6965038d7704a6c499dbb255a3ada80c25ba1ab65c5c",
+      "ledger": 6375683,
+      "at": "2026-12-22T01:14:32Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "e907ea77e80143d27e18703a45ab091f47eae9ce80f1a543e0827847e46427c0",
+      "ledger": 6375683,
+      "at": "2026-12-22T01:14:32Z"
+    },
+    {
+      "label": "Squad Night Owls started",
+      "hash": "3ccfdfc4ec6940ed105efd647a334e2ed5dc84a64da270bc8cd16c9aba2854d9",
+      "ledger": 6375683,
+      "at": "2026-12-22T01:14:32Z"
+    },
+    {
+      "label": "Squad #9: seat 2 of 3 taken",
+      "hash": "633e7e8aa033871254026017ade730ebdcced935b0903ea5cb006feaaa1a8d90",
+      "ledger": 6375684,
+      "at": "2026-12-22T01:14:37Z"
+    },
+    {
+      "label": "Clash #40 recorded for the season, no points",
+      "hash": "a6a6e53bff869b720862e533b97007640e64c4b4db392afdb0e4f9d91e566141",
+      "ledger": 6375684,
+      "at": "2026-12-22T01:14:37Z"
+    },
+    {
+      "label": "Squad #9: seat 3 of 3 taken; Squad #9: vault opened, 2 of 3 to move it",
+      "hash": "87950966b39dd749248cc622ceb30a5bbc766fb9628cfba4c2dde38a681f3f49",
+      "ledger": 6375685,
+      "at": "2026-12-22T01:14:42Z"
+    },
+    {
+      "label": "Clash #39 recorded for the season, no points",
+      "hash": "91a191a5f4b2545afbd7eb327e10be9b0f627ea64d15781682652c29353a9775",
+      "ledger": 6375685,
+      "at": "2026-12-22T01:14:42Z"
+    },
+    {
+      "label": "Clash #38 recorded for the season, no points",
+      "hash": "4250464c785e14fc3a86fe65382006128eeeaad0103cc128fa76cfca3d775e3f",
+      "ledger": 6375686,
+      "at": "2026-12-22T01:14:47Z"
+    },
+    {
+      "label": "Clash #44 opened, 2.00 XLM a corner",
+      "hash": "2088d32b885735c0e01ff2fee0aa1cbb7f560d198c34f83949a9ea8bede3367c",
+      "ledger": 6375690,
+      "at": "2026-12-22T01:15:07Z"
+    },
+    {
+      "label": "Clash #44 matched",
+      "hash": "fe8678c37d56fc03e0e7ba29a7603eccaaeac6cdb63289498177433043ca3620",
+      "ledger": 6375692,
+      "at": "2026-12-22T01:15:17Z"
+    },
+    {
+      "label": "Season pot: 5.00 XLM added, now 45.00 XLM",
+      "hash": "2eadcc26552f3f066c0bbb27f3e03d6fccc92733e88cf7f68fbeef3009f12308",
+      "ledger": 6375694,
+      "at": "2026-12-22T01:15:27Z"
+    },
+    {
+      "label": "Clash #41 knockout",
+      "hash": "1992e2be89710b7b47b69177b5265bf6460cc0849ce33e36047d294c03e16164",
+      "ledger": 6375697,
+      "at": "2026-12-22T01:15:42Z"
+    },
+    {
+      "label": "Clash #43 knockout",
+      "hash": "a381c138775e28d36ec314042ea8905f7ac1f3d55bf396a8aa1f6ad0518fcb16",
+      "ledger": 6375758,
+      "at": "2026-12-22T01:20:47Z"
+    },
+    {
+      "label": "Clash #42 knockout",
+      "hash": "ce453c0f1718d5a3aa3436a4f8bee8ce4bf0fc2dd16b9cd7414940ea3454c821",
+      "ledger": 6375760,
+      "at": "2026-12-22T01:20:57Z"
+    },
+    {
+      "label": "Clash #45 opened, 2.00 XLM a corner",
+      "hash": "c4730fcccd4073f51f4c1aebc1b7aac5cb0ae6ea0c140fa3545eb2ba9da325ed",
+      "ledger": 6375761,
+      "at": "2026-12-22T01:21:02Z"
+    },
+    {
+      "label": "Room #1 round settled, pool 2.00 XLM",
+      "hash": "92b5d52f0d2c0ac6318acb9dd9a212532d4b055cbf4240ed1f155196b38f4295",
+      "ledger": 6375762,
+      "at": "2026-12-22T01:21:07Z"
+    },
+    {
+      "label": "Clash #45 matched",
+      "hash": "eb324afed6b078865e3188076e3eeba4bd8fda3c0190cb9f6aeb6343d47cc2bc",
+      "ledger": 6375763,
+      "at": "2026-12-22T01:21:12Z"
+    },
+    {
+      "label": "Season: +10 points, 10 in all; Clash #43 recorded for the season",
+      "hash": "1bc6dcfe6430a575aab4e078b2897bf6ec7d06505721921914beff6ffd256ede",
+      "ledger": 6375764,
+      "at": "2026-12-22T01:21:17Z"
+    },
+    {
+      "label": "Clash #44 knockout",
+      "hash": "f678a7afd1090d16ae352affe2020b22044078bf7dabb2e5fd5ec97c45479a1e",
+      "ledger": 6375815,
+      "at": "2026-12-22T01:25:32Z"
+    },
+    {
+      "label": "Season: +3 points, 3 in all; Clash #44 recorded for the season",
+      "hash": "e5c8099316ee54e936ae225113595071613993c4f3a2fc66b7284452d1f1f478",
+      "ledger": 6375818,
+      "at": "2026-12-22T01:25:47Z"
+    },
+    {
+      "label": "Clash #46 opened, 1.00 XLM a corner",
+      "hash": "9519efcfea039c46e738dcc08bb710e85c1dc6c905e67620eedd87d2cf6c5f2c",
+      "ledger": 6375851,
+      "at": "2026-12-22T01:28:32Z"
+    },
+    {
+      "label": "Clash #46 matched",
+      "hash": "d4a92377cce100af2006de857e09b5af5bf7209e57d8ab8d750dbfceca133270",
+      "ledger": 6375853,
+      "at": "2026-12-22T01:28:42Z"
+    },
+    {
+      "label": "Clash #46 knockout",
+      "hash": "b5b72fc3e1b2e7aa19e7b618cf7e550fa28f440af82544f95f4d497680d5b2f7",
+      "ledger": 6376110,
+      "at": "2026-12-22T01:50:07Z"
+    },
+    {
+      "label": "Clash #45 knockout",
+      "hash": "5ed3a76674ad62b921426a5bb2a291b5a3d27eb440051768150c6fa2eb69808d",
+      "ledger": 6376111,
+      "at": "2026-12-22T01:50:12Z"
+    },
+    {
+      "label": "Season: +10 points, 20 in all; Clash #45 recorded for the season",
+      "hash": "6cff687c84f4fefa706358c733495cb3391dce4fadf54ea806648b1ccedb6b17",
+      "ledger": 6376115,
+      "at": "2026-12-22T01:50:32Z"
     },
     {
       "label": "Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",

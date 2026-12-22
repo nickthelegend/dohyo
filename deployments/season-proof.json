@@ -49,6 +49,10 @@
     {
       "label": "Recorded clash #18 for the season",
       "hash": "1fd5d30c4f33cb9580f159c1636eb83dcda611d08a56bd515828d92769f46e76"
+    },
+    {
+      "label": "Closed season 998831 and paid the top 3",
+      "hash": "b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14"
     }
   ],
   "board": [
@@ -63,6 +67,20 @@
     {
       "player": "GD3342ZLFWJUQQDHQ7MZ32MERHXX5C7WZMWJZS7NGQYSXMYVKTTLJDQM",
       "points": 28
+    }
+  ],
+  "paid": [
+    {
+      "who": "GBXHFKQG4Q67OQSEXDMAKDL5AJABW55C5KYWILAFK5TW2HNLXD2HWLDY",
+      "amount": "50.00 XLM"
+    },
+    {
+      "who": "GCVCVZS24INUVZL7LHDODSEMGHC7ZVFLB6TIE43HF4DK4SS6AF5LDPW4",
+      "amount": "30.00 XLM"
+    },
+    {
+      "who": "GD3342ZLFWJUQQDHQ7MZ32MERHXX5C7WZMWJZS7NGQYSXMYVKTTLJDQM",
+      "amount": "20.00 XLM"
     }
   ]
 }
