@@ -11,6 +11,8 @@ const keep = process.argv.find((a) => a.startsWith("--keep="))?.slice(7);
 mkdirSync(out, { recursive: true });
 interface Kept {
   squad?: string;
+  /** The number behind the names of the two people e2e/people.ts brought together, for its second part. */
+  pair?: number;
   players: Record<string, { address: string; passkeys: unknown[] }>;
 }
 export const kept: Kept = keep && existsSync(keep) ? (JSON.parse(readFileSync(keep, "utf8")) as Kept) : { players: {} };
