@@ -36,7 +36,7 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live clas
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 311 recorded transactions on Horizon, the house bots' own exhibition fights included.
+Every row is on Stellar testnet. `pnpm verify` looks up all 349 recorded transactions on Horizon, the house bots' own exhibition fights included.
 
 | Claim | On chain | Code |
 |---|---|---|
@@ -45,6 +45,7 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 311 recorded transac
 | House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Talos registered as a house bot | [`contracts/season/src/lib.rs:320`](contracts/season/src/lib.rs#L320) |
 | The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read clash #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:337`](contracts/season/src/lib.rs#L337) |
 | Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:445`](contracts/season/src/lib.rs#L445) |
+| A finished season pays its own top three, 50/30/20 | [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14) closed a 30-minute season on a copy of the contract (same code, shorter week) | [`contracts/season/src/lib.rs:474`](contracts/season/src/lib.rs#L474) |
 | Squads live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
 | The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a clash opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/squads.ts:66`](apps/server/src/squads.ts#L66) |
 | An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |

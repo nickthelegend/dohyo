@@ -17,7 +17,7 @@ Your own verdict comes with Reflector's next prices, five to ten minutes after y
 ```bash
 pnpm verify
 ```
-It looks up all 311 transactions this repo claims on `horizon-testnet.stellar.org`. All must be `successful`.
+It looks up all 349 transactions this repo claims on `horizon-testnet.stellar.org`. All must be `successful`.
 
 ## 3. Read the chain yourself
 ```bash
@@ -27,6 +27,7 @@ Queries Agon's contract events, finds the clash #4 settle call to the Clash cont
 
 ## 4. What to open on stellar.expert
 - **Clash #4 settle**, a Reflector-priced knockout paid in one tx: [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece)
+- **A finished season paid its own top three**, 50/30/20 in one call: [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14)
 - **A squad's vault, deployed by the contract** in the call that seats the third member: [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193)
 - **Squad 2-of-3**, a clash opened from a vault with two passkey signatures: [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260)
 - **Session-key bet**, a player betting without a passkey prompt: [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444)
