@@ -82,13 +82,14 @@ One real top-up, Dec 22 15:33 UTC: an account that could spend 2 XLM paid 18.21 
 The chat waits until a new server has read every squad, room and fight from testnet once. Measured on Dec 22 2026 against
 `soroban-testnet.stellar.org`:
 
-| | Before | Now |
+| First read | Before | Now |
 |---|---|---|
-| First read, one set of contracts | 29 s | 3.1 to 3.2 s |
-| First read, two sets | 73 s | 3.9 to 4.1 s |
+| Node 26.5, one set of contracts | 29 to 30 s | 3.1 to 3.8 s |
+| Node 26.5, two sets | 73 s | 3.9 to 4.1 s |
+| Node 22.22, one set | 13.5 s | 3.9 s |
 
-Half of that was our own reading, one squad after another. The rest was Node 26: its `fetch` sends everything for one host over a
-single HTTP/2 connection and waits for each answer before the next request.
+There were two causes. We asked for each squad on its own. And Node 26's `fetch` sends everything for one host over a single HTTP/2
+connection and waits for each answer before the next request.
 
 | Six requests at once | Until the last answer |
 |---|---|
