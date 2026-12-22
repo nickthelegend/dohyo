@@ -39,4 +39,4 @@ Each of these is refused on chain in `contracts/*/src/test.rs`: settling early o
 
 ## Known limits
 - No audit. Contracts are not upgradeable. Testnet only.
-- A squad's clash is open to anyone, another squad's vault included. Nothing pairs squads up.
+- **Squad against squad** is paired by the server, from a list in its memory: same stake, different calls, nobody in both squads. It can pair badly or not at all, but it can't move a vault. The clash it proposes is reserved on chain for the rival's vault, each squad signs its own side, and if the rival never signs the stake goes back. Squad members' addresses are public, so somebody else could put a squad on the list. Its members would then see a vote that nothing obliges them to sign.
