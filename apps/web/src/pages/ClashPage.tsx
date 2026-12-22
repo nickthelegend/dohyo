@@ -149,7 +149,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
     <div className="screen clash">
       <div className="room-cols">
       <div className="clash-main">
-      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Fight"} #${c.id}`} />
+      <Bar back="/play/clash" title={`${isWar ? "War" : "Fight"} #${c.id}`} />
       {off ? (
         <CalledOff c={c} ph={ph} pair={pair}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />

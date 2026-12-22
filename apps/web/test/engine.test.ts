@@ -135,23 +135,27 @@ describe("the bout's engine", () => {
     // And it is still a throw, not a fall.
     expect(highest).toBeGreaterThan(150);
   }, 60_000);
-  it("the winner's fist stays in the picture through every jump, and on a tall screen one of the jumps is a big one", () => {
+  it("the winner's fist stays below the words through every jump, and on a tall screen one of the jumps is a big one", () => {
     const out: string[] = [];
-    for (const [w, h] of [[390, 398], [390, 342], [823, 420], [1204, 510], [1204, 450]])
+    for (const [w, h, names] of [[390, 398, 0], [390, 398, 142], [390, 342, 0], [823, 420, 0], [1204, 510, 0], [1204, 450, 0], [823, 460, 136]])
       for (const p of NAMES)
         for (const side of ["a", "b"] as const) {
           sheet = [w, h];
           const b = side === "a" ? at(0.6, { a: lookOf(p), b: lookOf("sugi") }) : at(-0.6, { a: lookOf("sugi"), b: lookOf(p) });
+          b.under(names);
           b.end(side);
-          wind(1.6);
-          let [top, high] = [0, 0];
-          for (let t = 1.6; t < 9; t += 1 / 60) {
+          wind(1.76);
+          let [top, high, feet] = [0, 0, 0];
+          for (let t = 1.76; t < 9; t += 1 / 60) {
             wind(1 / 60);
             const x = b.see();
-            top = Math.max(top, -x.top);
+            top = Math.max(top, names - x.top);
             high = Math.max(high, x.hop);
+            // From the moment the winner has the picture alone, until the loser is back in it.
+            if (t < 2.25 || t > 7) feet = Math.max(feet, x.low - h);
           }
-          if (top > 1) out.push(`${p} loses ${top.toFixed(0)} px at the top at ${w}x${h}`);
+          if (top > 1) out.push(`${p} goes ${top.toFixed(0)} px over the edge or into the words at ${w}x${h}`);
+          if (feet > 3) out.push(`${p} wins and somebody's feet are ${feet.toFixed(0)} px below the picture at ${w}x${h}`);
           if (w < h * 1.7 && high < 100) out.push(`${p} jumps only ${high.toFixed(0)} units at ${w}x${h}`);
           b.stop();
         }

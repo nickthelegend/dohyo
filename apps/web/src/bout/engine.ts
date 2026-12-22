@@ -378,8 +378,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   const alone = () => phase === "over" && out === OUT && since >= 2.3 && since < 5.8;
   /** How fast to jump for joy: as wanted, but no higher than the picture goes while the loser has to stay in it too. */
   function joy(m: Man, v: number) {
-    const room = Math.min(W / (vw / vh), H + OVER) * 0.97 - cutOf(m).h * PX - 16 - (out.z + 34);
-    return alone() ? v : Math.min(v, Math.sqrt(2 * FALL * Math.max(12, room)));
+    const room = Math.min(W / (vw / vh), H + OVER) * 0.97 * (1 - names / vh) - cutOf(m).h * PX - 16 - (out.z + 34);
+    return alone() ? v : Math.min(v, Math.sqrt(2 * FALL * Math.max(8, room)));
   }
   /** How far a shaking picture moves at its edge. */
   const rattle = () => 32 * trauma * trauma;
@@ -646,9 +646,9 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       cam.y = clamp(cam.y, seat.low - cam.h / 2, Math.max(seat.low - cam.h / 2, seat.top - over + cam.h / 2));
       cam.x = clamp(cam.x, seat.right + 8 - cam.w / 2, Math.max(seat.right + 8 - cam.w / 2, seat.left - 8 + cam.w / 2));
     }
-    // And whoever jumps for joy takes the picture up with them.
+    // And whoever jumps for joy takes the picture up with them, so they never jump into the words above.
     const top = Math.min(...there().map((m) => (m.pose === "win" ? body(m).top : Infinity)));
-    if (phase === "over" && !still) cam.y = Math.min(cam.y, top - over + cam.h / 2);
+    if (phase === "over" && !still) cam.y = Math.min(cam.y, top - rattle() - 3 + (0.5 - names / vh) * cam.h);
     cam.cx = clamp(cam.x, cam.w / 2, W - cam.w / 2);
     cam.cy = clamp(cam.y, cam.h / 2 - OVER, H - cam.h / 2);
   }
