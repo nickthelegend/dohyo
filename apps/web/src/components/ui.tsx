@@ -238,7 +238,7 @@ export function Empty({ art, children }: { art: string; children: ReactNode }) {
 export function FeeLine({ xlm }: { xlm: string }) {
   return (
     <p className="fee-line" role="status">
-      Network fee up to <b className="num">{xlm} XLM</b>, paid by Agon
+      Network fee about <b className="num">{xlm} XLM</b>, paid by Agon
     </p>
   );
 }
