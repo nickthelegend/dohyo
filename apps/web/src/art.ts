@@ -118,13 +118,21 @@ const hash = (s: string) => {
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return (h ^ (h >>> 16)) >>> 0;
 };
-/** A player's picture, picked from their address so it never changes. */
-export function avatarOf(address?: string | null) {
+/** The pictures a player can choose, by the id their profile keeps: a face, then a look. A new drawing keeps the id. */
+const PICTURES = new Map<string, string>(FACES.flatMap((f, i) => LOOKS.map((l) => [`f${i + 1}${l.replace(".webp", "")}`, f.replace(".webp", l)] as const)));
+export const PICTURE_FACES = FACES.map((_, i) => `f${i + 1}`);
+export const PICTURE_LOOKS = LOOKS.map((l) => l.replace(".webp", ""));
+/** The one that follows from an address, so nobody has to choose. */
+export function pictureOf(address: string) {
+  const h = hash(address);
+  return `f${(h % FACES.length) + 1}${PICTURE_LOOKS[Math.floor(h / FACES.length) % LOOKS.length]}`;
+}
+/** A player's picture: their own choice, or the one their address gives them. A house bot's face is never anybody's choice. */
+export function avatarOf(address?: string | null, chosen?: string) {
   const bot = houseName(address);
   if (bot && HOUSE_FACES[bot]) return HOUSE_FACES[bot];
   if (!address) return AVATARS[0];
-  const h = hash(address);
-  return FACES[h % FACES.length].replace(".webp", LOOKS[Math.floor(h / FACES.length) % LOOKS.length]);
+  return PICTURES.get(chosen ?? "") ?? PICTURES.get(pictureOf(address))!;
 }
 
 /* ---- what players pick from ---- */

@@ -72,7 +72,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
       data-source={live ? "coinbase" : "reflector"}
     >
       {small && <Quote symbol={symbol} small />}
-      <div className="pc-box" ref={box}>
+      <div className="pc-box" ref={box} data-tour="chart">
         {W > 0 && H > 0 && q.price !== null && points > 1 ? (
           <Plot symbol={symbol} rows={live ? rows : []} dots={q.dots} price={q.price} range={range} line={!live || !candle} bet={bet} decider={decider} note={still >= 20 ? `${Math.round(still)}% of rounds in 24 h were ties` : undefined} W={W} H={H} />
         ) : q.error && !points ? (

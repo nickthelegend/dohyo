@@ -11,14 +11,17 @@ import { ErrorBox, nameOf, useNames } from "../components/common";
 import { CoinToken, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { CallPick } from "../components/Desk";
+import { NewCall } from "../pages/Calls";
 import type { Plus } from "./Composer";
 
-export function usePlus(channel: string) {
-  const [open, setOpen] = useState<"challenge" | "share" | null>(null);
+/** `rival`: in a conversation between two, the challenge is for the other one only. */
+export function usePlus(channel: string, rival?: string) {
+  const [open, setOpen] = useState<"challenge" | "share" | "call" | null>(null);
   const w = useWallet();
   const plus: Plus[] = [
     { label: "Challenge", art: ART.clash, run: () => setOpen("challenge") },
     { label: "My fights", art: ART.tabPlay, run: () => setOpen("share") },
+    { label: "Call", art: ART.scroll, run: () => setOpen("call") },
   ];
   const send = (card: CardRef) => {
     setOpen(null);
@@ -27,7 +30,10 @@ export function usePlus(channel: string) {
   const sheets = (
     <>
       <Sheet open={open === "challenge"} onClose={() => setOpen(null)} title="Throw a challenge">
-        <Challenge onDone={send} />
+        <Challenge onDone={send} rival={rival} />
+      </Sheet>
+      <Sheet open={open === "call"} onClose={() => setOpen(null)} title="New call">
+        {open === "call" && <NewCall onDone={() => setOpen(null)} />}
       </Sheet>
       <Sheet open={open === "share"} onClose={() => setOpen(null)} title="My fights">
         {open === "share" && <Mine onPick={send} />}
@@ -37,19 +43,20 @@ export function usePlus(channel: string) {
   return { plus, sheets };
 }
 
-function Challenge({ onDone }: { onDone: (c: CardRef) => void }) {
+function Challenge({ onDone, rival }: { onDone: (c: CardRef) => void; rival?: string }) {
   const w = useWallet();
   const open = useOpenClash(true);
+  const names = useNames();
   const [sym, setSym] = useState("XLM");
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState(2);
-  const go = async () => onDone({ kind: "clash", id: String(await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, hold: true })) });
+  const go = async () => onDone({ kind: "clash", id: String(await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, hold: true, invited: rival })) });
   return (
     <>
       <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" />
       <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5, 10].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg block" disabled={!!w.busy} onClick={() => void go().catch(w.report)}>
-        {w.busy ? <span className="spinner" /> : null} Challenge everyone here
+        {w.busy ? <span className="spinner" /> : null} {rival ? `Challenge ${nameOf(names, rival)}` : "Challenge everyone here"}
       </button>
     </>
   );

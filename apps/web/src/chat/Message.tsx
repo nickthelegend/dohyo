@@ -9,6 +9,7 @@ import { Avatar } from "../components/ui";
 import { CardView } from "./Cards";
 import { jumbo, stickerById } from "./stickers";
 import { timeOf } from "./layout";
+import { feel } from "../lib/feel";
 
 const LINK = /(https?:\/\/[^\s<>"]+[^\s<>".,:;!?)\]}'])/g;
 /** Plain text with links and the people it names. React escapes the rest. */
@@ -46,7 +47,7 @@ export const Message = memo(function Message({ m, head, last, me, role, dm, lit,
   const bot = m.by !== "player";
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hold = {
-    onTouchStart: () => (press.current = setTimeout(() => (navigator.vibrate?.(10), onMenu?.(m)), 420)),
+    onTouchStart: () => (press.current = setTimeout(() => (feel("pop"), onMenu?.(m)), 420)),
     onTouchEnd: () => press.current && clearTimeout(press.current),
     onTouchMove: () => press.current && clearTimeout(press.current),
   };

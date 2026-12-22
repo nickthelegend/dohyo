@@ -7,11 +7,13 @@ import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
 import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
 import { ART, avatarOf } from "../art";
+import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
 
 /* ---------- art ---------- */
 export function Avatar({ address, size = 40, ring, className }: { address?: string | null; size?: number; ring?: "you" | "opp" | "gold"; className?: string }) {
-  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address)} width={size} height={size} alt="" loading="lazy" />;
+  const chosen = usePicture(address);
+  const img = <img className={`av ${className ?? ""}`} src={avatarOf(address, chosen)} width={size} height={size} alt="" loading="lazy" />;
   if (!ring) return img;
   return <span className={`av-ring ${ring === "gold" ? "" : ring}`}>{img}</span>;
 }
@@ -127,7 +129,7 @@ export function Seg<K extends string | number>({ items, value, onChange, label, 
 /** Up / Down, as Clashy's big Long / Short buttons. */
 export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; onChange: (up: boolean) => void; sm?: boolean; lockUp?: boolean; lockDown?: boolean }) {
   return (
-    <div className={`dir ${sm ? "sm" : ""}`} role="group" aria-label="Direction">
+    <div className={`dir ${sm ? "sm" : ""}`} data-tour="dir" role="group" aria-label="Direction">
       <button className="u" aria-pressed={up} disabled={lockUp} onClick={() => onChange(true)}>
         <span className="arr" aria-hidden="true">▲</span> Up
       </button>
@@ -146,6 +148,16 @@ export function Choice({ on, onClick, icon, title, sub }: { on: boolean; onClick
         <span className="c-title">{title}</span>
         <span className="c-sub">{sub}</span>
       </span>
+    </button>
+  );
+}
+
+/** On or off. The whole row is the switch. */
+export function Switch({ on, onChange, label, disabled }: { on: boolean; onChange: (on: boolean) => void; label: ReactNode; disabled?: boolean }) {
+  return (
+    <button className="switch" role="switch" aria-checked={on} disabled={disabled} onClick={() => onChange(!on)}>
+      <span className="grow">{label}</span>
+      <i aria-hidden="true" />
     </button>
   );
 }

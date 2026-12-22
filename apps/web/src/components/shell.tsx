@@ -4,8 +4,9 @@
  */
 import { ART } from "../art";
 import { useState, type ReactNode } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PRODUCT, stroopsToXlm } from "@agon/sdk";
+import { useStore } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { BackBtn } from "./ui";
 import { useJoin } from "./join";
@@ -15,36 +16,57 @@ import { Dot, Pill } from "./motion";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "tabHome" },
-  { to: "/play/rooms", label: "Rooms", icon: "tabRooms" },
-  { to: "/play", label: "Play", icon: "tabPlay" },
   { to: "/play/squads", label: "Squads", icon: "tabSquads" },
-  { to: "/me", label: "Profile", icon: "tabYou" },
+  { to: "/play", label: "Play", icon: "tabPlay" },
+  { to: "/chats", label: "Chats", icon: "scroll" },
+  { to: "/me", label: "You", icon: "tabYou" },
 ] as const;
+/** Under them on a desk. On a phone Play and Home lead to these. */
+const MORE = [
+  { to: "/calls", label: "Calls", icon: "cheer", on: /^\/calls/ },
+  { to: "/leaderboard", label: "Ranks", icon: "trophy", on: /^\/leaderboard/ },
+  { to: "/play/rooms", label: "Rooms", icon: "tabRooms", on: /^\/(play\/)?rooms/ },
+  { to: "/play/royale", label: "Royale", icon: "royale", on: /^\/(play\/)?royale/ },
+] as const;
+
+/** What waits for you behind a tab: letters, requests and notifications under Chats, mentions under Squads. */
+function useWaiting(): Partial<Record<string, number>> {
+  const { me } = useStore();
+  if (!me) return {};
+  return {
+    "/chats": me.unreadNotices + me.dms.reduce((n, d) => n + (d.muted || d.state === "request" ? 0 : d.unread), 0),
+    "/play/squads": me.squads.reduce((n, s) => n + s.mentions, 0),
+  };
+}
+const Badge = ({ n }: { n?: number }) => (n ? <span className="badge num">{n > 99 ? "99+" : n}</span> : null);
 
 /** Which tab a path belongs to (Play owns the arena and every game screen). */
 function tabOf(path: string) {
   if (path.startsWith("/home")) return "/home";
-  if (path.startsWith("/play/rooms") || path.startsWith("/rooms")) return "/play/rooms";
+  if (/^\/(chats|notices|search|calls)/.test(path)) return "/chats";
   if (path.startsWith("/play/squads") || path.startsWith("/squads")) return "/play/squads";
-  if (path.startsWith("/me") || path.startsWith("/u/")) return "/me";
-  if (path.startsWith("/play") || path.startsWith("/clash") || path.startsWith("/royale") || path.startsWith("/leaderboard")) return "/play";
+  if (path.startsWith("/me") || path.startsWith("/settings") || path.startsWith("/help")) return "/me";
+  if (path.startsWith("/u/")) return "";
+  if (path.startsWith("/play") || path.startsWith("/clash") || path.startsWith("/royale") || path.startsWith("/rooms") || path.startsWith("/practice") || path.startsWith("/party") || path.startsWith("/leaderboard")) return "/play";
   return "";
 }
 
 export function TabBar() {
   const { pathname } = useLocation();
   const on = tabOf(pathname);
+  const waiting = useWaiting();
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) =>
         t.icon === "tabPlay" ? (
-          <Link key={t.to} to={t.to} className="tab-play" aria-label="Play a game" aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className="tab-play" aria-label="Play a game" aria-current={on === t.to ? "page" : undefined}>
             <img src={ART.tabPlay} alt="" width={34} height={34} />
           </Link>
         ) : (
-          <Link key={t.to} to={t.to} className={`tab ${on === t.to ? "on" : ""}`} aria-label={t.label} aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${t.label}, ${waiting[t.to]} new` : t.label} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Dot id="tab-dot" />}
             <img src={ART[t.icon]} alt="" width={31} height={31} />
+            <Badge n={waiting[t.to]} />
           </Link>
         ),
       )}
@@ -131,11 +153,12 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
 export function Sidebar() {
   const { pathname } = useLocation();
   const nav = useNavigate();
-  // Royale and Leaderboard have their own rows here, so Play isn't lit as well.
-  const royale = /^\/(play\/)?royale/.test(pathname);
-  const on = royale || pathname.startsWith("/leaderboard") ? "" : tabOf(pathname);
-  // A squad brings its own columns, so the menu keeps to its pictures there.
-  const tight = /^\/(play\/)?squads/.test(pathname);
+  const more = MORE.find((x) => x.on.test(pathname));
+  // Whatever has a row of its own here doesn't light a tab as well.
+  const on = more ? "" : tabOf(pathname);
+  const waiting = useWaiting();
+  // Squads and chats bring their own columns, so the menu keeps to its pictures there.
+  const tight = /^\/((play\/)?squads|chats)/.test(pathname);
   const [slim, setSlim] = useState(() => {
     try {
       return localStorage.getItem("agon:sidebar") === "collapsed";
@@ -167,36 +190,21 @@ export function Sidebar() {
       </div>
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
             {on === t.to && <Pill id="side-pill" />}
             <img src={ART[t.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
+            <Badge n={waiting[t.to]} />
           </Link>
         ))}
         <div className="nav-gap" />
-        <NavLink to="/calls" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} aria-label={collapsed ? "Calls" : undefined} data-tip={collapsed ? "Calls" : undefined}>
-          {({ isActive }) => (
-            <>
-              {isActive && <Pill id="side-pill" />}
-              <img src={ART.scroll} alt="" width={26} height={26} />
-              <span className="nav-label">Calls</span>
-            </>
-          )}
-        </NavLink>
-        <NavLink to="/leaderboard" className={({ isActive }) => `nav-item ${isActive ? "on" : ""}`} aria-label={collapsed ? "Leaderboard" : undefined} data-tip={collapsed ? "Leaderboard" : undefined}>
-          {({ isActive }) => (
-            <>
-              {isActive && <Pill id="side-pill" />}
-              <img src={ART.trophy} alt="" width={26} height={26} />
-              <span className="nav-label">Leaderboard</span>
-            </>
-          )}
-        </NavLink>
-        <Link to="/play/royale" className={`nav-item ${royale ? "on" : ""}`} aria-current={royale ? "page" : undefined} aria-label={collapsed ? "Royale" : undefined} data-tip={collapsed ? "Royale" : undefined}>
-          {royale && <Pill id="side-pill" />}
-          <img src={ART.royale} alt="" width={26} height={26} />
-          <span className="nav-label">Royale</span>
-        </Link>
+        {MORE.map((x) => (
+          <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? x.label : undefined} data-tip={collapsed ? x.label : undefined}>
+            {more === x && <Pill id="side-pill" />}
+            <img src={ART[x.icon]} alt="" width={26} height={26} />
+            <span className="nav-label">{x.label}</span>
+          </Link>
+        ))}
       </nav>
       <div style={{ flex: 1 }} />
       <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>

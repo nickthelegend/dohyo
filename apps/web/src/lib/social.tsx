@@ -5,6 +5,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SocialError, type Channel, type Dm, type Me, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { social } from "./social-client";
 import { useWallet } from "./wallet";
@@ -65,6 +66,13 @@ class Store {
   /** Whoever shows calls hears of each new one, and of every change to one. */
   private readonly posts = new Set<(e: Extract<SocialEvent, { type: "post" | "post_changed" }>) => void>();
   readonly onPost = (f: (e: Extract<SocialEvent, { type: "post" | "post_changed" }>) => void) => (this.posts.add(f), () => void this.posts.delete(f));
+  /** Whoever shows news hears of each new notification, and of each letter from somebody. */
+  private readonly news = new Set<(e: Extract<SocialEvent, { type: "notice" | "message" }>) => void>();
+  readonly onNews = (f: (e: Extract<SocialEvent, { type: "notice" | "message" }>) => void) => (this.news.add(f), () => void this.news.delete(f));
+  /** Whether a part of the page shows this channel. */
+  showing(id: string) {
+    return this.shown.has(id);
+  }
   private changed() {
     this.version++;
     for (const f of this.subs) f();
@@ -124,7 +132,9 @@ class Store {
       this.connect(me.seq);
       // The name picked with the account goes out with the first signature that can carry it.
       const { address, name } = me.profile;
-      if (name) noteName(address, name);
+      for (const d of me.dms) if (d.with.name) noteName(d.with.address, d.with.name, d.with.picture);
+      for (const p of me.blocked) if (p.name) noteName(p.address, p.name, p.picture);
+      if (name) noteName(address, name, me.profile.picture);
       else if (unsigned(address)) await this.rename(unsigned(address)).catch((e: unknown) => (this.nameless = says(e)));
     } catch (e) {
       if (turn !== this.turn) return;
@@ -139,11 +149,26 @@ class Store {
   }
   /** Why the name you picked isn't public, if the server refused it. */
   nameless: string | null = null;
-  async rename(name: string) {
-    const p = await social.act("profile.edit", { name });
-    noteName(p.address, p.name);
-    this.nameless = null;
+  rename(name: string) {
+    return this.edit({ name });
+  }
+  /** Your name, picture or a few words about you. */
+  async edit(what: SocialActions["profile.edit"]["in"]) {
+    const p = await social.act("profile.edit", what);
+    noteName(p.address, p.name, p.picture);
+    if (what.name) this.nameless = null;
     if (this.me) this.me = { ...this.me, profile: p };
+    this.changed();
+  }
+  async settle(what: SocialActions["settings.edit"]["in"]) {
+    const settings = await social.act("settings.edit", what);
+    if (this.me) this.me = { ...this.me, settings };
+    this.changed();
+  }
+  /** Everything up to this notification has been seen. */
+  async noticed(upTo: number) {
+    const { unread } = await social.readNotices(upTo);
+    if (this.me) this.me = { ...this.me, unreadNotices: unread };
     this.changed();
   }
   /** Reads your squads and DMs again, for something the stream doesn't carry whole. */
@@ -278,7 +303,7 @@ class Store {
     if (turn !== this.turn) return;
     this.squads.set(id, s);
     this.mates.set(id, mates);
-    for (const p of mates) if (p.name) noteName(p.address, p.name);
+    for (const p of mates) if (p.name) noteName(p.address, p.name, p.picture);
     for (const p of mates) if (p.presence) this.presence.set(p.address, p.presence);
     this.changed();
   }
@@ -301,7 +326,7 @@ class Store {
       }
       case "message": {
         const { message: m } = e;
-        if (m.by === "player") noteName(m.author, m.name);
+        if (m.by === "player") noteName(m.author, m.name, m.picture);
         const t = this.threads.get(m.channel);
         if (t && !t.after && !t.loading && !t.messages.some((x) => x.id === m.id)) {
           const mine = m.author && m.author === this.me?.profile.address;
@@ -323,6 +348,7 @@ class Store {
           const id = m.channel.split(":")[1];
           this.me = { ...this.me, squads: this.me.squads.map((r) => (r.id === id ? { ...r, unread: r.unread + 1 } : r)) };
         }
+        for (const f of this.news) f(e);
         return this.changed();
       }
       case "message_deleted":
@@ -359,10 +385,15 @@ class Store {
         if (this.me) void this.again().catch(() => undefined);
         return;
       case "notice":
-        if (this.me) this.me = { ...this.me, unreadNotices: this.me.unreadNotices + 1 };
+        if (this.me) {
+          const { kind } = e.notice;
+          this.me = { ...this.me, unreadNotices: this.me.unreadNotices + 1, requests: { ...this.me.requests, follows: this.me.requests.follows + Number(kind === "follow_request") } };
+        }
+        if (e.notice.who) noteName(e.notice.who.address, e.notice.who.name, e.notice.who.picture);
+        for (const f of this.news) f(e);
         return this.changed();
       case "post":
-        if (e.post.author.name) noteName(e.post.author.address, e.post.author.name);
+        if (e.post.author.name) noteName(e.post.author.address, e.post.author.name, e.post.author.picture);
         for (const f of this.posts) f(e);
         return;
       case "post_changed":
@@ -370,6 +401,7 @@ class Store {
         return;
       case "taunt": {
         if (e.clash !== this.fight) return;
+        feel("pop");
         const t = { key: ++this.temp, name: e.name, side: e.side, sticker: e.sticker };
         this.taunts = [...this.taunts.slice(-7), t];
         setTimeout(() => ((this.taunts = this.taunts.filter((x) => x !== t)), this.changed()), 2_600);

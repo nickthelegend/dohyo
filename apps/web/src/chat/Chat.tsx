@@ -4,6 +4,7 @@
  */
 import { pic } from "../art";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { QUICK_REACTIONS, type Person, type SquadMate } from "@agon/sdk";
 import { social, store, useStore, useThread, useUnlock, type Shown } from "../lib/social";
 import { useWallet } from "../lib/wallet";
@@ -110,6 +111,16 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
       }, onError),
     [channel, onError],
   );
+  // A link to one message, from a notification: once per link, as soon as the talk is there.
+  const { hash } = useLocation();
+  const asked = useRef("");
+  const ready = !t.loading && !t.error && t.messages.length > 0;
+  useEffect(() => {
+    const id = /^#m(\d{1,15})$/.exec(hash)?.[1];
+    if (!id || !ready || asked.current === `${channel}${hash}`) return;
+    asked.current = `${channel}${hash}`;
+    jump(Number(id));
+  }, [hash, channel, ready, jump]);
   const below = stuck ? 0 : t.messages.filter((m) => m.id > (s.channel(channel)?.lastRead ?? t.mark) && m.author !== me).length;
   const typing = (s.typing.get(channel) ?? []).filter((x) => x.until > Date.now() && x.who !== me);
   const seen = dm ? (s.channel(channel) as { seenUpTo?: number } | undefined)?.seenUpTo ?? 0 : 0;

@@ -5,7 +5,7 @@
  * Everything is read from the Clash contract and Reflector.
  */
 import { ART, CAST, TAUNTS } from "../art";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { DEPLOYMENT, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
@@ -34,6 +34,7 @@ import { Icon } from "../chat/Message";
 import { stickerById } from "../chat/stickers";
 import { social, store, useStore, useTalk } from "../lib/social";
 import { AnimatePresence, m } from "../components/motion";
+import { feel } from "../lib/feel";
 
 export default function ClashPage() {
   const { id = "" } = useParams();
@@ -103,6 +104,17 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const s = useStore();
   const id = String(c.id);
   useEffect(() => store.watch(id), [id]);
+  // Three claps of the wood before the bell, and how it ended for you.
+  const left = ph === "waiting" ? start - now : 0;
+  useEffect(() => {
+    if (left > 0 && left <= 3) feel("clap");
+  }, [left]);
+  const before = useRef(ph);
+  useEffect(() => {
+    const was = before.current;
+    before.current = ph;
+    if (was !== ph && ph === "won" && (c.creator === w.address || c.joiner === w.address)) feel(c.winner === w.address ? "win" : "lose");
+  }, [ph, c, w.address]);
   // Squad against squad: the server knows both crests. The names and the vaults are on chain either way.
   const isWar = [c.creator, c.joiner ?? c.invited].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
   const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);

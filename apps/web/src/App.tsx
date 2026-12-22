@@ -19,6 +19,13 @@ import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
 import Leaderboard from "./pages/Leaderboard";
 import Practice from "./pages/Practice";
+import Chats from "./pages/Chats";
+import Notices from "./pages/Notices";
+import Search from "./pages/Search";
+import { News } from "./components/News";
+import Settings from "./pages/Settings";
+import Help from "./pages/Help";
+import { Tour } from "./components/Tour";
 import { AnimatePresence, m, MotionRoot, RouteFade, SPRING } from "./components/motion";
 import { useReducedMotion } from "motion/react";
 
@@ -73,7 +80,7 @@ function Shell() {
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
   // A channel on a phone fills the screen, keyboard and all.
-  const chat = /^\/squads\/[^/]+\/(?!vault$)[^/]+$/.test(pathname);
+  const chat = /^\/(squads\/[^/]+\/(?!vault$)[^/]+|chats\/[^/]+)$/.test(pathname);
   return (
     <div className={`shell ${chat ? "chatting" : ""}`}>
       <Sidebar />
@@ -111,13 +118,21 @@ export default function App() {
               <Route path="/practice" element={<Practice />} />
               <Route path="/practice/:game" element={<Practice />} />
               <Route path="/calls/:id" element={<CallPage />} />
+              <Route path="/chats" element={<Chats />} />
+              <Route path="/chats/:address" element={<Chats />} />
+              <Route path="/notices" element={<Notices />} />
+              <Route path="/search" element={<Search />} />
               <Route path="/me" element={<Me />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/help" element={<Help />} />
               <Route path="/u/:address" element={<PlayerPage />} />
               <Route path="/leaderboard" element={<Leaderboard />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
           <Notice />
+          <News />
+          <Tour />
           </JoinProvider>
           </SocialProvider>
         </NamesProvider>

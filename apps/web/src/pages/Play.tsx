@@ -64,7 +64,7 @@ function Arena() {
       <Bar title="Play" />
       <nav className="slants" aria-label="Games">
         {modes.map((x, i) => (
-          <MLink key={x.to} to={x.to} className="slant" {...reveal(i)}>
+          <MLink key={x.to} to={x.to} data-tour={x.to.slice(6)} className="slant" {...reveal(i)}>
             <span className="slant-in">
               <img src={x.art} alt="" style={{ objectPosition: x.at }} />
               <span className="slant-t">
@@ -78,12 +78,12 @@ function Arena() {
         ))}
       </nav>
       <div className="hub-foot">
-      <Link to="/leaderboard" className="pot-line">
+      <Link to="/leaderboard" data-tour="pot" className="pot-line">
         <img src={ART.trophy} alt="" width={36} height={36} />
         <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
         <span>this week's pot</span>
       </Link>
-      <Link to="/practice" className="pot-line">
+      <Link to="/practice" data-tour="practice" className="pot-line">
         <Glyph of="tap-grid" />
         <b>Practice</b>
         <span>for points</span>

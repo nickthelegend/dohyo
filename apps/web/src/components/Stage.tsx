@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
 import { useReducedMotion } from "motion/react";
+import { feel } from "../lib/feel";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
@@ -74,6 +75,9 @@ function useBell(ph: Phase) {
 export function BellStrike({ ph }: { ph: Phase }) {
   const bell = useBell(ph);
   const still = useReducedMotion();
+  useEffect(() => {
+    if (bell) feel("bell");
+  }, [bell]);
   return (
     <AnimatePresence>
       {bell && (

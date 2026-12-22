@@ -32,7 +32,7 @@ export function QuickFight() {
       {house?.out ? (
         <OutOfXlm why={house.out} />
       ) : (
-        <div className="desk-go">
+        <div className="desk-go" data-tour="go">
           <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <button className="btn lg" disabled={!!w.busy} onClick={() => go().catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null}
