@@ -17,6 +17,9 @@ export interface KeeperLog {
 
 const REFLECTOR_LAG = 20; // seconds after a boundary before the price is usually published
 
+/** Only the contract's own no is final. Too dear today, or no answer, is worth asking again: points count until the season closes. */
+export const isFinal = (e: unknown) => e instanceof AgonError && e.code !== undefined;
+
 export class Keeper {
   readonly agon: Agon;
   readonly log: KeeperLog[] = [];
@@ -183,7 +186,15 @@ export class Keeper {
 
   private async record(key: string, done: boolean, action: string, build: () => Promise<Tx>) {
     this.recorded.add(key);
-    if (!done) await this.try(action, async () => this.send(this.agon.season.h, await build()));
+    if (done) return;
+    await this.try(action, async () => {
+      try {
+        return await this.send(this.agon.season.h, await build());
+      } catch (e) {
+        if (!isFinal(e)) setTimeout(() => this.recorded.delete(key), 10 * 60_000).unref();
+        throw e;
+      }
+    });
   }
 
   private async startRoyale(r: Royale) {
