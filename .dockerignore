@@ -7,3 +7,7 @@ contracts/target
 apps/server/data
 scripts/.live
 **/*.log
+**/social-keys.json
+**/*.db
+**/*.db-wal
+**/*.db-shm

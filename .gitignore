@@ -17,3 +17,8 @@ playwright-report/
 contracts/target/
 scripts/.live/
 apps/server/data/
+# The social server's secrets and database, wherever AGON_DATA puts them
+social-keys.json
+*.db
+*.db-wal
+*.db-shm

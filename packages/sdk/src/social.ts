@@ -40,6 +40,9 @@ export const SOCIAL_LIMITS = {
   inviteHours: [1, 24, 168],
 } as const;
 
+/** Say this where a DM starts. They are kept as text on the server, so never call them private or encrypted. */
+export const DM_NOTE = "Our server can read these messages.";
+
 /** The six reactions one tap away. Any other emoji works too. */
 export const QUICK_REACTIONS = ["🔥", "👏", "😂", "😮", "💪", "👀"] as const;
 
@@ -1070,7 +1073,9 @@ export class SocialClient {
           // The server speaks at least every 20 s. A connection that says nothing for 45 s is dead, whatever it claims.
           let timer = setTimeout(off, 45_000);
           try {
-            const res = await this.fetcher(`${this.base}/events`, {
+            // Public channels are named here too, so that what was missed in them comes as well.
+            const open = this.looking.open.filter((id) => /^(room|clash|royale):/.test(id)).join(",");
+            const res = await this.fetcher(`${this.base}/events${query({ open: open || undefined, clash: this.looking.clash })}`, {
               headers: { Accept: "text/event-stream", ...this.bearer(), ...(last ? { "Last-Event-ID": last } : {}) },
               signal: quiet.signal,
               cache: "no-store",
@@ -1142,8 +1147,10 @@ export class SocialClient {
     try {
       return await this.send<T>(method, path, body);
     } catch (e) {
-      if (!(e instanceof SocialError) || e.code !== "TOKEN_EXPIRED") throw e;
-      await this.fresh(true);
+      if (!(e instanceof SocialError)) throw e;
+      if (e.code === "TOKEN_EXPIRED") await this.fresh(true);
+      // A server that restarted leaves dead connections behind. Reading again is safe; `act` sees to its own.
+      else if (e.code !== "OFFLINE" || method !== "GET") throw e;
       return this.send<T>(method, path, body);
     }
   }

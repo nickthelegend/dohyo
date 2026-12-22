@@ -7,6 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { StrKey, xdr } from "@stellar/stellar-sdk";
 import { PRODUCT, credentialAddress, server as testnet } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
@@ -21,6 +22,7 @@ import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
+import { openSocial } from "./social/index.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
@@ -75,6 +77,16 @@ const matches = new Matches(
   },
 );
 
+/** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
+const social = openSocial({
+  db: join(dirname(store.file), "social.db"),
+  secrets: join(dirname(store.file), "social-keys.json"),
+  old: store.file,
+  house: () => new Map((house?.bots ?? []).map((b) => [b.address, b.name])),
+  votes: () => store.data.proposals,
+  visitor: (req) => visitor(req),
+});
+
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */
 const FLOAT = 5_000;
 const reserve = new Reserve({ relay: relayKp.publicKey(), keeper: keeperKp.publicKey(), talos: keys.TALOS.publicKey() });
@@ -114,6 +126,7 @@ async function boot() {
   }
 }
 void boot();
+social.start();
 setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
 setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
 
@@ -152,6 +165,7 @@ const server = createServer(async (req, res) => {
   if (webDist && serveWeb(webDist, url.pathname, req, res)) return;
   const p = url.pathname.replace(/^\/api(?=\/)/, "");
   try {
+    if (await social.handle(req, res, p, url)) return;
     if (req.method === "OPTIONS") return send(res, 204, null);
 
     if (p === "/health") {
@@ -218,6 +232,7 @@ const server = createServer(async (req, res) => {
     if (p === "/names" && req.method === "POST") {
       const b = await body<{ address: string; name: string }>(req);
       if (!isAccount(b.address)) return send(res, 400, { error: "bad address" });
+      if (social.speaksFor(b.address)) return send(res, 403, { error: "This player signs what they do now. Sign in to chat and change the name in your profile." });
       store.data.names[b.address] = clean(b.name, 24);
       store.save();
       return send(res, 200, { ok: true });
@@ -243,6 +258,7 @@ const server = createServer(async (req, res) => {
       if (req.method === "POST") {
         const b = await body<{ author: string; text: string }>(req);
         if (!isAccount(b.author)) return send(res, 400, { error: "bad author" });
+        if (social.speaksFor(b.author)) return send(res, 403, { error: "This player signs what they say now. Sign in to chat and write there." });
         const text = clean(b.text, 280);
         if (!text) return send(res, 400, { error: "empty message" });
         const m: ChatMessage = { id: store.data.nextChat++, room, author: b.author, name: store.data.names[b.author] ?? "", text, at: Date.now() };
@@ -376,6 +392,7 @@ server.listen(PORT, () => {
 
 function stop() {
   // Open chat streams would otherwise hold the process; everything that matters is on chain or already saved.
+  social.stop();
   server.closeAllConnections();
   server.close(() => process.exit(0));
 }
