@@ -37,6 +37,13 @@ const ROUTES: [string, string][] = [
   ["me", "/me"],
   ["player", "/u/CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6"],
   ["leaderboard", "/leaderboard"],
+  ["calls", "/calls"],
+  ["practice", "/practice"],
+  ["chats", "/chats"],
+  ["notices", "/notices"],
+  ["search", "/search"],
+  ["settings", "/settings"],
+  ["help", "/help"],
   ["404", "/nowhere/at-all"],
   ...((arg("extra") ?? "").split(",").filter(Boolean).map((x) => x.split("=") as [string, string])),
 ];
