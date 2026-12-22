@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { roundAt, roundTime, roundMessage, drawRound, QUICKNET, DRAW_LEAD_ROUNDS } from "../../src/drand.js";
-import { formatUsd, priceToNumber, scorePct } from "../../src/markets.js";
+import { FIGHT_MARKETS, formatUsd, market, priceToNumber, scorePct } from "../../src/markets.js";
 import { stroopsToXlm, xlmToStroops } from "../../src/network.js";
 
 describe("drand quicknet timing", () => {
@@ -48,5 +48,16 @@ describe("units", () => {
     expect(xlmToStroops("2")).toBe(20_000_000n);
     expect(stroopsToXlm(xlmToStroops("1.5"))).toBe("1.50");
     expect(stroopsToXlm(xlmToStroops("9995"))).toBe("9,995.00");
+  });
+});
+
+describe("the coins on offer", () => {
+  // All 20 were accepted by Clash, Royale and Rooms on Dec 22 2026. Before changing this list, run test/testnet/picker.test.ts.
+  it("are the ones the contracts were asked about", () => {
+    expect(FIGHT_MARKETS.map((m) => m.symbol).join(" ")).toBe("BTC ETH XLM SOL XRP ADA AVAX DOT LINK ATOM UNI XAU EUR GBP CHF CAD MXN BRL ARS THB");
+  });
+  it("leave out Polygon, which still has its name for old prices", () => {
+    expect(FIGHT_MARKETS.some((m) => m.symbol === "MATIC")).toBe(false);
+    expect(market("MATIC").name).toBe("Polygon");
   });
 });

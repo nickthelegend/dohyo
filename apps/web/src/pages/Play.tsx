@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, formatUsd, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
+import { FIGHT_MARKETS, RESOLUTION, canFight, formatUsd, market, nextBoundary, priceToNumber, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { usePoll, useNow, useWidth, utc, clock } from "../lib/hooks";
@@ -476,7 +476,7 @@ function CreateRoom() {
 
 /* ------------------------------ Royale: the ring, one pot, one button ------------------------------ */
 
-const DEFAULT_POOL = ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "LINK"];
+const DEFAULT_POOL = ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "LINK"].filter(canFight);
 
 function RoyaleHost() {
   const w = useWallet();

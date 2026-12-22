@@ -48,8 +48,11 @@ export function market(symbol: string): MarketInfo {
   return m;
 }
 
-/** Non-stable markets, the default picker list. */
-export const FIGHT_MARKETS = MARKETS.filter((m) => m.kind !== "stable");
+/** On the feed's list but without a price, so every contract refuses it. Old prices and fights still need its name. */
+const NO_PRICE = ["MATIC"];
+/** What the app lets a player pick: not the stables, and nothing the contracts refuse (test/testnet/picker.test.ts asks them). */
+export const FIGHT_MARKETS = MARKETS.filter((m) => m.kind !== "stable" && !NO_PRICE.includes(m.symbol));
+export const canFight = (symbol: string) => FIGHT_MARKETS.some((m) => m.symbol === symbol);
 
 /** Reflector prices carry 14 decimals. */
 export const PRICE_DECIMALS = 14;

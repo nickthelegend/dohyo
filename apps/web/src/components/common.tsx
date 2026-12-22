@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { FIGHT_MARKETS, txUrl, contractUrl } from "@agon/sdk";
+import { FIGHT_MARKETS, canFight, txUrl, contractUrl } from "@agon/sdk";
 import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
 import { agon } from "../lib/arena";
@@ -134,7 +134,7 @@ export function Move({ of }: { of: { move: number | null; over: string } }) {
 }
 
 /** The popular markets as logos, the rest in "More". */
-const QUICK = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "LINK", "XAU", "EUR", "GBP"];
+const QUICK = ["XLM", "BTC", "ETH", "SOL", "XRP", "ADA", "AVAX", "LINK", "XAU", "EUR", "GBP"].filter(canFight);
 /** `few` keeps the first ones on screen and moves the rest into "More" too. */
 export function CoinPicker({ value, onChange, label, few = QUICK.length }: { value: string; onChange: (s: string) => void; label: string; few?: number }) {
   const quick = QUICK.slice(0, few);
