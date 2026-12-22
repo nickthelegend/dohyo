@@ -2,11 +2,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { contract } from "@stellar/stellar-sdk";
+import { wasmFile } from "./lib.ts";
 
-const dir = fileURLToPath(new URL("../contracts/target/wasm32v1-none/release/", import.meta.url));
 const out: Record<string, string[]> = {};
 for (const name of ["clash", "rooms", "royale", "season", "squads"]) {
-  const spec = contract.Spec.fromWasm(readFileSync(`${dir}agon_${name}.wasm`));
+  const spec = contract.Spec.fromWasm(readFileSync(wasmFile(name)));
   out[name] = spec.entries.map((e) => e.toXDR("base64"));
 }
 // Reflector v7 (the wasm fetched from testnet into contracts/fixtures).

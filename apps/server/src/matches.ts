@@ -76,6 +76,8 @@ export class Matches {
     private readonly ask: (squad: VaultSquad, by: string, call: Vote, words: string) => Promise<Proposal>,
     /** Ends a vote that can't be sent any more. */
     private readonly drop: (id: string, why: string) => void,
+    /** Whether a house bot in this squad signs for this stake right after one person. */
+    private readonly quick: (squad: VaultSquad, stake: bigint) => Promise<boolean>,
   ) {
     setInterval(() => this.expire(), 5_000).unref();
   }
@@ -124,10 +126,11 @@ export class Matches {
     const [a, b] = two;
     this.waiting.delete(a.squad.id);
     this.waiting.delete(b.squad.id);
-    const lead = [a, b].reduce((n, x) => n + (x.squad.members.some(this.isHouse) ? SIGN.bot : SIGN.people), 0);
-    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(JOIN_LEAD + lead) };
+    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(JOIN_LEAD + 2 * SIGN.people) };
     this.pairs = [pair, ...this.pairs.slice(0, 200)];
     try {
+      const quick = await Promise.all([a, b].map((x) => this.quick(x.squad, BigInt(x.stake) * XLM)));
+      pair.startTs = nextBoundary(JOIN_LEAD + quick.reduce((n, q) => n + (q ? SIGN.bot : SIGN.people), 0));
       const tx = await this.agon.clash.open({ creator: a.squad.vault, a: a.side, b: b.side, stake: BigInt(a.stake) * XLM, startTs: pair.startTs, rounds: 1, invited: b.squad.vault });
       pair.vote = await this.vote(a, tx, `Open a clash with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM each, bell at ${bell(pair.startTs)}`);
     } catch (e) {

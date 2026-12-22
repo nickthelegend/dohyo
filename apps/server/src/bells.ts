@@ -10,16 +10,17 @@ export type Entry = { bell: number; forBot?: boolean } | { kind: "clash" | "roya
 /** Seconds a bot needs to take a new fight before it closes. Talos needed 5 to 15 in 22 fights (TESTING.md). */
 export const ANSWER = 20;
 
+function whole(v?: xdr.ScVal): bigint {
+  const n = v && scValToNative(v);
+  if (typeof n !== "bigint") throw new AgonError("This call isn't one of Dohyo's.", undefined, "BadCall");
+  return n;
+}
 /** Null for every call that doesn't go into a fight, a royale or a round: settling, cancelling and withdrawing always work. */
 export function entryOf(func: xdr.HostFunction, isBot: (who: string) => boolean = () => false): Entry | null {
   if (func.type !== "hostFunctionTypeInvokeContract") return null;
   const { contractAddress, functionName, args } = func.invokeContract;
   const call = `${gameAt(Address.fromScAddress(contractAddress).toString())?.game} ${String(functionName)}`;
-  const arg = (i: number) => {
-    const v = args[i] && scValToNative(args[i]);
-    if (typeof v !== "bigint") throw new AgonError("This call isn't one of Dohyo's.", undefined, "BadCall");
-    return v;
-  };
+  const arg = (i: number) => whole(args[i]);
   if (call === "clash open") {
     // Without a name on it Talos takes it, unless a friend is quicker.
     const invited = args[6] && (scValToNative(args[6]) as string | null | undefined);
@@ -42,8 +43,8 @@ export function outdated(func: xdr.HostFunction): boolean {
   const at = gameAt(Address.fromScAddress(contractAddress).toString());
   if (!at) return false;
   const call = `${at.game} ${String(functionName)}`;
-  if (call === "rooms bet") return roundSet(scValToNative(args[2]) as bigint) !== at.set;
-  if (call === "season sponsor") return seasonSet(scValToNative(args[1]) as bigint) !== at.set;
+  if (call === "rooms bet") return roundSet(whole(args[2])) !== at.set;
+  if (call === "season sponsor") return seasonSet(whole(args[1])) !== at.set;
   return ["clash open", "royale create", "rooms create_room", "rooms deposit"].includes(call) && at.set !== currentSet();
 }
 export const OUTDATED = "Dohyo has moved to new contracts since this page was loaded. Reload it and try again. Nothing was sent.";

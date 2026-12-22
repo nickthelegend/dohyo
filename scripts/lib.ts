@@ -39,6 +39,9 @@ export async function submit(kp: Keypair, op: xdr.Operation, label: string): Pro
   return { hash, ledger: got.ledger, returnValue: got.returnValue };
 }
 
+/** A built contract, wherever Cargo was told to put it. */
+export const wasmFile = (name: string) => `${process.env.CARGO_TARGET_DIR ?? fileURLToPath(new URL("../contracts/target", import.meta.url))}/wasm32v1-none/release/agon_${name}.wasm`;
+
 export const DEPLOYMENTS = fileURLToPath(new URL("../deployments/testnet.json", import.meta.url));
 
 export function readDeployments(): Record<string, unknown> {

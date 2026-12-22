@@ -47,7 +47,8 @@ async function account(): Promise<Keypair> {
 const seasonOf = (p: Proof, kp: Keypair) => new Handle("season", p.contract, kp.publicKey());
 
 async function play(): Promise<Proof> {
-  const live = (readDeployments() as { contracts: Record<string, { contract: string; wasmHash: string }> }).contracts;
+  const d = readDeployments() as { sets: Record<string, Record<string, { contract: string; wasmHash: string }>>; timeline: { set: string }[] };
+  const live = d.sets[d.timeline.at(-1)!.set];
   const [a, b, c, sponsor] = [await account(), await account(), await account(), await account()];
   const args = [TESTNET.xlm, live.clash.contract, live.royale.contract].map((x) => new Address(x).toScVal());
   const dep = await submit(

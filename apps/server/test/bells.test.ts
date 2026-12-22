@@ -1,8 +1,8 @@
 /** The four-minute rule at the relay. The calls are real ones, made here; the time and the fights' starts are given. */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Address, Keypair, StrKey, hash, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, JOIN_LEAD, TESTNET } from "@agon/sdk";
-import { ANSWER, entryOf, tooClose } from "../src/bells.ts";
+import { DEPLOYED, DEPLOYMENT, JOIN_LEAD, SEASON, TESTNET, type GameSet } from "@agon/sdk";
+import { ANSWER, entryOf, outdated, tooClose } from "../src/bells.ts";
 import { Relay, refusal } from "../src/relay.ts";
 
 const BELL = 1_798_000_200;
@@ -86,4 +86,64 @@ describe("the relay keeps everybody out four minutes before a bell", () => {
   });
 
   it("is over for good after the bell", () => expect([240, 239, -1].map((left) => !!tooClose({ bell: BELL }, BELL - left))).toEqual([false, true, true]));
+});
+
+describe("the relay after a change of contracts", () => {
+  const one = DEPLOYED.sets.one;
+  const contract = (name: string) => StrKey.encodeContract(hash(Buffer.from(`two ${name}`)));
+  const two: GameSet = { clash: contract("clash"), rooms: contract("rooms"), royale: contract("royale"), season: contract("season"), firstClash: 1000, firstRoyale: 1000 };
+  const before = structuredClone(DEPLOYED.timeline);
+  const week = Math.floor(BELL / SEASON);
+  beforeEach(() => {
+    DEPLOYED.sets.two = two;
+    DEPLOYED.timeline = [...before, { from: BELL, set: "two" }];
+  });
+  afterEach(() => {
+    delete DEPLOYED.sets.two;
+    DEPLOYED.timeline = structuredClone(before);
+  });
+  const bet = (s: GameSet, bell: number) => call(s.rooms, "bet", [addr(me), num(1, "u32"), num(bell, "u64"), xdr.ScVal.scvBool(true), num(10_000_000n, "i128")]);
+  const begin = (s: GameSet) => ({
+    fight: call(s.clash, "open", [addr(me), none, none, num(20_000_000n, "i128"), num(BELL, "u64"), num(1, "u32"), addr(friend)]),
+    royale: call(s.royale, "create", [addr(me), num(10_000_000n, "i128"), num(BELL, "u64"), num(4, "u32"), none, none]),
+    room: call(s.rooms, "create_room", [addr(me)]),
+    deposit: call(s.rooms, "deposit", [addr(me), num(1n, "i128")]),
+  });
+
+  it("starts nothing on the earlier ones any more, and says to reload", async () => {
+    for (const [what, func] of Object.entries(begin(one))) {
+      expect(await ask(func, () => BELL - 1_000), what).toMatchObject({ success: false, code: "OLD_CONTRACT", error: expect.stringContaining("Reload it") });
+    }
+    for (const [what, func] of Object.entries(begin(two))) expect((await ask(func, () => BELL - 1_000)).code, what).not.toBe("OLD_CONTRACT");
+  });
+
+  it("takes a bet where its round is, on either side of the change", () => {
+    expect([bet(one, BELL - 300), bet(one, BELL), bet(two, BELL - 300), bet(two, BELL)].map(outdated)).toEqual([false, true, true, false]);
+  });
+
+  it("takes a season's sponsor where its pot is", () => {
+    const sponsor = (s: GameSet, season: number) => call(s.season, "sponsor", [addr(me), num(season, "u64"), num(1n, "i128")]);
+    expect([sponsor(one, week - 1), sponsor(one, week), sponsor(two, week)].map(outdated)).toEqual([false, true, false]);
+  });
+
+  it("still lets everybody join, settle, call off and take their XLM out there", async () => {
+    const still = {
+      join: call(one.clash, "join", [num(83, "u64"), addr(me), none]),
+      pick: call(one.royale, "join", [num(7, "u64"), addr(me), num(2, "u32")]),
+      settle: call(one.clash, "settle", [num(83, "u64")]),
+      cancel: call(one.clash, "cancel", [num(83, "u64")]),
+      withdraw: call(one.rooms, "withdraw", [addr(me), num(1n, "i128")]),
+    };
+    for (const [what, func] of Object.entries(still)) {
+      const got = await ask(func, () => BELL - 1_000);
+      // Past every rule, up to the server that isn't there.
+      expect(["OLD_CONTRACT", "BELL_TOO_CLOSE", "FORBIDDEN_TARGET"], what).not.toContain(got.code);
+      expect(outdated(func), what).toBe(false);
+    }
+    expect((await ask(still.join, () => BELL - 239)).code).toBe("BELL_TOO_CLOSE");
+  });
+
+  it("refuses a broken call in words", async () => {
+    expect(await ask(call(one.rooms, "bet", [addr(me)]), () => BELL)).toMatchObject({ success: false, code: "INVALID_PARAMS" });
+  });
 });

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { PRODUCT, server as testnet } from "@agon/sdk";
+import { PRODUCT, server as testnet, xlmBalance } from "@agon/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
@@ -63,6 +63,7 @@ const inbox = new Inbox({
   squad: findSquad,
   accepts: chainAccepts,
   ledger: async () => (await testnet.getLatestLedger()).sequence,
+  balance: xlmBalance,
   describe: (auth) => describeVote((a) => social.nameOf(a), auth),
   relay: (call, who) => relay.handle(call, who),
   isHouse: (a) => house?.has(a) ?? false,
@@ -73,6 +74,7 @@ const matches = new Matches(
   (a) => house?.has(a) ?? false,
   (squad, by, call, words) => inbox.add(squad, by, call, words),
   (id, why) => inbox.drop(id, why),
+  (squad, stake) => inbox.quick(squad, stake),
 );
 
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */

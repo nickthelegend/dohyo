@@ -8,7 +8,7 @@
  */
 import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
-import { Agon, TESTNET, accountDigest, accountSignatures, credentialAddress, holdsKey, patient, gameAt, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
+import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
 import type { Proposal } from "./store.ts";
 import { refuse } from "./social/errors.ts";
 
@@ -86,10 +86,22 @@ function read(i: xdr.SorobanAuthorizedInvocation) {
   return { xdr: c.toXDR("base64"), contract: Address.fromScAddress(c.contractAddress).toString(), fn: String(c.functionName), args: c.args.map((a) => scValToNative(a) as unknown), leaf: !i.subInvocations.length };
 }
 
-/** Whether a house bot may add its key to what people have signed. A payment wants two people, where the squad has two. */
-export function botFollows(kind: VoteKind, people: string[], signed: string[]): boolean {
+/** What a fight takes out of the vault: the one XLM transfer the signature allows inside the call. In stroops. */
+export function stakeOf(entry: xdr.SorobanAuthorizationEntry): bigint | null {
+  const pays = entry.rootInvocation.subInvocations.map(read).find((c) => c?.contract === TESTNET.xlm && c.fn === "transfer");
+  return pays ? (pays.args[2] as bigint) : null;
+}
+
+/** Whether a house bot may add its key to what people have signed. A payment and a big stake want two people, where the squad has two. */
+export function botFollows(kind: VoteKind, people: string[], signed: string[], big: boolean): boolean {
   const n = people.filter((a) => signed.includes(a)).length;
-  return n >= (kind === "payment" ? Math.min(people.length, THRESHOLD) : 1) && n > 0;
+  return n >= (kind === "payment" || big ? Math.min(people.length, THRESHOLD) : 1) && n > 0;
+}
+/** Why a stake is too big for one person and a bot, or undefined if it isn't. `spent`: what bots followed in the last 24 hours. */
+export function tooBig(stake: bigint, held: bigint, spent: bigint): string | undefined {
+  const limit = botLimit(held);
+  if (stake > limit) return "Bigger than 10% of the vault: needs two people.";
+  if (stake + spent > limit) return "More than 10% of the vault in one day: needs two people.";
 }
 
 /* ---- signatures ---- */
