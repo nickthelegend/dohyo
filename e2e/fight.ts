@@ -3,7 +3,7 @@
  * and stays to the end: the two have to stand where the score is at once, without an entrance, and nobody may fly before
  * Reflector's prices are out. With --id it opens finished ones: they show how it ended, without playing it again.
  *
- *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell] [--way]
+ *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell [--whole]] [--way]
  */
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -61,7 +61,10 @@ function fits(who: string, x: Look) {
 }
 
 const ids = arg("id")?.split(",").map(BigInt);
-/** --bell: from half a minute before the opening bell of the next fight until the two are at it. */
+/**
+ * --bell: from half a minute before the opening bell of the next fight until the two are at it. With --whole both pages
+ * stay to the result, until the name of how it was won turns up by itself. That one comes from the game server.
+ */
 if (process.argv.includes("--bell")) {
   const next = (await agon.clash.list(0n, 25)).filter((c) => statusOf(c.status) === "Matched" && Number(c.start_ts) > now() + 22).sort((a, b) => Number(a.start_ts - b.start_ts))[0];
   if (!next) {
@@ -96,6 +99,31 @@ if (process.argv.includes("--bell")) {
       }
       const x = (await look(page))!;
       if (x.ring !== "live" || x.s?.a !== "push" || x.s?.b !== "push") no(name, `14 s after the bell the ring says ${x.ring}: ${x.s?.a}, ${x.s?.b}`);
+      if (!process.argv.includes("--whole")) return;
+
+      const end = bell + next.rounds * RESOLUTION;
+      let was = "";
+      for (;;) {
+        const y = (await look(page))!;
+        const at = (now() - end).toFixed(1);
+        if (y.shout && y.shout !== was && !/leads!$/.test(y.shout)) say(name, `"${y.shout}" ${at} s from the last bell`), await shot(`${n++}-${y.shout.replace(/\W+/g, "-").toLowerCase()}`);
+        was = y.shout ?? "";
+        if (y.s && Math.abs(y.s.slip) > 90) no(name, `the pair is ${y.s.slip.toFixed(0)} units off the score`);
+        if (y.ring === "hold" && !seen.has("hold")) seen.add("hold"), say(name, `they hold still ${at} s after the last bell`), await shot(`${n++}-hold`);
+        if (y.ring === "over" || y.ring === "even") {
+          say(name, `${y.clock} ${at} s after the last bell`);
+          for (const [ms, what] of [[150, "throw"], [450, "flying"], [700, "landed"], [600, "jump"], [1_300, "winner"]] as const) await page.waitForTimeout(ms), await shot(`${n++}-${what}`);
+          break;
+        }
+        if (now() > end + 150) return no(name, `no result ${at} s after the last bell`);
+        await page.waitForTimeout(now() > end - 15 ? 90 : 700);
+      }
+      if ((await look(page))!.ring === "even") return;
+      await page.waitForSelector(".st-way", { timeout: 180_000 }).catch(() => no(name, "nobody said how it was won"));
+      say(name, `"${await page.locator(".st-way").innerText().catch(() => "")}" ${(now() - end).toFixed(1)} s after the last bell, without a reload`);
+      await page.waitForTimeout(700);
+      await shot(`${n++}-way`);
+      fits(name, (await look(page))!);
     }),
   );
   await crowd.close();
