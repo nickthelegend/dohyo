@@ -103,7 +103,7 @@ On a phone:
 |---|---|---|---|---|---|---|
 | ![Home on a phone](docs/screens/home-phone.jpg) | ![A live fight on a phone](docs/screens/clash-live-phone.jpg) | ![A decided fight on a phone](docs/screens/clash-result-phone.jpg) | ![A squad's vault on a phone](docs/screens/squad-phone.jpg) | ![A decided royale on a phone](docs/screens/royale-phone.jpg) | ![Play on a phone](docs/screens/play-phone.jpg) | ![The rooms on a phone](docs/screens/rooms-phone.jpg) |
 
-The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Dohyo's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
+The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)).
 
 ## What's real, and what's not
 
