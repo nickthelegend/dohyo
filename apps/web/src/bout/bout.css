@@ -1,0 +1,119 @@
+/* The ring on a page (bout/Ring.tsx) and the practice bout around it. The two and the hall are drawn on the canvas. */
+.ring { position: relative; overflow: hidden; background: var(--bg); min-height: 0; }
+.ring > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.35s var(--ease); }
+.ring.on > canvas { opacity: 1; }
+.ring-failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--muted); }
+.ring-hud { position: absolute; inset: 0 0 auto; z-index: 2; transition: opacity 0.2s; }
+.ring[data-call] > .ring-hud { opacity: 0; }
+.ring-hud:has(> .bout-hud)::before { content: ""; position: absolute; inset: 0 0 -34px; z-index: -1; background: linear-gradient(rgba(0, 5, 7, 0.88), rgba(0, 5, 7, 0.55) 60%, transparent); pointer-events: none; }
+.ring-words { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.shout { position: absolute; left: 50%; transform: translate(-50%, -50%) rotate(-3deg); white-space: nowrap; font-family: var(--display); font-weight: 700; line-height: 1; letter-spacing: -0.035em; color: #fff; -webkit-text-stroke: 0.15em #04181d; paint-order: stroke fill; text-shadow: 0 0.09em 0 #04181d; animation: shout 1.15s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.shout.teal { color: var(--brand); }
+.shout.bone { color: var(--opp); }
+.shout.gold { color: #ffd75a; }
+.shout.call { animation-duration: 2.2s; }
+.shout.red { color: #ff6a50; }
+@keyframes shout {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.1) rotate(-7deg); }
+  16% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
+  80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) rotate(-3deg); }
+  100% { opacity: 0; transform: translate(-50%, -68%) scale(1) rotate(-3deg); }
+}
+.ring-sound { position: absolute; right: 10px; top: calc(var(--names, 60px) + 10px); z-index: 4; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; background: rgba(0, 5, 7, 0.62); color: var(--ink); }
+.ring-sound[aria-pressed="false"] { color: var(--muted); }
+.tug { position: relative; height: 12px; border-radius: 8px; background: var(--opp); overflow: hidden; box-shadow: 0 0 0 3px rgba(0, 5, 7, 0.7); }
+.tug i { position: absolute; inset: 0; background: var(--brand); transform-origin: 0 50%; transition: transform 0.2s linear; }
+.tug::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: var(--bg); }
+
+/* ---------- practice ---------- */
+.practice-bout { position: relative; display: flex; flex-direction: column; height: calc(100dvh - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: 600px; }
+.practice-bout > .bar { position: absolute; inset: 0 0 auto; z-index: 6; }
+.practice-bout > .ring { flex: 1 1 54%; }
+.bout-hud { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 2px 12px; align-items: start; padding: 12px var(--gutter) 0; }
+.bout-hud > .tug { grid-column: 1 / -1; margin-top: 8px; }
+.bout-who { display: grid; gap: 2px; font-family: var(--display); font-size: 18px; line-height: 22px; font-weight: 600; min-width: 0; }
+.bout-who.b { text-align: right; justify-items: end; }
+.bout-who span { display: flex; align-items: center; gap: 6px; font-family: var(--font); font-size: 15px; line-height: 20px; white-space: nowrap; }
+.bout-clock { font-family: var(--display); font-size: 44px; line-height: 44px; font-weight: 600; letter-spacing: -1.8px; text-align: center; white-space: nowrap; }
+.bout-clock.hot { color: var(--down); animation: hot 0.5s infinite alternate; }
+.bout-clock.word { font-size: 30px; letter-spacing: -1px; }
+@keyframes hot { to { transform: scale(1.08); } }
+.bout-name { display: grid; justify-items: center; gap: 6px; padding-top: 58px; font-family: var(--display); font-size: 44px; line-height: 1; font-weight: 700; letter-spacing: -2.2px; -webkit-text-stroke: 8px #04181d; paint-order: stroke fill; }
+.bout-name small { font-family: var(--font); font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -0.2px; -webkit-text-stroke: 5px #04181d; }
+.bout-lines { position: relative; flex: 0 1 36%; min-height: 150px; display: flex; flex-direction: column; }
+.bout-lines > .race, .bout-lines > .past { flex: 1; min-height: 0; }
+.bout-lines > .err { margin: auto; padding: 0 var(--gutter); text-align: center; }
+.past { position: relative; min-width: 0; }
+.past svg { position: absolute; inset: 0; display: block; }
+.past-head { position: absolute; left: var(--gutter); top: 8px; z-index: 1; display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; }
+.past-head .num { font-weight: 600; font-size: 16px; }
+.past .past-ask { font-family: var(--display); font-size: 44px; fill: var(--s4); }
+.past text { font-size: 14px; font-weight: 600; fill: var(--muted); }
+.bout-dock { display: grid; gap: 10px; padding: 8px var(--gutter) 10px; }
+.bout-dock .btn.lg { width: 100%; }
+.bout-cast { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.bout-cast button { aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--s2); transition: box-shadow 0.15s; }
+.bout-cast img { width: 100%; height: 100%; object-fit: cover; }
+.bout-cast button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--brand); }
+.bout-note { min-height: 18px; text-wrap: balance; font-size: 14px; line-height: 18px; color: var(--muted); text-align: center; }
+.bout-verdict { display: grid; place-items: center; height: 56px; margin: 0; font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -1px; }
+.bout-verdict.won { color: var(--gold-ink); }
+.cheer { position: relative; overflow: hidden; touch-action: manipulation; }
+.cheer i { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.cheer.beat i { animation: beat 0.3s; }
+@keyframes beat { from { opacity: 0.5; } to { opacity: 0; } }
+.combo { position: absolute; left: 14px; bottom: 14px; z-index: 4; font-family: var(--display); font-size: 34px; line-height: 1; font-weight: 700; color: #ffd75a; -webkit-text-stroke: 6px #04181d; paint-order: stroke fill; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.combo.on { opacity: 1; }
+.bout-end { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+.found { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; font-size: 17px; font-weight: 600; }
+.found b { color: var(--gold-ink); font-weight: 700; }
+.found-dots { display: flex; gap: 6px; }
+.found-dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--s4); }
+.found-dots i.got { background: #ffd75a; box-shadow: none; }
+.found-dots i.new { animation: stamp 0.55s 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes stamp { from { transform: scale(4); opacity: 0; } }
+.ways { display: grid; gap: 8px; }
+.ways > span { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 18px; border-radius: 16px; background: var(--s2); font-size: 17px; font-weight: 600; color: var(--muted); }
+.ways > .got { color: var(--gold-ink); }
+.ways i { font-size: 15px; font-weight: 500; color: var(--muted); }
+
+@media (min-width: 900px) {
+  .practice-bout { height: 100dvh; min-height: 680px; }
+  /* The lines are what you call, so on a desk they get a third of its height; the hall above the heads gives way. */
+  .practice-bout > .ring { flex-basis: 0; }
+  .bout-lines { flex: 0 0 33.5%; }
+  .bout-hud { padding: 16px 28px 0; }
+  .bout-who { font-size: 24px; line-height: 28px; }
+  .bout-who span { font-size: 17px; }
+  .bout-clock { font-size: 62px; line-height: 60px; letter-spacing: -2.6px; }
+  .bout-clock.word { font-size: 46px; }
+  .bout-name { padding-top: 14px; font-size: 52px; }
+  .past-head { left: 28px; }
+  .bout-dock { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 20px; padding: 10px 28px 18px; }
+  .bout-dock > .btn.lg, .bout-verdict { width: min(100%, 640px); }
+  .bout-dock > .bout-note { flex: 1 0 100%; }
+  .bout-cast { width: 440px; }
+  .bout-dock > .dir { width: 400px; }
+  .bout-cast button { height: 66px; aspect-ratio: auto; }
+  .bout-end { width: 420px; }
+  .found { min-width: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* The app cuts every animation to nothing here. These are words: they stand still, and they stay as long. */
+  .shout { animation-name: shout-still; animation-duration: 1.15s !important; }
+  .shout.call { animation-duration: 2.2s !important; }
+  @keyframes shout-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
+  .bout-clock.hot, .cheer.beat i, .found-dots i.new { animation: none; }
+}
+
+/* The way in, from the hall: the two at it, over the whole width. */
+.hall-tile.hall-bout { grid-column: 1 / -1; height: 190px; padding: 0; overflow: hidden; background: #0a2a30 url(/art/ring-night.webp) 50% 70% / 150% auto; }
+.hall-tile.hall-bout:hover { background-color: #0a2a30; }
+.hall-tile.hall-bout img { position: absolute; bottom: 14px; right: 50%; height: 118px; width: auto; }
+.hall-tile.hall-bout img.b { right: auto; left: 50%; scale: -1 1; }
+.hall-tile.hall-bout > b { position: absolute; left: 18px; top: 14px; font-family: var(--display); font-size: 28px; line-height: 1.1; }
+@media (min-width: 900px) {
+  .hall-tile.hall-bout { height: 300px; background-size: 100% auto; background-position: 50% 66%; }
+  .hall-tile.hall-bout img { height: 200px; bottom: 26px; }
+  .hall-tile.hall-bout > b { left: 28px; top: 24px; font-size: 40px; }
+}

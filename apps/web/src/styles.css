@@ -1,6 +1,6 @@
 /*
  * Agon's base kit: tokens, type, the shell, buttons, form controls, sheets and states. The screens are in arena.css.
- * One action colour (electric cyan, "your corner"), marble for the rival's corner, laurel gold only for winners, pots
+ * One action colour (electric cyan, "your corner"), bone white for the rival's corner, straw gold only for winners, pots
  * and trophies, green and red only for price up and down. Flat: nothing glows and nothing is bevelled.
  */
 /* Arial with Readex Pro's widths and line height, so nothing moves when the real font takes over. */
@@ -23,7 +23,7 @@
   --brand-deep: #0b8fa0;
   --t-brand: #03161b;
   --t-brand-line: #0d3a43;
-  /* the rival's corner: marble */
+  /* the rival's corner: bone white */
   --opp: #e4dcc6;
   --on-opp: #16130b;
   --opp-bg: rgba(228, 220, 198, 0.13);
@@ -233,7 +233,7 @@ i, em { font-style: normal; }
 .sidebar.collapsed .nav-item img { width: 32px; height: 32px; }
 .sidebar.collapsed .side-go { padding: 0; }
 .sidebar.collapsed .nav-item:hover img { filter: grayscale(0.2) brightness(1.1); }
-.side-go img { flex-shrink: 0; filter: brightness(0); }
+.side-go img { flex-shrink: 0; }
 /* the name of a picture button, for a mouse or the Tab key */
 .tip { position: fixed; z-index: 90; transform: translateY(-50%); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #000304; font-size: 16px; font-weight: 650; white-space: nowrap; pointer-events: none; animation: tip-in 0.12s var(--ease); }
 @keyframes tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
@@ -304,6 +304,8 @@ i, em { font-style: normal; }
 .btn:hover:not(:disabled) { background: var(--brand-soft); }
 .btn:active:not(:disabled) { transform: scale(0.97); }
 .btn:disabled { opacity: 0.45; }
+/* Often it says why it waits ("Hardly moves today"), so it stays readable, and no picture shines through. */
+.btn:not(.ghost, .text):disabled { opacity: 1; background: #0b3a42; color: #8fb9bf; }
 .btn.sm { height: 44px; padding: 0 16px; border-radius: 12px; }
 .btn.lg { height: 56px; padding: 0 28px; border-radius: 16px; font-size: 18px; letter-spacing: -0.3px; }
 .btn.block { display: flex; width: 100%; }
@@ -317,7 +319,7 @@ i, em { font-style: normal; }
 .pill:hover { background: var(--s4); }
 .link { color: var(--brand-soft); font-weight: 600; }
 .link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.more { min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; font-size: 16px; color: var(--brand-soft); }
+.more { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; font-size: 16px; color: var(--brand-soft); }
 .more:hover { text-decoration: underline; text-underline-offset: 4px; }
 .more.quiet { color: var(--muted); }
 .chip-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 7px; font-weight: 600; font-size: 14px; letter-spacing: 0; line-height: 1; background: var(--s2); color: var(--muted); white-space: nowrap; flex-shrink: 0; }
@@ -433,7 +435,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .sheet-host::backdrop { background: rgba(0, 5, 7, 0.76); opacity: 0; transition: opacity 0.2s; }
 .sheet-host[data-open]::backdrop { opacity: 1; }
 @starting-style { .sheet-host[data-open]::backdrop { opacity: 0; } }
-.sheet { position: absolute; background: var(--s3); overflow-y: auto; overscroll-behavior: contain; }
+.sheet { position: absolute; outline: none; background: var(--s3); overflow-y: auto; overscroll-behavior: contain; }
 .sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; background: var(--s3); }
 .sheet-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.2; }
 .sheet-x { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--s2); flex-shrink: 0; }
@@ -457,6 +459,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 }
 .join { display: grid; gap: 10px; }
 .join-art { width: 168px; height: 168px; object-fit: contain; margin: -6px auto 6px; }
+.join-no { font-size: 16px; line-height: 1.35; color: var(--down); }
 .join-note { text-align: center; font-size: 15px; color: var(--muted); margin-top: 4px; }
 .fold { border-top: 1px solid var(--line); }
 .fold > summary { min-height: 56px; display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 17px; cursor: pointer; list-style: none; }

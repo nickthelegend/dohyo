@@ -68,7 +68,7 @@ function NotFound() {
       <div>
         <h1>Wrong tunnel</h1>
         <Link className="btn lg" to="/home">
-          Back to the arena
+          Back to the ring
         </Link>
       </div>
     </div>

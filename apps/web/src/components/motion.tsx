@@ -63,11 +63,13 @@ export function reveal(i: number) {
 /** Press and hover for a tappable card or row (hover lift only on real pointers). */
 export const tap = { whileTap: { scale: 0.97 }, transition: { duration: 0.14, ease: EASE_OUT } } as const;
 
-/** The shared indicator that glides between tabs and segments. Sits behind the label. */
-export function Pill({ id, className = "" }: { id: string; className?: string }) {
+/** The shared indicator that glides between tabs and segments. Sits behind the label. `tab` is the one it marks. */
+export function Pill({ id, tab, className = "" }: { id: string; tab: string | number; className?: string }) {
   // Layout animations ignore MotionConfig's reduced motion, so the glide is switched off here.
   const still = useReducedMotion();
-  return <m.span layoutId={still ? undefined : id} className={`m-pill ${className}`} aria-hidden="true" transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
+  // It glides when another tab is chosen, and only then: without the dependency it would also set out from its old place
+  // on the page whenever something above the tabs grows.
+  return <m.span layoutId={still ? undefined : id} layoutDependency={tab} className={`m-pill ${className}`} aria-hidden="true" transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
 }
 
 /**

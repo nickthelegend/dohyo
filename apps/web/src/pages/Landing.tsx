@@ -7,12 +7,13 @@
 import { ART, CAST, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, market, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
-import { agon, clashEnd, lastHour, phaseOf, useClashes } from "../lib/arena";
+import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
+import { useNowPrices } from "../lib/prices";
 import { bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
-import { kindOfAll } from "../lib/demo";
+import { hasPerson, kindOfAll } from "../lib/demo";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
 import { Wordmark } from "../components/shell";
@@ -78,7 +79,7 @@ function Hero() {
   return (
     <section className="lx-hero" id="top" aria-labelledby="lx-h1">
       <picture>
-        <source media="(max-width: 699px)" srcSet={ART.faceoffTall} />
+        <source media="(max-width: 699px), (max-aspect-ratio: 1/1)" srcSet={ART.faceoffTall} />
         <img className="lx-hero-art" {...pic("faceoff")} fetchPriority="high" />
       </picture>
       <h1 id="lx-h1" className="lx-h1">
@@ -87,7 +88,7 @@ function Hero() {
         Beat your rival.
       </h1>
       <div className="lx-go">
-        <Link className="lx-btn lx-btn-lg" to="/home">
+        <Link className="lx-btn lx-btn-lg" to="/practice/bout">
           Fight now
         </Link>
       </div>
@@ -95,7 +96,7 @@ function Hero() {
         <p className="lx-hero-err">Testnet isn't answering right now.</p>
       ) : (
         c && (
-          <Link className="lx-bout" to={`/clash/${c.id}`} aria-label={`Watch clash ${c.id}`}>
+          <Link className="lx-bout" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
             <span className="lx-state">
               {left > 0 ? (
                 <>
@@ -119,40 +120,30 @@ function Hero() {
   );
 }
 
-/* ---------- Reflector's prices ---------- */
+/* ---------- the prices, as everywhere in the app ---------- */
 
 const BOARD = ["BTC", "ETH", "XLM", "SOL", "XAU", "EUR"] as const;
-function usePrices() {
-  return usePoll(
-    () =>
-      Promise.all(
-        BOARD.map(async (s) => ({ s, h: await lastHour({ feed: market(s).feed, symbol: s }) })),
-      ),
-    [],
-    60_000,
-  );
-}
 
 function PriceBand() {
-  const prices = usePrices();
+  const prices = useNowPrices(BOARD);
   return (
-    <section className="lx-band" aria-label="Reflector prices on testnet">
+    <section className="lx-band" aria-label="Prices now">
       <div className="lx-wrap lx-band-in">
         {BOARD.map((sym) => {
-          const h = prices.data?.find((x) => x.s === sym)?.h;
-          const chg = h?.move ?? null;
+          const at = prices[sym];
+          const chg = at?.move ?? null;
           return (
             <span key={sym} className="lx-tick">
               <CoinToken sym={sym} size={28} />
               <span>
-                <b className="num">{h ? `$${formatUsd(h.price)}` : prices.error ? "—" : "…"}</b>
-                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(2)}%`}{h && chg !== null && <small> {h.over}</small>}</i>
+                <b className="num">{at ? `$${formatUsd(at.price)}` : "…"}</b>
+                <i className={chg === null ? "dim" : chg >= 0 ? "up" : "down"}>{chg === null ? sym : `${chg >= 0 ? "▲" : "▼"} ${Math.abs(chg).toFixed(2)}%`}{chg !== null && <small> 24 h</small>}</i>
               </span>
             </span>
           );
         })}
         <a className="lx-band-src" href="https://reflector.network" target="_blank" rel="noreferrer">
-          Reflector ↗
+          Reflector decides ↗
         </a>
       </div>
     </section>
@@ -169,7 +160,7 @@ function OneFight() {
   const c = usePoll(() => agon.clash.get(REAL.id), [], 0);
   return (
     <section className="lx-one" id="fight" aria-labelledby="one-h">
-      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Clash #4 couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
+      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Fight #4 couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
     </section>
   );
 }
@@ -234,33 +225,37 @@ function Live() {
         agon.season.season().then((n) => agon.season.summary(n)),
       ]);
       const royaleMax = royales.reduce((mx, r) => (Number(r.id) > mx ? Number(r.id) : mx), 0);
-      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, pot: `${stroopsToXlm(season.pot, 0)} XLM` };
+      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
     },
     [],
     60_000,
   );
   const list = useClashes(0, 20_000);
   const ev = usePoll(() => recentEvents(8), [], 60_000);
-  const stats: [string, number | string | undefined, string][] = [
-    ["clashes", counts.data?.clashes, "/play/clash"],
+  /** Most of the newest ones are our own tests and bots: then the number says so. */
+  const ours = (who: (string | null | undefined)[][] = []) => who.filter((x) => !hasPerson(x)).length * 2 > who.length;
+  const stats: [name: string, n: number | string | undefined, to: string, ours?: boolean][] = [
+    ["fights", counts.data?.clashes, "/play/clash", ours(list.data?.map((c) => [c.creator, c.joiner]))],
     ["rooms", counts.data?.rooms, "/play/rooms"],
-    ["royales", counts.data?.royales, "/play/royale"],
+    ["royales", counts.data?.royales, "/play/royale", ours(counts.data?.tables)],
     ["this week's pot", counts.data?.pot, "/leaderboard"],
   ];
   return (
     <section className="lx-sec" id="live" aria-label="Live on testnet">
       <div className="lx-wrap">
         <div className="lx-stats">
-          {stats.map(([k, v, to], i) => (
+          {stats.map(([k, v, to, tests], i) => (
             <Link key={k} to={to} className="lx-stat">
               <b className={`num ${i === 3 ? "lx-gold" : ""}`}>{v === undefined ? (counts.error ? "—" : "…") : v}</b>
-              <span>{k}</span>
+              <span>
+                {k} {tests && <i className="chip-tag">Mostly tests and bots</i>}
+              </span>
             </Link>
           ))}
         </div>
         <div className="lx-live-grid">
           <div>
-            {list.error && !list.data && <p className="lx-empty">Couldn't read the Clash contract.</p>}
+            {list.error && !list.data && <p className="lx-empty">Couldn't read the fights.</p>}
             {list.data ? <FightList list={list.data} now={now} title="Newest fights" max={4} more="/play/clash#all" /> : !list.error && <div className="skel" style={{ height: 300 }} />}
           </div>
           <div>
@@ -294,7 +289,7 @@ function Live() {
 /* ---------- modes: four words, one scene ---------- */
 
 const MODES = [
-  { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Clash", line: "One rival, one pot." },
+  { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Fight", line: "One rival, one pot." },
   { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "The right side splits the pool." },
   { to: "/play/royale", art: ART.ring, at: "50% 50%", name: "Royale", line: "Worst coin out, every bell." },
   { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three keys. Two open it." },
@@ -329,17 +324,17 @@ function Modes() {
 /* ---------- proof ---------- */
 
 const PROOF_TX: [string, string, string][] = [
-  ["Clash #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
+  ["Fight #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
   ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
-  [`${CAST.rival} takes a player's clash`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
-  ["Squad vault opens a clash", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
+  [`${CAST.rival} takes a player's fight`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
+  ["Squad vault opens a fight", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
   ["Season pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
 ];
 
 function Proof() {
   const contracts: [string, string | undefined, boolean][] = [
-    ["Clash", DEPLOYMENT.clash, true],
+    ["Fight", DEPLOYMENT.clash, true],
     ["Rooms", DEPLOYMENT.rooms, true],
     ["Royale", DEPLOYMENT.royale, true],
     ["Season", DEPLOYMENT.season, true],
@@ -442,7 +437,7 @@ function Footer() {
       <div className="lx-wrap lx-foot-in">
         <Wordmark size={26} />
         <nav aria-label="Footer">
-          <Link to="/play/clash">Clash</Link>
+          <Link to="/play/clash">Fight</Link>
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
           <Link to="/play/squads">Squads</Link>

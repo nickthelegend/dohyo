@@ -121,6 +121,32 @@ export function useTick(symbol?: string): Tick | null {
   return p ? (got.p === p ? got.tick : last.get(p) ?? null) : null;
 }
 
+/** The latest trades of several coins at once, for a row of buttons or a list: one redraw a second at most. */
+export function useTicks(symbols: readonly string[]): Record<string, number> {
+  const key = symbols.map(product).filter(Boolean).sort().join();
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    if (!key) return;
+    let fresh = false;
+    const off = key.split(",").map((p) => listen(p, () => (fresh = true)));
+    const beat = setInterval(() => {
+      if (fresh) redraw((n) => n + 1);
+      fresh = false;
+    }, 1_000);
+    return () => {
+      clearInterval(beat);
+      for (const f of off) f();
+    };
+  }, [key]);
+  const out: Record<string, number> = {};
+  for (const s of symbols) {
+    const p = product(s);
+    const t = p && last.get(p);
+    if (t && Date.now() / 1000 - aliveAt(p) < 30) out[s] = t.price;
+  }
+  return out;
+}
+
 /* ---- the path so far ---- */
 export interface Pt {
   /** Seconds since the opening bell. */
@@ -327,4 +353,4 @@ export function useRace(c: Clash | undefined, now: number, fine = false): Race {
   };
 }
 
-export const pct = (m: number | null) => (m === null ? "–" : `${m >= 0 ? "+" : "−"}${Math.abs(m).toFixed(3)}%`);
+export { pct } from "./pct";

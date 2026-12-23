@@ -126,9 +126,15 @@ async function visitor(b: Browser) {
   const rooms = await agon.rooms.rooms();
   const btc = rooms.find((r) => r.market.symbol === "BTC") ?? rooms[0];
   const gold = rooms.find((r) => r.market.feed === 1);
-  const said = await fetch(`${WEB}/api/still`);
-  if (!said.ok) throw new Error(`${WEB}/api/still answers ${said.status}. This run needs a server that measures ties.`);
-  const still = (await said.json()) as Still | null;
+  // A server that has just started answers null until it has read the last day. Held against that, every page opened
+  // after its first measurement would look wrong.
+  let still: Still | null = null;
+  for (const until = Date.now() + 90_000; !still; await new Promise((r) => setTimeout(r, still ? 0 : 2_000))) {
+    const said = await fetch(`${WEB}/api/still`);
+    if (!said.ok) throw new Error(`${WEB}/api/still answers ${said.status}. This run needs a server that measures ties.`);
+    still = (await said.json()) as Still | null;
+    if (!still && Date.now() > until) throw new Error("The server has not measured the last day after 90 s, so the coin lists can't be checked.");
+  }
   for (const { name, ...how } of SIZES) {
     const ctx = await b.newContext(how);
     const page = await ctx.newPage();
@@ -141,21 +147,21 @@ async function visitor(b: Browser) {
     await page.waitForTimeout(1_500);
     await offers(page, name, "Home, behind More", "Coin: more markets", still, null);
     await page.goto(`${WEB}/play/clash`);
-    await check(page, name, "Clash", { least: 240 });
+    await check(page, name, "Fight", { least: 240 });
     await page.locator(".terms").click();
     await page.getByRole("button", { name: /Coin against coin/ }).click();
     await page.waitForTimeout(700);
-    await check(page, name, "Clash, their coin");
+    await check(page, name, "Fight, their coin");
     await offers(page, name, "Against XLM, behind More", "Their coin: more markets", still, "XLM");
     if (moves(still, "XLM", "XAU", 1, Date.now() / 1000)) {
       await page.getByLabel("Their coin: more markets").selectOption("XAU");
-      await check(page, name, "Clash, gold against XLM");
+      await check(page, name, "Fight, gold against XLM");
     }
     // A link can still ask for gold up or down. Its chart is there, and the button says why not.
     await page.goto(`${WEB}/play/clash?coin=XAU`);
-    await check(page, name, "Clash, gold", { least: 240 });
+    await check(page, name, "Fight, gold", { least: 240 });
     const go = page.locator(".desk-go .btn");
-    if ((await go.isDisabled()) === moves(still, "XAU", null, 1, Date.now() / 1000)) (bad++, say("BAD", `Clash, gold, ${name}: the button says "${(await go.innerText()).trim()}"`));
+    if ((await go.isDisabled()) === moves(still, "XAU", null, 1, Date.now() / 1000)) (bad++, say("BAD", `Fight, gold, ${name}: the button says "${(await go.innerText()).trim()}"`));
     await page.goto(`${WEB}/rooms/${btc.id}`);
     await check(page, name, `Room ${btc.market.symbol}`, { least: 240 });
     if (gold) {

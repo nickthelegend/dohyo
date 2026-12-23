@@ -1,7 +1,7 @@
 /** Your face, name and a few words. Signed by the chat key, so nobody else can set them. */
 import { useState } from "react";
 import { SOCIAL_LIMITS, cleanName, cleanText } from "@agon/sdk";
-import { PICTURE_FACES, PICTURE_LOOKS, avatarOf, pictureOf } from "../art";
+import { LOOKS, PLAYABLE, asDrawn, faceOf, pictureOf } from "../fighters";
 import { usePicture } from "../lib/names";
 import { store, useStore, useTalk, useUnlock } from "../lib/social";
 import { useWallet } from "../lib/wallet";
@@ -44,18 +44,21 @@ export function EditProfile({ address, onDone }: { address: string; onDone: () =
   };
   return (
     <form className="edit" onSubmit={(e) => (e.preventDefault(), void save())}>
-      <img className="edit-face av" src={avatarOf(address, picture)} alt="" width={168} height={168} />
-      <div className="edit-faces" role="group" aria-label="Your face">
-        {PICTURE_FACES.map((f, i) => (
-          <button key={f} type="button" aria-pressed={f === face} aria-label={`Face ${i + 1}`} onClick={() => setFace(f)}>
-            <img className="av" src={avatarOf(address, `${f}${look}`)} alt="" width={64} height={64} />
+      <figure className="edit-man">
+        <img src={asDrawn(picture).ready} alt="" />
+        <figcaption>{PLAYABLE[Number(face[1]) - 1][1]}</figcaption>
+      </figure>
+      <div className="edit-faces" role="group" aria-label="Your fighter">
+        {PLAYABLE.map(([, called], i) => (
+          <button key={called} type="button" aria-pressed={`f${i + 1}` === face} aria-label={called} onClick={() => setFace(`f${i + 1}`)}>
+            <img className="av" src={faceOf(null, `f${i + 1}${look}`)} alt="" width={64} height={64} />
           </button>
         ))}
       </div>
       <div className="edit-looks" role="group" aria-label="Your colours">
-        {PICTURE_LOOKS.map((l, i) => (
+        {LOOKS.map((l, i) => (
           <button key={l} type="button" aria-pressed={l === look} aria-label={`Colours ${i + 1}`} onClick={() => setLook(l)}>
-            <img className="av" src={avatarOf(address, `${face}${l}`)} alt="" width={40} height={40} />
+            <img className="av" src={faceOf(null, `${face}${l}`)} alt="" width={40} height={40} />
           </button>
         ))}
       </div>

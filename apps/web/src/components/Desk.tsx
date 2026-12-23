@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 import { FIGHT_MARKETS } from "@agon/sdk";
 import { clock, useNow } from "../lib/hooks";
-import { useMoves, useQuote, useOffer } from "../lib/prices";
+import { useNowPrices, useQuote, useOffer } from "../lib/prices";
 import { PriceChart, Quote, type Bet } from "./PriceChart";
 import { nextBell } from "../lib/fight";
 import { CoinToken, DirPick } from "./ui";
@@ -35,12 +35,12 @@ export function CoinChips({ value, onChange, offered, label, first = FIRST }: { 
   const offer = useOffer();
   const can = offered ?? ((s: string) => offer.ok(s, null, 1));
   const shown = first.includes(value) ? first : [value, ...first.slice(0, -1)];
-  const moves = useMoves(shown);
+  const prices = useNowPrices(shown);
   const { move } = useQuote(value);
   return (
     <div className="cchips" role="group" aria-label={label}>
       {shown.map((s) => {
-        const mv = s === value ? move : moves[s];
+        const mv = s === value ? move : (prices[s]?.move ?? null);
         return (
           <button key={s} aria-pressed={s === value} aria-label={s} disabled={s !== value && !can(s)} onClick={() => onChange(s)}>
             <CoinToken sym={s} size={26} />

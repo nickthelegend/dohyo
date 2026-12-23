@@ -6,6 +6,7 @@
  */
 import { PRODUCT } from "@agon/sdk";
 import scriptAccounts from "../../../../deployments/script-accounts.json";
+import serverAccounts from "../../../../deployments/server-accounts.json";
 const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...[
     "CBT7L6SEDPAUWJ5PAXYVPHUWN7DJNK3BUI65AOB52F3E6PTFLKZ7LYU3",
@@ -43,8 +44,15 @@ const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([
   ...Object.entries(scriptAccounts).map(([a, by]) => [a, by.startsWith("pnpm demo") ? ("demo" as const) : ("probe" as const)]),
 ]);
 
-/** The house bots, by address. Filled from the Season contract's public register, so any server's bots are labelled. */
-const HOUSE = new Map<string, string>();
+/**
+ * The house bots, by address. Our own three are known before anything loads, so a bot never shows as a person first;
+ * the rest come from the Season contract's public register, so any server's bots are labelled.
+ */
+const HOUSE = new Map<string, string>([
+  [serverAccounts.talos, "Iwao"],
+  [serverAccounts.milon, "Kashi"],
+  [serverAccounts.atalanta, "Sugi"],
+]);
 export function noteHouse(address: string, name: string) {
   HOUSE.set(address, TODAY[name] ?? name);
 }
@@ -73,6 +81,9 @@ export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
   probe: { tag: "Test", what: `An account made by one of ${PRODUCT}'s test scripts.` },
 };
+/** Somebody in it isn't marked as a bot, a demo player or a test: a person, as far as this app knows. */
+export const hasPerson = (addresses: (string | null | undefined)[]) => addresses.some((a) => a && scriptedKind(a) === null);
+
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are
  * house bots, "Bots + demo" when it is a mix, and null as soon as one of them is a person.

@@ -61,7 +61,7 @@ async function main() {
     }
     await type(kai, "vault's open and there's 10 XLM in it");
     await type(noa, "three keys, two to move it. I like that");
-    await sticker(ren, "Level up");
+    await sticker(ren, "Charge");
     // The fourth has no key. The captain's link lets her into the talk.
     await kai.page.getByRole("button", { name: "Invite", exact: true }).click();
     await kai.page.getByRole("button", { name: "Copy an invite link" }).click();

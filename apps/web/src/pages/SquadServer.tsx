@@ -373,6 +373,8 @@ function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, o
   const cid = squadChannel(id, slug);
   const { plus, sheets } = usePlus(cid);
   const talk = TALK[slug] ?? { art: ART.scroll, line: "Start it off" };
+  const me = useWallet().address;
+  const holds = list.some((m) => m.key && m.address === me);
   return (
     <>
       <header className="chan-head">
@@ -401,6 +403,11 @@ function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, o
           <div className="chan-open">
             <img src={talk.art} alt="" width={640} height={640} />
             <h3>{talk.line}</h3>
+            {slug === "wars" && holds && (
+              <Link className="btn" to="/play/squads">
+                Find a rival
+              </Link>
+            )}
           </div>
         }
       />

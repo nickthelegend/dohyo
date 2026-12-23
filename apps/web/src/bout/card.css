@@ -1,0 +1,33 @@
+.tcard { display: block; container-type: inline-size; padding: 14px 16px; border-radius: 18px; background: var(--s1); }
+.tcard > div { display: grid; gap: 10px; }
+.tcard p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font-size: 16px; line-height: 22px; }
+.tcard b { font-size: 18px; font-weight: 700; }
+.tcard span { color: var(--muted); }
+.tcard.made span { color: var(--gold-ink); font-weight: 600; }
+.tcard svg { width: 100%; height: auto; display: block; overflow: visible; }
+.tcard path { fill: none; stroke: var(--s4); stroke-width: 2; stroke-linejoin: round; }
+.tcard path.w { fill: #fff; stroke: #fff; }
+.tcard path.l { fill: #2b434d; stroke: #55717c; }
+.tcard path.new { transform-box: fill-box; }
+.tcard path.new { animation: star-in 0.5s 0.25s var(--ease) both; }
+@keyframes star-in { from { opacity: 0; stroke-width: 14; } }
+.tcard.made path.w { fill: #ffd75a; stroke: #ffd75a; }
+.tways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tways li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--s1); color: var(--dim); font-size: 16px; font-weight: 600; }
+.tways li.got { color: var(--ink); }
+.tways li b { font-weight: 600; line-height: 19px; }
+.tways li span { color: var(--gold-ink); }
+/* After a fight, in the row the stickers had. */
+.fight-card { margin: 0 var(--gutter) 6px; padding: 9px 14px; }
+.fight-card > div { gap: 6px; }
+/* With room for it, one row: the words, and the fifteen beside them. */
+@container (min-width: 520px) {
+  .tcard > div { grid-template-columns: auto minmax(0, 460px); align-items: center; justify-content: space-between; gap: 24px; }
+  .tcard p { gap: 14px; white-space: nowrap; }
+}
+@container (min-width: 860px) { .tcard > div { grid-template-columns: auto minmax(0, 560px); } }
+@media (min-width: 700px) {
+  .tways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fight-card { margin: 0 28px 8px; padding: 12px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .tcard path.new { animation: none !important; } }

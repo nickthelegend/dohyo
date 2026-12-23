@@ -18,6 +18,7 @@ import { Icon } from "../chat/Message";
 import { usePlus } from "../chat/Plus";
 import { since } from "../components/CallCard";
 import { KindTag, nameOf, useNames } from "../components/common";
+import { houseName } from "../lib/demo";
 import { FollowButton, Face, PersonMenu, canWrite } from "../components/person";
 import { Bar, YourFight } from "../components/shell";
 import { Avatar, BackBtn, Empty, SkeletonRows } from "../components/ui";
@@ -173,9 +174,8 @@ function Talk({ who, back }: { who: string; back?: boolean }) {
         <Link to={`/u/${who}`} className="talk-who">
           <Avatar address={who} size={40} />
           <span className="grow">
-            <h2 className="lines-1">
-              {name} <KindTag a={who} />
-            </h2>
+            <h2 className="lines-1">{name}</h2>
+            <KindTag a={who} />
             {DOING[state] && <span className="lines-1">{DOING[state]}</span>}
           </span>
         </Link>
@@ -196,7 +196,7 @@ function Talk({ who, back }: { who: string; back?: boolean }) {
           <img src={ART.think} alt="" width={640} height={640} />
           <h3>Bots can't read</h3>
           <Link className="btn lg" to={`/play/clash?against=${who}`}>
-            Fight {name} instead
+            Fight {name}{houseName(who) && " (bot)"} instead
           </Link>
         </div>
       ) : s.standing !== "ready" || !channel ? (

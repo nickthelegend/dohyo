@@ -34,9 +34,18 @@ CAST = {
     "taku": ({"ready": 227, "push": 218, "win": 193, "lost": 254, "sit": 345}, (645, 165, 175)),
     "kaji": ({"ready": 462, "push": 365, "win": 383, "lost": 393, "sit": 397}, (850, 240, 255)),
     "iwao": ({"ready": 427, "push": 363, "win": 350, "lost": 278, "sit": 436}, (825, 235, 245)),
+    "kashi": ({"ready": 268, "push": 201, "win": 196, "lost": 201, "sit": 233}, (715, 225, 240)),
+    "sugi": ({"ready": 139, "push": 125, "win": 124, "lost": 111, "sit": 118}, (690, 500, 275)),
 }
-# The wooden ones have cyan eyes and brass plates of their own: nothing above this line changes, and never the brass.
-WOOD = {"iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540, "sit": 560}}
+# The three house bots side by side: Kashi a little taller than Iwao, Sugi about four fifths of it.
+SIZE = {"kashi": 1.06, "sugi": 1.17}
+# The wooden ones have cyan eyes and brass plates of their own. Their eyes are above this line, in the seat with the head in
+# its lap inside this box (x, y, x, y), and stay as they are; so does the brass.
+WOOD = {
+    "iwao": {"ready": 440, "push": 500, "win": 600, "lost": 540, "sit": 560},
+    "kashi": {"ready": 480, "push": 560, "win": 640, "lost": 600, "sit": 740},
+    "sugi": {"ready": 650, "push": 650, "win": 700, "lost": 640, "sit": (560, 620, 850, 765)},
+}
 
 # Leo has gold hair tips at the height of the rope: his rope is right of and below these.
 MANE = {"leo": {"ready": (460, 500), "push": (380, 600), "win": (460, 540), "lost": (420, 430), "sit": (540, 800)}}
@@ -61,7 +70,10 @@ def belt(rgb, look, wood=0, hair=1 / 3, mane=(0, 0)):
     e = np.maximum(d, 1e-6)
     h = np.where(v == r, ((g - b) / e) % 6, np.where(v == g, (b - r) / e + 2, (r - g) / e + 4)) * 60
     cloth = ramp(h, 168, 204, 10) * ramp(s, 0.22, 1, 0.12) * ramp(v, 0.2, 1, 0.06)
-    cloth[:wood] = 0
+    if isinstance(wood, tuple):
+        cloth[wood[1] : wood[3], wood[0] : wood[2]] = 0
+    else:
+        cloth[:wood] = 0
     if look == "-white":
         light = np.clip(0.35 + v * 0.68, 0, 1)
         return rgb + cloth[..., None] * (np.stack([light * 0.97, light * 0.96, light * 0.92], -1) - rgb)
@@ -77,7 +89,8 @@ def belt(rgb, look, wood=0, hair=1 / 3, mane=(0, 0)):
 
 
 def save(im, name):
-    im.save(OUT / f"{name}.webp", quality=76, alpha_quality=85, method=6)
+    # The two large bots have grain all over: a little more compression keeps a whole bout under 700 KB.
+    im.save(OUT / f"{name}.webp", quality=66 if name.split("-")[0] in SIZE else 76, alpha_quality=85, method=6)
 
 
 OUT.mkdir(parents=True, exist_ok=True)
@@ -92,7 +105,7 @@ for name, (heads, (cx, cy, r)) in CAST.items():
         drawn = Image.open(src).convert("RGBA")
         px = np.asarray(drawn, dtype=np.float64) / 255
         box = drawn.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
-        k = SCALE * heads["ready"] / heads[pose]
+        k = SCALE * SIZE.get(name, 1) * heads["ready"] / heads[pose]
         for look in BELTS:
             rgb = belt(px[..., :3], look, WOOD.get(name, {}).get(pose, 0), 0.3 if pose == "lost" else 1 / 3, MANE.get(name, {}).get(pose, (0, 0))) if look else px[..., :3]
             full = Image.fromarray((np.clip(np.dstack([rgb, px[..., 3]]), 0, 1) * 255).round().astype("uint8"), "RGBA")

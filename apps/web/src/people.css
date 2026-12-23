@@ -23,7 +23,7 @@
 .chat-row .grow > .typing-now { color: var(--brand-soft); }
 .chat-when { align-self: flex-start; padding-top: 9px; display: grid; justify-items: end; gap: 6px; font-size: 14px; white-space: nowrap; }
 .new-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--ink); }
-.chats-quiet { margin: 0; padding: 4px 0 14px; font-size: 16px; color: var(--muted); }
+.chats-quiet { margin: 0; padding: 4px 8px 14px; font-size: 16px; color: var(--muted); }
 .chats-none { display: grid; justify-items: center; gap: 14px; padding: 12px 0 20px; }
 .chats .face .pres, .chat-row .face .pres { border-color: var(--s3); }
 .chats .srv-side .writer { padding: 6px 12px; }
@@ -32,7 +32,16 @@
 
 .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .talk-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
-.talk-who h2 { display: flex; align-items: center; gap: 8px; }
+.talk-who .grow { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.talk-who h2 { grid-column: 1; }
+.talk-who .chip-tag { justify-self: start; }
+.talk-who .grow > .lines-1:last-child:not(h2) { grid-column: 1 / -1; }
+/* Beside "your fight" there is no room for a name and its tag in one line. */
+@media (max-width: 639px) {
+  .talk-who h2 { grid-column: 1 / -1; }
+  .talk-who .chip-tag { grid-column: 1; }
+  .talk-who .grow > .chip-tag + .lines-1:last-child { grid-column: 2; }
+}
 .talk-open { display: grid; justify-items: start; gap: 4px; }
 .talk-open .av { width: 120px; height: 120px; margin: 0 0 8px; }
 .talk-open p { font-size: 16px; color: var(--muted); }
@@ -78,6 +87,8 @@
 .n-row b > span:last-child { font-weight: 450; color: var(--muted); }
 .n-row b > span:only-child { font-weight: 650; color: var(--ink); }
 .n-row .grow > span { font-size: 16px; line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
+.n-row .grow > span.up { color: var(--up); font-weight: 600; }
+.n-row .grow > span.down { color: var(--down); font-weight: 600; }
 .n-row time { font-size: 14px; color: var(--dim); white-space: nowrap; }
 .n-row.fresh { background: var(--t-brand); box-shadow: inset 3px 0 0 var(--brand); }
 .n-row > a:hover b > span:last-child { color: var(--ink); }
@@ -97,7 +108,7 @@
 
 /* ---------- somebody's page ---------- */
 .md-f { display: flex; gap: 16px; font-size: 16px; color: var(--muted); }
-.md-f button { min-height: 40px; }
+.md-f button { min-height: 44px; }
 .md-f b { color: var(--ink); font-weight: 700; }
 .md-f button:not(:disabled):hover { color: var(--ink); }
 .md-about { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 0 28px 26px; }
@@ -116,9 +127,14 @@
 }
 
 .edit { display: grid; gap: 16px; }
-.edit-face { justify-self: center; width: 148px; height: 148px; }
+.edit-man { justify-self: center; margin: 0; display: grid; justify-items: center; gap: 8px; }
+.edit-man img { height: 210px; width: 260px; object-fit: contain; object-position: 50% 100%; }
+.edit-man figcaption { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
 .edit-faces { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .edit-looks { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 699px) {
+  .edit-looks { grid-template-columns: repeat(5, 48px); justify-content: space-between; row-gap: 10px; }
+}
 .edit-faces button, .edit-looks button { display: grid; border-radius: 50%; }
 .edit-faces img, .edit-looks img { width: 100%; height: auto; aspect-ratio: 1; }
 .edit [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--brand); }
@@ -217,7 +233,7 @@
 .pt-face { position: relative; }
 .pt-face i { position: absolute; right: -14px; top: -6px; padding: 2px 7px; border-radius: 9px; background: var(--gold); color: var(--on-gold); font-size: 15px; font-weight: 800; }
 .pt-over { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; container-type: inline-size; }
-.pt-over .podium { margin-top: auto; }
+.pt-over .hall { flex: 1; height: auto; max-height: 620px; width: 100%; margin: 0 auto; }
 .pt-over .podium-0 { margin: auto; }
 .pt-why { text-align: center; color: var(--muted); font-size: 16px; padding: 12px var(--gutter) 0; }
 @media (min-width: 900px) {

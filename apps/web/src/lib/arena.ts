@@ -1,5 +1,5 @@
 /** Shared reads for the Clashy-style screens: every list here comes from the Clash and Royale contracts. */
-import { Agon, RESOLUTION, closesAt, priceToNumber, statusOf, type Clash, type Market, type Royale } from "@agon/sdk";
+import { Agon, RESOLUTION, closesAt, statusOf, type Clash, type Royale } from "@agon/sdk";
 import { usePoll } from "./hooks";
 
 export const agon = new Agon();
@@ -77,25 +77,4 @@ export function rankPlayers(clashes: Clash[], royales: Royale[]): Ranked[] {
     }
   }
   return [...m.values()].sort((a, b) => b.points - a.points || Number(b.net - a.net) || b.wins - a.wins);
-}
-
-/**
- * Reflector's last hour on a market, oldest record first, with its newest price and the move across it. Rooms settle on
- * these records, so a room shows them and nothing else: the list, the headline and the chart's end always agree.
- */
-export async function lastHour(m: Market) {
-  const all = (await agon.oracle.history(m, 14)).slice().reverse();
-  const end = Number(all[all.length - 1]?.timestamp ?? 0);
-  const pts = all.filter((p) => Number(p.timestamp) >= end - 3600);
-  const vals = pts.map((p) => priceToNumber(p.price));
-  if (!vals.length) return null;
-  const mins = Math.round((end - Number(pts[0].timestamp)) / 60);
-  return {
-    pts,
-    vals,
-    price: vals[vals.length - 1],
-    move: vals.length > 1 ? (vals[vals.length - 1] / vals[0] - 1) * 100 : null,
-    /** "1h", or how much of it Reflector has. */
-    over: mins === 60 ? "1h" : `${mins}m`,
-  };
 }

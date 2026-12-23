@@ -76,7 +76,9 @@ export async function open(p: Player) {
 export async function type(p: Player, text: string) {
   const f = p.page.locator(".writer textarea");
   await f.pressSequentially(text, { delay: 12 });
-  await f.press("Enter");
+  // On a phone Enter is a new line, and the arrow sends.
+  if (await p.page.evaluate("matchMedia('(pointer: coarse)').matches")) await p.page.getByRole("button", { name: "Send", exact: true }).click();
+  else await f.press("Enter");
   await p.page.locator(".msg:not(.sending) .say, .msg:not(.sending) .jumbo", { hasText: text.replace(/^@\S+ /, "") }).last().waitFor({ timeout: 20_000 }).catch((e) => fail(p, `saying "${text}"`, e));
 }
 export async function sticker(p: Player, name: string) {

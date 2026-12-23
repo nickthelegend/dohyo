@@ -32,8 +32,14 @@
   .lx-hero-art { inset: 0 auto auto 50%; width: auto; max-width: none; aspect-ratio: 8 / 5; transform: translateX(-50%); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
 }
 .lx-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; z-index: -1; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 70%); }
-.lx-h1 { position: absolute; left: 0; right: 0; top: calc(6.6 * var(--u)); text-align: center; font-weight: 700; font-size: calc(5.3 * var(--u)); letter-spacing: -0.045em; line-height: 1.04; }
-.lx-go { position: absolute; left: 0; right: 0; bottom: calc(10.2 * var(--u)); z-index: 2; display: flex; justify-content: center; }
+/* The picture is 100 units wide and keeps its left side free for these two. */
+.lx-h1 { position: absolute; left: calc(50% - 45.5 * var(--u)); top: calc(16.5 * var(--u)); font-weight: 700; font-size: calc(5.3 * var(--u)); letter-spacing: -0.045em; line-height: 1.04; }
+.lx-go { position: absolute; left: calc(50% - 45.5 * var(--u)); top: calc(30.5 * var(--u)); z-index: 2; display: flex; }
+/* A tablet held upright gets the tall picture, with its room on top. */
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) {
+  .lx-h1 { left: 0; right: 0; top: 112px; text-align: center; font-size: 76px; }
+  .lx-go { left: 0; right: 0; top: auto; bottom: 150px; justify-content: center; }
+}
 .lx-hero-err { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; color: var(--muted); }
 .lx-bout { position: absolute; inset: auto 0 0; height: 128px; }
 .lx-state { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; white-space: nowrap; }
@@ -61,6 +67,9 @@
 .lx-band-src:hover { color: var(--ink); }
 
 /* ---------- one real fight ---------- */
+/* A small word, with a finger's room around it. */
+.lx a.chip-tag { position: relative; }
+.lx a.chip-tag::after { content: ""; position: absolute; inset: -11px -4px; }
 .lx-one { padding: 120px 0 100px; }
 .lx-one-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 28px; }
 .lx h2 { font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
@@ -168,10 +177,10 @@
   .lx-links { display: none; }
   .lx-top .lx-btn { margin-left: auto; }
   .lx-hero { height: 100svh; min-height: 640px; max-height: 900px; }
-  .lx-hero-art { height: auto; aspect-ratio: 1080 / 1500; inset: auto 0 176px; object-fit: contain; }
+  .lx-hero-art { height: auto; aspect-ratio: 2 / 3; inset: auto 0 128px; object-fit: contain; }
   .lx-hero::after { height: 260px; background: linear-gradient(transparent, var(--bg) 46%); }
-  .lx-h1 { top: 84px; font-size: 45px; letter-spacing: -2px; }
-  .lx-go { bottom: 26px; padding: 0 20px; }
+  .lx-h1 { left: 0; right: 0; top: 84px; text-align: center; font-size: 45px; letter-spacing: -2px; }
+  .lx-go { left: 0; right: 0; top: auto; bottom: 26px; padding: 0 20px; }
   .lx-go .lx-btn { width: 100%; }
   .lx-bout { inset: auto 0 104px; height: 118px; }
   .lx-state { bottom: 88px; font-size: 17px; gap: 10px; }
@@ -209,7 +218,7 @@
   .lx-txs i { grid-row: auto; grid-column: 1; }
   .lx-faq summary { font-size: 18px; min-height: 68px; }
   .lx-final { height: 700px; }
-  .lx-final > img { top: 220px; height: 480px; object-position: 78% 100%; }
+  .lx-final > img { top: 220px; height: 480px; object-position: 92% 100%; }
   .lx-final::after { top: 218px; background: linear-gradient(var(--bg), transparent 26%); }
   .lx-final .lx-wrap { align-content: start; padding-top: 40px; gap: 24px; }
   .lx-foot-in { padding: 28px 20px; gap: 16px; }

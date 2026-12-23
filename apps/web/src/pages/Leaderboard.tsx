@@ -1,20 +1,22 @@
 /**
  * Ranks: one sheet for all players, best on top, and the higher the place the bigger the name, as the ranking sheets of
  * sumo do it. The week's points, pot and payout are kept by the Season contract; "All time" is worked out from settled
- * results on the Clash and Royale contracts. Squads stand on three steps: whose vaults won most fights this week.
+ * results on the Clash and Royale contracts. Squads stand in the hall: whose vaults won most fights this week.
  */
 import { ART, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
-import { short, useMedia, useNow, usePoll } from "../lib/hooks";
+import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";
 import { social } from "../lib/social-client";
+import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
 import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
+import { Hall } from "../components/hall";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { CountUp, MLink, reveal } from "../components/motion";
@@ -156,10 +158,10 @@ export default function Leaderboard() {
             </div>
           ))}
         </dl>
-        <p className="hint">Stakes of 1 XLM or more count. The same pair scores three times a week. House bots can't win the pot.</p>
+        <p className="hint">Equal points: first to get there ranks higher. Stakes of 1 XLM or more count. The same pair scores three times a week. House bots can't win the pot.</p>
         <h3>All time</h3>
         <dl className="kv big">
-          <dt>Clash won, lost</dt>
+          <dt>Fight won, lost</dt>
           <dd className="num">+25, −15</dd>
           <dt>Royale won</dt>
           <dd className="num">+40</dd>
@@ -259,7 +261,7 @@ function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolea
       {rows.length > 12 && (
         <div className="rows-foot">
           <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-            {every ? "Fewer" : `All ${rows.length}`}
+            {every ? "Fewer" : "All"}
           </button>
         </div>
       )}
@@ -299,9 +301,11 @@ function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boo
 /** The three squads whose vaults won most this week. Counted by the server from the contracts' own results. */
 function SquadPodium() {
   const now = useNow();
-  const phone = useMedia("(max-width: 699px)");
+  const w = useWallet();
   const top = usePoll(() => social.podium(), [], 60_000);
   const d = top.data;
+  const chain = useSquadPeople(true);
+  useNames();
   if (top.error && !d) return <ErrorBox error={top.error} onRetry={top.reload} />;
   if (!d) return <SkeletonRows n={3} h={140} />;
   if (!d.squads.length)
@@ -309,7 +313,7 @@ function SquadPodium() {
       <div className="podium-0">
         <img {...pic("podium")} />
         <h2>No squad has won this week</h2>
-        <Link className="btn lg" to="/squads">
+        <Link className="btn lg" to="/play/squads">
           Find a squad
         </Link>
       </div>
@@ -317,29 +321,33 @@ function SquadPodium() {
   return (
     <>
       <p className="board-left num">{span(Math.max(0, d.to - now))} left</p>
-      <div className="podium">
-        {[1, 0, 2].map((i) => {
-          const s = d.squads[i];
-          return (
-            <div key={i} className={`pod p${i + 1}`}>
-              {s ? (
-                <Link to={`/squads/${s.id}`} className="pod-who">
-                  <Crest s={s} size={i === 0 ? (phone ? 96 : 132) : phone ? 76 : 104} />
-                  <b className="lines-1">{s.name}</b>
-                </Link>
-              ) : (
-                <span className="pod-who">
-                  <span className="seat" />
-                  <b className="dim">Open</b>
-                </span>
-              )}
-              <div className="step">
-                <b className="num">{i + 1}</b>
-                {s && <span className="num">{plural(s.weekWins, "win")}</span>}
-              </div>
-            </div>
-          );
-        })}
+      <Hall
+        label="This week's three best squads"
+        open="Open"
+        best={d.squads.map((s, i) => ({
+          to: `/squads/${s.id}`,
+          who: chain.squad(s.id)?.founder,
+          place: i + 1,
+          score: plural(s.weekWins, "win"),
+          name: (
+            <>
+              <Crest s={s} size={32} />
+              <b className="lines-1">{s.name}</b>
+              {chain.kind(s.id) && <i className="chip-tag">{chain.kind(s.id)}</i>}
+            </>
+          ),
+        }))}
+      />
+      <div className="rows-foot">
+        {chain.all?.some((s) => s.vault && s.members.some((m) => m.address === w.address)) ? (
+          <Link className="btn lg" to="/play/squads">
+            Find a rival
+          </Link>
+        ) : (
+          <Link className="btn lg" to="/play/squads#start">
+            Start squad
+          </Link>
+        )}
       </div>
     </>
   );

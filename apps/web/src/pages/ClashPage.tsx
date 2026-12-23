@@ -4,8 +4,8 @@
  * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
-import { ART, CAST, TAUNTS } from "../art";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { CAST, RIVAL_BOT, TAUNTS, large } from "../art";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
@@ -16,7 +16,7 @@ import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
-import { settleLine, useRace } from "../lib/live";
+import { pct, settleLine, useRace } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
@@ -25,7 +25,12 @@ import { Coach } from "../components/Coach";
 import { NewCall } from "./Calls";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
-import { BellStrike, Stage } from "../components/Stage";
+import { Stage } from "../components/Stage";
+import { Ring, type RingHandle } from "../bout/Ring";
+import { useBout } from "../bout/useBout";
+import { TournamentCard, useCard } from "../bout/Card";
+import { pairOf } from "../fighters";
+import { usePicture } from "../lib/names";
 import { RingFace, Taunts } from "../components/Push";
 import { Crest } from "../chat/crest";
 import { CallPick } from "../components/Desk";
@@ -54,11 +59,11 @@ export default function ClashPage() {
       <div className="screen">
         <Bar back="/play/clash" />
         <div className="wrap">
-          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no clash #${id}.` : c.error} onRetry={c.reload} />
+          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no fight #${id}.` : c.error} onRetry={c.reload} />
         </div>
       </div>
     );
-  if (!c.data) return <Loading label={`Loading clash #${id}`} />;
+  if (!c.data) return <Loading label={`Loading fight #${id}`} />;
   return <Fight key={id} c={c.data} ph={ph!} now={now} reload={c.reload} />;
 }
 
@@ -105,6 +110,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   useEffect(() => setView(null), [ph]);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
+  // On a desk the stickers have room between the buttons, and the lines get their row.
+  const inDock = useMedia("(min-width: 1400px), (min-width: 1000px) and (max-width: 1239px)");
   const s = useStore();
   const id = String(c.id);
   useEffect(() => store.watch(id), [id]);
@@ -124,21 +131,33 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
   const sides = war.data?.kind === "clash" ? war.data.war : undefined;
   const blocked = useQuote(c.a.market.symbol).down;
+  // The same two as everywhere on this page, in the belts of this bout.
+  const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
+  // The house's wrestlers are known once the Season contract's register has been read, a moment after the page opens.
+  const [ha, hb] = [houseName(c.creator), houseName(c.joiner)];
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pair = useMemo(() => pairOf(c.creator, c.joiner, { a: pa, b: pb }), [c.creator, c.joiner, pa, pb, ha, hb]);
+  const facts = useBout(String(c.id), !!c.joiner, ph === "won");
+  // Your card, once the Season contract has counted this fight, and only while this is the last star on it.
+  const yours = !!w.address && (c.creator === w.address || c.joiner === w.address);
+  const card = useCard(yours && facts.counted && now - end < 1_800 ? w.address : null, facts.counted);
+  const ring = useRef<RingHandle>(null);
+  const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
 
   return (
     <div className="screen clash">
       <div className="room-cols">
       <div className="clash-main">
-      <Bar back="/play/clash" title={`${isWar ? "Squad war" : "Clash"} #${c.id}`} />
+      <Bar back="/play/clash" title={`${isWar ? "War" : "Fight"} #${c.id}`} />
       {off ? (
-        <CalledOff c={c} ph={ph}>
+        <CalledOff c={c} ph={ph} pair={pair}>
           <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} />
         </CalledOff>
       ) : (
         <>
           <div className="fight-pic">
-            <Stage c={c} now={now} race={shown} you={w.address} sure={oracle} war={sides} />
+            <Stage c={c} now={now} race={shown} feed={race.line && !blocked} you={w.address} sure={oracle} war={sides} pair={pair} facts={facts} ring={ring} />
             <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
               {begun && !(running && view) && (shown.a.length > 0 || (race.line && !blocked)) ? (
                 <>
@@ -147,10 +166,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
                       <Which c={c} value={view} onChange={setView} fight />
                     </div>
                   )}
-                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), squad: sides?.b }} />
+                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), face: pair.a.face, squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), face: pair.b?.face, squad: sides?.b }} />
                   <div className="track-foot">
                     <Decides lines />
-                    <Watching c={c} live={ph === "live"} names={names} war={sides} />
+                    <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} onCheer={cheered} />
                   </div>
                 </>
               ) : (
@@ -158,12 +177,11 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
               )}
             </section>
             <Taunts list={s.taunts} />
-            <BellStrike ph={ph} />
           </div>
-          {ph === "live" ? <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : null}
+          {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
       </div>
       {beside && (
         <aside className="room-chat" aria-label="Ringside chat">
@@ -175,7 +193,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         {talk}
       </Sheet>
 
-      <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Clash #${c.id}`}>
+      <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Fight #${c.id}`}>
         <Steps c={c} ph={ph} now={now} />
         {!off && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
         <OnChain c={c} />
@@ -302,16 +320,22 @@ function Throw({ clash }: { clash: string }) {
   );
 }
 
-/** A fight that never happened: the money first, then the way back in. */
-function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNode }) {
+/** A fight that never happened: the money first, then the way back in. Two who did meet bow to each other; nobody is thrown. */
+function CalledOff({ c, ph, pair, children }: { c: Clash; ph: Phase; pair: ReturnType<typeof pairOf>; children: ReactNode }) {
   const names = useNames();
   const w = useWallet();
   const both = !!c.joiner;
   const locked = ph === "expired";
   const mine = c.creator === w.address || (both && c.joiner === w.address);
   return (
-    <section className="off" aria-label={`Clash ${c.id}`}>
-      <img src={locked ? ART.search : ART.refund} alt="" width={640} height={640} />
+    <section className="off" aria-label={`Fight ${c.id}`}>
+      {both && pair.b ? (
+        <div className="off-ring">
+          <Ring a={pair.a} b={pair.b} phase="even" pace={0.22} leads={{ a: "", b: "" }} label={`${nameOf(names, c.creator)} and ${nameOf(names, c.joiner!)} bow`} />
+        </div>
+      ) : (
+        <img {...large(locked ? "search" : "refund")} />
+      )}
       <div>
         <h2>{locked ? "No rival came" : both ? "Both stakes returned" : "Stake returned"}</h2>
         <p className="off-sum num">
@@ -327,9 +351,15 @@ function CalledOff({ c, ph, children }: { c: Clash; ph: Phase; children: ReactNo
   );
 }
 
-/** How many browsers have this fight open, and a cheer for each corner. */
-function Watching({ c, live, names, war }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"] }) {
+/** How many browsers have this fight open, and a cheer for each corner. Everybody's cheers are seen and heard in the ring; none of them moves anybody. */
+function Watching({ c, live, names, war, faces, onCheer }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"]; faces: (string | undefined)[]; onCheer: (side: "a" | "b") => void }) {
   const [crowd, setCrowd] = useState<Crowd | null>(null);
+  const had = useRef<Crowd | null>(null);
+  useEffect(() => {
+    const was = had.current;
+    had.current = crowd;
+    if (was && crowd) ([0, 1] as const).forEach((k) => crowd.cheers[k] > was.cheers[k] && onCheer(k ? "b" : "a"));
+  }, [crowd, onCheer]);
   const beat = usePoll(() => api.watch(c.id).then((x) => (setCrowd(x), x)), [c.id], 6_000);
   if (beat.error || !crowd) return null;
   const cheer = (k: 0 | 1) => api.watch(c.id, k).then(setCrowd, () => undefined);
@@ -339,7 +369,7 @@ function Watching({ c, live, names, war }: { c: Clash; live: boolean; names: Rec
         c.joiner &&
         ([c.creator, c.joiner] as string[]).map((who, k) => (
           <button key={who} className={k ? "b" : "a"} onClick={() => cheer(k as 0 | 1)} aria-label={`Cheer for ${nameOf(names, who)}, ${crowd.cheers[k]} so far`}>
-            {war ? <Crest s={k ? war.b : war.a} size={26} /> : <RingFace who={who} corner={k ? "b" : "a"} size={26} />}
+            {war ? <Crest s={k ? war.b : war.a} size={26} /> : <RingFace who={who} src={faces[k]} corner={k ? "b" : "a"} size={26} />}
             <AnimatePresence mode="popLayout" initial={false}>
               <m.b key={crowd.cheers[k]} className="num" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.18 }}>
                 {crowd.cheers[k]}
@@ -382,7 +412,7 @@ function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: 
             </span>
             <span role="cell" className="num">{usd(r.p[0])}</span>
             <span role="cell" className="num">{usd(r.p[1])}</span>
-            <span role="cell" className="num sc">{r.mv === null ? "–" : `${r.mv >= 0 ? "+" : "−"}${Math.abs(r.mv).toFixed(3)}%`}</span>
+            <span role="cell" className="num sc">{pct(r.mv)}</span>
           </div>
         ))}
       </div>
@@ -441,7 +471,7 @@ function OnChain({ c }: { c: Clash }) {
 }
 
 /** One row: the action that fits this phase and this visitor, then Share and Details. */
-function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "post" | "join" | "chat") => void; reload: () => void; chat?: boolean }) {
+function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; now: number; open: (s: "details" | "share" | "post" | "join" | "chat") => void; reload: () => void; chat?: boolean; /** Between the buttons, on a desk. */ mid?: ReactNode }) {
   const w = useWallet();
   const names = useNames();
   const { house } = useHouse();
@@ -456,16 +486,16 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
   const canSettle = st === "Matched" && now >= end + 60;
   const canCancel = (st === "Open" && (youA || now >= start)) || (st === "Matched" && now >= end + 86400);
   const settle = act(async () => {
-    await w.send(await agon.clash.settle(c.id), `Settled clash #${c.id}`);
+    await w.send(await agon.clash.settle(c.id), `Settled fight #${c.id}`);
     reload();
   });
   const cancel = act(async () => {
-    await w.send(await agon.clash.cancel(c.id), `Cancelled clash #${c.id}`);
+    await w.send(await agon.clash.cancel(c.id), `Called off fight #${c.id}`);
     reload();
   });
   const take = act(async (who) => {
     await mayPlay(c.stake);
-    await w.send(await agon.clash.join(c.id, who, c.b), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+    await w.send(await agon.clash.join(c.id, who, c.b), `Joined fight #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     reload();
   });
   const spin = w.busy ? <span className="spinner" /> : null;
@@ -514,7 +544,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? `Fight ${CAST.rival}` : "Your own fight"}
+        {house?.ready ? `Fight ${RIVAL_BOT}` : "Fight"}
       </Link>
     );
   return (
@@ -525,6 +555,7 @@ function Dock({ c, ph, now, open, reload, chat }: { c: Clash; ph: Phase; now: nu
           {st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
         </button>
       )}
+      {mid}
       <span className="dock-end">
         {chat && <More label="Chat" d="M4 5h16v11H9l-5 4z" onClick={() => open("chat")} />}
         <More label="Share" d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" onClick={() => open("share")} />
@@ -577,7 +608,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
     );
   return (
     <Link className="btn lg" to={`/play/clash?rematch=${c.id}`}>
-      Fight it yourself
+      Fight
     </Link>
   );
 }
@@ -646,7 +677,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
   const offered = (s: string) => offer.ok(c.a.market.symbol, s, c.rounds);
   const join = act(async (who) => {
     await mayPlay(c.stake);
-    await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined clash #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
+    await w.send(await agon.clash.join(c.id, who, { market: { feed: market(sym).feed, symbol: sym }, up }), `Joined fight #${c.id} for ${stroopsToXlm(c.stake)} XLM`);
     onDone();
   });
   return (
@@ -664,7 +695,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
 function Card({ c }: { c: Clash }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <ErrorBox error={`The card needs the ${PRODUCT} server. Try again soon.`} />;
-  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Clash #${c.id} result card`} onError={() => setFailed(true)} width={1200} height={630} />;
+  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Fight #${c.id}, the result card`} onError={() => setFailed(true)} width={1200} height={630} />;
 }
 
 function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {

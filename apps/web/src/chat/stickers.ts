@@ -13,7 +13,7 @@ export interface Sticker {
 export const PACKS: { key: string; name: string; list: Sticker[] }[] = STICKERS.map(({ key, name: pack, list }) => ({
   key,
   name: pack,
-  list: list.map(([name, slot, tags]) => ({ id: `${key}/${name.toLowerCase().replace(/ /g, "-")}`, name, src: ART[slot], tags: `${name.toLowerCase()} ${tags}` })),
+  list: list.map(([name, slot, tags, id]) => ({ id: `${key}/${id ?? name.toLowerCase().replace(/ /g, "-")}`, name, src: ART[slot], tags: `${name.toLowerCase()} ${tags}` })),
 }));
 const BY_ID = new Map(PACKS.flatMap((p) => p.list.map((s) => [s.id, s] as const)));
 export const stickerById = (id: string) => BY_ID.get(id);

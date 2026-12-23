@@ -1,6 +1,6 @@
 /**
  * The app shell, Clashy's: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
- * the Battle button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
+ * the Fight button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
 import { useState, type ReactNode } from "react";
@@ -193,7 +193,7 @@ export function Sidebar() {
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
-            {on === t.to && <Pill id="side-pill" />}
+            {on === t.to && <Pill id="side-pill" tab={t.to} />}
             <img src={ART[t.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
             <Badge n={waiting[t.to]} />
@@ -202,16 +202,16 @@ export function Sidebar() {
         <div className="nav-gap" />
         {MORE.map((x) => (
           <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? x.label : undefined} data-tip={collapsed ? x.label : undefined}>
-            {more === x && <Pill id="side-pill" />}
+            {more === x && <Pill id="side-pill" tab={x.to} />}
             <img src={ART[x.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{x.label}</span>
           </Link>
         ))}
       </nav>
       <div style={{ flex: 1 }} />
-      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Battle: open a clash" data-tip={collapsed ? "Battle" : undefined}>
-        <img src={ART.tabPlay} alt="" width={collapsed ? 30 : 22} height={collapsed ? 30 : 22} />
-        {!collapsed && " Battle"}
+      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Fight" data-tip={collapsed ? "Fight" : undefined}>
+        <img src={ART.tabPlay} alt="" width={collapsed ? 32 : 28} height={collapsed ? 32 : 28} />
+        {!collapsed && " Fight"}
       </button>
     </aside>
   );

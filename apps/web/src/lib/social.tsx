@@ -4,9 +4,11 @@
  * server hasn't said isn't shown.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
+import { later } from "./party";
+import { preview, withNewer } from "./thread";
 import { social } from "./social-client";
 import { useWallet } from "./wallet";
 
@@ -77,6 +79,9 @@ class Store {
   /** Whoever shows news hears of each new notification, and of each letter from somebody. */
   private readonly news = new Set<(e: Extract<SocialEvent, { type: "notice" | "message" }>) => void>();
   readonly onNews = (f: (e: Extract<SocialEvent, { type: "notice" | "message" }>) => void) => (this.news.add(f), () => void this.news.delete(f));
+  /** The ring hears how big it is and how the fight in it was won. */
+  private readonly bouts = new Set<(b: Bout) => void>();
+  readonly onBout = (f: (b: Bout) => void) => (this.bouts.add(f), () => void this.bouts.delete(f));
   /** Whether a part of the page shows this channel. */
   showing(id: string) {
     return this.shown.has(id);
@@ -242,7 +247,7 @@ class Store {
     try {
       const p = await social.messages(id);
       if (turn !== this.turn) return;
-      this.set(id, { ...p, messages: [...p.messages, ...this.thread(id).messages.filter((m) => m.id < 0)], loading: false, mark: this.channel(id)?.lastRead ?? p.messages.at(-1)?.id ?? 0 });
+      this.set(id, { ...p, messages: withNewer(p.messages, this.thread(id).messages), loading: false, mark: this.channel(id)?.lastRead ?? p.messages.at(-1)?.id ?? 0 });
     } catch (e) {
       if (turn === this.turn) this.set(id, { loading: false, error: says(e) });
     }
@@ -274,7 +279,7 @@ class Store {
     const id = -++this.temp;
     const mine: Shown = {
       id, channel, by: "player", author: me.address, name: me.name, picture: me.picture, at: Date.now(), text: m.text ?? "", sticker: m.sticker, mentions: m.mentions ?? [], reactions: [], signed: true, sending: true,
-      reply: reply && { id: reply.id, author: reply.author, name: reply.name, preview: reply.text || (reply.sticker ? "Sticker" : "Card") },
+      reply: reply && { id: reply.id, author: reply.author, name: reply.name, preview: preview(reply) },
     };
     if (this.thread(channel).after) await this.open(channel);
     this.set(channel, { messages: [...this.thread(channel).messages, mine] });
@@ -329,14 +334,10 @@ class Store {
     const t = this.threads.get(channel);
     if (t) this.set(channel, { messages: t.messages.map((m) => (m.id === id ? f(m) : m)) });
   }
-  /** A table as the server says it is. Your own line is only in the answer to you, so it stays until the next round. */
+  /** A table as the server says it is, on the stream or in the answer to a move of yours. */
   readonly seat = (p: Party) => {
-    const was = this.tables.get(p.id)?.rounds.at(-1);
-    const r = p.rounds.at(-1);
-    if (r && was?.n === r.n && was.mine && !r.mine) r.mine = was.mine;
-    this.tables.set(p.id, p);
+    this.tables.set(p.id, later(this.tables.get(p.id), p));
     this.changed();
-    return p;
   };
   private on(e: SocialEvent) {
     switch (e.type) {
@@ -359,7 +360,7 @@ class Store {
         const { message: m } = e;
         if (m.by === "player") noteName(m.author, m.name, m.picture);
         const t = this.threads.get(m.channel);
-        if (t && !t.after && !t.loading && !t.messages.some((x) => x.id === m.id)) {
+        if (t && !t.after && !t.messages.some((x) => x.id === m.id)) {
           const mine = m.author && m.author === this.me?.profile.address;
           // Yours, seen on the stream before the answer to it: the waiting copy makes room.
           const wait = mine ? t.messages.find((x) => x.sending && x.text === m.text && x.sticker === m.sticker) : undefined;
@@ -371,7 +372,7 @@ class Store {
         if (c) {
           const mine = m.author === this.me?.profile.address;
           this.marks(m.channel, {
-            last: { id: m.id, at: m.at, author: m.author, name: m.name, preview: m.text || (m.sticker ? "Sticker" : "Card") },
+            last: { id: m.id, at: m.at, author: m.author, name: m.name, preview: preview(m) },
             ...(mine ? { lastRead: m.id } : { unread: c.unread + 1, mentions: c.mentions + Number(m.mentions.includes(this.me?.profile.address ?? "-")) }),
           });
         } else if (m.channel.startsWith("squad:") && this.me) {
@@ -438,6 +439,9 @@ class Store {
         setTimeout(() => ((this.taunts = this.taunts.filter((x) => x !== t)), this.changed()), 2_600);
         return this.changed();
       }
+      case "bout":
+        for (const f of this.bouts) f(e.bout);
+        return;
       default:
         return;
     }

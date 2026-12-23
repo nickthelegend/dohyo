@@ -52,7 +52,7 @@ async function meet(tom: Player, aya: Player, n: number) {
   // --- Tom: a face, a few words, and nobody looks in without asking ---
   await tom.page.goto(`${WEB}/me`);
   await tap(tom, "Edit profile");
-  await tap(tom, "Face 3");
+  await tap(tom, "Mimi");
   await tap(tom, "Colours 4");
   await tom.page.locator(".edit textarea").fill("Up on XLM since Monday.");
   await shot(tom, "edit");
@@ -84,9 +84,10 @@ async function meet(tom: Player, aya: Player, n: number) {
   await tap(tom, "Accept");
   await see(tom, "let her follow", "follows you");
   await shot(tom, "notices");
-  await see(aya, "hears the yes", "lets you follow them");
-  await aya.page.reload();
-  await see(aya, "sees his page now", "Following");
+  // Nobody has to load the page again: his yes opens it.
+  await aya.page.getByRole("button", { name: "Following", exact: true }).waitFor({ timeout: 30_000 }).catch((e) => fail(aya, "his yes doesn't show on his page", e));
+  await aya.page.getByText("Follow to see their fights").waitFor({ state: "detached", timeout: 10_000 }).catch((e) => fail(aya, "his fights stay hidden", e));
+  say(aya.name, "sees his page now");
 
 }
 
