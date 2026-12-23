@@ -85,7 +85,7 @@ function RoomView({ room }: { room: Room }) {
                 Board
               </button>
               <button className="btn ghost" onClick={() => setSheet("coach")}>
-                Coach
+                AI coach
               </button>
               <button className="btn ghost" onClick={() => setSheet("rules")}>
                 Rules
@@ -106,7 +106,7 @@ function RoomView({ room }: { room: Room }) {
       <Sheet open={sheet === "board"} onClose={close} title="This week in the room">
         <Board room={room} />
       </Sheet>
-      <Sheet open={sheet === "coach"} onClose={close} title="Coach">
+      <Sheet open={sheet === "coach"} onClose={close} title="AI coach">
         <Coach context={{ room: room.id, market: room.market.symbol }} suggestions={[`How has ${room.market.symbol} moved over the last hour?`, "Explain the pools for the next round"]} />
       </Sheet>
       <Sheet open={sheet === "rules"} onClose={close} title="Rules">

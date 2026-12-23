@@ -214,7 +214,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         )}
         <Rules c={c} start={start} end={end} />
         <details className="fold">
-          <summary>Ask the coach</summary>
+          <summary>Ask the AI coach</summary>
           <Coach context={{ clash: Number(c.id) }} suggestions={["Explain this fight's score so far", `How has ${c.a.market.symbol} moved in the last hour?`]} />
         </details>
       </Sheet>
