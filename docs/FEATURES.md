@@ -60,7 +60,7 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 
 | Feature | Where | Proof |
 |---|---|---|
-| Tap Grid, Draw the Line, Rewind, Candle Call, Path Pick, More or Less, Rocket, Safe Zone, Hot Streak, Mines, Coin Race, on Coinbase's live prices | `/practice` | `apps/web/test/games.test.ts` |
+| Tap Grid, Draw the Line, Rewind, Candle Call, Path Pick, More or Less, Rocket, Safe Zone, Hot Streak, Mines, Coin Race, on Coinbase's live prices | `/practice` | `e2e/practice.ts` plays each to its end; the rules: `apps/web/test/games.test.ts` |
 | Closest: a whole squad plays from its channel | the + menu, `/party/<id>` | `e2e/closest.ts`; `party.test.ts`: "three play five rounds, and the recorded price decides each one" |
 
 ## Around it
