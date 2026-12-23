@@ -2,7 +2,7 @@
 
 A dohyo is the ring sumo is fought in: raised clay inside straw rope. Since Dec 23, 2026 the game looks like its name.
 Every picture was drawn for Dohyo with ChatGPT's image model, one at a time, and looked at in full size before it went
-in. No reference pictures were uploaded, and nothing is taken from Clashy, from other games or from real wrestlers.
+in. No reference pictures were uploaded, and nothing is taken from other games or from real wrestlers.
 
 ## The style
 

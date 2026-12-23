@@ -1,12 +1,14 @@
 # Dohyo
 
-**Dohyo is a game where you bet a friend, or a house bot, that your coin will beat theirs in the next five minutes, and a Stellar contract reads the oracle and pays the winner.**
+**Sumo on live prices. Your coin pushes. Theirs pushes back.**
+
+Pick a coin and Up or Down. Your wrestler pushes while your call beats your rival's, and whoever is ahead at the bell throws the other out of the ring and wins the pot, paid by a Stellar contract that reads the prices itself.
 
 **Play it now: [dohyo-stellar.vercel.app](https://dohyo-stellar.vercel.app)**. It runs on Stellar testnet with test XLM, which is free and worth nothing.
 
 Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
-![A live fight: the two wrestlers push while their coins move, one line each, with the time to the bell](docs/screens/clash-live.jpg)
+![A live bout: the two wrestlers push while their coins move, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
 ## Try it in 60 seconds
 
@@ -33,13 +35,15 @@ So in Dohyo nobody opens, joins or bets later than **four minutes before the ope
 
 ## The modes
 
+A push never ends a bout early, and neither does the ring's edge: they show who is ahead. The bell ends it, and the prices at both bells decide it.
+
 | Mode | What you do | What the contract does |
 |---|---|---|
 | **Fight** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each, dealt by drand | Checks the drand signature on chain, then knocks out the worst coin at every bell |
-| **Squads** | Three players share one vault and fight as one corner, against anyone or a rival squad the server finds | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
-| **Seasons** | Climb the week's leaderboard; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
+| **Stables** (squads) | Three players share one vault and fight as one corner, against anyone or a rival squad the server finds | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
+| **Tournament** (the week's season) | Climb the banzuke, sumo's name for the ranking; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -54,10 +58,10 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 621 recorded transac
 | The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled fight #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:363`](contracts/clash/src/lib.rs#L363) |
 | One person can play alone: a house bot takes your fight | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:234`](apps/server/src/house.ts#L234) |
 | House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Iwao registered as a house bot, under its first name, Talos | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
-| The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read fight #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
+| The banzuke, the week's ranking, is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read fight #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
 | Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:489`](contracts/season/src/lib.rs#L489) |
-| A finished season pays its own top three, 50/30/20 | [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14) closed a 30-minute season on a copy of the contract (same code, shorter week) | [`contracts/season/src/lib.rs:518`](contracts/season/src/lib.rs#L518) |
-| Squads live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
+| A finished tournament (season) pays its own top three, 50/30/20 | [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14) closed a 30-minute season on a copy of the contract (same code, shorter week) | [`contracts/season/src/lib.rs:518`](contracts/season/src/lib.rs#L518) |
+| Stables (squads) live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
 | The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a fight opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/inbox.ts`](apps/server/src/inbox.ts) (`sign`) |
 | Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened fight #84 for the other only, [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
 | An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |
@@ -90,14 +94,14 @@ Taken on Dec 23. Every fight, squad and royale in them is on Stellar testnet. "D
 | Landing | Home |
 |---|---|
 | ![Landing page with the live fight in the hero](docs/screens/landing.jpg) | ![Home: the coin's live chart above Up and Down, and the fight that is on](docs/screens/home.jpg) |
-| **How a fight ends** (the prices the contract stored) | **A squad and its vault** |
+| **How a bout ends** (the prices the contract stored) | **A stable (squad) and its vault** |
 | ![A decided fight: the winner in the ring, the other one thrown out, and both coins' moves](docs/screens/clash-result.jpg) | ![A squad's vault: 10 XLM, three key holders, any two of them move it](docs/screens/squad.jpg) |
 | **Squad against squad** | **Royale** |
 | ![A war between two squads, 4 XLM paid out to the winner's vault](docs/screens/war.jpg) | ![A royale of four: the last one standing took 4 XLM, the others sit on their stands](docs/screens/royale.jpg) |
 | **Play** | **A room** |
 | ![Play: fight, rooms, royale and squads side by side](docs/screens/play.jpg) | ![A room for XLM: the live chart, how much is in on Up and on Down, and the chat](docs/screens/room.jpg) |
-| **This week's ranks** | |
-| ![The week's ranks with the pot](docs/screens/season.jpg) | |
+| **The banzuke, this week's ranking** | |
+| ![The banzuke with the week's pot](docs/screens/season.jpg) | |
 
 On a phone:
 
@@ -105,7 +109,7 @@ On a phone:
 |---|---|---|---|---|---|---|
 | ![Home on a phone](docs/screens/home-phone.jpg) | ![A live fight on a phone](docs/screens/clash-live-phone.jpg) | ![A decided fight on a phone](docs/screens/clash-result-phone.jpg) | ![A squad's vault on a phone](docs/screens/squad-phone.jpg) | ![A decided royale on a phone](docs/screens/royale-phone.jpg) | ![Play on a phone](docs/screens/play-phone.jpg) | ![The rooms on a phone](docs/screens/rooms-phone.jpg) |
 
-The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)).
+The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)).
 
 ## What's real, and what's not
 
@@ -177,11 +181,9 @@ docs                 ART.md, screens/
 
 ## What is reused, and from where (disclosure)
 
-
 Only work from Dec 14 to 29 2026 should be scored. Dohyo was written in this window, in this repo. What came from elsewhere:
 
-- **Clashy's UI** (our earlier PvP trading game on Solana and Base): Dohyo's web app is a port of Clashy's screens and component kit, rewired to Dohyo's Soroban contracts. Ported (layout, structure and CSS, rewritten for the DOM): the app shell (phone tab bar with the raised Play square, collapsible desktop sidebar with the Battle button, right rail of live clashes and squads), the design token structure (until Dec 19 also Clashy's colours: black, lavender `#AB9FF2`, pink rival `#F0468C`, gold; Dohyo's own palette replaced them on Dec 19), hero cards, strip rows, versus rows, the clash lobby ("Pick a game" choice rows, stake segments, the coin picker), the live duel (countdown, tug bar, scores) and result screens, the trade page layout for Rooms, the squad screens, the profile, the leaderboard podium and ladder, the "Pick your name" onboarding, and the chat bubbles. On Dec 22 the screens were recomposed around Dohyo's own scenes: the right rail and the card stacks are gone, and rarer controls open in sheets. Until Dec 19 the landing page was a scoped copy of Clashy's landing too; it has since been replaced by Dohyo's own landing (the newest fight as the hero, live Reflector prices, one real settled fight, live contract reads, modes, proof and questions). Clashy's game mechanics (1v1 price clashes, a royale knockout, squads with a shared chest) inspired Dohyo's modes too. **Not reused:** Clashy's contracts, server or art. The podium stands for squads only now; players have their own ranking sheet. Dohyo's contracts, SDK, server and every number on screen are Dohyo's own, read from Stellar testnet.
-- **Clashy's ideas and small pure functions, Dec 22 to 23.** Squads as servers with channels, the chat, calls, squad wars and practice games follow what Clashy has; their screens, server and contracts here are new. Copied code, all of it without a network or a screen: the emoji list Clashy prepared from [emojibase-data](https://github.com/milesj/emojibase) (MIT) with `jumbo` and `backspace` ([`chat/stickers.ts`](apps/web/src/chat/stickers.ts)), and the odds `phi`, `pTouch`, `pStay` and the mines formula ([`games/odds.ts`](apps/web/src/games/odds.ts), [`games/rules.ts`](apps/web/src/games/rules.ts)). Clashy is MIT and by the same author.
+- **Our own earlier code: Clashy** (a trading game of ours on Solana and Base; MIT, same author). Dohyo's web app began as a port of its screens and component kit: the app shell, the stake and coin pickers, the fight, result, room, squad, profile and ranking screens, the name picker and the chat bubbles. On Dec 22 and 23 the screens were recomposed around Dohyo's own scenes; the landing page, the colours and all art are Dohyo's own. Its ideas (one against one, a royale, squads with a shared chest and a chat, squad wars, calls, practice games) inspired Dohyo's modes. Copied as they were: the emoji list prepared from [emojibase-data](https://github.com/milesj/emojibase) (MIT) with `jumbo` and `backspace` ([`chat/stickers.ts`](apps/web/src/chat/stickers.ts)), and the odds `phi`, `pTouch`, `pStay` and the mines formula ([`games/odds.ts`](apps/web/src/games/odds.ts), [`games/rules.ts`](apps/web/src/games/rules.ts)). **Not reused:** its contracts, server or art.
 - **Coinbase's public market data** draws the live line between two Reflector prices and runs the practice games. It never decides a fight: only Reflector does, on chain.
 - **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Dohyo does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
@@ -252,7 +254,7 @@ Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63T
 
 ### Re-run, Dec 18 2026 (after the web motion commit)
 
-`DOHYO_WEB=http://localhost:5202 pnpm demo`, 04:52 to 05:10 UTC, against a production build of the web app. Players: Ada `CCOVCR7C…6UMZ`, Bo `CB5CS3DU…4CVHO`, Cy `CA5EL35B…LLFM4`. Every step passed; each hash below is `successful` on Horizon. An earlier attempt the same morning (04:42) stopped at the demo script's own check after the vault was funded: the check looked for "5.00 XLM" with a space, and the Clashy-layout vault card renders "5.00" and "XLM" in separate spans. The check now accepts both; the transactions of that attempt (clash #6, royale #3, a second vault) are real and are in `deployments/proof.json` too.
+`DOHYO_WEB=http://localhost:5202 pnpm demo`, 04:52 to 05:10 UTC, against a production build of the web app. Players: Ada `CCOVCR7C…6UMZ`, Bo `CB5CS3DU…4CVHO`, Cy `CA5EL35B…LLFM4`. Every step passed; each hash below is `successful` on Horizon. An earlier attempt the same morning (04:42) stopped at the demo script's own check after the vault was funded: the check looked for "5.00 XLM" with a space, and the vault card renders "5.00" and "XLM" in separate spans. The check now accepts both; the transactions of that attempt (clash #6, royale #3, a second vault) are real and are in `deployments/proof.json` too.
 
 | # | What | Tx |
 |---|---|---|

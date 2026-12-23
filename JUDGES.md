@@ -10,8 +10,8 @@ Press **Open app**, then **Fight Iwao (bot)**. Pick a name; one passkey prompt m
 Your opening bell rings five to ten minutes after you press, and the fight takes five more, because Reflector publishes one price every five minutes. While you wait:
 - Home shows the newest fight. Further down, **All** lists the others, the finished ones too: open one, and **Details** has the prices that the contract stored. The house bots fight each other there while network fees are normal; when testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
 - **Rooms:** put 5 XLM in the room wallet and bet a round. Iwao takes the other side.
-- **Squads:** start one and press **Seat house bots now** (on a phone, **Fill the seats** first). The contract deploys a 2-of-3 vault while you watch. Fund it, press **Fight** (on a phone, **Pick a fight** under the vault), then **Propose**, sign once, and a bot adds the second signature. **Rival squad** waits for another squad instead; `pnpm squads` plays two of them against each other from the command line.
-- **Leaderboard:** this week's points, worked out by the Season contract, and the pot.
+- **Stables** (squads): start one and press **Seat house bots now** (on a phone, **Fill the seats** first). The contract deploys a 2-of-3 vault while you watch. Fund it, press **Fight** (on a phone, **Pick a fight** under the vault), then **Propose**, sign once, and a bot adds the second signature. **Rival squad** waits for another squad instead; `pnpm squads` plays two of them against each other from the command line.
+- **Banzuke** (ranks): this week's points, worked out by the Season contract, and the pot.
 
 Everything else the app does, where to find it and which test proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -28,7 +28,7 @@ pnpm test:testnet
 Queries Dohyo's contract events, finds the fight #4 settle call to the Clash contract on Horizon, reads Reflector's XLM prices and settled fight #4, and BLS-verifies the drand round Royale #2 was dealt from.
 
 ## 4. What to open on stellar.expert
-- **Fight #4 settle**, a Reflector-priced knockout paid in one tx: [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece)
+- **Fight #4 settle**, a Reflector-priced bout paid in one tx: [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece)
 - **A finished season paid its own top three**, 50/30/20 in one call: [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14)
 - **A squad's vault, deployed by the contract** in the call that seats the third member: [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193)
 - **Squad 2-of-3**, a fight opened from a vault with two passkey signatures: [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260)
