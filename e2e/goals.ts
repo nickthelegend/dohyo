@@ -3,7 +3,7 @@
  * and 1440. One passkey account of ours, which stays on disk with --keep, so several runs of a day add up.
  *
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> [--guest] [--look=<name>] [--practice[=down]] [--say] [--salt] [--still]
- *   npx tsx e2e/goals.ts <out-dir> --fight[=<n>]                    two throwaway accounts open a fight for half an XLM, n times 5 minutes long
+ *   npx tsx e2e/goals.ts <out-dir> --fight[=<n>] [--lead=<s>]       two throwaway accounts open a fight for half an XLM, n times 5 minutes long, s seconds ahead at least
  *   npx tsx e2e/goals.ts <out-dir> --settle=<id>,<id>               settles those afterwards, for no keeper does it here
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --watch[=<fight>]  cheers in it, or in one that is on, and stays to the bell
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --midnight         stands on Home while the server's day ends
@@ -229,7 +229,7 @@ async function strangers() {
   }
   const up = (symbol: string): Side => ({ market: { feed: 0, symbol }, up: true });
   const [ca, cb] = [one, two].map((kp) => new Agon(kp.publicKey()).clash);
-  const [startTs, rounds] = [nextBoundary(330), Number(arg("fight") ?? 1)];
+  const [startTs, rounds] = [nextBoundary(Number(arg("lead") ?? 330)), Number(arg("fight") ?? 1)];
   const { result: id } = await sendWithKeypair<bigint>(ca.h, await ca.open({ creator: one.publicKey(), a: up("BTC"), b: up("ETH"), stake: STROOPS / 2n, startTs, rounds }), one);
   await sendWithKeypair(cb.h, await cb.join(id, two.publicKey(), up("ETH")), two);
   say("all", `fight #${id} for half an XLM each, from ${new Date(startTs * 1000).toISOString().slice(11, 16)} to ${new Date((startTs + rounds * 300) * 1000).toISOString().slice(11, 16)} UTC`);

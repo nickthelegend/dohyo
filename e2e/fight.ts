@@ -3,7 +3,7 @@
  * and stays to the end: the two have to stand where the score is at once, without an entrance, and nobody may fly before
  * Reflector's prices are out. With --id it opens finished ones: they show how it ended, without playing it again.
  *
- *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone,low,desk] [--stay=150] [--bell [--whole]] [--way]
+ *   npx tsx e2e/fight.ts <out-dir> [--id=129,107 | --live=228] [--size=phone,low,desk] [--stay=150] [--bell [--whole]] [--way]
  */
 import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
@@ -134,8 +134,11 @@ if (process.argv.includes("--bell")) {
   say("all", bad ? `${bad} things wrong` : "good");
   process.exit(bad ? 1 : 0);
 }
+// --live=<id>: this one, from 20 seconds after its first bell on.
+const wanted = arg("live") ? (await agon.clash.get(BigInt(arg("live")!)))! : undefined;
+if (wanted) await new Promise((r) => setTimeout(r, Math.max(0, Number(wanted.start_ts) + 21 - now()) * 1000));
 // Asked before any browser starts, so looking for a fight costs nothing.
-const live = ids ? undefined : (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
+const live = ids ? undefined : wanted ?? (await agon.clash.list(0n, 25)).find((c) => statusOf(c.status) === "Matched" && now() > Number(c.start_ts) + 20 && now() < Number(c.start_ts) + c.rounds * RESOLUTION - 25);
 if (!ids && !live) {
   console.log("no fight is on right now");
   process.exit(3);

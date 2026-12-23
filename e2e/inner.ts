@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import "./dev-page.ts";
 import { Agon } from "../packages/sdk/src/index.ts";
 import { bad, look, sheet as sheetOf } from "./look.ts";
-import { DESK, WEB, fail, kept, open, player, say, type, type Player } from "./players.ts";
+import { DESK, WEB, fail, kept, open, out, player, say, type, type Player } from "./players.ts";
 import { shut } from "./shut.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
@@ -96,17 +96,25 @@ async function errors(page: Page) {
   await go(page, "/home", ".desk .dir");
   await look(page, "home");
   await page.route("**/relay**", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
+  // On the low screen, where a line that floats has the least room. Up, Down and the button are what somebody looks at, so nothing may stand on them.
+  await page.setViewportSize({ width: 390, height: 664 });
+  const free = async (what: string) => {
+    const under = (await page.evaluate(`[...document.querySelectorAll(".desk .dir button, .desk-go .seg button, .desk-go .btn")].filter((b) => {
+      const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return !b.contains(at);
+    }).map((b) => b.textContent.trim())`)) as string[];
+    if (under.length) throw new Error(`${what} stands on ${under.join(", ")}`);
+  };
   await page.locator(".desk-go .btn.lg").click();
   // First it says what the call costs; the error is the one that can be dismissed.
+  await page.locator(".toast .fee-line").waitFor({ timeout: 60_000 });
+  await page.screenshot({ path: `${out}/home-fee-664.png` });
+  await free("the fee");
   await page.locator(".toast").getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 120_000 });
   const said = await page.locator(".toast [role=alert]").innerText();
   if (!said.startsWith("No connection to Dohyo's server")) throw new Error(`the error reads "${said}"`);
-  // Up, Down and the button are what somebody needs next, so nothing may stand on them.
-  const covered = await page.evaluate(`[...document.querySelectorAll(".desk .dir button, .desk-go .btn")].filter((b) => {
-    const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-    return !b.contains(at);
-  }).map((b) => b.textContent.trim())`) as string[];
-  if (covered.length) throw new Error(`the error stands on ${covered.join(", ")}`);
+  await free("the error");
+  await page.setViewportSize({ width: 390, height: 844 });
   await look(page, "home-error");
   await page.unroute("**/relay**");
   // Coinbase's candles can't be had, though its trades still come in: Reflector's points take their place, and no grey box stays.
