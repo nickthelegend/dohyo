@@ -43,7 +43,7 @@ import { AcceptWar, useMyVaults } from "../components/war";
 import { Chat } from "../chat/Chat";
 import { Icon } from "../chat/Message";
 import { stickerById } from "../chat/stickers";
-import { social, store, useStore, useTalk } from "../lib/social";
+import { social, store, useStore, useTalk, useThread } from "../lib/social";
 import { AnimatePresence, m } from "../components/motion";
 import { feel } from "../lib/feel";
 
@@ -153,6 +153,11 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const ring = useRef<RingHandle>(null);
   const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
+  // Two bots and not a word: the ring takes the whole width until somebody writes, or presses Chat.
+  const said = s.thread(clashChannel(id)).messages.length > 0;
+  const [talking, setTalking] = useState(false);
+  const column = beside && (talking || said || !(ha && hb));
+  const open = (what: NonNullable<typeof sheet>) => (what === "chat" && beside ? setTalking(true) : setSheet(what));
 
   return (
     <div className="screen clash">
@@ -190,13 +195,14 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
           {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : ph === "settling" ? <Late due={end} now={now} yours={yours} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={open} reload={reload} chat={!column} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
       </div>
-      {beside && (
+      {column && (
         <aside className="room-chat" aria-label="Ringside chat">
           {talk}
         </aside>
       )}
+      {beside && !column && <Listen channel={clashChannel(id)} />}
       </div>
       <Sheet open={sheet === "chat" && !beside} onClose={() => setSheet(null)} title="Ringside">
         {talk}
@@ -581,6 +587,12 @@ const Fit = ({ desk, phone }: { desk: string; phone: string }) => (
     <span className="on-phone">{phone}</span>
   </>
 );
+/** Hears a channel whose column is closed, so the first message opens it. */
+function Listen({ channel }: { channel: string }) {
+  useThread(channel);
+  return null;
+}
+
 /** A second action: its word on a desk, its picture on a phone. */
 const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
   <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>
