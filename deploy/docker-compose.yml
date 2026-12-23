@@ -14,7 +14,7 @@ services:
       DOHYO_ORIGINS: https://dohyo-stellar.vercel.app
       DOHYO_PROXY: "on"
       DOHYO_KEEPER: ${DOHYO_KEEPER:-on}
-      NODE_OPTIONS: --max-old-space-size=224
+      NODE_OPTIONS: --max-old-space-size=176
     env_file:
       - path: .env
         required: false
