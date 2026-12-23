@@ -47,7 +47,9 @@ page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 
 await virtualAuthenticator(page);
 try {
   // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
-  await go(page, "/home");
+  // Two addresses people type: /app is Home, /squads is the squads page.
+  await go(page, "/app");
+  await page.waitForURL(`${WEB}/home`, { timeout: 60_000 });
   await page.getByRole("button", { name: /^Fight Iwao/ }).click({ timeout: 60_000 });
   await page.getByLabel("Fighter name").fill(await freeName(WEB, "Ada"));
   await shot(page, "alone-name");
@@ -69,7 +71,8 @@ try {
   await shot(page, "alone-room");
 
   // 3. A squad vault with two house seats, and a fight the vault opens.
-  await go(page, "/play/squads");
+  await go(page, "/squads");
+  await page.waitForURL(`${WEB}/play/squads`, { timeout: 60_000 });
   await page.getByLabel("Squad name").fill("Night Owls");
   await page.getByRole("button", { name: "Start squad" }).click();
   await page.waitForURL(/\/squads\/\d+/, { timeout: 90_000 });

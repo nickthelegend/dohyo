@@ -1,5 +1,5 @@
 import { pic } from "./art";
-import { BrowserRouter, Link, Route, Routes, useLocation, useOutlet } from "react-router-dom";
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
 import { NamesProvider } from "./components/common";
@@ -14,6 +14,7 @@ import ClashPage from "./pages/ClashPage";
 import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
 import SquadServer, { SquadsHome } from "./pages/SquadServer";
+import { MOVED } from "./lib/moved";
 import { SocialProvider } from "./lib/social";
 import Calls, { CallPage } from "./pages/Calls";
 import Me, { PlayerPage } from "./pages/Me";
@@ -107,6 +108,9 @@ export default function App() {
           <ScrollTop />
           <Routes>
             <Route path="/" element={<Landing />} />
+            {Object.entries(MOVED).map(([from, to]) => (
+              <Route key={from} path={from} element={<Navigate to={to} replace />} />
+            ))}
             <Route element={<Shell />}>
               <Route path="/home" element={<Home />} />
               <Route path="/play" element={<Play />} />
