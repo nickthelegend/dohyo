@@ -1,10 +1,10 @@
-/** One state of a page on a phone, whole and with the browser's bars: a picture of each, and the words that lie on other words. */
+/** One state of a page on a phone, whole and with the browser's bars: a picture of each, and what lies on what. */
 import type { Page } from "@playwright/test";
-import { LAPS } from "./audit.ts";
+import { AUDIT, LAPS } from "./audit.ts";
 import { out, say } from "./players.ts";
 
-let wrong = 0;
-export const bad = () => wrong;
+let faults = 0;
+export const bad = () => faults;
 /** With `keyboard` the lower part of the screen is taken, as on a phone that is being typed on. The page goes back to the size it had. */
 export async function look(page: Page, name: string, how: { keyboard?: boolean; whole?: boolean; heights?: number[] } = {}) {
   const before = page.viewportSize()!;
@@ -12,12 +12,16 @@ export async function look(page: Page, name: string, how: { keyboard?: boolean; 
     const height = how.keyboard ? h - 336 : h;
     await page.setViewportSize({ width: 390, height });
     await page.waitForTimeout(900);
-    const { lap, hid } = (await page.evaluate(LAPS)) as Record<"lap" | "hid", string[]>;
+    const { lap, hid, bent } = (await page.evaluate(LAPS)) as Record<"lap" | "hid" | "bent", string[]>;
+    const a = (await page.evaluate(AUDIT)) as Record<"spill" | "low" | "small", [string, string][]>;
+    const wrong = [lap.length && `on each other: ${lap.slice(0, 6).join("; ")}`, bent.length && `out of shape: ${bent.slice(0, 6).join("; ")}`].filter(Boolean);
+    const maybe = [...hid, ...(["spill", "low", "small"] as const).flatMap((k) => a[k].map(([t, v]) => `${k} "${t}" ${v}`))];
     const wide = (await page.evaluate("document.documentElement.scrollWidth - innerWidth")) as number;
     await page.screenshot({ path: `${out}/${name}-${h}.png` });
     if (how.whole) await page.screenshot({ path: `${out}/${name}-${h}-whole.png`, fullPage: true });
-    if (lap.length || wide > 0) wrong++;
-    say(`${name} 390x${height}`, `${lap.length || wide > 0 ? "NOT good" : "good"}${wide > 0 ? `, ${wide} px too wide` : ""}${lap.length ? `, words on words: ${lap.slice(0, 6).join("; ")}` : ""}${hid.length ? `, look at: ${hid.slice(0, 6).join("; ")}` : ""}`);
+    if (wide > 0) wrong.push(`${wide} px too wide`);
+    if (wrong.length) faults++;
+    say(`${name} 390x${height}`, `${wrong.length ? `NOT good, ${wrong.join(", ")}` : "good"}${maybe.length ? `, look at: ${maybe.slice(0, 8).join("; ")}` : ""}`);
   }
   await page.setViewportSize(before);
 }

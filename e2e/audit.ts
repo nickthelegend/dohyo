@@ -81,27 +81,34 @@ export const AUDIT = `(() => {
 })()`;
 
 /**
- * Words that lie on other words, and words with something else painted over them, in what is on the screen right now. A bar, a sheet or
- * a toast may cover what scrolls beneath it, as long as nothing shines through. Run it in every state, not only on a page's first screen.
+ * What lies on what, on the screen as it is right now. `lap`: words on other words, and a button on another button. `hid`: words with
+ * something else painted over them. `bent`: pictures that are not as wide as they should be for their height. A bar, a sheet or a toast
+ * may cover what scrolls beneath it, as long as nothing shines through. Run it in every state, not only on a page's first screen.
  */
 export const LAPS = `(() => {
   const paints = (e) => { const s = getComputedStyle(e); return s.backgroundImage !== "none" || /^rgb\\(/.test(s.backgroundColor) || parseFloat(s.backgroundColor.split(/[,/]/)[3] ?? "1") > 0.9 || ["IMG", "CANVAS", "VIDEO"].includes(e.tagName); };
   const layer = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position) || n.matches("[role=dialog], dialog, .toast")) return n; return document.body; };
+  // What is left of a box after everything around it that scrolls or cuts off, or nothing.
+  const seen = (e, q, air) => {
+    let r = { l: q.left, r: q.right, t: q.top + q.height * air, b: q.bottom - q.height * air };
+    for (let n = e; n && n !== document.body; n = n.parentElement) {
+      const s = getComputedStyle(n); if (s.overflowX === "visible" && s.overflowY === "visible") { if (s.position === "fixed") break; continue; }
+      const b = n.getBoundingClientRect(); r = { l: Math.max(r.l, b.left), r: Math.min(r.r, b.right), t: Math.max(r.t, b.top), b: Math.min(r.b, b.bottom) };
+    }
+    r = { l: Math.max(r.l, 0), r: Math.min(r.r, innerWidth), t: Math.max(r.t, 0), b: Math.min(r.b, innerHeight) };
+    return r.r - r.l > 2 && r.b - r.t > 2 ? r : null;
+  };
+  const shown = (e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true });
   const pointers = document.createElement("style"); pointers.textContent = "* { pointer-events: auto !important; }"; document.head.append(pointers);
   const items = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const range = document.createRange();
   while (walk.nextNode()) {
     const t = walk.currentNode, e = t.parentElement;
-    if (!t.data.trim() || !e || e.closest("script, style, option, .sr-only") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    if (!t.data.trim() || !e || e.closest("script, style, option, .sr-only") || !shown(e)) continue;
     range.selectNodeContents(t);
     for (const q of range.getClientRects()) {
       // The ink is lower than the line: a fifth above and below is air.
-      let r = { l: q.left, r: q.right, t: q.top + q.height * 0.2, b: q.bottom - q.height * 0.2 };
-      for (let n = e; n && n !== document.body; n = n.parentElement) {
-        const s = getComputedStyle(n); if (s.overflowX === "visible" && s.overflowY === "visible") { if (s.position === "fixed") break; continue; }
-        const b = n.getBoundingClientRect(); r = { l: Math.max(r.l, b.left), r: Math.min(r.r, b.right), t: Math.max(r.t, b.top), b: Math.min(r.b, b.bottom) };
-      }
-      r = { l: Math.max(r.l, 0), r: Math.min(r.r, innerWidth), t: Math.max(r.t, 0), b: Math.min(r.b, innerHeight) };
-      if (r.r - r.l > 2 && r.b - r.t > 2) items.push({ e, r, in: layer(e), says: t.data.trim().replace(/\\s+/g, " ").slice(0, 28) });
+      const r = seen(e, q, 0.2);
+      if (r) items.push({ e, r, in: layer(e), says: t.data.trim().replace(/\\s+/g, " ").slice(0, 28) });
     }
   }
   const at = (r, x, y) => document.elementsFromPoint(r.l + (r.r - r.l) * x, r.t + (r.b - r.t) * y);
@@ -125,6 +132,21 @@ export const LAPS = `(() => {
     }
     lap.add('"' + p.says + '" on "' + q.says + '" ' + Math.round(w) + "x" + Math.round(h));
   }
+  // Two buttons on each other. A star on its own sticker, and a link that is stretched over its card, are meant so: they share a parent.
+  const name = (e) => '"' + (e.getAttribute("aria-label") ?? e.textContent ?? "").trim().replace(/\\s+/g, " ").slice(0, 28) + '"';
+  const buttons = [...document.querySelectorAll("button, a[href], input, textarea, select")].filter(shown).map((e) => ({ e, r: seen(e, e.getBoundingClientRect(), 0), in: layer(e) })).filter((b) => b.r);
+  for (let a = 0; a < buttons.length; a++) for (let b = a + 1; b < buttons.length; b++) {
+    const [p, q] = [buttons[a], buttons[b]];
+    if (p.in !== q.in || p.e.contains(q.e) || q.e.contains(p.e) || p.e.parentElement === q.e.parentElement || p.e.parentElement.contains(q.e) && p.e.parentElement.matches("article, li, .post") || q.e.parentElement.contains(p.e) && q.e.parentElement.matches("article, li, .post")) continue;
+    const w = Math.min(p.r.r, q.r.r) - Math.max(p.r.l, q.r.l), h = Math.min(p.r.b, q.r.b) - Math.max(p.r.t, q.r.t);
+    if (w > 6 && h > 6) lap.add("button " + name(p.e) + " on " + name(q.e) + " " + Math.round(w) + "x" + Math.round(h));
+  }
+  const bent = new Set();
+  for (const i of document.images) {
+    if (!i.naturalWidth || !shown(i) || getComputedStyle(i).objectFit !== "fill") continue;
+    const [w, h] = [i.offsetWidth, i.offsetHeight]; if (w < 8 || h < 8) continue;
+    if (Math.abs((w / h) / (i.naturalWidth / i.naturalHeight) - 1) > 0.04) bent.add((i.getAttribute("src") ?? "").split("/").pop().slice(0, 32) + " " + w + "x" + h);
+  }
   pointers.remove();
-  return { lap: [...lap], hid: [...hid] };
+  return { lap: [...lap], hid: [...hid], bent: [...bent] };
 })()`;

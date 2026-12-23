@@ -8,7 +8,7 @@
 import "../packages/sdk/src/old-names.ts";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
-import { AUDIT } from "./audit.ts";
+import { AUDIT, LAPS } from "./audit.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
@@ -72,6 +72,8 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
     const over = await page.evaluate("document.documentElement.scrollWidth - innerWidth");
     const file = `${out}/${name}${tag}-${w}.jpg`;
     await page.screenshot({ path: file, type: "jpeg", quality: 88 });
+    const { lap, hid, bent } = (await page.evaluate(LAPS)) as Record<"lap" | "hid" | "bent", string[]>;
+    for (const [what, list] of [["on each other", lap], ["words under something", hid], ["out of shape", bent]] as const) if (list.length) console.log(`   ${what}: ${list.slice(0, 8).join("; ")}`);
     // Reveal-on-scroll items only appear once they have been on screen.
     await page.evaluate("(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } scrollTo(0, 0); })()");
     await page.waitForTimeout(500);

@@ -84,7 +84,7 @@ async function main() {
       await ivy.page.locator(".squad-money").waitFor({ timeout: 60_000 });
       await ivy.page.waitForTimeout(3_500);
       await look(ivy.page, "callout-vault", { whole: true });
-      say("all", bad() ? `${bad()} states to look at` : "no words on words, nothing too wide");
+      say("all", bad() ? `${bad()} states to look at` : "nothing lies on anything, nothing too wide");
       if (bad()) process.exitCode = 1;
       return;
     }
