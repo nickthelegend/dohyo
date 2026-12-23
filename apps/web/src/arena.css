@@ -109,6 +109,7 @@
 .track-foot { display: flex; align-items: center; gap: 18px; min-height: 52px; font-size: 15px; color: var(--muted); }
 .src { display: inline-flex; align-items: center; gap: 8px; }
 .src::before { content: ""; width: 18px; height: 3px; border-radius: 2px; background: var(--brand); }
+.src.ring { background: none; overflow: visible; }
 .src.ring::before { width: 12px; height: 12px; border-radius: 50%; border: 2.5px solid var(--gold); background: none; }
 .crowd { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .crowd button { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px 0 9px; border-radius: 22px; background: var(--s1); color: var(--ink); transition: transform 0.14s var(--ease); }
