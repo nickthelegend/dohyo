@@ -50,7 +50,8 @@ it("open, matched, live and settled reach everybody who follows it, each once", 
 
   const bell = nextBoundary(JOIN_LEAD + 60);
   const side = (up: boolean) => ({ market: { feed: market("ETH").feed, symbol: "ETH" }, up });
-  const opened = await app.relay(adaKey, await agon.clash.open({ creator: ada, a: side(true), b: side(false), stake: xlmToStroops(1), startTs: bell, rounds: 1, invited: bo }));
+  // Half an XLM: below the smallest stake that counts for the season.
+  const opened = await app.relay(adaKey, await agon.clash.open({ creator: ada, a: side(true), b: side(false), stake: xlmToStroops(0.5), startTs: bell, rounds: 1, invited: bo }));
   expect(opened).toMatchObject({ success: true });
   const id = String(await returnOf<bigint>(opened.data!.hash));
   const [chat, room] = [clashChannel(id), roomChannel(1)];
