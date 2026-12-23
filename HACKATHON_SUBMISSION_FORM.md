@@ -1,16 +1,13 @@
-# Stellar Hacks: Full Orbit submission (draft for Nick)
-
-Due **Dec 29 2026 20:00 UTC**. Prize amounts and tracks: copy them from the event page; they are not guessed here.
+# Stellar Hacks: Full Orbit submission
 
 | Field | Answer |
 |---|---|
 | Project name | Dohyo |
 | Tagline | Bet a friend, or a house bot, that your coin will beat theirs in five minutes. A Stellar contract reads the oracle and pays the winner. |
 | Network | Stellar testnet |
-| Repository | https://github.com/nickthelegend/dohyo _(private until submission)_ |
-| Demo video | _to record_ |
-| Live app | _not hosted yet; `pnpm start` runs all of it, and the Dockerfile and vercel.json are ready_ |
-| Team | Nivesh Gajengi |
+| Repository | https://github.com/nickthelegend/dohyo |
+| Demo video | none yet |
+| Live app | https://dohyo-stellar.vercel.app (testnet, test XLM only); `pnpm start` runs all of it on your own machine |
 
 ## Description
 Dohyo turns price moves into fights. Two players stake equal XLM and each backs an asset and a direction. At the start and end boundaries, the Clash contract reads Reflector's `price(asset, timestamp)` itself, so no one can time or feed the result, and the winner gets both stakes in one transaction. Rooms run parimutuel Up/Down rounds every 5, 15 or 60 minutes, with an on-chain leaderboard. Royale deals up to 16 fighters their assets from a drand round, verified on chain through Lathra's beacon, and knocks out the worst performer every boundary. Squads are registered on chain: the contract deploys a 2-of-3 passkey vault when the third member joins, and the vault fights as one corner. The server finds a squad a rival squad with the same stake. Every week the Season contract reads the finished fights, keeps the leaderboard and pays the top three from a pot anyone can add to.
@@ -27,7 +24,7 @@ One person can try all of it. House bots, labelled as bots on chain and in the a
 ## Proof
 - Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
 - `pnpm verify` looks up 621 recorded transactions on Horizon: the deploys, the storage payments, three three-player runs, one-person runs against the house, and a season that closed and paid its top three.
-- 275 tests: 71 contract tests against the real Reflector and beacon WASMs, 52 SDK unit, 130 server, 22 live testnet. CI runs the contract and unit tests, the typecheck, the web build and the Docker image on every push.
+- 517 tests: 77 contract tests against the real Reflector and beacon WASMs, 100 SDK unit, 201 server, 105 web unit, 34 live testnet. These numbers are from full local runs on Dec 22 and 23; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
 
 ## Reuse disclosure
-The app screens are ported from our earlier game Clashy (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Dohyo's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Dohyo's modes. No Clashy contracts, server code, data or art is reused: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. All Dohyo code was written since Dec 17 2026.
+The app screens are ported from our earlier game Clashy (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Dohyo's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Dohyo's modes. Copied from it: a prepared emoji list and a few small functions for odds, named in the README. No contracts, server code or art of Clashy is reused: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. Everything else was written since Dec 17 2026.

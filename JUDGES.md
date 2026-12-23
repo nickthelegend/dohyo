@@ -1,12 +1,13 @@
 # For judges (5 minutes)
 
 ## 1. Play it (3 minutes, alone, no keys)
+Open **https://dohyo-stellar.vercel.app** on a device that can save a passkey. Or run all of it yourself, one command from a fresh clone, with Node 22.13 or newer, pnpm 10 and Chrome. The first start takes a minute or two and prints the address to open:
 ```bash
 pnpm start
 ```
-One command from a fresh clone, with Node 22.13 or newer, pnpm 10 and Chrome. The first start takes a minute or two. Open the address it prints and press **Fight now**, then **Fight Iwao**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds.
+Press **Fight now**, then **Fight Iwao**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds.
 
-Your own verdict comes with Reflector's next prices, five to ten minutes after you press. While you wait:
+Your opening bell rings five to ten minutes after you press, and the fight takes five more, because Reflector publishes one price every five minutes. While you wait:
 - Home shows the newest fight and the last results. The house bots fight each other there while network fees are normal; when testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
 - **Rooms:** put 5 XLM in the room wallet and bet a round. Iwao takes the other side.
 - **Squads:** start one and press **Seat house bots now**. The contract deploys a 2-of-3 vault while you watch. Fund it, press **Fight**, then **Propose**, sign once, and a bot adds the second signature. **Rival squad** waits for another squad instead; `pnpm squads` plays two of them against each other from the command line.

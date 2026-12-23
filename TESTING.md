@@ -2,7 +2,7 @@
 
 Counts are from real runs on Dec 22 and 23 2026. Nothing that touches a chain is mocked: contract tests run in the Soroban test host with the **real Reflector and Lathra beacon WASMs** (`contracts/fixtures/`), the real Clash and Royale contracts behind Season, the real OpenZeppelin account WASM behind Squads, and real drand quicknet rounds. The testnet suite and the browser runs hit Stellar testnet, Reflector, drand and Horizon live.
 
-CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests, the typecheck and the web build on every push, then builds the Docker image and checks that it serves the app and the API.
+Where GitHub Actions is available, CI ([ci.yml](.github/workflows/ci.yml)) runs the contract tests, the unit tests, the typecheck and the web build on every push to main, then builds the Docker image and checks that it serves the app and the API. The counts here are from local runs.
 
 | Suite | Command | Tests | What it covers |
 |---|---|---|---|
