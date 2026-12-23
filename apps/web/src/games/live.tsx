@@ -197,14 +197,17 @@ export function DrawLine({ feed, finish, goal }: LiveProps) {
 export function Rocket({ feed, finish, goal }: LiveProps) {
   const [go, setGo] = useState<{ at: number; hold: Hold; sigma: number } | null>(null);
   const [points, setPoints] = useState(0);
+  // Down, in one piece or not: from here nothing counts on.
+  const [down, setDown] = useState(false);
+  const end = (n: number) => (setDown(true), setPoints(n), finish(n));
   const last = useRef(0);
   useBeat(() => {
     const now = nowS();
     const h = heightOf(lastOf(feed), go!.hold.mid, go!.sigma);
-    if (h <= fireAt(now - go!.at)) return finish(0);
+    if (h <= fireAt(now - go!.at)) return end(0);
     setPoints((p) => p + rate(h) * (now - last.current));
     last.current = now;
-  }, !!go);
+  }, !!go && !down);
   const launch = () => {
     last.current = nowS();
     setGo({ at: nowS(), hold: { mid: lastOf(feed), reach: feed.sigma * Math.sqrt(30) * 2.4 }, sigma: feed.sigma });
@@ -238,7 +241,7 @@ export function Rocket({ feed, finish, goal }: LiveProps) {
       </div>
       <div className="g-dock">
         {go ? (
-          <button className="btn lg block" onClick={() => finish(Math.floor(points))}>
+          <button className="btn lg block" onClick={() => end(Math.floor(points))}>
             Land with {Math.floor(points)}
           </button>
         ) : (
