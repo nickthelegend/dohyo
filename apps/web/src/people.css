@@ -108,7 +108,7 @@
 
 /* ---------- somebody's page ---------- */
 .md-f { display: flex; gap: 16px; font-size: 16px; color: var(--muted); }
-.md-f button { min-height: 40px; }
+.md-f button { min-height: 44px; }
 .md-f b { color: var(--ink); font-weight: 700; }
 .md-f button:not(:disabled):hover { color: var(--ink); }
 .md-about { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 0 28px 26px; }

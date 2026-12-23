@@ -31,7 +31,8 @@ function Stand({ i, s, open }: { i: number; s?: OnStand; open?: string }) {
   const stand = (
     <span className="hall-stand">
       <img src={ART.block} alt="" />
-      {man && <img className="hall-man" src={(s!.place === 1 && man.win) || man.ready} alt="" />}
+      {/* All three cheer: a fighter ready to charge has feet wider than the stand. */}
+      {man && <img className="hall-man" src={man.win || man.ready} alt="" />}
       {(s || open) && <b className="num">{s ? s.place : i + 1}</b>}
       {s && <span className="num">{s.score}</span>}
     </span>
