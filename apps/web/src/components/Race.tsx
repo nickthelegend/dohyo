@@ -12,6 +12,7 @@ import { pct, type Pt, type Race as RaceData } from "../lib/live";
 import { Crest } from "../chat/crest";
 import { BellMark, levels } from "./PriceChart";
 import { bare } from "./common";
+import { Name } from "./Fit";
 import { RingFace } from "./Push";
 import { passing, settled, type Places } from "../lib/passing";
 
@@ -160,7 +161,7 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         <span className="race-says" style={{ marginLeft: step(p.t) }}>
           <b className="num">{pct(p.v)}</b>
-          <i className="lines-1">{bare(c.name)}</i>
+          <Name as="i" name={bare(c.name)} />
         </span>
       </span>
     );

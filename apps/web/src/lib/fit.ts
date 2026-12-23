@@ -74,6 +74,12 @@ export function fit(text: string, em: (s: string) => number, { w, h, most, least
   }
 }
 
+/** An address as short() writes it, in its two halves: "GCHF" and "…H3HE". Null for a name. */
+export function halves(name: string): [string, string] | null {
+  const at = /^[GC][A-Z2-7]{3}…[A-Z2-7]{4}$/.test(name) ? name.indexOf("…") : -1;
+  return at < 0 ? null : [name.slice(0, at), name.slice(at)];
+}
+
 let pen: CanvasRenderingContext2D | null = null;
 /** How wide words are in the big letters, in em, with the letters this much closer together. */
 export function emOf(weight: number, spacing: number): (s: string) => number {

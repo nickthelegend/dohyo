@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fit, type Room } from "../src/lib/fit";
+import { fit, halves, type Room } from "../src/lib/fit";
 
 /** Letters of three widths, as in a real alphabet: an i is narrow and a W nearly as wide as it is high. */
 const em = (s: string) => [...s].reduce((w, c) => w + (/[il.! ]/.test(c) ? 0.28 : /[MW]/.test(c) ? 1 : 0.6), 0);
@@ -11,6 +11,17 @@ const ROOMS: Record<string, Room> = {
 };
 // 24 characters is the longest name of a person, 32 that of a squad.
 const NAMES = ["Io", "GDDB…X3PN", "Thunderstruck", "the_quick_brown_fox_2026", "W".repeat(24), "The Iron Lotus Society of Osaka!", "W".repeat(32), "W W W W W W W W W W W W W W W W"];
+
+describe("an address without the room for all of it", () => {
+  it("has two halves, and the last one tells players apart whose first letters are the same", () => {
+    const [a, b] = ["GCHF…H3HE", "GCHF…Q4MY"].map(halves);
+    expect(a).toEqual(["GCHF", "…H3HE"]);
+    expect(b).toEqual(["GCHF", "…Q4MY"]);
+  });
+  it("is the only thing taken apart: a name stays one, however it is written", () => {
+    for (const name of ["Iwao", "You", "Open corner", "GCHF", "wait…what", "gchf…h3he", "The Iron … of Osaka!", "GCHF…H3HE wins", ""]) expect(halves(name), name).toBeNull();
+  });
+});
 
 describe("words that have to fit", () => {
   it.each(Object.entries(ROOMS))("keep any name and what it does inside: %s", (_, room) => {

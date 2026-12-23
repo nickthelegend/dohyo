@@ -190,7 +190,7 @@
   .lx-corner.b { right: 20px; align-items: flex-end; }
   .lx-score { font-size: 32px; letter-spacing: -1.4px; }
   .lx-who { max-width: 100%; gap: 6px; font-size: 15px; }
-  .lx-who .av-ring { display: none; }
+  .lx-who .av-ring, .lx-who .addr > :first-child { display: none; }
   .lx-band-in { gap: 28px; min-height: 84px; padding: 0 20px; }
   .lx-tick { flex-shrink: 0; }
   .lx-band-src { flex-shrink: 0; }

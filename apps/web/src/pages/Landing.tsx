@@ -16,6 +16,7 @@ import { FightList, SideText, ago } from "../components/clash-bits";
 import { hasPerson, kindOfAll } from "../lib/demo";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
+import { Name } from "../components/Fit";
 import { Wordmark } from "../components/shell";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { AnimatePresence, m } from "../components/motion";
@@ -70,7 +71,7 @@ function Hero() {
         {ph !== "waiting" && <span className="lx-score num">{pct(k === "a" ? race.aNow : race.bNow)}</span>}
         <span className="lx-who">
           <Avatar address={who} size={40} ring={k === "a" ? "you" : "opp"} />
-          <b className="lines-1">{bare(nameOf(names, who))}</b>
+          <Name name={bare(nameOf(names, who))} />
           <SideText s={k === "a" ? c.a : c.b} />
         </span>
       </div>

@@ -20,7 +20,7 @@ import { CoinToken, LiveDot } from "./ui";
 import { m } from "./motion";
 import { Keys } from "./war";
 import { Crest } from "../chat/crest";
-import { Fit } from "./Fit";
+import { Fit, Name } from "./Fit";
 
 /** A long name in a small line, written like an address. */
 const brief = (name: string) => (name.length > 12 ? short(name) : name);
@@ -38,7 +38,7 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
       )}
       <span className="st-id">
         <span className="st-who">
-          <b className="lines-1">{squad ? squad.name : who ? (you ? "You" : bare(nameOf(names, who))) : <>Open<span className="on-desk"> corner</span></>}</b>
+          {squad || who ? <Name name={squad ? squad.name : you ? "You" : bare(nameOf(names, who))} /> : <b className="lines-1">Open<span className="on-desk"> corner</span></b>}
           {tag && <KindTag a={who} />}
         </span>
         {side && (

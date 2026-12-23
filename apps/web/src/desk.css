@@ -151,6 +151,7 @@
   .strip-who { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; font-size: 15px; justify-self: start; }
   .strip-who.b { justify-self: end; justify-items: end; }
   .strip-who > b { max-width: 100%; }
+  .strip-who.b > .addr { justify-content: flex-end; }
   .strip-pot { align-self: start; font-size: 15px; }
   .strip-man { width: 118px; height: 118px; left: 18px; bottom: -8px; }
   .strip-man.b { right: 18px; }

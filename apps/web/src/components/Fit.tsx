@@ -1,6 +1,6 @@
 /** Words in the big letters that are never cut off (lib/fit.ts): smaller, on more lines, or without a long name's middle. */
 import { useEffect, useMemo, useState } from "react";
-import { emOf, fit } from "../lib/fit";
+import { emOf, fit, halves } from "../lib/fit";
 
 const SPACING = -0.033;
 export function Fit({ text, w, h, most, least }: { text: string; w: number; h: number; most: number; least: number }) {
@@ -19,5 +19,17 @@ export function Fit({ text, w, h, most, least }: { text: string; w: number; h: n
         <span key={i}>{line} </span>
       ))}
     </span>
+  );
+}
+
+/** A name on one line. A long one ends in "…"; an address without the room keeps its last letters, "…H3HE", since the first ones are much alike. */
+export function Name({ name, as: As = "b" }: { name: string; as?: "b" | "i" }) {
+  const [first, last] = halves(name) ?? [];
+  if (!last) return <As className="lines-1">{name}</As>;
+  return (
+    <As className="lines-1 addr">
+      <span>{first}</span>
+      <span>{last}</span>
+    </As>
   );
 }
