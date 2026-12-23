@@ -7,6 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, u
 import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
+import { later } from "./party";
 import { social } from "./social-client";
 import { useWallet } from "./wallet";
 
@@ -332,14 +333,10 @@ class Store {
     const t = this.threads.get(channel);
     if (t) this.set(channel, { messages: t.messages.map((m) => (m.id === id ? f(m) : m)) });
   }
-  /** A table as the server says it is. Your own line is only in the answer to you, so it stays until the next round. */
+  /** A table as the server says it is, on the stream or in the answer to a move of yours. */
   readonly seat = (p: Party) => {
-    const was = this.tables.get(p.id)?.rounds.at(-1);
-    const r = p.rounds.at(-1);
-    if (r && was?.n === r.n && was.mine && !r.mine) r.mine = was.mine;
-    this.tables.set(p.id, p);
+    this.tables.set(p.id, later(this.tables.get(p.id), p));
     this.changed();
-    return p;
   };
   private on(e: SocialEvent) {
     switch (e.type) {
