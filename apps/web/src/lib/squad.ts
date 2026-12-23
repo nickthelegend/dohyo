@@ -80,7 +80,13 @@ function fromChain(s: SquadOnChain): Squad {
   };
 }
 
-export async function allSquads(): Promise<Squad[]> {
+let reading: Promise<Squad[]> | null = null;
+/** Every squad as it was last read, for a page that opens before its own read is back. */
+export let knownSquads: Squad[] | undefined;
+/** Whoever asks while a read is on its way gets that one. */
+export const allSquads = (): Promise<Squad[]> => (reading ??= readSquads().then((all) => (knownSquads = all)).finally(() => (reading = null)));
+
+async function readSquads(): Promise<Squad[]> {
   const out: SquadOnChain[] = [];
   let before = 0n;
   while (out.length < 200) {

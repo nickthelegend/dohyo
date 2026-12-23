@@ -67,6 +67,9 @@
 .lx-band-src:hover { color: var(--ink); }
 
 /* ---------- one real fight ---------- */
+/* A small word, with a finger's room around it. */
+.lx a.chip-tag { position: relative; }
+.lx a.chip-tag::after { content: ""; position: absolute; inset: -11px -4px; }
 .lx-one { padding: 120px 0 100px; }
 .lx-one-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 28px; }
 .lx h2 { font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
