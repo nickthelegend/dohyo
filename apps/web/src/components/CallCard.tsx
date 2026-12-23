@@ -10,6 +10,7 @@ import { mayPlay } from "../lib/limits";
 import { clock, useNow } from "../lib/hooks";
 import { agon, phaseOf } from "../lib/arena";
 import { useClashOf } from "../lib/calls";
+import { isLate } from "../lib/late";
 import { sideOf } from "../lib/fight";
 import { useRace } from "../lib/live";
 import { store, useTalk } from "../lib/social";
@@ -100,7 +101,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
       </>
     ) : ph === "settling" ? (
       <>
-        <b>Bell!</b>
+        <b>{isLate(c.endTs, now) ? "Late" : "Bell!"}</b>
         {pot} pot
       </>
     ) : ph === "won" ? (

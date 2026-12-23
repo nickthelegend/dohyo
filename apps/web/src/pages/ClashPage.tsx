@@ -23,6 +23,7 @@ import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, na
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
+import { Late } from "../components/Late";
 import { NewCall } from "./Calls";
 import { Race } from "../components/Race";
 import { Sheet } from "../components/sheet";
@@ -186,7 +187,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
             </section>
             <Taunts list={s.taunts} />
           </div>
-          {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
+          {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : ph === "settling" ? <Late due={end} now={now} yours={yours} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
       {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
@@ -214,7 +215,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         )}
         <Rules c={c} start={start} end={end} />
         <details className="fold">
-          <summary>Ask the coach</summary>
+          <summary>Ask the AI coach</summary>
           <Coach context={{ clash: Number(c.id) }} suggestions={["Explain this fight's score so far", `How has ${c.a.market.symbol} moved in the last hour?`]} />
         </details>
       </Sheet>

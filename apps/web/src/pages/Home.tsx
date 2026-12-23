@@ -10,7 +10,8 @@ import { useWallet } from "../lib/wallet";
 import { useFeed } from "../lib/calls";
 import { CallPost } from "../components/CallCard";
 import { usePoll, useNow } from "../lib/hooks";
-import { phaseOf, useClashes, type Phase } from "../lib/arena";
+import { clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
+import { isLate } from "../lib/late";
 import { useRace } from "../lib/live";
 import { ErrorBox, useNames, nameOf } from "../components/common";
 import { FightList, ago } from "../components/clash-bits";
@@ -26,9 +27,11 @@ import { Avatar, Empty, SkeletonRows } from "../components/ui";
 function featured(all: Clash[], now: number, me: string | null): Clash | undefined {
   const rank: Partial<Record<Phase, number>> = { live: 0, settling: 1, waiting: 2, open: 3, won: 5 };
   const score = (c: Clash) => {
-    const r = rank[phaseOf(c, now)];
+    const ph = phaseOf(c, now);
+    // Somebody else's result that is late says less than the last one that came.
+    const r = ph === "settling" && isLate(clashEnd(c), now) ? 6 : rank[ph];
     if (r === undefined) return 99;
-    const mine = !!me && (c.creator === me || c.joiner === me) && r < 5;
+    const mine = !!me && (c.creator === me || c.joiner === me) && ph !== "won";
     // A fight nobody has answered yet is a weaker show than one with two corners.
     return r - (mine ? 10 : 0) + (c.joiner ? 0 : 0.5);
   };
@@ -46,7 +49,7 @@ export default function Home() {
   const main = featured(all, now, w.address);
   const race = useRace(main, now);
   const rest = all.filter((c) => c.id !== main?.id);
-  const on = rest.filter((c) => ["live", "waiting", "open"].includes(phaseOf(c, now)));
+  const on = rest.filter((c) => ["live", "settling", "waiting", "open"].includes(phaseOf(c, now)));
   const over = rest.filter((c) => phaseOf(c, now) === "won");
   const called = w.address ? all.find((c) => c.invited === w.address && phaseOf(c, now) === "open") : undefined;
 

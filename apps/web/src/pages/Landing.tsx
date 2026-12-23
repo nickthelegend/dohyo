@@ -14,6 +14,7 @@ import { useNowPrices } from "../lib/prices";
 import { bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
 import { hasPerson, kindOfAll } from "../lib/demo";
+import { isLate } from "../lib/late";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
 import { Name } from "../components/Fit";
@@ -55,7 +56,7 @@ function Hero() {
   const now = useNow();
   const names = useNames();
   const list = useClashes(0, 30_000);
-  const pick = (...want: string[]) => (list.data ?? []).find((x) => want.includes(phaseOf(x, now)));
+  const pick = (...want: string[]) => (list.data ?? []).find((x) => want.includes(phaseOf(x, now)) && !(phaseOf(x, now) === "settling" && isLate(clashEnd(x), now)));
   const c = pick("live") ?? pick("waiting", "settling") ?? pick("won");
   const race = useRace(c, now);
   const ph = c ? phaseOf(c, now) : null;

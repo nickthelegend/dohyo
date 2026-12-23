@@ -5,7 +5,8 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { SOCIAL_LIMITS, type CardRef, type Post } from "@agon/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
-import { allClashes, phaseOf, useClashes } from "../lib/arena";
+import { allClashes, clashEnd, phaseOf, useClashes } from "../lib/arena";
+import { isLate } from "../lib/late";
 import { social } from "../lib/social-client";
 import { useStore, useTalk } from "../lib/social";
 import { useFeed, useThreadOf } from "../lib/calls";
@@ -129,7 +130,7 @@ export function NewCall({ onDone, clash }: { onDone: () => void; clash?: string 
                 </b>
                 <span className="lines-1">{foe ? `vs ${nameOf(names, foe)}` : "Open corner"}</span>
               </span>
-              <span className="num">{ph === "won" ? (c.winner === w.address ? "Won" : "Lost") : ph === "live" || ph === "settling" ? "Live" : ph === "open" || ph === "waiting" ? "Soon" : "Over"}</span>
+              <span className="num">{ph === "won" ? (c.winner === w.address ? "Won" : "Lost") : ph === "settling" && isLate(clashEnd(c), now) ? "Late" : ph === "live" || ph === "settling" ? "Live" : ph === "open" || ph === "waiting" ? "Soon" : "Over"}</span>
             </button>
           );
         })}

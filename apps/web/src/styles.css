@@ -488,6 +488,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .composer .send { width: 48px; height: 48px; border-radius: 24px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; flex-shrink: 0; }
 .composer .send:disabled { background: var(--s2); color: var(--muted); }
 .coach-h { display: flex; gap: 12px; align-items: center; color: var(--muted); margin-bottom: 12px; }
+.coach-list:not(:empty) + .err { margin-top: 8px; text-wrap: pretty; }
 
 /* ---------- bars ---------- */
 .splitbar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px; background: rgba(255, 255, 255, 0.16); }

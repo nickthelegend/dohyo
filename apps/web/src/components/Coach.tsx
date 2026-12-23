@@ -47,7 +47,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
     <section className="coach">
       <p className="coach-h">
         <img src={health.error ? ART.storm : off ? ART.setup : busy ? ART.think : ART.mascot} alt="" width={48} height={48} />
-        <span>Claude Haiku reads the chain. It can't bet.</span>
+        <span>An AI, Claude Haiku. It reads the chain and can't bet.</span>
       </p>
       {health.error ? (
         <ErrorBox error={`The coach is off. ${health.error}`} />

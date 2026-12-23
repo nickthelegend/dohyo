@@ -20,6 +20,8 @@ import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { PriceChart } from "../components/PriceChart";
 import { kindOfAll } from "../lib/demo";
+import { isLate } from "../lib/late";
+import { Late } from "../components/Late";
 import { usePicture } from "../lib/names";
 import { pct } from "../lib/live";
 
@@ -79,6 +81,9 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const phone = useMedia("(max-width: 699px)");
   const canStart = st === "Open" && now >= start + 8;
   const canAdvance = st === "Live" && now >= nextKo + 20;
+  // What should have happened by now and hasn't: the deal, or the next knockout.
+  const due = st === "Open" ? start : nextKo;
+  const late = (canStart || canAdvance) && isLate(due, now);
   const line = joining ? (
     <>
       Joining closes in <b className="num">{clock(closesAt(start) - now)}</b>
@@ -88,7 +93,9 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
       The deal in <b className="num">{clock(start - now)}</b>
     </>
   ) : st === "Open" ? (
-    "Dealing the coins"
+    late ? "Not dealt yet" : "Dealing the coins"
+  ) : st === "Live" && late ? (
+    "Knockout due"
   ) : st === "Live" ? (
     <>
       <LiveDot /> Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
@@ -119,6 +126,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           {kind && <span className="chip-tag">{kind}</span>}
         </div>
       </section>
+      {late && <Late due={due} now={now} yours={!!mine && !mine.out_round} what={st === "Open" ? "deal" : "result"} />}
 
       <section className="dock" aria-label="What you can do">
         {joining && !mine && r.entries.length < r.max_players ? (
