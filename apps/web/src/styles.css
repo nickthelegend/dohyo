@@ -373,7 +373,7 @@ i, em { font-style: normal; }
 .dir button.d[aria-pressed="true"] { background: var(--down-btn); color: #fff; }
 .dir button:active:not(:disabled) { transform: scale(0.98); }
 .dir button:disabled { opacity: 0.35; }
-.dir.sm button { height: 56px; font-size: 18px; border-radius: 16px; padding: 0 20px; }
+.dir.sm button { height: 56px; font-size: 19px; border-radius: 16px; padding: 0 20px; }
 .coin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
 .coin-grid > * { position: relative; min-height: 80px; border-radius: 16px; background: var(--s1); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-weight: 600; font-size: 14px; border: 2px solid transparent; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
 .coin-grid > *:hover:not(:disabled) { background: var(--s2); }

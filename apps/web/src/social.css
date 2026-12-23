@@ -162,7 +162,9 @@
 .sticker { width: 168px; height: 168px; object-fit: contain; }
 .ping { font-weight: 600; color: var(--brand-soft); }
 .ping.me { background: var(--brand); color: var(--on-brand); border-radius: 5px; padding: 0 4px; }
-.quote { display: flex; gap: 6px; max-width: 100%; margin: 0 0 3px; padding: 2px 0 2px 10px; border-left: 3px solid var(--s4); font-size: 15px; color: var(--muted); text-align: left; }
+/* What is small on purpose still takes a finger on 44 px. */
+.quote::after, .reacts button::after, .srv-more::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+.quote { position: relative; display: flex; gap: 6px; max-width: 100%; margin: 0 0 3px; padding: 2px 0 2px 10px; border-left: 3px solid var(--s4); font-size: 15px; color: var(--muted); text-align: left; }
 .quote:hover { color: var(--ink); border-color: var(--brand); }
 .quote b { font-weight: 600; white-space: nowrap; }
 .msg-tx { font-size: 14px; margin-top: 4px; }
@@ -171,7 +173,7 @@
 .ticks { align-self: flex-end; margin-top: 3px; font-size: 13px; color: var(--dim); }
 .ticks.seen { color: var(--brand-soft); }
 .reacts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
-.reacts button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--s1); font-size: 16px; }
+.reacts button { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 10px; background: var(--s1); font-size: 16px; }
 .reacts button .num { font-size: 14px; font-weight: 600; color: var(--muted); }
 .reacts button[aria-pressed="true"] { background: var(--t-brand-line); box-shadow: inset 0 0 0 1.5px var(--brand-deep); }
 .reacts button[aria-pressed="true"] .num { color: var(--brand-soft); }

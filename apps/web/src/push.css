@@ -24,7 +24,7 @@
 .st-pot i { font-style: normal; display: inline-flex; align-items: center; gap: 7px; }
 .st-fighter { display: flex; align-items: center; gap: 12px; min-width: 0; transition: opacity 0.4s var(--ease); }
 .st-fighter.b { flex-direction: row-reverse; text-align: right; }
-.st-fighter.beaten { opacity: 0.72; }
+.st-fighter.beaten { opacity: 0.88; }
 .st-who .chip-tag, .st-tag .chip-tag { height: 20px; }
 .st-tag { display: none; }
 .st-id { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
