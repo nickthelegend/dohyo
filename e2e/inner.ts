@@ -99,6 +99,14 @@ async function errors(page: Page) {
   await page.locator(".desk-go .btn.lg").click();
   // First it says what the call costs; the error is the one that can be dismissed.
   await page.locator(".toast").getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 120_000 });
+  const said = await page.locator(".toast [role=alert]").innerText();
+  if (!said.startsWith("No connection to Dohyo's server")) throw new Error(`the error reads "${said}"`);
+  // Up, Down and the button are what somebody needs next, so nothing may stand on them.
+  const covered = await page.evaluate(`[...document.querySelectorAll(".desk .dir button, .desk-go .btn")].filter((b) => {
+    const r = b.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return !b.contains(at);
+  }).map((b) => b.textContent.trim())`) as string[];
+  if (covered.length) throw new Error(`the error stands on ${covered.join(", ")}`);
   await look(page, "home-error");
   await page.unroute("**/relay**");
   // Coinbase's candles can't be had, though its trades still come in: Reflector's points take their place, and no grey box stays.
@@ -139,14 +147,21 @@ async function coach(p: Player) {
     await r.fulfill({ response: got, json: { ...(await got.json()), coach: true, coachOff: null } });
   });
   await p.page.route("**/coach", (r) => (r.request().method() === "POST" ? r.fulfill({ json: real }) : r.continue()));
+  // Asked on the low screen: there the answer comes in under the fold, and the page has to bring it up by itself.
+  await p.page.setViewportSize({ width: 390, height: 664 });
   await go(p.page, "/clash/107", ".ring");
   await p.page.getByRole("button", { name: /details|more/i }).last().click();
   await p.page.getByText("Ask the AI coach").click();
   await p.page.getByPlaceholder(/^Ask about this/).last().fill(real.question);
   await p.page.getByRole("button", { name: "Ask the coach" }).click();
   await p.page.getByText(real.answer!.slice(0, 24)).waitFor({ timeout: 20_000 }).catch((e) => fail(p, "the coach's answer", e));
-  await p.page.getByText(real.answer!.slice(0, 24)).scrollIntoViewIfNeeded();
-  await look(p.page, "coach-answer");
+  await p.page.waitForTimeout(800);
+  const last = await p.page.locator(".coach-list > :last-child").last().evaluate((e) => {
+    const r = e.getBoundingClientRect();
+    return { shown: r.bottom <= innerHeight + 1 && e.contains(document.elementFromPoint(r.x + 30, r.bottom - 12)), bottom: Math.round(r.bottom) };
+  });
+  if (!last.shown) throw new Error(`the answer ends at ${last.bottom} px, under a screen of 664`);
+  await look(p.page, "coach-answer", { heights: [664, 844] });
   await p.page.unroute("**/coach");
   await p.page.unroute("**/health");
 }

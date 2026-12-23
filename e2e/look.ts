@@ -38,6 +38,10 @@ export const UNDER = `(() => {
 export async function sheet(page: Page, name: string) {
   const open = page.locator(".sheet").last();
   await open.waitFor({ timeout: 20_000 });
+  // Grey boxes are for a moment. If they are still there after 20 seconds, something never comes.
+  await open.locator(".skel").first().waitFor({ state: "detached", timeout: 20_000 }).catch(() => {
+    throw new Error("the sheet is still loading after 20 seconds");
+  });
   await page.waitForTimeout(1_500);
   await look(page, name);
   const tall = (await open.evaluate((e) => {
