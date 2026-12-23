@@ -12,8 +12,9 @@ import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, use
 import { allSquads, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";
 import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
+import { houseName } from "../lib/demo";
 import { api } from "../lib/server";
-import { ErrorBox, KindTag } from "../components/common";
+import { ErrorBox, KindTag, useNames } from "../components/common";
 import { Avatar, BackBtn, Money, Seg } from "../components/ui";
 import { YourFight } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -99,7 +100,9 @@ export default function SquadServer() {
   const role = squad?.role ?? (chain.data?.members.some((m) => m.address === w.address) ? (chain.data.founder === w.address ? "captain" : "keyholder") : null);
   // The contract knows the keyholders by itself, and a new one sooner than the server does.
   const keys: SquadMate[] = (chain.data?.members ?? []).map((m) => ({ address: m.address, name: m.name, picture: "", key: true, role: m.address === chain.data!.founder ? ("captain" as const) : ("keyholder" as const), since: chain.data!.createdAt }));
-  const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))];
+  // Drawn again once it is known who is a bot: they go by today's names here too.
+  useNames();
+  const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))].map((p) => ({ ...p, name: houseName(p.address) ?? p.name }));
   const { hash } = useLocation();
   // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
   const first = useRef<{ id: string; main: string }>(undefined);

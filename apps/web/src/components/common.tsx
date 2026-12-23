@@ -116,6 +116,9 @@ export function nameOf(names: Record<string, string>, a?: string | null) {
 export const bare = (name: string) => name.replace(/ \(squad\)$/, "");
 /** "Bot", "Demo" or "Script": an account that isn't a person says so, once per object. */
 export function KindTag({ a }: { a?: string | null }) {
+  // Who is a bot arrives after the page does: the tag asks again itself, wherever it stands.
+  useNames();
+  useHouse();
   const kind = scriptedKind(a);
   if (!kind) return null;
   return (
