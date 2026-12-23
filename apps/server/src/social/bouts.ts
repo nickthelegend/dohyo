@@ -7,6 +7,7 @@ import { PULL, RESOLUTION, SEASON, cardOf, coinbaseProduct, fightPath, pullOf, t
 import type { Prices } from "./coinbase.ts";
 import type { Context } from "./context.ts";
 import type { ClashFact } from "./facts.ts";
+import { levelOf } from "./goals.ts";
 
 /** Seconds after a bell until Coinbase has the minute before it. */
 const FIRST_LOOK = 5;
@@ -57,7 +58,7 @@ export class Bouts {
     return this.row(clash)?.technique ?? null;
   }
   of(c: ClashFact): Bout {
-    return { clash: c.id, pull: this.pull(c), technique: this.technique(c.id), counted: this.x.facts.scored.get(c.id)?.counted ?? null };
+    return { clash: c.id, pull: this.pull(c), technique: this.technique(c.id), counted: this.x.facts.scored.get(c.id)?.counted ?? null, looks: { a: levelOf(this.x, c.creator), b: levelOf(this.x, c.joiner) } };
   }
 
   /** The size of a fight's ring. Whoever asks first fixes it: the measurement moves every hour, and a ring must not. */

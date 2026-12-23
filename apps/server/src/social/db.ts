@@ -101,6 +101,8 @@ CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY AUTOINCREMENT, channe
 -- a fight's ring and how it was won, the same for everybody. seen: 0 when there were no minute prices to see it by
 CREATE TABLE IF NOT EXISTS bouts (clash TEXT PRIMARY KEY, pull REAL, winner TEXT, technique TEXT, seen INTEGER) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS bouts_winner ON bouts (winner) WHERE winner IS NOT NULL;
+-- which of a day's three goals somebody did
+CREATE TABLE IF NOT EXISTS goals (who TEXT NOT NULL, day INTEGER NOT NULL, goal TEXT NOT NULL, PRIMARY KEY (who, day, goal)) WITHOUT ROWID;
 `;
 
 export class Db {

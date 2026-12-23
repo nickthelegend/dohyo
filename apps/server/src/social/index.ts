@@ -26,6 +26,7 @@ import { Facts, Feed } from "./facts.ts";
 import { Limits, type LimitKind } from "./limits.ts";
 import * as notes from "./notices.ts";
 import { podium, taunt } from "./fights.ts";
+import * as goals from "./goals.ts";
 import * as people from "./people.ts";
 import { PlayBook, type Answer } from "./play.ts";
 import { Parties } from "./party.ts";
@@ -299,6 +300,7 @@ export class Social {
       "party.open": { limit: "post", do: async (x, v, s) => x.parties.open(v, s.body) },
       "play.limits": { limit: "other", do: (x, v, s) => x.play.set(v, s.body) },
       "play.break": { limit: "other", do: (x, v, s) => x.play.rest(v, s.body) },
+      "goal.done": { limit: "other", do: (x, v, s) => goals.done(x, v, s.body) },
       "taunt.throw": { limit: "taunt", do: (x, v, s) => taunt(x, v, s.body) },
       "session.end": {
         limit: "other",
@@ -312,6 +314,7 @@ export class Social {
 
   private said(m: chat.MessageRow, viewer: string) {
     const x = this.x;
+    if (chat.parseChannel(m.channel).kind === "squad") goals.reach(x, viewer, "say");
     const line = chat.preview(m);
     const mentions = JSON.parse(m.mentions) as string[];
     for (const who of mentions) notes.notify(x, who, "mention", { who: viewer, channel: m.channel, message: m.id, text: line });
@@ -489,6 +492,8 @@ export class Social {
         return people.followRequests(x, signedIn());
       case "/notices":
         return notes.notices(x, signedIn(), number(q.get("before")));
+      case "/goals":
+        return goals.goals(x, viewer);
       case "/podium":
         return podium(x, viewer);
       case "/posts":

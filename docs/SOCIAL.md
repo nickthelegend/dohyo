@@ -77,6 +77,7 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `dm.answer` | who got the request | somebody you don't follow can write three messages until you answer |
 | `post.send`, `post.like`, `post.delete` | | a call carries a fight or bet of its author's own, or none; an answer carries none |
 | `taunt.throw` | signed in | only while the fight is on; seen by whoever watches it |
+| `goal.done {goal}` | signed in | one of today's goals, see [below](#three-goals-a-day) |
 | `report` | | `pnpm --filter @agon/server run reports` lists them |
 | `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
 | `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
@@ -91,6 +92,7 @@ If a connection breaks, send the same signed action again. The second one gets `
 | Path | What |
 |---|---|
 | `GET /me` | yourself, your squads, DMs, requests, and `seq`, where the stream goes on |
+| `GET /goals` | today's three goals and which of them you did; works without an account |
 | `GET /limits` | your own play limits, and what you have used of them today |
 | `GET /channels/:id/messages?before=&around=&limit=` | one page, oldest first |
 | `GET /messages/:id/proof` | what its author signed, for `verifyProof` |
@@ -122,6 +124,15 @@ Six names from sumo say how a fight went: `technique()` in [`bout.ts`](../packag
 - `counted` is what the Season contract said when it scored the fight, read from its own event. The card of fifteen on the profile holds this week's counted fights and nothing else.
 
 Whoever has the fight open gets all of it again in a `bout` event when something in it changes.
+
+## Three goals a day
+
+Three small things, the same for everybody, new at 00:00 UTC (`goalsOf(day)` in the SDK). None needs XLM, a missed day costs nothing, and all they
+change is how somebody's wrestler looks, in three steps at 3, 10 and 25 finished goals. `GET /bouts/:id` says at which step each corner is (`looks`).
+
+Something said in a squad's chat is counted by the server. A finished practice fight, a cheer, a Down in practice and a fight watched to its end are
+only seen by the page, so for those the server takes the app's word. Somebody could claim them without having done them. That is why nothing else
+hangs on them, and why the app doesn't show other people's as an achievement.
 
 ## Play limits
 

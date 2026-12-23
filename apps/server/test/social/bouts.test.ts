@@ -109,7 +109,7 @@ test("the ring's size is measured once and stays", async () => {
   clock(end("76") + 700_000);
   expect((await bout("76")).pull).toBe(PULL);
   // Nobody to fight, no ring.
-  expect(await bout("2")).toEqual({ clash: "2", pull: null, technique: null, counted: null });
+  expect(await bout("2")).toEqual({ clash: "2", pull: null, technique: null, counted: null, looks: { a: 0, b: 0 } });
   await expect(bout("999")).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 

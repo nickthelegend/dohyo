@@ -14,6 +14,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { p256 } from "@noble/curves/nist.js";
 import { sha256 } from "@noble/hashes/sha2.js";
+import type { GoalId, GoalLevel, Goals } from "./goals.js";
 import { Account, Address, buildAuthorizationEntryPreimage, hash, nativeToScVal, Operation, rpc, scValToNative, StrKey, TransactionBuilder, xdr } from "@stellar/stellar-sdk";
 import { closesAt } from "./agon.js";
 import type { TechniqueId, Tournament } from "./bout.js";
@@ -197,6 +198,8 @@ export interface Bout {
   technique: TechniqueId | null;
   /** Whether the Season contract gave points for it. Null until it has scored the fight. */
   counted: boolean | null;
+  /** How far each corner's wrestler is dressed up (goals.ts). It says nothing about how they fight. */
+  looks: { a: GoalLevel; b: GoalLevel };
 }
 
 export interface RoyaleCard {
@@ -694,6 +697,8 @@ export interface SocialActions {
   /** A break of 1, 7 or 30 days. 0 ends it, 24 hours from now. */
   "play.break": { in: { days: number }; out: PlayLimits };
   "taunt.throw": { in: { clash: string; sticker: string }; out: { ok: true } };
+  /** One of today's goals that only the page can see. Twice, or one that isn't today's, changes nothing. */
+  "goal.done": { in: { goal: Exclude<GoalId, "say"> }; out: Goals };
   /** Ends this chat key now, or every key of the account. */
   "session.end": { in: { everywhere?: boolean }; out: { ok: true } };
   /** A new token for the same chat key. The one action that needs no token. */
@@ -1327,6 +1332,10 @@ export class SocialClient {
   /** Your own limits and what you have used of them today. Change them with `act("play.limits", …)` and `act("play.break", …)`. */
   limits() {
     return this.request<PlayLimits>("GET", "/limits");
+  }
+  /** Today's three goals and which of them you did. Without an account: none yet. */
+  goals() {
+    return this.request<Goals>("GET", "/goals");
   }
   /** A party game's table, for whoever may read its channel. */
   party(id: string) {
