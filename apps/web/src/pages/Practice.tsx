@@ -33,7 +33,7 @@ function Hall() {
   return (
     <div className="screen practice">
       <Bar back="/play" title="Practice" />
-      <nav className="hall" aria-label="Practice games">
+      <nav className="hall-tiles" aria-label="Practice games">
         <MLink to="/practice/bout" className="hall-tile hall-bout" {...reveal(0)}>
           <img src={wrestler(me, "").push} alt="" />
           <img className="b" src={wrestler("iwao", "-white").push} alt="" />
