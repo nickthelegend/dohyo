@@ -105,7 +105,7 @@ export default function Leaderboard() {
               <img src={ART.trophy} alt="" width={52} height={52} />
               <span>
                 <Money stroops={d.s.pot} size={40} className="gold" />
-                <i>{back ? `${day(d.s.start_ts)} to ${day(d.s.end_ts)}, ${closed ? (d.s.paid.length ? "paid" : "rolled over") : "closing"}` : `${span(Math.max(0, Number(d.s.end_ts) - now))} left`}</i>
+                <i>{back ? `${day(d.s.start_ts)} to ${day(d.s.end_ts)}, ${closed ? (d.s.paid.length ? "paid" : "rolled over") : BigInt(d.s.pot) > 0n ? "closing" : "no pot"}` : `${span(Math.max(0, Number(d.s.end_ts) - now))} left`}</i>
               </span>
             </p>
           )}
