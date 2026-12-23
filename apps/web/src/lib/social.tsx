@@ -8,6 +8,7 @@ import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, typ
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { later } from "./party";
+import { withNewer } from "./thread";
 import { social } from "./social-client";
 import { useWallet } from "./wallet";
 
@@ -246,7 +247,7 @@ class Store {
     try {
       const p = await social.messages(id);
       if (turn !== this.turn) return;
-      this.set(id, { ...p, messages: [...p.messages, ...this.thread(id).messages.filter((m) => m.id < 0)], loading: false, mark: this.channel(id)?.lastRead ?? p.messages.at(-1)?.id ?? 0 });
+      this.set(id, { ...p, messages: withNewer(p.messages, this.thread(id).messages), loading: false, mark: this.channel(id)?.lastRead ?? p.messages.at(-1)?.id ?? 0 });
     } catch (e) {
       if (turn === this.turn) this.set(id, { loading: false, error: says(e) });
     }
@@ -359,7 +360,7 @@ class Store {
         const { message: m } = e;
         if (m.by === "player") noteName(m.author, m.name, m.picture);
         const t = this.threads.get(m.channel);
-        if (t && !t.after && !t.loading && !t.messages.some((x) => x.id === m.id)) {
+        if (t && !t.after && !t.messages.some((x) => x.id === m.id)) {
           const mine = m.author && m.author === this.me?.profile.address;
           // Yours, seen on the stream before the answer to it: the waiting copy makes room.
           const wait = mine ? t.messages.find((x) => x.sending && x.text === m.text && x.sticker === m.sticker) : undefined;
