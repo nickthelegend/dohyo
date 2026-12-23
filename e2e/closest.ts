@@ -18,11 +18,12 @@ const shot = async (p: Player, what: string) => {
   await p.page.screenshot({ path: `${out}/closest-${what}.png` });
 };
 const XLM = "/\\bXLM\\b/.test([...document.querySelectorAll('.screen.party *')].filter((x) => !x.closest('.pt-coin') && !x.children.length).map((x) => x.textContent).join(' '))";
+const all: Player[] = [];
 try {
   const kai = await player(await browser.newContext({ viewport: DESK }), "Kai");
   const noa = await player(await browser.newContext(PHONE), "Noa");
   const ren = await player(await browser.newContext(PHONE), "Ren");
-  const all = [kai, noa, ren];
+  all.push(kai, noa, ren);
   for (const p of all) {
     await p.page.goto(`${WEB}/squads/${kept.squad}/general`);
     await open(p);
@@ -83,6 +84,11 @@ try {
   console.log("ALL OK");
 } catch (e) {
   console.error((e as Error).message);
+  // What each of them saw when it went wrong.
+  for (const p of all) {
+    await p.page.screenshot({ path: `${out}/failed-${p.name}.jpg`, type: "jpeg", quality: 80 }).catch(() => undefined);
+    say(p.name, (await p.page.locator(".main").innerText({ timeout: 2_000 }).catch(() => "")).replace(/\s+/g, " ").slice(0, 300));
+  }
   process.exitCode = 1;
 } finally {
   await browser.close().catch(() => undefined);

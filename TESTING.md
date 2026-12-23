@@ -104,6 +104,8 @@ waits for that. It used to be an error, which the first try of a fresh clone fou
 
 ## End-to-end on testnet
 
+Runs before Dec 23 say "clash" where the app now says "fight", and call the house bot Iwao by its first name, Talos.
+
 | Check | Command | Result |
 |---|---|---|
 | One person, alone, in the browser (1440 px) | `pnpm start`, then `AGON_WEB=http://localhost:<port> pnpm test:browser` | Dec 22 09:24 to 09:36 UTC, on the recomposed screens: a name and one passkey prompt made the account and opened clash #70 in 28 seconds and Talos joined 12 seconds later; a room bet, squad #10 with two house bots, its vault, a clash signed twice and 5 XLM into the season pot were done by 2 min 25 s; Talos won and the contract paid 4 XLM in [`d9d73f97…`](https://stellar.expert/explorer/testnet/tx/d9d73f97212580e519c6e5ca360b094e4cdc3fefd23f3f9a8d2a8c727333eb66); the rematch opened as clash #73. No page errors. All 20 transactions of the run are successful on Horizon |

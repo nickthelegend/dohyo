@@ -4,7 +4,7 @@
 
 Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
-![A live clash: your coin against Iwao, one line each, with the time to the bell](docs/screens/clash-live.jpg)
+![A live fight: your coin against Iwao, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
 ## Try it in 60 seconds
 
@@ -15,11 +15,11 @@ pnpm start
 ```
 
 1. Open the address it prints (`http://localhost:5190`, or the next free port).
-2. Press **Fight Iwao now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM clash and stakes your corner. It takes about 30 seconds.
+2. Press **Fight Iwao now**, pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
 3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
-A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute clash would have no price to settle on. **In a hurry?** The newest clash fills the Home screen and every settled clash stays open to read. If nobody is fighting, that is the last real result.
+A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute fight would have no price to settle on. **In a hurry?** The newest fight fills the Home screen and every settled fight stays open to read. If nobody is fighting, that is the last real result.
 
 Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
 
@@ -33,13 +33,15 @@ So in Dohyo nobody opens, joins or bets later than **four minutes before the ope
 
 | Mode | What you do | What the contract does |
 |---|---|---|
-| **Clash** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
+| **Fight** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each, dealt by drand | Checks the drand signature on chain, then knocks out the worst coin at every bell |
 | **Squads** | Three players share one vault and fight as one corner, against anyone or a rival squad the server finds | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
 | **Seasons** | Climb the week's leaderboard; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
 
-Also in the app: a rematch in one tap, a link that lets anyone watch a live clash and cheer, share cards, room chat, and an optional AI coach that can look up fights but never signs or picks a side.
+On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
+
+Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that can look up fights but never signs or picks a side.
 
 ## Proof
 
@@ -47,15 +49,15 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 621 recorded transac
 
 | Claim | On chain | Code |
 |---|---|---|
-| The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled clash #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:363`](contracts/clash/src/lib.rs#L363) |
-| One person can play alone: a house bot takes your clash | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:234`](apps/server/src/house.ts#L234) |
-| House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Iwao registered as a house bot, under his first name Talos | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
-| The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read clash #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
+| The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled fight #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:363`](contracts/clash/src/lib.rs#L363) |
+| One person can play alone: a house bot takes your fight | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:234`](apps/server/src/house.ts#L234) |
+| House bots say so on chain and can't score | [`b09e0413…`](https://stellar.expert/explorer/testnet/tx/b09e0413ef4a5539f035d2ad363b1cbcb0f67719d5756919c4040fa3f1883a9e) Iwao registered as a house bot, under its first name, Talos | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
+| The weekly leaderboard is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read fight #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
 | Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:489`](contracts/season/src/lib.rs#L489) |
 | A finished season pays its own top three, 50/30/20 | [`b71512f7…`](https://stellar.expert/explorer/testnet/tx/b71512f77dec1b7fc327cec1e7549b2c38593cc3089e7af6be53fe37e8a81f14) closed a 30-minute season on a copy of the contract (same code, shorter week) | [`contracts/season/src/lib.rs:518`](contracts/season/src/lib.rs#L518) |
 | Squads live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
-| The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a clash opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/inbox.ts`](apps/server/src/inbox.ts) (`sign`) |
-| Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened clash #84 for the other only, [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
+| The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a fight opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/inbox.ts`](apps/server/src/inbox.ts) (`sign`) |
+| Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened fight #84 for the other only, [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
 | An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |
 | Royale's deal comes from drand, checked on chain | [`9fa821eb…`](https://stellar.expert/explorer/testnet/tx/9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b) drand round 34906014 verified before dealing royale #2 | [`contracts/royale/src/lib.rs:435`](contracts/royale/src/lib.rs#L435) |
 | A session key can bet in Rooms and do nothing else | [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444) a bet with no passkey prompt | [`apps/web/src/lib/wallet.tsx:324`](apps/web/src/lib/wallet.tsx#L324) |
@@ -84,10 +86,10 @@ Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are
 | Landing | Home |
 |---|---|
 | ![Landing page with the newest fight in the hero](docs/screens/landing.jpg) | ![Home: the newest fight, one row of controls and the last results](docs/screens/home.jpg) |
-| **A decided clash** (the prices the contract stored) | **A squad and its vault** |
-| ![A decided clash: the winner, both coins' moves and the race between the bells](docs/screens/clash-result.jpg) | ![A squad page: its three key holders, the vault balance and the votes](docs/screens/squad.jpg) |
+| **A decided fight** (the prices the contract stored) | **A squad and its vault** |
+| ![A decided fight: the winner, both coins' moves and the race between the bells](docs/screens/clash-result.jpg) | ![A squad page: its three key holders, the vault balance and the votes](docs/screens/squad.jpg) |
 | **This week's season** | **Play** |
-| ![The week's podium with the pot](docs/screens/season.jpg) | ![Play: clash, rooms, royale and squads side by side](docs/screens/play.jpg) |
+| ![The week's podium with the pot](docs/screens/season.jpg) | ![Play: fight, rooms, royale and squads side by side](docs/screens/play.jpg) |
 
 The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Dohyo's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
 
@@ -106,7 +108,7 @@ The app screens began as a port of Clashy's layout (see the disclosure below). T
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 
-**Left out:** a Zenex Pro leg (Zenex lists only mainnet deployments, and a mock would be fake), rooms that bet on a price band (they need a new Rooms contract), and one-minute clashes (Reflector publishes a price every five minutes).
+**Left out:** a Zenex Pro leg (Zenex lists only mainnet deployments, and a mock would be fake), rooms that bet on a price band (they need a new Rooms contract), and one-minute fights (Reflector publishes a price every five minutes).
 
 ## Check it yourself
 
