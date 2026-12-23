@@ -122,6 +122,9 @@
 .more-btn svg { display: none; }
 @media (max-width: 899px) {
   .clash-main > .dock .more-btn { width: 52px; padding: 0; }
+  /* Rematch, Change and the three pictures fit one row, down to 375 px. */
+  .clash-main > .dock:has(> .btn.ghost) .more-btn { width: 44px; padding: 0; }
+  .clash-main > .dock:has(> .btn.ghost) > .btn.ghost { padding: 0 10px; }
   .more-btn svg { display: block; }
   .more-btn span { display: none; }
 }
