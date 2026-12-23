@@ -98,7 +98,9 @@ it("open, matched, live and settled reach everybody who follows it, each once", 
     expect(await status(f, statusOf(real.status), 60_000)).toMatchObject({ winner: real.winner ?? null, a: { start: String(real.a_start), end: String(real.a_end) } });
   // Both fighters are told, once each, and nobody got a state twice in a row.
   for (const [f, who] of [[ada1, ada], [bo1, bo]] as const) {
-    const how = !real.winner ? "A draw. The stakes went back." : real.winner === who ? "Won." : "Lost.";
+    // Neither has picked a name, so the other one is called by the ends of the address.
+    const rival = (who === ada ? bo : ada).replace(/^(.{4}).*(.{4})$/, "$1…$2");
+    const how = !real.winner ? `A draw with ${rival}.` : real.winner === who ? `You beat ${rival}.` : `${rival} beat you.`;
     await app.until("the result's notice", () => f.events.some((e) => e.type === "notice" && e.notice.kind === "fight_ended"));
     expect(f.events.filter((e) => e.type === "notice" && e.notice.kind === "fight_ended").map((e) => (e as Extract<SocialEvent, { type: "notice" }>).notice.text)).toEqual([how]);
     const states = cards(f).map((c) => JSON.stringify({ ...c, checkedAt: 0 }));

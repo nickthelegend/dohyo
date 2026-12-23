@@ -3,7 +3,7 @@
  * nothing. The fights are whatever is there: the last ones with a winner.
  */
 import { beforeAll, expect, test } from "vitest";
-import { Agon, SEASON, TECHNIQUES, coinbaseProduct } from "@dohyo/sdk";
+import { Agon, SEASON, SeasonApi, TECHNIQUES, allSets, coinbaseProduct, setsBetween } from "@dohyo/sdk";
 import { Bouts } from "../../src/social/bouts.ts";
 import { coinbase } from "../../src/social/coinbase.ts";
 import type { Context } from "../../src/social/context.ts";
@@ -41,20 +41,28 @@ test("the last fights with a winner each get a name from Coinbase's minutes", as
   }
 }, 60_000);
 
-test("which fights count comes from the Season contract's events, and the contract itself agrees", async () => {
+test("which fights count comes from the Season contracts' events, and the contracts themselves agree", async () => {
   expect(feed.scored).toBe(false);
   await feed.scores();
   expect(feed.scored).toBe(true);
   const ids = [...facts.scored.keys()].map(BigInt).slice(0, 25);
   console.log(`${facts.scored.size} fights scored within the RPC's memory, ${[...facts.scored.values()].filter((s) => s.counted).length} of them counted`);
   expect(ids.length).toBeGreaterThan(0);
-  expect(await agon.season.recorded(false, ids)).toEqual(ids.map(() => true));
-  // The points on the board are of counted fights only, so nobody on it has more fights there than were counted for them.
+  // After a change of contracts a fight of an earlier week is known to the earlier one only.
+  const known = await Promise.all(allSets().map((s) => new SeasonApi(undefined, s).recorded(false, ids)));
+  expect(ids.map((_, i) => known.some((k) => k[i]))).toEqual(ids.map(() => true));
+}, 60_000);
+
+test("the points on the board are of the fights that were counted", async () => {
+  await feed.scores();
   const week = Math.floor(Date.now() / 1000 / SEASON);
+  // In a week with a change of contracts the later one scores the whole week again, so it can still be behind.
+  const changed = setsBetween(week * SEASON, (week + 1) * SEASON - 1).length > 1;
   for (const id of [...facts.scored.keys()]) if (!facts.clashes.has(id)) await feed.clash(id);
   for (const row of (await agon.season.board(BigInt(week))).slice(0, 10)) {
     const mine = [...facts.clashes.values()].filter((c) => (c.creator === row.player || c.joiner === row.player) && facts.scored.get(c.id)?.season === week && facts.scored.get(c.id)!.counted);
     console.log(`${row.player.slice(0, 5)}…: ${mine.length} counted clashes here, ${row.wins} won, ${row.losses} lost, ${row.draws} drawn there`);
-    expect(mine.length).toBe(row.wins + row.losses + row.draws);
+    if (changed) expect(mine.length).toBeGreaterThanOrEqual(row.wins + row.losses + row.draws);
+    else expect(mine.length).toBe(row.wins + row.losses + row.draws);
   }
 }, 170_000);
