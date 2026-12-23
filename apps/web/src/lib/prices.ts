@@ -148,7 +148,8 @@ export function useQuote(symbol: string): Quote {
   return useMemo(() => {
     const row = rows.value?.[rows.value.length - 1];
     const dot = dots[dots.length - 1];
-    const ticking = !!p && !!tick && now - aliveAt(p) < 30;
+    // Trades alone draw no chart: while the candles can't be had, Reflector's points are the picture, and its price goes with them.
+    const ticking = !!p && !!tick && now - aliveAt(p) < 30 && !(rows.error && !rows.value);
     // A quiet minute has no candle, so the last one can be some minutes old while the exchange is fine.
     const polled = !!row && !rows.error && now - row.t < 600;
     if (ticking || polled) {
@@ -166,6 +167,13 @@ export function useCandles(symbol: string, range: Range): Candle[] {
   const rows = useShared(p ? book(p, step) : null);
   const tick = useTick(symbol);
   return useMemo(() => (p && rows.value ? join(rows.value, watchedMinutes(p), step) : []), [p, rows, step, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+/** Coinbase answers, but not with this range. */
+export function useNoCandles(symbol: string, range: Range): boolean {
+  const p = product(symbol);
+  const rows = useShared(p ? book(p, STEP[range]) : null);
+  return !!rows.error && !rows.value;
 }
 
 /* ---- the price that decides ---- */

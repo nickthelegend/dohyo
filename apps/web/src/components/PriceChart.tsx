@@ -10,7 +10,7 @@
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
 import { formatUsd, market } from "@dohyo/sdk";
 import { useNow, useSize } from "../lib/hooks";
-import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, type Decider, type Dot, type Range } from "../lib/prices";
+import { hhmm, SPAN, stepOf, useCandles, useNoCandles, useDecider, useQuote, type Decider, type Dot, type Range } from "../lib/prices";
 import { product, type Candle } from "../lib/live";
 import { Decides } from "./Decides";
 import { CoinToken } from "./ui";
@@ -54,11 +54,12 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
   const [box, W, H] = useSize();
   const [picked, setPicked] = useState<Range | null>(null);
   const [candle, setCandle] = useState(true);
-  const live = !!product(symbol) && !q.down;
+  const on = !!product(symbol) && !q.down;
   const wide = W >= NARROW;
   // Without a live line there are twelve prices an hour, so the day is the picture.
-  const range = picked && (live || picked !== "15m") ? picked : !live ? "1d" : wide ? "1h" : "15m";
+  const range = picked && (on || picked !== "15m") ? picked : !on ? "1d" : wide ? "1h" : "15m";
   const rows = useCandles(symbol, range);
+  const live = !useNoCandles(symbol, range) && on;
   const decider = useDecider(symbol, range, bet?.start);
   const points = live ? rows.length : q.dots.length;
   return (
@@ -84,7 +85,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
       <div className="pc-foot">
         {!small && (
           <span className="pc-ranges" role="group" aria-label="How far back">
-            {RANGES.filter((r) => live || r.key !== "15m").map((r) => (
+            {RANGES.filter((r) => on || r.key !== "15m").map((r) => (
               <button key={r.key} aria-pressed={r.key === range} onClick={() => setPicked(r.key)}>
                 {r.label}
               </button>
