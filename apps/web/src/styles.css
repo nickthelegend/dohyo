@@ -398,7 +398,7 @@ i, em { font-style: normal; }
 .standings > * { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
 .standings > :first-child { border-top: 0; }
 .standings > a:hover b { color: var(--brand-soft); }
-.standings .ko { opacity: 0.55; }
+.standings .ko { opacity: 0.72; }
 .standings > * > i { width: 24px; font-weight: 700; color: var(--muted); }
 .standings .grow b { display: flex; align-items: center; gap: 8px; font-size: 16px; overflow-wrap: anywhere; }
 .standings .grow > span { display: block; font-size: 15px; color: var(--muted); }
@@ -429,7 +429,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .quiet-line { padding: 24px 0; text-align: center; color: var(--muted); }
 .nothing { display: grid; justify-items: center; gap: 8px; padding: 20px 0; text-align: center; color: var(--muted); }
 .nothing img { width: 168px; height: 168px; object-fit: contain; }
-.sheet-spot { width: 168px; height: 168px; object-fit: contain; margin: -12px auto 0; }
+.sheet-spot { width: 168px; height: 168px; object-fit: contain; margin: 0 auto; }
 .hint, .sign-note { font-size: 15px; color: var(--muted); }
 
 /* ---------- sheet ---------- */
