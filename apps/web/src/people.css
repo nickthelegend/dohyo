@@ -182,8 +182,9 @@
 
 /* ---------- the first look around ---------- */
 .tour { position: fixed; inset: 0; z-index: 100; overflow: hidden; }
-.tour-dark { position: absolute; inset: 0; background: rgba(0, 3, 4, 0.82); }
-.tour-hole { position: absolute; border-radius: 20px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 200vmax rgba(0, 3, 4, 0.82); transition: left 0.28s var(--ease), top 0.28s var(--ease), width 0.28s var(--ease), height 0.28s var(--ease); }
+.tour svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tour-dark { fill: rgba(0, 3, 4, 0.82); fill-rule: evenodd; }
+.tour-hole { fill: none; stroke: var(--ink); stroke-width: 3; }
 .tour-card { position: absolute; padding: 20px 20px 14px; border-radius: 20px; background: #fff; color: #001a1e; transition: left 0.28s var(--ease), top 0.28s var(--ease); }
 .tour-card p { font-size: 21px; line-height: 1.25; font-weight: 700; letter-spacing: -0.5px; }
 .tour-card div { display: flex; align-items: center; gap: 4px; margin-top: 16px; }
@@ -195,7 +196,7 @@
 .tour-card .go:hover { background: #0b2b33; }
 .tour-card button:focus-visible { outline: 3px solid var(--brand-deep); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
-  .tour-hole, .tour-card, .switch > i, .switch > i::after { transition: none; }
+  .tour-card, .switch > i, .switch > i::after { transition: none; }
 }
 
 /* ---------- Closest, a squad's game ---------- */

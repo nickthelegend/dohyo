@@ -4,6 +4,8 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, type NavigateFunction } from "react-router-dom";
+import { cubicBezier, useReducedMotion } from "motion/react";
+import { EASE_OUT } from "./motion";
 
 const STEPS: { at: string; on: string; says: string }[] = [
   { at: "/home", on: "chart", says: "Pick a coin. This is its live price." },
@@ -40,26 +42,78 @@ export function startTour(nav: NavigateFunction) {
 /** The one that is on screen: a tab is in the bar on a phone and in the sidebar on a desk. */
 const find = (on: string) => [...document.querySelectorAll<HTMLElement>(`[data-tour="${on}"]`)].find((e) => e.getClientRects().length > 0);
 const PAD = 8;
+const LEAN_PAD = 2;
+const ROUND = 20;
+const GLIDE_MS = 280;
 
 /** What scrolls the page up and down under this element. */
 function scrollerOf(el: HTMLElement): Element {
   for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
   return document.scrollingElement ?? document.documentElement;
 }
-/** The part of it one can see: a tile that leans out of the page is cut off at its edge. */
-function seen(el: HTMLElement): DOMRect {
+/** The light: its four corners clockwise from the top left, x and y in turn, then how round they are. */
+type Light = readonly number[];
+/** An element's own outline, as far as the page shows it: a tile that leans keeps its lean and is cut at the page's edge. */
+function lightOn(el: HTMLElement): Light {
   const r = el.getBoundingClientRect();
-  const page = el.closest(".main")?.getBoundingClientRect();
-  if (!page) return r;
-  const x = Math.max(r.left, page.left + PAD);
-  return new DOMRect(x, r.top, Math.min(r.right, page.right - PAD) - x, r.height);
+  const page = el.closest(".main")?.getBoundingClientRect() ?? new DOMRect(0, 0, innerWidth, innerHeight);
+  const t = getComputedStyle(el).transform;
+  const lean = t === "none" ? null : new DOMMatrix(t);
+  const leans = !!lean && Math.abs(lean.b) + Math.abs(lean.c) > 0.01;
+  // Slanted tiles stand close to each other, so the light ends just outside the tile and takes nothing of the next one.
+  const pad = leans ? LEAN_PAD : PAD;
+  const inside = (x: number) => Math.min(page.right - PAD, Math.max(page.left + PAD, x));
+  if (!leans) {
+    const [x1, x2, y1, y2] = [inside(r.left) - pad, inside(r.right) + pad, r.top - pad, r.bottom + pad];
+    return [x1, y1, x2, y1, x2, y2, x1, y2, ROUND];
+  }
+  const [cx, cy, w, h] = [r.x + r.width / 2, r.y + r.height / 2, el.offsetWidth / 2 + pad, el.offsetHeight / 2 + pad];
+  const corners = [[-w, -h], [w, -h], [w, h], [-w, h]] as const;
+  return [...corners.flatMap(([x, y]) => [inside(cx + lean.a * x + lean.c * y), cy + lean.b * x + lean.d * y]), 0];
+}
+const boxOf = (l: Light) => {
+  const [xs, ys] = [[l[0], l[2], l[4], l[6]], [l[1], l[3], l[5], l[7]]];
+  return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+};
+function outline(l: Light) {
+  const p = [0, 2, 4, 6].map((i) => [l[i], l[i + 1]] as const);
+  /** A step from one corner towards another, as far as the rounding goes. */
+  const from = (a: number, b: number) => {
+    const [dx, dy] = [p[b][0] - p[a][0], p[b][1] - p[a][1]];
+    const k = Math.min(0.5, l[8] / (Math.hypot(dx, dy) || 1));
+    return `${(p[a][0] + dx * k).toFixed(1)} ${(p[a][1] + dy * k).toFixed(1)}`;
+  };
+  return `M${from(0, 1)}${[1, 2, 3, 0].map((i) => `L${from(i, (i + 3) % 4)}Q${p[i][0].toFixed(1)} ${p[i][1].toFixed(1)} ${from(i, (i + 1) % 4)}`).join("")}Z`;
+}
+const ease = cubicBezier(...EASE_OUT);
+/** The light on its way from the last thing to this one, changing its shape as it goes. */
+function useGlide(to: Light | null): Light | null {
+  const still = useReducedMotion();
+  const [now, setNow] = useState(to);
+  const at = useRef(to);
+  useLayoutEffect(() => {
+    const show = (l: Light | null) => setNow((at.current = l));
+    const was = at.current;
+    if (!to || !was || still) return show(to);
+    const since = performance.now();
+    let raf = 0;
+    const step = () => {
+      const k = Math.min(1, (performance.now() - since) / GLIDE_MS);
+      show(k < 1 ? to.map((x, i) => was[i] + (x - was[i]) * ease(k)) : to);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    step();
+    return () => cancelAnimationFrame(raf);
+  }, [to, still]);
+  return now;
 }
 
 export function Tour() {
   const at = useStep();
   const nav = useNavigate();
   const { pathname, hash } = useLocation();
-  const [box, setBox] = useState<DOMRect | null>(null);
+  const [light, setLight] = useState<Light | null>(null);
+  const lit = useGlide(light);
   const [tall, setTall] = useState(0);
   const card = useRef<HTMLDivElement>(null);
   const next = useRef<HTMLButtonElement>(null);
@@ -85,7 +139,7 @@ export function Tour() {
       /* storage blocked */
     }
     go(null);
-    setBox(null);
+    setLight(null);
     nav("/home", { replace: true });
   }, [nav]);
   const move = useCallback(
@@ -118,11 +172,11 @@ export function Tour() {
         if (r.top < 72 || r.bottom > innerHeight - 72) scrollerOf(el).scrollBy(0, r.top + r.height / 2 - innerHeight / 2);
       }
       if (el) {
-        const r = seen(el);
-        const key = [r.x, r.y, r.width, r.height].map(Math.round).join();
+        const l = lightOn(el);
+        const key = l.map(Math.round).join();
         if (key !== last) {
           last = key;
-          setBox(r);
+          setLight(l);
         }
       } else if (performance.now() - since > LOST_MS) return move(way.current as 1 | -1); // not on this page today
       raf = requestAnimationFrame(look);
@@ -133,7 +187,7 @@ export function Tour() {
 
   useLayoutEffect(() => {
     if (card.current) setTall(card.current.offsetHeight);
-  }, [at, box]);
+  }, [at, light]);
   useEffect(() => {
     if (!s) return;
     next.current?.focus({ preventScroll: true });
@@ -155,19 +209,23 @@ export function Tour() {
 
   if (!s || at === null) return null;
   const W = Math.min(340, innerWidth - 32);
-  const under = box ? box.bottom + PAD + 14 : 0;
+  const box = light && boxOf(light);
+  const under = box ? box.bottom + 14 : 0;
   const room = box && under + tall < innerHeight - 12;
-  const over = box ? box.top - PAD - 14 - tall : 0;
+  const over = box ? box.top - 14 - tall : 0;
   // Below it, or above it, or beside something as tall as the page.
-  const right = box ? box.right + PAD + 14 : 0;
+  const right = box ? box.right + 14 : 0;
   const place = !box
     ? { left: (innerWidth - W) / 2, top: innerHeight / 2 - 80 }
     : room || over > 12
-      ? { left: Math.min(Math.max(16, box.left + box.width / 2 - W / 2), innerWidth - W - 16), top: room ? under : over }
-      : { left: right + W < innerWidth - 16 ? right : Math.max(16, box.left - PAD - 14 - W), top: Math.max(12, Math.min(innerHeight - tall - 16, box.top + box.height / 2 - tall / 2)) };
+      ? { left: Math.min(Math.max(16, (box.left + box.right) / 2 - W / 2), innerWidth - W - 16), top: room ? under : over }
+      : { left: right + W < innerWidth - 16 ? right : Math.max(16, box.left - 14 - W), top: Math.max(12, Math.min(innerHeight - tall - 16, (box.top + box.bottom) / 2 - tall / 2)) };
   return (
     <div className="tour" role="dialog" aria-modal="true" aria-label="A look around">
-      {box ? <div className="tour-hole" style={{ left: box.left - PAD, top: box.top - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 }} /> : <div className="tour-dark" />}
+      <svg aria-hidden="true">
+        <path className="tour-dark" d={`M0 0H${innerWidth}V${innerHeight}H0Z${lit ? outline(lit) : ""}`} />
+        {lit && <path className="tour-hole" d={outline(lit)} />}
+      </svg>
       <div className="tour-card" ref={card} style={{ ...place, width: W }}>
         <p aria-live="polite">{s.says}</p>
         <div>
