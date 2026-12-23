@@ -6,7 +6,7 @@
  *
  * With --still the browser asks for less movement: then the four turn over at once and the fighter doesn't hop.
  *
- *   npx tsx e2e/practice.ts <out-dir> [--only=mines,rocket] [--size=390] [--still]
+ *   npx tsx e2e/practice.ts <out-dir> [--only=mines,rocket] [--size=390] [--phone=664] [--still]
  */
 import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
@@ -135,7 +135,7 @@ const LOOK = `(() => {
 let bad = 0;
 const browser = await chromium.launch({ channel: "chrome" });
 try {
-  for (const [w, h] of [[390, 844], [1440, 900]] as const) {
+  for (const [w, h] of [[390, Number(arg("phone") ?? 844)], [1440, 900]] as const) {
     if (size && size !== w) continue;
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? "reduce" : "no-preference", ...(w < 900 ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
     for (const [game, play] of Object.entries(PLAY)) {
