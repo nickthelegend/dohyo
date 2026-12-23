@@ -1,6 +1,7 @@
 # Two images from one file. The last stage, the default, is everything on one port: the app, the fee relay, the keeper and
 # the house bots. `--target server` leaves the page out, for a page that is hosted elsewhere (deploy/).
-FROM node:24-slim AS base
+ARG NODE=node:24-slim
+FROM ${NODE} AS base
 RUN corepack enable && corepack prepare pnpm@10.29.2 --activate
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./

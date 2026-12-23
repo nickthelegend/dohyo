@@ -7,6 +7,7 @@ services:
     build:
       context: ..
       target: server
+      args: { NODE: node:24-alpine } # that machine has it already
     image: hk-dohyo-server
     environment:
       AGON_COMMIT: ${AGON_COMMIT:?the commit this runs}

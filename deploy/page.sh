@@ -20,3 +20,4 @@ if grep -rlE 'sk-ant-|PRIVATE KEY|(^|[^A-Z2-7])S[A-Z2-7]{55}([^A-Z2-7]|$)|/Users
 if find "$to" -name '*.map' -o -name '.env*' | grep .; then echo "These don't belong online."; exit 1; fi
 echo "Ready: $commit in $to"
 echo "  cd $to && vercel deploy --prod --yes --project dohyo-stellar"
+echo "  The first upload of a new project is public at once, with --target=preview too."
