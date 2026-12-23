@@ -42,8 +42,9 @@
   .off-ring > .ring { aspect-ratio: 16 / 10; border-radius: 24px; }
 }
 .screen.clash:not(:has(.off)) { padding-bottom: calc(68px + max(env(safe-area-inset-bottom), 0px)); }
-/* On a low screen (a phone with its browser's bars) the lines give up some height and the ring keeps its own: all of them stays over the buttons. */
-.track { position: relative; flex: 0 0 clamp(236px, 100dvh - 428px, 300px); min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter); }
+/* On a low screen (a phone with its browser's bars) the lines give up some height and the ring keeps its own: all of them stays over the buttons.
+   With one more row under them, the stickers to throw, they give up what that one needs. */
+.track { position: relative; flex: 0 1 clamp(236px, 100dvh - 428px, 300px); min-height: 0; display: flex; flex-direction: column; padding: 0 var(--gutter); }
 .track > .race, .track > .pc { flex: 1; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
 .track > .pc .pc-foot { padding: 0 var(--gutter); }
 .track-coin { display: flex; align-items: center; gap: 12px; min-height: 58px; }
@@ -97,6 +98,12 @@
   .throw button { width: 54px; height: 50px; }
   .throw img { width: 44px; height: 44px; }
   .bar-end:has(.your-fight) .net { display: none; }
+}
+@media (max-width: 699px) and (max-height: 739px) {
+  .clash .track-foot { min-height: 44px; }
+  .throw { padding: 0 var(--gutter) 2px; }
+  .throw button { height: 44px; }
+  .throw img { width: 40px; height: 40px; }
 }
 @media (min-width: 700px) {
   .clash-main { height: 100dvh; min-height: 740px; }
