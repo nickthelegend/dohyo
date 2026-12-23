@@ -193,7 +193,7 @@ export function Sidebar() {
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
-            {on === t.to && <Pill id="side-pill" />}
+            {on === t.to && <Pill id="side-pill" tab={t.to} />}
             <img src={ART[t.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
             <Badge n={waiting[t.to]} />
@@ -202,7 +202,7 @@ export function Sidebar() {
         <div className="nav-gap" />
         {MORE.map((x) => (
           <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? x.label : undefined} data-tip={collapsed ? x.label : undefined}>
-            {more === x && <Pill id="side-pill" />}
+            {more === x && <Pill id="side-pill" tab={x.to} />}
             <img src={ART[x.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{x.label}</span>
           </Link>

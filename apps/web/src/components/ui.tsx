@@ -114,7 +114,7 @@ export function Seg<K extends string | number>({ items, value, onChange, label, 
     <div className={`seg has-pill ${sm ? "sm" : ""}`} role="group" aria-label={label}>
       {items.map((it) => (
         <button key={String(it.key)} aria-pressed={it.key === value} aria-label={unit ? `${it.key} ${unit}` : undefined} disabled={it.disabled} onClick={() => onChange(it.key)}>
-          {it.key === value && <Pill id={`seg-${pill}`} />}
+          {it.key === value && <Pill id={`seg-${pill}`} tab={it.key} />}
           {it.label}
         </button>
       ))}
