@@ -15,13 +15,21 @@ const KINDS = {
   other: { burst: 20, perMinute: 60 },
   /** New people written to, a day's worth: 10, then one each 72 minutes. */
   stranger: { burst: 10, perMinute: 20 / 1440 },
-  /** Per address on the network. */
+  /** Per address on the network, from here on. */
   signin: { burst: 20, perMinute: 20 },
+  /** Calls the relay sends and pays for: 40, then four a minute. They go out one after the other. */
+  send: { burst: 40, perMinute: 4 },
+  /** New accounts, a squad's vault among them: 12, then one each five minutes. */
+  account: { burst: 12, perMinute: 0.2 },
   read: { burst: 120, perMinute: 600 },
   /** Reads that make the server ask testnet. */
   chain: { burst: 20, perMinute: 60 },
 } as const;
 export type LimitKind = keyof typeof KINDS;
+const SAID: { [K in LimitKind]?: string } = {
+  stranger: "You've written to a lot of new people today. Try again later.",
+  account: "Your network has made a lot of accounts here. Nothing was sent. Try again in a few minutes.",
+};
 
 export class Limits {
   private readonly buckets = new Map<string, { left: number; at: number }>();
@@ -35,12 +43,16 @@ export class Limits {
     this.buckets.set(id, b);
     if (b.left < 1) {
       const wait = Math.ceil(((1 - b.left) * 60) / perMinute);
-      refuse("SLOW_DOWN", kind === "stranger" ? "You've written to a lot of new people today. Try again later." : `Slow down a little. Try again in ${wait} s.`, { retryAfter: wait });
+      refuse("SLOW_DOWN", SAID[kind] ?? `Slow down a little. Try again in ${wait} s.`, { retryAfter: wait });
     }
     b.left -= 1;
     if (this.buckets.size > 20_000) this.tidy(now);
   }
+  /** A bucket that is full again says nothing, so it can go. */
   private tidy(now: number) {
-    for (const [id, b] of this.buckets) if (now - b.at > 86_400_000 || (!id.startsWith("stranger ") && now - b.at > 600_000)) this.buckets.delete(id);
+    for (const [id, b] of this.buckets) {
+      const { burst, perMinute } = KINDS[id.slice(0, id.indexOf(" ")) as LimitKind];
+      if (b.left + ((now - b.at) * perMinute) / 60_000 >= burst) this.buckets.delete(id);
+    }
   }
 }

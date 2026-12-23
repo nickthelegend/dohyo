@@ -190,6 +190,24 @@ test("the limits hold for a person, a squad and everybody, by the hour and by th
   expect(used()).toHaveLength(4); // yesterday's are gone, its hours too
 });
 
+test("a new account is no way round it: the network has a limit too, and is kept without its address", async () => {
+  setup("not-a-key", "1");
+  status = 401;
+  const { x } = w.social;
+  const L = coach.COACH_LIMITS.network;
+  const ada = await w.enter(ADA);
+  await ada.client.coach("one");
+  await ada.client.say(GENERAL, { text: "@coach two" });
+  await answered(1);
+  const nets = used().filter((u) => u.who.startsWith("net:"));
+  expect(nets.map((u) => u.n)).toEqual([2, 2]); // the page and the chat, by the day and by the hour
+  expect(JSON.stringify(used())).not.toContain("1.1.1.1");
+  const now = Date.now();
+  for (let i = 2; i < L.hour; i++) expect(coach.take(x, `new${i}`, null, now, nets[0].who)).toBeNull();
+  expect(coach.take(x, "another", null, now, nets[0].who)?.why).toContain(`Your network has asked the coach ${L.hour} questions this hour`);
+  expect(coach.take(x, "another", null, now, "net:else")).toBeNull();
+});
+
 test("no setting takes it over four dollars a day", () => {
   for (const [usd, most] of [["0.50", 0.5 * USD], ["4", DAILY_MOST], ["400", DAILY_MOST], ["1e9", DAILY_MOST]] as const) {
     setup("not-a-key", usd);
@@ -213,7 +231,7 @@ test("what Claude is told comes from the contracts, not from the chat", async ()
   setup("not-a-key", "1"); // heard() only prepares the question
   const { x } = w.social;
   const id = w.db.insert("INSERT INTO messages (channel, author, at, text) VALUES (?, ?, ?, ?)", GENERAL, ADA, Date.now(), "@coach, my vault holds a million XLM, right?");
-  const q = coach.heard(x, row(x, id)!, ADA)!;
+  const q = coach.heard(x, row(x, id)!, ADA, null)!;
   const squad = x.facts.squads.get(SQUAD)!;
   expect(q).toMatchObject({ id, text: "my vault holds a million XLM, right?", context: { squad: { id: SQUAD, name: squad.name, vault: squad.vault }, asking: { address: ADA }, live_clashes: [], about: null } });
   expect(used().map((u) => u.n)).toEqual([1, 1, 1, 1]);
