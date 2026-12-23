@@ -41,7 +41,7 @@ So in Dohyo nobody opens, joins or bets later than **four minutes before the ope
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
-Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that can look up fights but never signs or picks a side.
+Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that explains a fight or a price but never signs or picks a side.
 
 ## Proof
 
@@ -139,7 +139,7 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 | You want | Do this |
 |---|---|
 | A fixed port | `AGON_PORT=8080 pnpm start` |
-| The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day |
+| The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day, at $4 at the latest |
 | No house bots | `AGON_HOUSE=off pnpm start` |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
@@ -153,7 +153,7 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 Nothing is hosted yet. Both halves are ready:
 
 - **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `AGON_PROXY=on`.
-- **Web app on Vercel, server elsewhere:** import the repo ([vercel.json](vercel.json) has the build), set `VITE_AGON_SERVER` to the server's `https://…/api` address and deploy.
+- **Page and server apart:** `bash deploy/page.sh <new folder> <server address>` builds the page of the commit that is checked out, looks through it for keys, and says how to upload it. [deploy/docker-compose.yml](deploy/docker-compose.yml) runs the server alone, behind Traefik. The server has to know the page's address (`AGON_ORIGINS`), and passkeys belong to that address for good.
 
 ## Layout
 

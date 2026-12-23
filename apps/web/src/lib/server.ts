@@ -9,7 +9,7 @@ async function j<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(SERVER + path, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
   } catch {
-    throw new Error(`The ${PRODUCT} server at ${SERVER} is not reachable. Start it with pnpm run server.`);
+    throw new Error(/^https?:\/\/(localhost|127\.)/.test(SERVER) ? `The ${PRODUCT} server at ${SERVER} is not reachable. Start it with pnpm run server.` : `${PRODUCT}'s server isn't answering. Try again in a minute.`);
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error((body && (body.error as string)) || `server ${res.status}`);

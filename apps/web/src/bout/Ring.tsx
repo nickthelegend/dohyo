@@ -253,8 +253,8 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       <div className="ring-words" role="status">
         {words && (
           <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, left: words.left, fontSize: words.size, "--pop": words.pop } as CSSProperties} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
-            {words.lines.map((line) => (
-              <span key={line}>{line} </span>
+            {words.lines.map((line, i) => (
+              <span key={i}>{line} </span>
             ))}
           </b>
         )}

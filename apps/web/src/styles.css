@@ -119,6 +119,8 @@ p {
 .gold { color: var(--gold-ink); }
 .num { font-variant-numeric: tabular-nums; }
 .lines-1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* An address in two halves. Without the room for both, the first one falls off the line and "…H3HE" stays. */
+.lines-1.addr { display: flex; flex-wrap: wrap-reverse; align-content: flex-end; height: 1lh; }
 .lines-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; }
 .grow { flex: 1; min-width: 0; }
 .stack { display: flex; flex-direction: column; min-width: 0; }

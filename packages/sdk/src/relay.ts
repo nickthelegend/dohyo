@@ -73,7 +73,7 @@ export async function relay(url: string, call: HostCall): Promise<RelayResponse 
       body: JSON.stringify(call),
     });
   } catch (e) {
-    throw new AgonError(`relay unreachable at ${url}: ${(e as Error).message}`);
+    throw new AgonError(`The server that sends this isn't answering. Try again in a minute. (${url}: ${(e as Error).message})`);
   }
   const body = (await res.json().catch(() => ({}))) as RelayResponse;
   if (!body.success || !body.data) throw new AgonError(`relay refused (${body.code ?? res.status}): ${body.error ?? "no detail"}`);

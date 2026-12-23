@@ -25,7 +25,7 @@ beforeAll(async () => {
     });
   });
   base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: file, AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "", ANTHROPIC_API_KEY: "", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "" };
+  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: file, AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_COMMIT: "abc1234", AGON_ORIGINS: "https://play.example", AGON_PROXY: "on", AGON_WEB_DIST: "", ANTHROPIC_API_KEY: "", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "" };
   main = spawn(process.execPath, ["--import", "./test/no-network.mjs", "--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
   for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (log += d));
   for (const end = Date.now() + 20_000; !log.includes(`server on :${port}`); await new Promise((r) => setTimeout(r, 50))) if (Date.now() > end || main.exitCode !== null) throw new Error(`the server didn't start:\n${log}`);
@@ -40,6 +40,22 @@ const ask = async (path: string, body?: unknown) => {
   const r = await fetch(base + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   return [r.status, await r.json()] as [number, { error?: string }];
 };
+
+test("it says what runs, and names no keeper when it has none", async () => {
+  expect((await ask("/health"))[1]).toMatchObject({ ok: true, keeper: null, commit: "abc1234" });
+  expect((await ask("/keeper"))[1]).toEqual({ keeper: null, log: [] });
+});
+
+test("another site's page can't write here, and an address can't go on for ever", async () => {
+  const from = (origin: string, ip: string, path = "/house/meet") => fetch(base + path, { method: "POST", headers: { Origin: origin, "X-Forwarded-For": `1.2.3.4, ${ip}` }, body: "{}" });
+  const other = await from("https://evil.example", "9.9.9.9");
+  expect([other.status, other.headers.get("access-control-allow-origin")]).toEqual([403, null]);
+  expect((await from("https://evil.example", "9.9.9.9", "/social/act")).status).toBe(403);
+  expect((await from("https://play.example", "9.9.9.9")).status).toBe(400); // let in, and there is no address in it
+  const many = await Promise.all(Array.from({ length: 30 }, () => from("https://play.example", "9.9.9.9").then((r) => r.status)));
+  expect(many).toContain(429);
+  expect((await from("https://play.example", "8.8.8.8")).status).toBe(400); // the address the proxy saw, not the one a visitor wrote
+});
 
 test("nobody can give out a name or write in a room without signing: the old routes are gone", async () => {
   expect((await ask("/health"))[0]).toBe(200);
