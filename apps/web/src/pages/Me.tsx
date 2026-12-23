@@ -60,7 +60,7 @@ function SignedOut() {
 export function PlayerPage() {
   const { address = "" } = useParams();
   const w = useWallet();
-  if (/^[CG][A-Z2-7]{55}$/.test(address)) return <Profile address={address} own={address === w.address} back="/search" />;
+  if (/^[CG][A-Z2-7]{55}$/.test(address)) return <Profile key={address} address={address} own={address === w.address} back="/search" />;
   return (
     <div className="screen">
       <Bar back="/search" />
