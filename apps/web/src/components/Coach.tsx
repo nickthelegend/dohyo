@@ -1,5 +1,5 @@
 import type { CoachAnswer } from "@dohyo/sdk";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ART } from "../art";
 import { Unlock } from "../chat/Chat";
 import { usePoll } from "../lib/hooks";
@@ -26,6 +26,11 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
   const [reply, setReply] = useState<CoachAnswer | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const off = health.data?.coachOff;
+  const list = useRef<HTMLDivElement>(null);
+  // On a low screen the answer comes in under the fold.
+  useEffect(() => {
+    if (reply?.answer) list.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }, [reply]);
   const ask = async (question: string) => {
     if (!w.address) return;
     setBusy(true);
@@ -57,13 +62,13 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
         <Unlock />
       ) : (
         <>
-          <div className="coach-list" aria-live="polite">
+          <div className="coach-list" aria-live="polite" ref={list}>
             {asked && <div className="bubble mine">{asked}</div>}
             {reply?.steps?.map((s, i) => (
               <div key={i} className="bubble tool">
                 <div className="who">tool · {s.tool}</div>
                 <code>{JSON.stringify(s.input)}</code>
-                <div className="dim">
+                <div className="dim lines-2">
                   → {s.output.slice(0, 220)}
                   {s.output.length > 220 ? "…" : ""}
                 </div>
