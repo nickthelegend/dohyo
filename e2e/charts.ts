@@ -126,9 +126,15 @@ async function visitor(b: Browser) {
   const rooms = await agon.rooms.rooms();
   const btc = rooms.find((r) => r.market.symbol === "BTC") ?? rooms[0];
   const gold = rooms.find((r) => r.market.feed === 1);
-  const said = await fetch(`${WEB}/api/still`);
-  if (!said.ok) throw new Error(`${WEB}/api/still answers ${said.status}. This run needs a server that measures ties.`);
-  const still = (await said.json()) as Still | null;
+  // A server that has just started answers null until it has read the last day. Held against that, every page opened
+  // after its first measurement would look wrong.
+  let still: Still | null = null;
+  for (const until = Date.now() + 90_000; !still; await new Promise((r) => setTimeout(r, still ? 0 : 2_000))) {
+    const said = await fetch(`${WEB}/api/still`);
+    if (!said.ok) throw new Error(`${WEB}/api/still answers ${said.status}. This run needs a server that measures ties.`);
+    still = (await said.json()) as Still | null;
+    if (!still && Date.now() > until) throw new Error("The server has not measured the last day after 90 s, so the coin lists can't be checked.");
+  }
   for (const { name, ...how } of SIZES) {
     const ctx = await b.newContext(how);
     const page = await ctx.newPage();
