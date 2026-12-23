@@ -3,14 +3,18 @@
  * corner, the friend opens the link on a computer, takes the corner and leaps into the ring on both screens. Two people
  * with passkey accounts made here. Needs the game server (AGON_KEEPER=off is enough) and the app:
  *
- *   npx tsx e2e/entrance.ts <out-dir> [--keep=<file>] [--bell | --end=<fight>]
+ *   npx tsx e2e/entrance.ts <out-dir> [--keep=<file>] [--uncounted] [--bell | --end=<fight>]
  *
+ * --uncounted fights for half an XLM, which the Season contract never counts. The app offers no stake that small, so a
+ * throwaway account opens such a fight and calls it off again, and Rin opens hers from that one, as a rematch.
  * --bell stays until the opening bell, five to ten minutes later. --end brings the two back for the end of the fight they
  * opened earlier (same --keep): the throw, the winner pressing "Settle now" because no keeper runs, and how it was won
  * turning up on both screens without a reload.
  */
 import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { Keypair } from "@stellar/stellar-sdk";
+import { Agon, STROOPS, TESTNET, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
 
@@ -47,6 +51,24 @@ async function until(p: Player, what: string, yes: (x: Look) => boolean, ms: num
 }
 const fits = (p: Player, x: Look) => (x.over > 0 || x.tall > 0) && no(p.name, `${x.over} px too wide, ${x.tall} px too tall`);
 
+/** In every frame until the end: how far the white marker of Fight / BTC / ETH is outside its bar, and how far the bar went. */
+const MARKER = `(() => {
+  const m = (window.__marker = { off: 0, moved: 0, n: 0 });
+  let first;
+  const step = () => {
+    const bar = document.querySelector(".track .seg.has-pill")?.getBoundingClientRect();
+    const pill = document.querySelector(".track .seg.has-pill .m-pill")?.getBoundingClientRect();
+    if (bar && pill) {
+      first ??= bar.top;
+      m.n++;
+      m.moved = Math.max(m.moved, Math.abs(bar.top - first));
+      m.off = Math.max(m.off, bar.top - pill.top, pill.bottom - bar.bottom, bar.left - pill.left, pill.right - bar.right);
+    }
+    requestAnimationFrame(step);
+  };
+  step();
+})()`;
+
 const browser = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
   const rin = await player(await browser.newContext(PHONE), "Rin");
@@ -69,11 +91,17 @@ async function end(rin: Player, sora: Player, id: string) {
   const results = await Promise.all(
     both.map(async (p) => {
       await p.page.goto(`${WEB}/clash/${id}`);
+      await p.page.waitForSelector(".ring.on", { timeout: 60_000 });
+      await p.page.evaluate(MARKER);
       const x = await until(p, "the result", (l) => l.ring === "over" || l.ring === "even", 420_000);
       for (const [ms, what] of [[150, "throw"], [450, "flying"], [700, "landed"], [600, "jump"], [1_300, "winner"]] as const) await p.page.waitForTimeout(ms), await shot(p, `5-${what}`);
       const after = (await look(p.page))!;
       fits(p, after);
       say(p.name, `#${id}: ${after.clock}`);
+      const m = (await p.page.evaluate("window.__marker")) as { off: number; moved: number; n: number };
+      if (!m.n) say(p.name, "came too late to see the tabs move");
+      else say(p.name, `the tabs moved ${Math.round(m.moved)} px at the bell, their marker was ${Math.round(m.off)} px outside them at most, ${m.n} frames`);
+      if (m.off > 1) no(p.name, "the marker of the tabs flew out of its bar");
       return { p, tie: x.ring === "even", won: /^You win/.test(after.clock ?? "") };
     }),
   );
@@ -81,6 +109,7 @@ async function end(rin: Player, sora: Player, id: string) {
   const winner = results.find((r) => r.won)?.p;
   if (!winner || results.every((r) => r.won)) return no("all", "the two screens don't agree on who won");
   await winner.page.getByRole("button", { name: "Settle now" }).click({ timeout: 120_000 }).catch((e) => fail(winner, "settling the fight", e));
+  say(winner.name, "won, and pressed \"Settle now\"");
   const pressed = Date.now();
   const names = await Promise.all(
     both.map(async (p) => {
@@ -97,9 +126,24 @@ async function end(rin: Player, sora: Player, id: string) {
   if (names[0] !== names[1]) no("all", `one screen says "${names[0]}", the other "${names[1]}"`);
 }
 
+/** A fight for half an XLM each that nobody is in any more. */
+async function half(): Promise<bigint> {
+  const kp = Keypair.random();
+  noteScriptAccount(kp.publicKey(), "pnpm test:browser");
+  const paid = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
+  if (!paid.ok) throw new Error(`friendbot answers ${paid.status}, so nobody can open the small fight`);
+  const { clash } = new Agon(kp.publicKey());
+  const up = (symbol: string): Side => ({ market: { feed: 0, symbol }, up: true });
+  const { result: id } = await sendWithKeypair<bigint>(clash.h, await clash.open({ creator: kp.publicKey(), a: up("BTC"), b: up("ETH"), stake: STROOPS / 2n, startTs: nextBoundary(360), rounds: 1 }), kp);
+  await sendWithKeypair(clash.h, await clash.cancel(id), kp);
+  say("all", `#${id} for half an XLM each was opened and called off`);
+  return id;
+}
+
 async function begin(rin: Player, sora: Player) {
-  await rin.page.goto(`${WEB}/play/clash?against=${sora.address}`);
-  await rin.page.getByRole("button", { name: "1 XLM each" }).click({ timeout: 40_000 }).catch((e) => fail(rin, "picking a stake", e));
+  const small = process.argv.includes("--uncounted") && (await half());
+  await rin.page.goto(`${WEB}/play/clash?${small ? `rematch=${small}&` : ""}against=${sora.address}`);
+  await rin.page.getByRole("button", { name: small ? "0.5 XLM each" : "1 XLM each", exact: true }).click({ timeout: 40_000 }).catch((e) => fail(rin, "picking a stake", e));
   await rin.page.getByRole("button", { name: /^Send it/ }).click({ timeout: 40_000 }).catch((e) => fail(rin, "no button to open it", e));
   await rin.page.waitForURL(/\/clash\/\d+/, { timeout: 120_000 }).catch((e) => fail(rin, "opening the fight", e));
   const path = new URL(rin.page.url()).pathname;
