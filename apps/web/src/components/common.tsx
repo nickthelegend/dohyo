@@ -70,9 +70,7 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     const vaults = new Map<string, Squad>();
     const [old, squads] = await Promise.all([
       api.get<{ name: string; vault?: string }[]>("/squads").catch(() => []),
-      allSquads()
-        .catch(() => [])
-        .then((all) => learnHouse(all).then(() => all, () => all)),
+      allSquads().catch(() => []),
     ]);
     // A squad's vault plays as one corner; show it under the squad's name.
     for (const s of old) if (s.vault) n[s.vault] = `${s.name} (squad)`;
@@ -82,14 +80,17 @@ export function NamesProvider({ children }: { children: ReactNode }) {
       vaults.set(s.vault, s);
       noteSquad(s.vault, s.founder);
     }
-    return { n, vaults };
+    return { n, vaults, squads };
   }, [], 30_000);
+  // The names don't wait for the register; whoever turns out to be a bot is drawn again.
+  const learned = usePoll(async () => (squads.data ? { fresh: await learnHouse(squads.data.squads) } : null), [squads.data], 0);
   const house = usePoll(async () => {
     const h = await api.house();
     for (const b of h.bots) noteHouse(b.address, b.name);
     return h;
   }, [], 10_000);
-  const names = useMemo(() => ({ ...known, ...squads.data?.n }), [known, squads.data]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const names = useMemo(() => ({ ...known, ...squads.data?.n }), [known, squads.data, learned.data]);
   return (
     <NamesCtx.Provider value={names}>
       <VaultsCtx.Provider value={squads.data?.vaults ?? none}>
