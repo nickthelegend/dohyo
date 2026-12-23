@@ -122,7 +122,9 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   const vs = [...a, ...b].map((p) => p.v);
   let hi = Math.max(0.012, ...vs);
   let lo = Math.min(-0.012, ...vs);
-  const pad = (hi - lo) * 0.16;
+  // Air for the faces over and under the lines, so neither the first stands on the bell nor the last on the hours. On a low screen that is more.
+  const air = face / 2 + 2;
+  const pad = (hi - lo) * Math.max(0.16, air / Math.max(1, bot - top - 2 * air));
   hi += pad;
   lo -= pad;
   const x = (t: number) => (Math.min(t, span) / span) * Math.max(0, W - R);
