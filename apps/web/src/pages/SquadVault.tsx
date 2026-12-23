@@ -23,7 +23,7 @@ import { Sheet } from "../components/sheet";
 import { CallPick } from "../components/Desk";
 import { useAct } from "../components/join";
 import { CallOutButton } from "../components/war";
-import { agon, allClashes } from "../lib/arena";
+import { agon, pastFights } from "../lib/arena";
 import { scriptedKind } from "../lib/demo";
 import { m, reveal } from "../components/motion";
 
@@ -53,7 +53,7 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   const [sheet, setSheet] = useState<"fight" | "vault" | null>(null);
   const member = s.members.find((x) => x.address === w.address);
   const rec = usePoll(() => (s.vault ? agon.squads.record(BigInt(s.id)) : Promise.resolve(null)), [s.id, s.vault, w.activity.length], 15_000);
-  const fights = usePoll(async () => (s.vault ? (await allClashes()).filter((c) => c.creator === s.vault || c.joiner === s.vault) : []), [s.vault, w.activity.length], 30_000);
+  const fights = usePoll(async () => (s.vault ? pastFights(s.vault) : []), [s.vault, w.activity.length], 30_000);
   const votes = usePoll(() => (s.vault ? api.get<Proposal[]>(`/squads/${s.id}/proposals`) : Promise.resolve([])), [s.id, s.vault], 5_000);
   const match = usePoll(() => (s.vault ? squadMatch(s.id) : Promise.resolve<SquadMatch>({})), [s.id, s.vault, member?.address, votes.data?.[0]?.status], 5_000);
   const others = usePoll(async () => (member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, member?.address], 8_000);

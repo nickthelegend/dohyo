@@ -11,6 +11,7 @@ import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, recentEvents, str
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { useNowPrices } from "../lib/prices";
+import { api } from "../lib/server";
 import { bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
 import { hasPerson, kindOfAll } from "../lib/demo";
@@ -220,24 +221,25 @@ function Live() {
   const now = useNow();
   const counts = usePoll(
     async () => {
-      const [clashes, rooms, royales, season] = await Promise.all([
-        agon.clash.count(),
+      const [rooms, royales, season] = await Promise.all([
         agon.rooms.rooms(0, 50),
         agon.royale.list(0n, 20),
         agon.season.season().then((n) => agon.season.summary(n)),
       ]);
       const royaleMax = royales.reduce((mx, r) => (Number(r.id) > mx ? Number(r.id) : mx), 0);
-      return { clashes: Number(clashes), rooms: rooms.length, royales: royaleMax, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
+      return { rooms: rooms.length, royales: royaleMax, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
     },
     [],
     60_000,
   );
+  // The bots fight each other around the clock, and that isn't use: only our server's copy tells the two apart.
+  const fights = usePoll(() => api.fightCounts(), [], 60_000);
   const list = useClashes(0, 20_000);
   const ev = usePoll(() => recentEvents(8), [], 60_000);
   /** Most of the newest ones are our own tests and bots: then the number says so. */
   const ours = (who: (string | null | undefined)[][] = []) => who.filter((x) => !hasPerson(x)).length * 2 > who.length;
   const stats: [name: string, n: number | string | undefined, to: string, ours?: boolean][] = [
-    ["fights", counts.data?.clashes, "/play/clash", ours(list.data?.map((c) => [c.creator, c.joiner]))],
+    ["fights", fights.data?.others ?? (fights.error ? "—" : undefined), "/play/clash", ours(fights.data?.newest)],
     ["rooms", counts.data?.rooms, "/play/rooms"],
     ["royales", counts.data?.royales, "/play/royale", ours(counts.data?.tables)],
     ["this week's tournament pot", counts.data?.pot, "/leaderboard"],
@@ -250,7 +252,8 @@ function Live() {
             <Link key={k} to={to} className="lx-stat">
               <b className={`num ${i === 3 ? "lx-gold" : ""}`}>{v === undefined ? (counts.error ? "—" : "…") : v}</b>
               <span>
-                {k} {tests && <i className="chip-tag">Mostly tests and bots</i>}
+                {k} {tests && <i className="chip-tag">{i ? "Mostly tests and bots" : "Mostly our tests"}</i>}
+                {!i && !!fights.data?.bots && <small className="num"> + {fights.data.bots} between bots</small>}
               </span>
             </Link>
           ))}

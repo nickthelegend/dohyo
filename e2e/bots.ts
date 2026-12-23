@@ -48,7 +48,7 @@ try {
   }
 
   const agon = new Agon();
-  const fights = await agon.clash.all();
+  const fights = await agon.clash.all(3_000);
   const inFights = (some: typeof fights) => [...new Set(some.flatMap((c) => [c.creator, c.joiner]).filter((a): a is string => !!a?.startsWith("G")))];
   const bots = new Set<string>();
   const ask = async (who: string[]) => {

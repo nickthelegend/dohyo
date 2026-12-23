@@ -1,5 +1,5 @@
 /** The Dohyo server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
-import { PRODUCT } from "@dohyo/sdk";
+import { PRODUCT, type Clash } from "@dohyo/sdk";
 
 /** Set VITE_DOHYO_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
 export const SERVER = (import.meta.env.VITE_DOHYO_SERVER || import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
@@ -56,11 +56,32 @@ export interface Crowd {
   watching: number;
   cheers: [number, number];
 }
+/** A fight as our server copied it from the contracts. */
+export interface FightCopy {
+  id: string;
+  creator: string;
+  joiner: string | null;
+  invited: string | null;
+  a: { symbol: string; up: boolean; start: string; end: string; score: string };
+  b: { symbol: string; up: boolean; start: string; end: string; score: string };
+  bOpen: boolean;
+  stake: string;
+  startTs: number;
+  rounds: number;
+  status: Clash["status"]["tag"];
+  winner: string | null;
+  stale: boolean;
+  settledAt: number;
+}
 /** This browser at a clash: random, kept for the tab only. */
 const viewer = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 
 export const api = {
   house: () => j<House>("/house"),
+  /** How many fights had somebody in them, how many were bot against bot, and who fought the newest of the first. */
+  fightCounts: () => j<{ others: number; bots: number; newest: [string, string | null][] }>("/fights"),
+  /** One account's fights, or everybody's but the bots' own. */
+  fights: (who?: string) => j<FightCopy[]>(`/fights/list${who ? `?who=${who}` : ""}`),
   /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before it closes. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),

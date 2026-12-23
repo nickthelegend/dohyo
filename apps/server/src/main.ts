@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { PRODUCT, server as testnet, xlmBalance } from "@dohyo/sdk";
+import { Agon, PRODUCT, server as testnet, xlmBalance } from "@dohyo/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
@@ -19,6 +19,7 @@ import { Store } from "./store.ts";
 import { clashCard } from "./cards.ts";
 import { chainAccepts, findSquad } from "./squads.ts";
 import { Inbox } from "./inbox.ts";
+import { Fights } from "./count.ts";
 import { alwaysUntil, House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
@@ -73,6 +74,7 @@ const social = openSocial({
   days: () => still.days,
 });
 relay.plays = (func, auth) => social.plays(func, auth);
+const fights = new Fights(() => ("x" in social ? social.x.facts.clashes.values() : []), (who) => new Agon().season.houseNames(who));
 
 /** The squads' votes. */
 const inbox = new Inbox({
@@ -234,6 +236,15 @@ const server = createServer(async (req, res) => {
     if (p === "/still" && !post) return send(res, 200, still.latest);
 
     if (p === "/keeper") return send(res, 200, { keeper: keeperKey, log: keeper.log });
+
+    // --- fights, without those of bots among themselves ---
+    if (p === "/fights" || p === "/fights/list") {
+      if (!("x" in social) || !social.x.feed?.ready) return send(res, 503, { error: "This server is still reading the fights.", code: "STARTING" });
+      if (p === "/fights") return send(res, 200, await fights.counts());
+      const who = url.searchParams.get("who") ?? undefined;
+      if (who !== undefined && !isAccount(who)) return send(res, 400, { error: "who must be a Stellar account or contract" });
+      return send(res, 200, await fights.list(who));
+    }
 
     // --- house bots ---
     if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });

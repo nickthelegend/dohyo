@@ -13,7 +13,7 @@ import { usePoll, useNow, short, utc } from "../lib/hooks";
 import { useStore } from "../lib/social";
 import { TournamentCard, Ways } from "../bout/Card";
 import { Goals } from "../bout/Goals";
-import { agon, allClashes, useRoyales } from "../lib/arena";
+import { agon, pastFights, useRoyales } from "../lib/arena";
 import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { CallPost } from "../components/CallCard";
@@ -87,7 +87,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const room = usePoll(() => agon.rooms.balance(address), [address, dep], 30_000);
   const clash = usePoll(() => agon.clash.stats(address), [address, dep]);
   const royale = usePoll(() => agon.royale.stats(address), [address, dep]);
-  const history = usePoll(async () => (await allClashes()).filter((c) => c.creator === address || c.joiner === address), [address, dep], 60_000);
+  const history = usePoll(() => pastFights(address), [address, dep], 60_000);
   const royales = useRoyales(dep, 60_000).data;
   const crowns = (royales ?? []).filter((r) => r.entries.some((e) => e.player === address)).slice(0, 3);
   const season = usePoll(async () => agon.season.score(await agon.season.season(), address), [address, dep], 60_000);

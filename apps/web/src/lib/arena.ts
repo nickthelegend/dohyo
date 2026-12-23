@@ -1,6 +1,8 @@
 /** Shared reads for the screens: every list here comes from the Clash and Royale contracts. */
 import { Agon, RESOLUTION, closesAt, statusOf, type Clash, type Royale } from "@dohyo/sdk";
 import { usePoll } from "./hooks";
+import { asClash, joined } from "./past";
+import { api } from "./server";
 
 export const agon = new Agon();
 
@@ -23,8 +25,15 @@ export const clashEnd = (c: Clash) => Number(c.start_ts) + c.rounds * RESOLUTION
 export function useClashes(dep: unknown = 0, every = 15_000) {
   return usePoll(() => agon.clash.list(0n, 25), [dep], every);
 }
-/** Every clash, newest first, capped at 400. */
-export const allClashes = (): Promise<Clash[]> => agon.clash.all(400);
+/**
+ * One account's fights, or everybody's but those of bots among themselves, newest first. The house bots can fight each
+ * other around the clock, so the newest few hundred on the contracts may all be theirs: the older ones come from our
+ * server, which keeps a copy of every fight. When it doesn't answer, it's the newest 400 of each contract.
+ */
+export async function pastFights(who?: string): Promise<Clash[]> {
+  const [fresh, kept] = await Promise.all([agon.clash.list(0n, 25), api.fights(who).catch(() => null)]);
+  return joined(fresh, kept ? kept.map(asClash) : await agon.clash.all(400), who);
+}
 export function useRoyales(dep: unknown = 0, every = 20_000) {
   return usePoll(() => agon.royale.list(0n, 20), [dep], every);
 }

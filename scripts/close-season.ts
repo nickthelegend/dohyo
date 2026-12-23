@@ -30,7 +30,8 @@ const at = (ts: bigint) => new Date(Number(ts) * 1000).toISOString().slice(0, 16
 /** Fights of the week that aren't on its table yet, and those that aren't even settled. */
 async function missing() {
   const inWeek = (end: number) => BigInt(Math.floor(end / SEASON)) === week;
-  const [clashes, royales] = [await all.clash.all(), await all.royale.list(0n, 25)];
+  // The bots alone can fight 2,016 times a week.
+  const [clashes, royales] = [await all.clash.all(3_000), await all.royale.list(0n, 25)];
   const mine = clashes.filter((c) => c.joiner && fightSet("clash", c.id).firstClash <= set.firstClash && inWeek(Number(c.start_ts) + 300 * c.rounds));
   const rounds = royales.filter((r) => fightSet("royale", r.id).firstRoyale <= set.firstRoyale && inWeek(Number(r.start_ts) + 300 * r.round));
   const people = [...new Set(mine.flatMap((c) => [c.creator, c.joiner!]))];

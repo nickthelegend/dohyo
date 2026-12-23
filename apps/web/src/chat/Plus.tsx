@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { stroopsToXlm, type CardRef } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
-import { allClashes, phaseOf } from "../lib/arena";
+import { pastFights, phaseOf } from "../lib/arena";
 import { sideOf, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
@@ -74,7 +74,7 @@ function Mine({ onPick }: { onPick: (c: CardRef) => void }) {
   const w = useWallet();
   const now = useNow();
   const names = useNames();
-  const list = usePoll(async () => (await allClashes()).filter((c) => c.creator === w.address || c.joiner === w.address).slice(0, 20), [w.address]);
+  const list = usePoll(async () => (w.address ? (await pastFights(w.address)).slice(0, 20) : []), [w.address]);
   if (list.error) return <ErrorBox error={list.error} onRetry={list.reload} />;
   if (!list.data) return <SkeletonRows n={3} />;
   if (!list.data.length) return <Empty art={ART.search}>No fights yet</Empty>;

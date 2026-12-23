@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { short, useNow, usePoll } from "../lib/hooks";
-import { agon, allClashes, rankPlayers } from "../lib/arena";
+import { agon, pastFights, rankPlayers } from "../lib/arena";
 import { social } from "../lib/social-client";
 import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
@@ -70,7 +70,7 @@ export default function Leaderboard() {
     [season, w.activity.length],
     30_000,
   );
-  const ever = usePoll(async () => (view === "all" || sheet === "points" ? rankPlayers(await allClashes(), await agon.royale.list(0n, 20)) : null), [view === "all" || sheet === "points"], 60_000);
+  const ever = usePoll(async () => (view === "all" || sheet === "points" ? rankPlayers(await pastFights(), await agon.royale.list(0n, 20)) : null), [view === "all" || sheet === "points"], 60_000);
   const d = week.data;
   const closed = !!d && Number(d.s.closed_at) > 0;
   const best = (ever.data ?? []).filter((p) => p.wins + p.losses + p.royales > 0);
