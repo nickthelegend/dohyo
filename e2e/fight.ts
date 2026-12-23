@@ -3,7 +3,7 @@
  * and stays to the end: the two have to stand where the score is at once, without an entrance, and nobody may fly before
  * Reflector's prices are out. With --id it opens finished ones: they show how it ended, without playing it again.
  *
- *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell [--whole]] [--way]
+ *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone,low,desk] [--stay=150] [--bell [--whole]] [--way]
  */
 import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
@@ -18,8 +18,10 @@ mkdirSync(out, { recursive: true });
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1];
 const SIZES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  // A phone with its browser's bars. Only when asked for: a third page would take time from the two that measure it.
+  { name: "low", viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "desk", viewport: { width: 1440, height: 900 } },
-].filter((s) => !arg("size") || arg("size") === s.name);
+].filter((s) => (arg("size") ? arg("size")!.split(",").includes(s.name) : s.name !== "low"));
 const agon = new Agon();
 const now = () => Date.now() / 1000;
 let bad = 0;
@@ -30,7 +32,7 @@ const LOOK = `(() => {
   const ring = document.querySelector(".ring");
   const s = window.__bout?.see();
   if (!ring) return null;
-  const box = (e) => { const r = e?.getBoundingClientRect(); return r && { h: Math.round(r.height), out: r.top < -1 || r.bottom > innerHeight + 1 || r.left < -1 || r.right > innerWidth + 1 }; };
+  const box = (e) => { const r = e?.getBoundingClientRect(); return r && { h: Math.round(r.height), out: r.top < -1 || r.bottom > Math.min(innerHeight, document.querySelector(".clash-main > .dock")?.getBoundingClientRect().top ?? innerHeight) + 1 || r.left < -1 || r.right > innerWidth + 1 }; };
   // The names and what stands between them, by the ink itself: a box can be narrower than the words that run out of it.
   const words = () => {
     const ink = (q) => { const e = ring.querySelector(q); if (!e || !e.textContent) return null; const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = e.getBoundingClientRect(); return getComputedStyle(e).overflow === "hidden" ? b : a; };
@@ -56,7 +58,7 @@ const look = (p: Page) => p.evaluate(LOOK) as Promise<Look | null>;
 function fits(who: string, x: Look) {
   if (x.over > 0 || x.tall > 0) no(who, `${x.over} px too wide, ${x.tall} px too tall`);
   if (x.lap > 0) no(who, `a name runs ${x.lap} px into the words in the middle`);
-  if (!x.race || x.race.out) no(who, "the lines aren't all on the screen");
+  if (!x.race || x.race.out) no(who, "the lines aren't all in sight over the buttons");
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
   // You trade on the lines: on a desk they get at least 30% of its 900 pixels.
   if (who.startsWith("desk") && x.race && x.race.h < 270) no(who, `the lines are only ${x.race.h} px high`);

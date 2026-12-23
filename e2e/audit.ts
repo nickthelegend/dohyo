@@ -82,7 +82,8 @@ export const AUDIT = `(() => {
 
 /**
  * What lies on what, on the screen as it is right now. `lap`: words on other words, and a button on another button. `hid`: words with
- * something else painted over them. `bent`: pictures that are not as wide as they should be for their height. A bar, a sheet or a toast
+ * something else painted over them. `tight`: two words of different parts that stand against each other without a gap, as when a row has
+ * lost its styles ("Both stakes locked1.00 XLM"). `bent`: pictures that are not as wide as they should be for their height. A bar, a sheet or a toast
  * may cover what scrolls beneath it, as long as nothing shines through. Run it in every state, not only on a page's first screen.
  */
 export const LAPS = `(() => {
@@ -108,7 +109,7 @@ export const LAPS = `(() => {
     for (const q of range.getClientRects()) {
       // The ink is lower than the line: a fifth above and below is air.
       const r = seen(e, q, 0.2);
-      if (r) items.push({ e, r, in: layer(e), says: t.data.trim().replace(/\\s+/g, " ").slice(0, 28) });
+      if (r) items.push({ e, r, t, in: layer(e), says: t.data.trim().replace(/\\s+/g, " ").slice(0, 28) });
     }
   }
   const at = (r, x, y) => document.elementsFromPoint(r.l + (r.r - r.l) * x, r.t + (r.b - r.t) * y);
@@ -132,6 +133,14 @@ export const LAPS = `(() => {
     }
     lap.add('"' + p.says + '" on "' + q.says + '" ' + Math.round(w) + "x" + Math.round(h));
   }
+  // Neighbours on one line, a letter or number against a letter or number, with nothing written between them and less than 4 px of air.
+  const tight = new Set();
+  for (const p of items) for (const q of items) {
+    if (p.e === q.e || p.in !== q.in || p.gone || q.gone) continue;
+    const gap = q.r.l - p.r.r, h = Math.min(p.r.b, q.r.b) - Math.max(p.r.t, q.r.t);
+    if (gap < -1 || gap >= 4 || h < 4 || !/[\\p{L}\\p{N}]$/u.test(p.t.data) || !/^[\\p{L}\\p{N}]/u.test(q.t.data)) continue;
+    tight.add('"' + p.says + '" against "' + q.says + '" ' + gap.toFixed(1) + " px");
+  }
   // Two buttons on each other. A star on its own sticker, and a link that is stretched over its card, are meant so: they share a parent.
   const name = (e) => '"' + (e.getAttribute("aria-label") ?? e.textContent ?? "").trim().replace(/\\s+/g, " ").slice(0, 28) + '"';
   const buttons = [...document.querySelectorAll("button, a[href], input, textarea, select")].filter(shown).map((e) => ({ e, r: seen(e, e.getBoundingClientRect(), 0), in: layer(e) })).filter((b) => b.r);
@@ -148,5 +157,5 @@ export const LAPS = `(() => {
     if (Math.abs((w / h) / (i.naturalWidth / i.naturalHeight) - 1) > 0.04) bent.add((i.getAttribute("src") ?? "").split("/").pop().slice(0, 32) + " " + w + "x" + h);
   }
   pointers.remove();
-  return { lap: [...lap], hid: [...hid], bent: [...bent] };
+  return { lap: [...lap], hid: [...hid], tight: [...tight], bent: [...bent] };
 })()`;

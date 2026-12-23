@@ -79,7 +79,7 @@ async function main() {
       await ivy.page.goto(`${WEB}/clash/${clash}`);
       await ivy.page.locator(".ring").waitFor({ timeout: 60_000 });
       await ivy.page.waitForTimeout(3_500);
-      await look(ivy.page, "callout-fight", { whole: true });
+      await look(ivy.page, "callout-fight", { whole: true, fight: true });
       await ivy.page.goto(`${WEB}/squads/${theirs}/vault`);
       await ivy.page.locator(".squad-money").waitFor({ timeout: 60_000 });
       await ivy.page.waitForTimeout(3_500);

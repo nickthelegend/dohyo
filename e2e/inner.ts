@@ -34,7 +34,7 @@ async function fights(page: Page) {
     const c = (await agon.clash.get(id))!;
     await go(page, `/clash/${id}`, ".ring");
     if (name === "fight-over" || name === "fight-newest") for (const [i, who] of [c.creator, c.joiner!].entries()) await named(page, who, LONG[i]);
-    await look(page, name, { whole: true });
+    await look(page, name, { whole: true, fight: true });
   }
   await page.getByRole("button", { name: /details|more/i }).last().click();
   await sheetOf(page, "fight-details");
@@ -175,10 +175,11 @@ try {
     await ivy.page.locator(".chat").waitFor({ timeout: 40_000 });
     await look(ivy.page, "wars");
   } finally {
-    // Last, because the page of a desk becomes a phone's by it and closes the sheet.
-    await look(kai.page, "squad-settings");
+    // On a phone first and the sheet after it: a page that changes from a desk's to a phone's closes its sheets.
+    await kai.page.setViewportSize(PHONE.viewport);
     await kai.page.getByRole("button", { name: "Squad settings" }).click();
     await sheet.getByRole("button", { name: new RegExp(slow) }).click();
+    await sheetOf(kai.page, "squad-settings");
     await sheet.getByRole("button", { name: "Remove" }).click();
     await sheet.getByRole("button", { name: /Yes, remove it/ }).click();
     await kai.page.waitForTimeout(2_000);
