@@ -175,8 +175,9 @@ try {
     await ivy.page.locator(".chat").waitFor({ timeout: 40_000 });
     await look(ivy.page, "wars");
   } finally {
-    // On a phone first and the sheet after it: a page that changes from a desk's to a phone's closes its sheets.
+    // On a phone first and the sheet after it: a page that changes from a desk's to a phone's closes its sheets, and shows a channel without the squad's head.
     await kai.page.setViewportSize(PHONE.viewport);
+    await kai.page.goto(`${WEB}/squads/${id}`);
     await kai.page.getByRole("button", { name: "Squad settings" }).click();
     await sheet.getByRole("button", { name: new RegExp(slow) }).click();
     await sheetOf(kai.page, "squad-settings");
