@@ -79,7 +79,7 @@ try {
   done("house bots took two seats and the contract deployed the vault");
   await page.getByRole("button", { name: "Fund vault" }).click();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
-  await page.getByRole("button", { name: "Pick a fight" }).click();
+  await page.locator(".srv-acts a", { hasText: /^Fight$/ }).or(page.getByRole("button", { name: "Pick a fight" })).first().click(); // in the squad's list on a desk, under the vault on a phone
   await page.getByRole("button", { name: "Propose", exact: true }).click();
   await page.getByRole("button", { name: "Sign with my passkey" }).click({ timeout: 60_000 });
   await waitText(page, "sent", 120_000, ".a-top");
