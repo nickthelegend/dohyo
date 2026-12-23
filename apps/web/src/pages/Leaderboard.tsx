@@ -15,7 +15,7 @@ import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
 import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
-import { Bar } from "../components/shell";
+import { Bar, Sumo } from "../components/shell";
 import { Hall } from "../components/hall";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -87,7 +87,7 @@ export default function Leaderboard() {
 
   return (
     <div className="screen ranks">
-      <Bar back="/play" title="Ranks" />
+      <Bar back="/play" title={<Sumo name="Banzuke" plain="ranks" />} />
       <div className="wrap">
         <div className="board-top">
           <Seg
@@ -198,7 +198,7 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
   const names = useNames();
   const [xlm, setXlm] = useState(5);
   const add = act(async (who) => {
-    await w.send(await agon.season.sponsor(who, s.season, xlmToStroops(xlm)), `Added ${xlm} XLM to the season pot`);
+    await w.send(await agon.season.sponsor(who, s.season, xlmToStroops(xlm)), `Added ${xlm} XLM to the tournament pot`);
     onDone();
   });
   return (

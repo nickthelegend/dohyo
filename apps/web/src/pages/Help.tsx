@@ -5,7 +5,8 @@ import { startTour } from "../components/Tour";
 import { Bar } from "../components/shell";
 
 const ASKED: [string, string][] = [
-  ["How do I win?", "Pick a coin and say up or down. Five minutes after the bell, whoever's coin moved more their way takes the pot."],
+  ["How do I win?", "Pick a coin and say up or down. Your wrestler pushes while your call beats theirs. Whoever is ahead at the final bell takes the pot."],
+  ["What do the sumo words mean?", "The dohyo is the ring. A stable is a squad, the banzuke is the ranking, and the tournament is the week's season."],
   ["Is it real money?", "No. Test XLM is free and worth nothing."],
   ["Who decides?", "A contract on Stellar, with prices from the Reflector oracle. Nobody here can change a result."],
   ["What if nobody answers?", "Your stake comes back to you."],

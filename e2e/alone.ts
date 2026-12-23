@@ -94,7 +94,7 @@ try {
   await go(page, "/leaderboard");
   await page.getByRole("button", { name: "Add to the pot" }).click({ timeout: 60_000 });
   await page.getByRole("button", { name: /^Add \d+ XLM$/ }).click();
-  await page.waitForFunction("Object.keys(localStorage).some((k) => k.startsWith('agon:activity:') && localStorage.getItem(k).includes('season pot'))", undefined, { timeout: 90_000 });
+  await page.waitForFunction("Object.keys(localStorage).some((k) => k.startsWith('agon:activity:') && localStorage.getItem(k).includes('tournament pot'))", undefined, { timeout: 90_000 });
   done("added to the season pot");
   await shot(page, "alone-season");
 

@@ -18,7 +18,7 @@ import { isLate } from "../lib/late";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
 import { Name } from "../components/Fit";
-import { Wordmark } from "../components/shell";
+import { Sumo, Wordmark } from "../components/shell";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { AnimatePresence, m } from "../components/motion";
 import "../landing.css";
@@ -85,9 +85,9 @@ function Hero() {
         <img className="lx-hero-art" {...pic("faceoff")} fetchPriority="high" />
       </picture>
       <h1 id="lx-h1" className="lx-h1">
-        Call the price.
+        Your coin pushes.
         <br />
-        Beat your rival.
+        Theirs pushes back.
       </h1>
       <div className="lx-go">
         <Link className="lx-btn lx-btn-lg" to="/practice/bout">
@@ -240,7 +240,7 @@ function Live() {
     ["fights", counts.data?.clashes, "/play/clash", ours(list.data?.map((c) => [c.creator, c.joiner]))],
     ["rooms", counts.data?.rooms, "/play/rooms"],
     ["royales", counts.data?.royales, "/play/royale", ours(counts.data?.tables)],
-    ["this week's pot", counts.data?.pot, "/leaderboard"],
+    ["this week's tournament pot", counts.data?.pot, "/leaderboard"],
   ];
   return (
     <section className="lx-sec" id="live" aria-label="Live on testnet">
@@ -294,7 +294,7 @@ const MODES = [
   { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Fight", line: "One rival, one pot." },
   { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "The right side splits the pool." },
   { to: "/play/royale", art: ART.ring, at: "50% 50%", name: "Royale", line: "Worst coin out, every bell." },
-  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three keys. Two open it." },
+  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Stables", line: "A squad of three, one vault." },
 ];
 
 function Modes() {
@@ -326,11 +326,11 @@ function Modes() {
 /* ---------- proof ---------- */
 
 const PROOF_TX: [string, string, string][] = [
-  ["Fight #4 settled", "A Reflector-priced knockout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
+  ["Fight #4 settled", "A Reflector-priced bout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
   ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
   [`${CAST.rival} takes a player's fight`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
   ["Squad vault opens a fight", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
-  ["Season pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
+  ["Tournament pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
 ];
 
@@ -387,12 +387,12 @@ function Proof() {
 const FAQ: [string, string][] = [
   ["Is this real money?", "No. Stellar testnet only, with free test XLM."],
   ["Who decides who won?", "The contract. It reads Reflector's price at both bells, each the average of the five minutes before, and anyone can call settle."],
-  [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots with their own test XLM. They see no price before you do and can't win the season pot. Demo and Script tags mark players our own scripts drive."],
+  [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots with their own test XLM. They see no price before you do and can't win the tournament pot. Demo and Script tags mark players our own scripts drive."],
   ["What if a price is missing?", "Both stakes go back."],
   ["How does Royale stay fair?", "A drand round published after entries close deals the coins. Lathra's beacon contract checks it on chain."],
   ["What can a session key do?", `Only bet in Rooms, until it expires. Your smart account enforces that, not ${PRODUCT}.`],
   ["Who pays the fees?", `${PRODUCT}'s relay. Your passkey still signs every action.`],
-  ["Who made the art?", "ChatGPT drew it. The app layout comes from Clashy, our sister game."],
+  ["Who made the art?", "ChatGPT drew it, for this game only."],
 ];
 
 function Questions() {
@@ -442,8 +442,12 @@ function Footer() {
           <Link to="/play/clash">Fight</Link>
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
-          <Link to="/play/squads">Squads</Link>
-          <Link to="/leaderboard">Ranks</Link>
+          <Link to="/play/squads">
+            <Sumo name="Stables" plain="squads" />
+          </Link>
+          <Link to="/leaderboard">
+            <Sumo name="Banzuke" plain="ranks" />
+          </Link>
           <a href="https://drand.love" target="_blank" rel="noreferrer">
             drand ↗
           </a>

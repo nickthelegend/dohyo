@@ -1,5 +1,5 @@
 /**
- * The app shell, Clashy's: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
+ * The app shell: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
  * the Fight button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
@@ -17,7 +17,7 @@ import { GoalStar } from "../bout/GoalStar";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "tabHome" },
-  { to: "/play/squads", label: "Squads", icon: "tabSquads" },
+  { to: "/play/squads", label: "Stables", plain: "squads", icon: "tabSquads" },
   { to: "/play", label: "Play", icon: "tabPlay" },
   { to: "/chats", label: "Chats", icon: "scroll" },
   { to: "/me", label: "You", icon: "tabYou" },
@@ -25,10 +25,18 @@ const TABS = [
 /** Under them on a desk. On a phone Play and Home lead to these. */
 const MORE = [
   { to: "/calls", label: "Calls", icon: "cheer", on: /^\/calls/ },
-  { to: "/leaderboard", label: "Ranks", icon: "trophy", on: /^\/leaderboard/ },
+  { to: "/leaderboard", label: "Banzuke", plain: "ranks", icon: "trophy", on: /^\/leaderboard/ },
   { to: "/play/rooms", label: "Rooms", icon: "tabRooms", on: /^\/(play\/)?rooms/ },
   { to: "/play/royale", label: "Royale", icon: "royale", on: /^\/(play\/)?royale/ },
 ] as const;
+
+/** Sumo's name for a thing with the plain word beside it, wherever somebody meets it first: the menu, a page's title. */
+export const Sumo = ({ name, plain }: { name: string; plain: string }) => (
+  <>
+    {name} <small className="plain">{plain}</small>
+  </>
+);
+const said = (t: { label: string; plain?: string }) => (t.plain ? `${t.label} (${t.plain})` : t.label);
 
 /** What waits for you behind a tab: letters, requests and notifications under Chats, mentions under Squads. */
 function useWaiting(): Partial<Record<string, number>> {
@@ -64,7 +72,7 @@ export function TabBar() {
             <img src={ART.tabPlay} alt="" width={34} height={34} />
           </Link>
         ) : (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${t.label}, ${waiting[t.to]} new` : t.label} aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${said(t)}, ${waiting[t.to]} new` : said(t)} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Dot id="tab-dot" />}
             <img src={ART[t.icon]} alt="" width={31} height={31} />
             <Badge n={waiting[t.to]} />
@@ -194,20 +202,20 @@ export function Sidebar() {
       </div>
       <nav className="stack" style={{ gap: 4 }} aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? t.label : undefined} data-tip={collapsed ? t.label : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? said(t) : undefined} data-tip={collapsed ? said(t) : undefined}>
             {on === t.to && <Pill id="side-pill" tab={t.to} />}
             <img src={ART[t.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{t.label}</span>
+            <span className="nav-label">{"plain" in t ? <Sumo name={t.label} plain={t.plain} /> : t.label}</span>
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
         ))}
         <div className="nav-gap" />
         {MORE.map((x) => (
-          <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? x.label : undefined} data-tip={collapsed ? x.label : undefined}>
+          <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? said(x) : undefined} data-tip={collapsed ? said(x) : undefined}>
             {more === x && <Pill id="side-pill" tab={x.to} />}
             <img src={ART[x.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{x.label}</span>
+            <span className="nav-label">{"plain" in x ? <Sumo name={x.label} plain={x.plain} /> : x.label}</span>
           </Link>
         ))}
       </nav>
