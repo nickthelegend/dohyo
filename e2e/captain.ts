@@ -6,7 +6,7 @@
  *   npx tsx e2e/captain.ts <out-dir> --keep=<the file e2e/talk.ts wrote>
  */
 import { chromium } from "@playwright/test";
-import { DESK, WEB, bar, fail, kept, open, out, player, say, type } from "./players.ts";
+import { DESK, WEB, at, bar, fail, kept, open, out, player, say, type } from "./players.ts";
 
 const ok = (yes: unknown, what: string) => {
   if (!yes) throw new Error(`not so: ${what}`);
@@ -27,7 +27,7 @@ async function main() {
     await open(ivy);
 
     // A mention finds its way to somebody reading another channel.
-    await type(kai, `@${ivy.name} look at this ${stamp}`);
+    await type(kai, `${at(ivy)} look at this ${stamp}`);
     await ivy.page.locator(".chan .badge, .rail-item .badge").first().waitFor({ timeout: 15_000 }).catch((e) => fail(ivy, "no badge for a mention", e));
     ok(true, "a mention shows as a badge while Ivy reads another channel");
     await ivy.page.getByRole("link", { name: /general/ }).first().click();

@@ -62,6 +62,8 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
   say(called, `account ${address}`);
   return { name: called, page, address, approvals };
 }
+/** How the app writes somebody's name after an @: with a line where a space was, as its list of names does. */
+export const at = (p: Player) => `@${p.name.replace(/\s+/g, "_")}`;
 export const fail = async (p: Player, what: string, e: unknown): Promise<never> => {
   await p.page.screenshot({ path: `${out}/failed-${p.name}.jpg`, type: "jpeg", quality: 80 });
   throw new Error(`[${p.name}] ${what}: ${(await p.page.locator(".toast").innerText().catch(() => "")) || (e as Error).message.slice(0, 600)}`);

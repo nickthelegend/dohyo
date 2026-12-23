@@ -11,7 +11,7 @@
  */
 import { chromium } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
-import { DESK, WEB, bar, fail, kept, open, out, player, save, say, sticker, type } from "./players.ts";
+import { DESK, WEB, at, bar, fail, kept, open, out, player, save, say, sticker, type } from "./players.ts";
 
 async function main() {
   const crowd = await chromium.launch({ channel: "chrome", headless: true });
@@ -73,7 +73,7 @@ async function main() {
     say("Ivy", "joined the talk with the link");
     await type(ivy, "hey! no key for me, I'm here to watch");
     await bar(kai, "no key for me", "Reply");
-    await type(kai, `@${ivy.name} best seat in the house`);
+    await type(kai, `${at(ivy)} best seat in the house`);
     await bar(noa, "three keys", "React 🔥").catch(() => undefined);
     await bar(ren, "best seat", "React 😂");
     await bar(ivy, "best seat", "React 😂");
