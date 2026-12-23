@@ -131,7 +131,9 @@ try {
     let [most, turns, side, apart, last] = [0, 0, 0, 0, ""];
     const seen = new Set<string>();
     let n = 7;
+    const end = Date.now() + 180_000;
     for (;;) {
+      if (Date.now() > end) throw new Error(`${name}: no result three minutes after the pick. Did the development page load anew while this ran?`);
       const x = (await look(page))!;
       if (x.stage === "over") break;
       if (x.phase === "live") {

@@ -48,7 +48,8 @@ async function main() {
     await ivy.page.waitForTimeout(100);
     await ivy.page.keyboard.type(fast, { delay: 12 });
     await ivy.page.keyboard.press("Enter");
-    const said = ivy.page.locator(".msg:not(.sending) .say", { hasText: "straight on" }).last();
+    // By this run's stamp: the channel still has the sentences of earlier runs.
+    const said = ivy.page.locator(".msg:not(.sending) .say", { hasText: stamp }).last();
     await said.waitFor({ timeout: 15_000 }).catch((e) => fail(ivy, "typing right after the click", e));
     const [words, title] = [(await said.innerText()).trim(), (await ivy.page.locator(".chan-head h2").innerText()).trim()];
     ok(words === fast && title === "calls", `whoever types right after the click writes there, every letter: "${words}" in #${title}`);
