@@ -185,7 +185,7 @@
   .lx-bout { inset: auto 0 104px; height: 118px; }
   .lx-state { bottom: 88px; font-size: 17px; gap: 10px; }
   .lx-state b { font-size: 24px; }
-  .lx-corner, .lx-corner.a { bottom: 18px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 47%; }
+  .lx-corner, .lx-corner.a { bottom: 18px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(50% - 28px); }
   .lx-corner.a { left: 20px; }
   .lx-corner.b { right: 20px; align-items: flex-end; }
   .lx-score { font-size: 32px; letter-spacing: -1.4px; }
