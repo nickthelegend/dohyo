@@ -2,12 +2,14 @@
  * A house bot says it is one wherever it stands. The register on the Season contract answers after the page is there, so
  * every place has to notice: this opens a squad with bots in it, straight from its address as somebody without an account,
  * and compares the list of who holds a key with the three beside the vault. It also looks for a bot's name from before.
- * Read only.
+ * Then it reads every fight and the register itself, and looks for each bot on the all-time board, and at the profile and
+ * the last fight of one that hasn't fought for long. Read only.
  *
  *   npx tsx e2e/bots.ts [<out-dir>]
  */
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { Agon } from "../packages/sdk/src/index.ts";
 
 const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -38,6 +40,41 @@ try {
     console.log(ok ? "ok " : "BAD", href, `bots: ${bots.join(", ") || "none"}`, bare.length ? `without a tag in the list: ${bare.join(", ")}` : "", old.length ? `old names: ${[...new Set(old)].join(", ")}` : "");
     if (out) await page.screenshot({ path: `${out}/bots-${href.split("/").pop()}.png` });
   }
+
+  const agon = new Agon();
+  const fights = await agon.clash.all();
+  const inFights = (some: typeof fights) => [...new Set(some.flatMap((c) => [c.creator, c.joiner]).filter((a): a is string => !!a?.startsWith("G")))];
+  const bots = new Set<string>();
+  const ask = async (who: string[]) => {
+    for (let i = 0; i < who.length; i += 40) (await agon.season.houseNames(who.slice(i, i + 40))).forEach((name, n) => name && bots.add(who[i + n]));
+  };
+  await ask(inFights(fights));
+  await page.goto(`${WEB}/leaderboard`);
+  await page.getByRole("button", { name: "All time" }).click();
+  await page.locator(".banzuke li").first().waitFor({ timeout: 60_000 });
+  const more = page.getByRole("button", { name: "All", exact: true });
+  if (await more.isVisible()) await more.click();
+  await page.waitForTimeout(4000);
+  const rows = await page.evaluate<[string, boolean][]>(`[...document.querySelectorAll(".banzuke li a")].map((a) => [a.getAttribute("href").split("/").pop(), !!a.querySelector(".chip-tag.house")])`);
+  await ask(rows.map(([a]) => a).filter((a) => a.startsWith("G"))); // somebody may only have been in a royale
+  const onBoard = rows.filter(([a]) => bots.has(a));
+  const bare = onBoard.filter(([, tag]) => !tag).map(([a]) => a);
+  const wrong = rows.filter(([a, tag]) => tag && !bots.has(a)).map(([a]) => a);
+  if (!onBoard.length || bare.length || wrong.length) bad++;
+  console.log(!onBoard.length || bare.length || wrong.length ? "BAD" : "ok ", `/leaderboard, all time: ${onBoard.length} bots among ${rows.length}`, bare.length ? `without a tag: ${bare.join(", ")}` : "", wrong.length ? `tagged, but not a bot: ${wrong.join(", ")}` : "");
+  if (out) await page.screenshot({ path: `${out}/bots-board.png`, fullPage: true });
+
+  const recent = new Set(inFights(fights.slice(0, 25)));
+  const old = fights.slice(25).find((c) => [c.creator, c.joiner].some((a) => a && bots.has(a) && !recent.has(a)));
+  if (!old) console.log("no bot that only stands in older fights");
+  else
+    for (const path of [`/u/${[old.creator, old.joiner].find((a) => a && bots.has(a) && !recent.has(a))}`, `/clash/${old.id}`]) {
+      await page.goto(WEB + path);
+      const tag = await page.locator(".chip-tag:visible", { hasText: /^Bots?\b/ }).first().waitFor({ timeout: 20_000 }).then(() => true, () => false);
+      if (!tag) bad++;
+      console.log(tag ? "ok " : "BAD", path);
+      if (out) await page.screenshot({ path: `${out}/bots${path.replace(/\//g, "-").slice(0, 14)}.png` });
+    }
 } finally {
   await browser.close();
 }
