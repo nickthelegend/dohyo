@@ -13,9 +13,8 @@
  */
 import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { Keypair } from "@stellar/stellar-sdk";
-import { Agon, STROOPS, TESTNET, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { halfXlm } from "./half-xlm.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
@@ -126,22 +125,8 @@ async function end(rin: Player, sora: Player, id: string) {
   if (names[0] !== names[1]) no("all", `one screen says "${names[0]}", the other "${names[1]}"`);
 }
 
-/** A fight for half an XLM each that nobody is in any more. */
-async function half(): Promise<bigint> {
-  const kp = Keypair.random();
-  noteScriptAccount(kp.publicKey(), "pnpm test:browser");
-  const paid = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
-  if (!paid.ok) throw new Error(`friendbot answers ${paid.status}, so nobody can open the small fight`);
-  const { clash } = new Agon(kp.publicKey());
-  const up = (symbol: string): Side => ({ market: { feed: 0, symbol }, up: true });
-  const { result: id } = await sendWithKeypair<bigint>(clash.h, await clash.open({ creator: kp.publicKey(), a: up("BTC"), b: up("ETH"), stake: STROOPS / 2n, startTs: nextBoundary(360), rounds: 1 }), kp);
-  await sendWithKeypair(clash.h, await clash.cancel(id), kp);
-  say("all", `#${id} for half an XLM each was opened and called off`);
-  return id;
-}
-
 async function begin(rin: Player, sora: Player) {
-  const small = process.argv.includes("--uncounted") && (await half());
+  const small = process.argv.includes("--uncounted") && (await halfXlm());
   await rin.page.goto(`${WEB}/play/clash?${small ? `rematch=${small}&` : ""}against=${sora.address}`);
   await rin.page.getByRole("button", { name: small ? "0.5 XLM each" : "1 XLM each", exact: true }).click({ timeout: 40_000 }).catch((e) => fail(rin, "picking a stake", e));
   await rin.page.getByRole("button", { name: /^Send it/ }).click({ timeout: 40_000 }).catch((e) => fail(rin, "no button to open it", e));

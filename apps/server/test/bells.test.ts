@@ -5,7 +5,8 @@ import { DEPLOYED, DEPLOYMENT, JOIN_LEAD, SEASON, TESTNET, type GameSet } from "
 import { ANSWER, entryOf, outdated, tooClose } from "../src/bells.ts";
 import { Relay, refusal } from "../src/relay.ts";
 
-const BELL = 1_798_000_200;
+/** After the last change of contracts: a round before it belongs to the earlier ones, and the relay refuses today's for it. */
+const BELL = Math.max(1_798_000_200, DEPLOYED.timeline.at(-1)!.from + 3_600);
 const me = StrKey.encodeContract(hash(Buffer.from("a player")));
 const addr = (a: string) => new Address(a).toScVal();
 const num = (n: number | bigint, type: "u32" | "u64" | "i128") => nativeToScVal(n, { type });
