@@ -1,0 +1,47 @@
+# The server alone, for the page at https://dohyo-stellar.vercel.app. It runs behind Traefik, on a machine shared with others.
+#   AGON_COMMIT=$(cat COMMIT) docker compose -f deploy/docker-compose.yml up -d --build
+# `.env` beside this file (mode 600, never in git) holds ANTHROPIC_API_KEY and COACH_DAILY_USD. Without it the coach is off.
+name: dohyo
+services:
+  server:
+    build:
+      context: ..
+      target: server
+    image: hk-dohyo-server
+    environment:
+      AGON_COMMIT: ${AGON_COMMIT:?the commit this runs}
+      AGON_ORIGINS: https://dohyo-stellar.vercel.app
+      AGON_PROXY: "on"
+      AGON_KEEPER: ${AGON_KEEPER:-on}
+      NODE_OPTIONS: --max-old-space-size=224
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - data:/data
+    networks: [coolify]
+    mem_limit: 320m
+    cpus: 1
+    pids_limit: 200
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: 5m, max-file: "3" }
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.hk-dohyo.rule=Host(`dohyo-api.201-18-198-162.sslip.io`)
+      - traefik.http.routers.hk-dohyo.entrypoints=https
+      - traefik.http.routers.hk-dohyo.tls=true
+      - traefik.http.routers.hk-dohyo.tls.certresolver=letsencrypt
+      - traefik.http.routers.hk-dohyo.service=hk-dohyo
+      - traefik.http.services.hk-dohyo.loadbalancer.server.port=5190
+volumes:
+  data:
+networks:
+  coolify:
+    external: true

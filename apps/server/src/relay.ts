@@ -56,6 +56,8 @@ export function refusal(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
 }
 
 const DAY = 24 * 3_600_000;
+/** Calls go out one after the other, some seconds each. Nobody should wait behind more than this. */
+const MOST_WAITING = { visitor: 5, all: 30 };
 
 /** Who a request counts as: its IPv4 address, or the /64 network of an IPv6 one, since one person has all of that. */
 export function visitorOf(ip: string): string {
@@ -89,10 +91,13 @@ export class Relay {
   readonly allowance = new Allowance();
   private readonly welcomed = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
+  private readonly waiting = new Map<string, number>();
   /** Told about every account whose call passes through here. */
   onPlayer?: (address: string) => void;
   /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
   plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
+  /** Why this visitor has sent, or made accounts, too often for now. */
+  often?: (what: "send" | "account", visitor: string) => string | null;
   /** Why a fight on this coin would only tie, or null (still.ts). It may ask testnet, and throws when that doesn't answer. */
   still?: (func: xdr.HostFunction) => Promise<string | null>;
   constructor(
@@ -143,6 +148,8 @@ export class Relay {
       if (e instanceof AgonError && e.name_ === "BadCall") return { success: false, error: e.message, code: "INVALID_PARAMS" };
       return { success: false, error: "Stellar testnet isn't answering, so this couldn't be checked. Nothing was sent. Try again in a moment.", code: "FUNDING_FAILED" };
     }
+    const slow = this.tooMuch(func.type === "hostFunctionTypeInvokeContract" ? "send" : "account", visitor);
+    if (slow) return slow;
     // Last, because it counts: from here on the call is sent, or its count is given back.
     const play = this.plays?.(func, auth);
     if (play && "no" in play) return { success: false, error: play.no, code: "PLAY_LIMIT" };
@@ -159,6 +166,8 @@ export class Relay {
     if (this.welcomed.has(address)) return no("This account already had its test XLM from us.");
     const amount = xlmToStroops(WELCOME);
     if (this.allowance.left(visitor) < amount) return no(SPENT);
+    const slow = this.tooMuch("account", visitor);
+    if (slow) return slow;
     this.welcomed.add(address);
     try {
       if ((await xlmBalance(address)) > 0n) return no("This account has test XLM already.");
@@ -172,15 +181,28 @@ export class Relay {
     }
   }
 
+  private tooMuch(what: "send" | "account", visitor: string): RelayResult | null {
+    const all = [...this.waiting.values()].reduce((n, x) => n + x, 0);
+    if (all >= MOST_WAITING.all || (this.waiting.get(visitor) ?? 0) >= MOST_WAITING.visitor) return { success: false, error: "A lot is being sent right now. Nothing of yours was. Try again in a minute.", code: "BUSY" };
+    const why = this.often?.(what, visitor);
+    return why ? { success: false, error: why, code: "SLOW_DOWN" } : null;
+  }
+
   /** Pays for one contract call out of a visitor's allowance. An `entry` into a fight isn't paid for once its bell is too close. */
   sponsor(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null = null): Promise<RelayResult> {
+    this.waiting.set(visitor, (this.waiting.get(visitor) ?? 0) + 1);
+    const gone = () => {
+      const n = this.waiting.get(visitor)! - 1;
+      if (n) this.waiting.set(visitor, n);
+      else this.waiting.delete(visitor);
+    };
     return this.serial(async () => {
       const first = await this.submit(op, visitor, entry);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
       // A call that failed over its rent has had its second try already, inside `pay`.
       return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor, entry) : first).result;
-    });
+    }).finally(gone);
   }
 
   private async submit(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null): Promise<{ result: RelayResult; resent?: boolean }> {

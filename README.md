@@ -153,7 +153,7 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 Nothing is hosted yet. Both halves are ready:
 
 - **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `AGON_PROXY=on`.
-- **Web app on Vercel, server elsewhere:** import the repo ([vercel.json](vercel.json) has the build), set `VITE_AGON_SERVER` to the server's `https://…/api` address and deploy.
+- **Page and server apart:** `bash deploy/page.sh <new folder> <server address>` builds the page of the commit that is checked out, looks through it for keys, and says how to upload it. [deploy/docker-compose.yml](deploy/docker-compose.yml) runs the server alone, behind Traefik. The server has to know the page's address (`AGON_ORIGINS`), and passkeys belong to that address for good.
 
 ## Layout
 

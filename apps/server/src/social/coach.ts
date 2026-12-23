@@ -10,7 +10,7 @@ import { count, nameOf, only, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
 
 /** Questions somebody has an hour, and a day (UTC), counted when asked, whether or not an answer comes. */
-export const COACH_LIMITS = { hour: 10, person: 40, squad: 80, all: 1_000 } as const;
+export const COACH_LIMITS = { hour: 10, person: 40, squad: 80, all: 1_000, network: { hour: 30, day: 120 } } as const;
 const MOST_SAID = 2_000;
 
 export interface Question {
@@ -45,8 +45,8 @@ export function purse(x: Context): Purse {
 
 const asksCoach = /^@coach(?![\p{L}\p{N}_-])[\s,:]*/iu;
 
-/** Uses up one question. Says why not, and until when, if a limit is reached. */
-export function take(x: Context, who: string, squad: string | null, now = Date.now()): { why: string; until: number } | null {
+/** Uses up one question. Says why not, and until when, if a limit is reached. `net` stands for the asker's network: a new account costs nothing. */
+export function take(x: Context, who: string, squad: string | null, now = Date.now(), net: string | null = null): { why: string; until: number } | null {
   const day = dayOf(now);
   const [midnight, bell] = [DAY, HOUR].map((n) => now - (now % n) + n);
   x.db.run("DELETE FROM coach_use WHERE day < ?", day);
@@ -55,6 +55,7 @@ export function take(x: Context, who: string, squad: string | null, now = Date.n
     ...(squad ? [{ on: day, key: `squad:${squad}`, most: COACH_LIMITS.squad, whose: "This squad has asked" }] : []),
     { on: day, key: "all", most: COACH_LIMITS.all, whose: "All players together have asked" },
     { on: hourOf(now), key: who, most: COACH_LIMITS.hour, whose: "You've asked" },
+    ...(net ? [{ on: day, key: net, most: COACH_LIMITS.network.day, whose: "Your network has asked" }, { on: hourOf(now), key: net, most: COACH_LIMITS.network.hour, whose: "Your network has asked" }] : []),
   ];
   for (const { on, key, most, whose } of counted)
     if (usedOn(x, on, key) >= most)
@@ -69,7 +70,7 @@ export function take(x: Context, who: string, squad: string | null, now = Date.n
  * Reads a message that was just kept, inside its transaction. Returns the question to put to Claude once that is done,
  * or answers at once when there is nothing to ask with.
  */
-export function heard(x: Context, m: MessageRow, viewer: string): Question | null {
+export function heard(x: Context, m: MessageRow, viewer: string, net: string | null): Question | null {
   const c = parseChannel(m.channel);
   if (c.kind !== "squad" || !asksCoach.test(m.text)) return null;
   const say = (error: string) => (reply(x, m.id, { ok: false, error }), null);
@@ -77,7 +78,7 @@ export function heard(x: Context, m: MessageRow, viewer: string): Question | nul
   if (!text) return say("Write your question after @coach.");
   const off = coachOff();
   if (off) return say(off);
-  const no = take(x, viewer, c.squad);
+  const no = take(x, viewer, c.squad, Date.now(), net);
   if (no) return say(no.why);
   // Only what the contracts say: ids to look up, never what somebody claims about them.
   const s = x.facts.squads.get(c.squad)!;
@@ -119,7 +120,7 @@ export async function answer(x: Context, q: Question): Promise<CoachAnswer> {
 }
 
 /** A question from a fight's or a room's own page. Same limits, same purse, and only for somebody signed in. */
-export async function askDirect(x: Context, who: string, b: Record<string, unknown>): Promise<CoachAnswer> {
+export async function askDirect(x: Context, who: string, b: Record<string, unknown>, net: string | null): Promise<CoachAnswer> {
   only(b, ["question", "context"]);
   const question = typeof b.question === "string" ? cleanText(b.question, 600) : "";
   if (!question) refuse("BAD_INPUT", "Ask a question.");
@@ -133,7 +134,7 @@ export async function askDirect(x: Context, who: string, b: Record<string, unkno
   if (page.room !== undefined) context.room = count(page.room, "The room");
   const off = coachOff();
   if (off) refuse("SETUP_REQUIRED", off);
-  const no = x.db.tx(() => take(x, who, null));
+  const no = x.db.tx(() => take(x, who, null, Date.now(), net));
   if (no) refuse("SLOW_DOWN", no.why, { retryAfter: Math.ceil((no.until - Date.now()) / 1000) });
   return coach(question, context, purse(x), known(x));
 }

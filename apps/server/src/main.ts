@@ -21,9 +21,11 @@ import { Inbox } from "./inbox.ts";
 import { House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
+import { isLocal, mayWrite } from "./origins.ts";
 import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
 import { Refused } from "./social/errors.ts";
+import { Limits } from "./social/limits.ts";
 import { openSocial } from "./social/index.ts";
 import { describeVote } from "./social/votes.ts";
 
@@ -87,6 +89,22 @@ const matches = new Matches(
   (a, b, rounds) => still.why(a, b, rounds),
 );
 
+/** A server without a keeper says so, and its page then doesn't name one. */
+const keeperOn = process.env.AGON_KEEPER !== "off";
+const keeperKey = keeperOn ? keeperKp.publicKey() : null;
+/** Per network address. The social server has its own. */
+const limits = new Limits();
+relay.often = (what, who) => {
+  if (isLocal(who)) return null;
+  try {
+    limits.take(what, who);
+    return null;
+  } catch (e) {
+    if (e instanceof Refused) return e.message;
+    throw e;
+  }
+};
+
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */
 const FLOAT = 5_000;
 const reserve = new Reserve({ relay: relayKp.publicKey(), keeper: keeperKp.publicKey(), talos: keys.TALOS.publicKey() });
@@ -117,7 +135,7 @@ async function boot() {
       await new Promise((r) => setTimeout(r, Math.min(30_000, 3_000 * attempt)));
     }
   }
-  if (process.env.AGON_KEEPER !== "off") keeper.start();
+  if (keeperOn) keeper.start();
   for (let attempt = 1; house && !house.ready; attempt++) {
     try {
       await house.start();
@@ -167,6 +185,7 @@ const server = createServer(async (req, res) => {
   if (webDist && serveWeb(webDist, url.pathname, req, res)) return;
   const p = url.pathname.replace(/^\/api(?=\/)/, "");
   try {
+    if (!mayWrite(req, visitor(req))) return void res.writeHead(403, { "Content-Type": "application/json" }).end(JSON.stringify({ error: `This server only takes writes from ${PRODUCT}'s own page.`, code: "NOT_ALLOWED" }));
     if (await social.handle(req, res, p, url)) return;
     if (req.method === "OPTIONS") return send(res, 204, null);
     const post = req.method === "POST";
@@ -178,7 +197,8 @@ const server = createServer(async (req, res) => {
         toppingUp: relay.toppingUp,
         reserve: { firstFights: reserve.fights, storagePrice: reserve.price, error: reserve.error },
         relay: relayKp.publicKey(),
-        keeper: keeperKp.publicKey(),
+        keeper: keeperKey,
+        commit: process.env.AGON_COMMIT || null,
         house: house ? { ready: house.ready, error: house.error } : null,
         coach: !social.coachOff(),
         coachOff: social.coachOff(),
@@ -206,7 +226,7 @@ const server = createServer(async (req, res) => {
     // Null until the first measurement, about ten seconds after the start.
     if (p === "/still" && !post) return send(res, 200, still.latest);
 
-    if (p === "/keeper") return send(res, 200, { keeper: keeperKp.publicKey(), log: keeper.log });
+    if (p === "/keeper") return send(res, 200, { keeper: keeperKey, log: keeper.log });
 
     // --- house bots ---
     if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
@@ -216,6 +236,7 @@ const server = createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
     if (p === "/house/meet" && req.method === "POST") {
+      limits.take("other", visitor(req)); // it is remembered
       const b = await body<{ address?: string }>(req);
       if (!isAccount(b.address)) return send(res, 400, { error: "address must be a Stellar account or contract" });
       house?.meet(b.address);
@@ -225,6 +246,8 @@ const server = createServer(async (req, res) => {
     if (fill && req.method === "POST") {
       if (!house?.ready) return send(res, 503, { error: house?.error ?? "The house bots aren't ready yet. Try again in a few seconds." });
       const b = await body<{ passes: Record<string, string> }>(req);
+      const often = relay.often?.("send", visitor(req));
+      if (often) return send(res, 429, { error: often, code: "SLOW_DOWN" });
       return send(res, 200, { hashes: await house.fillSquad(BigInt(fill[1]), b.passes ?? {}) });
     }
 
@@ -274,6 +297,7 @@ const server = createServer(async (req, res) => {
     // --- share cards (SVG built from on-chain data) ---
     const card = /^\/card\/clash\/(\d+)\.svg$/.exec(p);
     if (card) {
+      limits.take("chain", visitor(req));
       const svg = await clashCard(BigInt(card[1]), (a) => social.nameOf(a));
       res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*", "Cache-Control": "max-age=30" });
       return res.end(svg);
@@ -287,7 +311,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKp.publicKey()} house=${house ? "on" : "off"} coach=${social.coachOff() ? "off" : "on"}`);
+  console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKey ?? "off"} house=${house ? "on" : "off"} coach=${social.coachOff() ? "off" : "on"}`);
 });
 
 function stop() {

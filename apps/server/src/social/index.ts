@@ -6,11 +6,12 @@
  * with using up its nonce. Only after that are the readers told.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import type { xdr } from "@stellar/stellar-sdk";
 import type { ActionName, CardRef, Day, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
 import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
+import { isLocal } from "../origins.ts";
 import type { Proposal } from "../store.ts";
 import { Bus, type Conn, type Ref, type Scope } from "./bus.ts";
 import { checkCard, keep, writeCard } from "./cards.ts";
@@ -75,6 +76,8 @@ export class Social {
   private readonly votes = new bot.VoteWatch();
   /** Asked in the action that is being kept right now. It goes to Claude only once that is done. */
   private question: coach.Question | null = null;
+  /** The network that action came from, for the coach's limits. */
+  private net: string | null = null;
   private stopped = false;
   /** What the watchers of each fight and the friends of each person were told last. */
   private readonly told = { presence: new Map<string, string>(), crowd: new Map<string, number>(), leaving: new Map<string, number>() };
@@ -319,12 +322,12 @@ export class Social {
     const mentions = JSON.parse(m.mentions) as string[];
     for (const who of mentions) notes.notify(x, who, "mention", { who: viewer, channel: m.channel, message: m.id, text: line });
     const to = m.reply_to ? chat.row(x, m.reply_to) : undefined;
-    this.question = coach.heard(x, m, viewer);
+    this.question = coach.heard(x, m, viewer, this.net);
     if (to?.by === "player" && !mentions.includes(to.author) && chat.mayRead(x, m.channel, to.author)) notes.notify(x, to.author, "reply", { who: viewer, channel: m.channel, message: m.id, text: line });
   }
 
   /** One signed action: checked, done once, and told to whoever it concerns. */
-  async act(viewer: Viewer, s: Signed): Promise<unknown> {
+  async act(viewer: Viewer, s: Signed, net: string | null = null): Promise<unknown> {
     const { x } = this;
     x.sign.check(viewer, s);
     const h = this.actions[s.type] as Handler<ActionName> | undefined;
@@ -333,6 +336,7 @@ export class Social {
     const commit = await h.do(x, viewer.address, s);
     let out: unknown;
     this.question = null;
+    this.net = net;
     try {
       out = x.db.tx(() => {
         // While testnet was asked, somebody may have signed out.
@@ -396,6 +400,11 @@ export class Social {
     return true;
   }
 
+  /** Stands for a visitor's network in what is kept, without naming it. Null for this computer. */
+  private network(ip: string): string | null {
+    return isLocal(ip) ? null : `net:${createHmac("sha256", this.secrets.token).update(ip).digest("hex").slice(0, 24)}`;
+  }
+
   private viewer(req: IncomingMessage): Viewer | null {
     const h = req.headers.authorization;
     if (!h) return null;
@@ -424,7 +433,7 @@ export class Social {
     if (x.feed && !x.feed.ready && path !== "/events" && path !== "/look") return refuse("STARTING", "This server is still reading the squads and fights from testnet. Try again in a few seconds.", { retryAfter: 1 });
     if (path === "/act" && post) {
       signedIn();
-      return this.act(session!, (await body(req)) as unknown as Signed);
+      return this.act(session!, (await body(req)) as unknown as Signed, this.network(ip));
     }
     x.limits.take("read", viewer ?? ip);
     if (path === "/events" && !post) {
@@ -470,7 +479,7 @@ export class Social {
         case "/invited":
           return squads.invited(x, b.code, viewer);
         case "/coach":
-          return coach.askDirect(x, viewer ?? refuse("SIGN_IN", "Sign in to ask the coach."), b);
+          return coach.askDirect(x, viewer ?? refuse("SIGN_IN", "Sign in to ask the coach."), b, this.network(ip));
         case "/card": {
           x.limits.take("chain", viewer ?? ip);
           const ref = b.ref as { kind?: string; squad?: string } | undefined;

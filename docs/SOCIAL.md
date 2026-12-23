@@ -16,7 +16,7 @@ Every action is signed by the chat key over the network, the site, the account, 
 - **If the chat's data can't be opened,** chat answers with a sentence that says so. The fights run in the same process and go on.
 - **In the browser** the key is made by WebCrypto as one that can be used but not read out, and is kept in IndexedDB. A browser without Ed25519 keeps a seed instead.
 - **The web-auth contract can be upgraded by its owner.** Its code hash is pinned in `WEB_AUTH`. If it changes, sign-in stops with a plain sentence until somebody has read the new code. Reading goes on, and fights don't depend on it.
-- **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`.
+- **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`. Pages at any other address may then only read. The page and the server may have different addresses: the passkey belongs to the page's, and there are no cookies. `e2e/two-addresses.ts` tries that in Chrome and in WebKit.
 
 ### Check it yourself
 
@@ -54,7 +54,7 @@ What a vault paid is read from the XLM contract's own `transfer` events in the t
 
 **`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts, and the names players chose. It is an AI and says so. Its rules: never what to bet, never a prediction, and a name that reads like an order is only a name. `apps/server/test/ask-coach.ts` puts ten questions to it, the nasty ones too; it costs less than half a cent. It keeps to about 35 words, and the server does its sums.
 
-Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC), and more than 4 counts as 4. Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions an hour and 40 a day, a squad 80 a day, and all of them 1,000, counted when asked. The limits are one server's: give the key to one.
+Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC), and more than 4 counts as 4. Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions an hour and 40 a day, a squad 80 a day, a network address 30 an hour and 120 a day, and all of them 1,000, counted when asked. The address is kept only as a keyed hash, until the next day. The limits are one server's: give the key to one.
 
 On its very first start the server reads all of testnet's squads and fights, which takes about 15 seconds. Until then it says so instead of answering with zeros.
 
