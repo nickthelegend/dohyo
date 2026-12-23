@@ -84,6 +84,11 @@ export async function type(p: Player, text: string) {
   else await f.press("Enter");
   await p.page.locator(".msg:not(.sending) .say, .msg:not(.sending) .jumbo", { hasText: text.replace(/^@\S+ /, "") }).last().waitFor({ timeout: 20_000 }).catch((e) => fail(p, `saying "${text}"`, e));
 }
+/** Opens a channel of the squad on a desk, and waits until the text field is that channel's and not the last one's. */
+export async function channel(p: Player, name: string) {
+  await p.page.getByRole("link", { name: new RegExp(name) }).first().click({ timeout: 20_000 }).catch((e) => fail(p, `the channel ${name}`, e));
+  await p.page.locator(`.writer textarea[placeholder$="#${name}"]`).waitFor({ timeout: 15_000 }).catch((e) => fail(p, `writing in ${name}`, e));
+}
 export async function sticker(p: Player, name: string) {
   await p.page.getByRole("button", { name: "Stickers and emoji" }).click();
   await p.page.getByRole("button", { name: `Send ${name}` }).first().click();

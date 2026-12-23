@@ -6,7 +6,7 @@
  *   npx tsx e2e/captain.ts <out-dir> --keep=<the file e2e/talk.ts wrote>
  */
 import { chromium } from "@playwright/test";
-import { DESK, WEB, at, bar, fail, kept, open, out, player, say, type } from "./players.ts";
+import { DESK, WEB, at, bar, channel, fail, kept, open, out, player, say, type } from "./players.ts";
 import { shut } from "./shut.ts";
 
 const ok = (yes: unknown, what: string) => {
@@ -31,8 +31,7 @@ async function main() {
     await type(kai, `${at(ivy)} look at this ${stamp}`);
     await ivy.page.locator(".chan .badge, .rail-item .badge").first().waitFor({ timeout: 15_000 }).catch((e) => fail(ivy, "no badge for a mention", e));
     ok(true, "a mention shows as a badge while Ivy reads another channel");
-    await ivy.page.getByRole("link", { name: /general/ }).first().click();
-    await ivy.page.locator(".writer textarea").waitFor();
+    await channel(ivy, "general");
     await ivy.page.waitForFunction("!document.querySelector('.chan .badge')", undefined, { timeout: 15_000 }).catch((e) => fail(ivy, "the badge stays after reading", e));
     ok(true, "and goes once it is read");
     await ivy.page.locator(".writer textarea").pressSequentially("so", { delay: 60 });
@@ -61,7 +60,7 @@ async function main() {
     await sheet.getByRole("radio", { name: "30s" }).or(sheet.getByRole("button", { name: "30s" })).first().click();
     await sheet.locator(".set-chan", { hasText: `night-${stamp}` }).getByText("Slow 30s").waitFor({ timeout: 15_000 }).catch((e) => fail(kai, "slow mode", e));
     await kai.page.screenshot({ path: `${out}/settings-1440.jpg`, type: "jpeg", quality: 88 });
-    await ivy.page.getByRole("link", { name: new RegExp(`night-${stamp}`) }).click({ timeout: 20_000 }).catch((e) => fail(ivy, "the new channel", e));
+    await channel(ivy, `night-${stamp}`);
     await type(ivy, "first one here");
     ok(await ivy.page.locator(".writer").getByText(/\d+s/).first().isVisible().catch(() => false) || (await ivy.page.locator(".writer textarea").isDisabled()), "slow mode counts down for a friend");
     await ivy.page.screenshot({ path: `${out}/slow-1440.jpg`, type: "jpeg", quality: 88 });
