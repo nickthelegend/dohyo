@@ -201,7 +201,11 @@ try {
       if (x?.shout) no(name, `#${id} was over long ago, and it shouts "${x.shout}"`);
       if (x) fits(`${name} #${id}`, x);
       // The game server names how it was won. It works that out by itself after its start, one fight a second.
-      if (process.argv.includes("--way")) {
+      if (process.argv.includes("--way") && x?.ring === "even") {
+        // Nobody won a draw, so there is nothing to name.
+        await page.waitForTimeout(5_000);
+        if (await page.locator(".st-way").count()) no(name, `#${id} ended level and says how it was won`);
+      } else if (process.argv.includes("--way")) {
         const t = now();
         await page.waitForSelector(".st-way", { timeout: 90_000 }).catch(() => no(name, `#${id} still has no name for how it was won`));
         say(name, `#${id}: "${await page.locator(".st-way").innerText().catch(() => "")}" after ${Math.round(now() - t)} s, ring ${await page.locator(".stage").getAttribute("data-technique")}`);
