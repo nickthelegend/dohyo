@@ -25,10 +25,12 @@ async function read() {
   const mine = ++turn;
   const who = store.standing === "ready" ? store.account : null;
   if (who !== whose) {
+    // What was done while the page was still finding out who is here is owed to whoever that turns out to be.
+    if (whose) owed.clear();
     whose = who;
-    owed.clear();
     put({ ...day, goals: null, fresh: [] });
   }
+  if (store.settled && !who) owed.clear();
   const said = await social.goals().catch(() => null);
   if (mine !== turn) return;
   if (!said) return void (day.goals || put({ ...NO_DAY, off: true }));
@@ -37,10 +39,11 @@ async function read() {
   await report();
 }
 async function report() {
+  if (!whose) return;
   for (const goal of [...owed]) {
     if (!day.goals) return;
     if (day.goals.goals.some((g) => g.id === goal && !g.done)) {
-      const who = whose;
+      const who: string | null = whose;
       const said = await social.act("goal.done", { goal }).catch(() => null);
       // It stays owed, and the next look at the goals tries again.
       if (!said || who !== whose) return;
@@ -52,7 +55,11 @@ async function report() {
 
 /** Something happened that may be one of today's three. Without an open chat it isn't counted, and nobody is asked. */
 export async function did(goal: Exclude<GoalId, "say">) {
-  if (store.standing !== "ready") return;
+  if (store.standing !== "ready") {
+    // Right after the page has opened it isn't known yet. The watch below reads, and then reports, once it is.
+    if (!store.settled) owed.add(goal);
+    return;
+  }
   if (!day.goals || whose !== store.account || day.goals.day !== goalDay(clock())) await read();
   owed.add(goal);
   await report();
