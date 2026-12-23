@@ -91,7 +91,9 @@ export default function SquadServer() {
   const desk = useMedia("(min-width: 900px)");
   const wide = useMedia("(min-width: 1240px)");
   const [people, setPeople] = useState(false);
-  const chain = usePoll(() => loadSquad(at), [at, w.activity.length], 15_000);
+  const poll = usePoll(async () => ({ at, squad: await loadSquad(at) }), [at, w.activity.length], 15_000);
+  // The squad you come from stays in there until this one is read, and what you may do there says nothing about here.
+  const chain = { ...poll, data: poll.data?.at === at ? poll.data.squad : undefined };
   // An old link names a squad by its first id.
   const id = chain.data?.id ?? at;
   const { squad, mates, error, reload } = useSquadServer(id);
@@ -117,7 +119,7 @@ export default function SquadServer() {
       </div>
     );
   if (chain.data && !w.restoring && first.current?.id !== id) first.current = { id, main: role && chain.data.vault ? "general" : "vault" };
-  const main = slug ?? (desk ? (first.current?.main ?? "vault") : undefined);
+  const main = slug ?? (desk ? (first.current?.id === id ? first.current.main : squad?.role && squad.vault ? "general" : "vault") : undefined);
   // Who you are here is open while your chat opens, so nobody is shown out of a channel in that moment.
   const known = !!chain.data && !w.restoring && s.settled && s.standing !== "loading" && (s.standing !== "ready" || !!squad || !!error);
   const channel = squad?.channels.find((c) => c.id === squadChannel(id, main));
@@ -143,7 +145,7 @@ export default function SquadServer() {
       {main && (
         <section className="srv-main">
           {main === "vault" ? (
-            <SquadVault back={desk ? undefined : `/squads/${id}`} />
+            <SquadVault key={at} back={desk ? undefined : `/squads/${id}`} />
           ) : s.standing !== "ready" ? (
             <Gate id={id} slug={main} back={!desk} />
           ) : error && !squad ? (

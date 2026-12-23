@@ -79,3 +79,52 @@ export const AUDIT = `(() => {
   }
   return { wide: [...wide], cut: [...cropped], spill: [...spill], low: [...low], tiny: [...tiny], small: [...small] };
 })()`;
+
+/**
+ * Words that lie on other words, and words with something else painted over them, in what is on the screen right now. A bar, a sheet or
+ * a toast may cover what scrolls beneath it, as long as nothing shines through. Run it in every state, not only on a page's first screen.
+ */
+export const LAPS = `(() => {
+  const paints = (e) => { const s = getComputedStyle(e); return s.backgroundImage !== "none" || /^rgb\\(/.test(s.backgroundColor) || parseFloat(s.backgroundColor.split(/[,/]/)[3] ?? "1") > 0.9 || ["IMG", "CANVAS", "VIDEO"].includes(e.tagName); };
+  const layer = (e) => { for (let n = e; n && n !== document.body; n = n.parentElement) if (/fixed|sticky/.test(getComputedStyle(n).position) || n.matches("[role=dialog], dialog, .toast")) return n; return document.body; };
+  const pointers = document.createElement("style"); pointers.textContent = "* { pointer-events: auto !important; }"; document.head.append(pointers);
+  const items = []; const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const range = document.createRange();
+  while (walk.nextNode()) {
+    const t = walk.currentNode, e = t.parentElement;
+    if (!t.data.trim() || !e || e.closest("script, style, option, .sr-only") || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    range.selectNodeContents(t);
+    for (const q of range.getClientRects()) {
+      // The ink is lower than the line: a fifth above and below is air.
+      let r = { l: q.left, r: q.right, t: q.top + q.height * 0.2, b: q.bottom - q.height * 0.2 };
+      for (let n = e; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n); if (s.overflowX === "visible" && s.overflowY === "visible") { if (s.position === "fixed") break; continue; }
+        const b = n.getBoundingClientRect(); r = { l: Math.max(r.l, b.left), r: Math.min(r.r, b.right), t: Math.max(r.t, b.top), b: Math.min(r.b, b.bottom) };
+      }
+      r = { l: Math.max(r.l, 0), r: Math.min(r.r, innerWidth), t: Math.max(r.t, 0), b: Math.min(r.b, innerHeight) };
+      if (r.r - r.l > 2 && r.b - r.t > 2) items.push({ e, r, in: layer(e), says: t.data.trim().replace(/\\s+/g, " ").slice(0, 28) });
+    }
+  }
+  const at = (r, x, y) => document.elementsFromPoint(r.l + (r.r - r.l) * x, r.t + (r.b - r.t) * y);
+  const lap = new Set(), hid = new Set();
+  // What lies over a word at three points of it, from the top down to the word itself.
+  for (const i of items) {
+    const over = [0.15, 0.5, 0.85].map((x) => { const all = at(i.r, x, 0.5); const me = all.findIndex((e) => e === i.e || i.e.contains(e)); return all.slice(0, me < 0 ? all.length : me).find((e) => paints(e) && !e.contains(i.e)); });
+    i.gone = over.every(Boolean);
+    const by = over.find((e) => e && layer(e) === i.in);
+    if (by) hid.add('"' + i.says + '" under ' + by.tagName.toLowerCase() + "." + (by.getAttribute("class") ?? "").split(" ")[0]);
+  }
+  for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+    const [p, q] = [items[a], items[b]];
+    if (p.gone || q.gone || p.e === q.e) continue;
+    const w = Math.min(p.r.r, q.r.r) - Math.max(p.r.l, q.r.l), h = Math.min(p.r.b, q.r.b) - Math.max(p.r.t, q.r.t);
+    if (w < 2 || h < 2) continue;
+    if (p.in !== q.in) {
+      const x = (Math.max(p.r.l, q.r.l) + Math.min(p.r.r, q.r.r)) / 2, y = (Math.max(p.r.t, q.r.t) + Math.min(p.r.b, q.r.b)) / 2;
+      const all = document.elementsFromPoint(x, y); const [i, j] = [p.e, q.e].map((e) => all.findIndex((n) => n === e || e.contains(n)));
+      if (i < 0 || j < 0 || all.slice(Math.min(i, j), Math.max(i, j)).some(paints)) continue;
+    }
+    lap.add('"' + p.says + '" on "' + q.says + '" ' + Math.round(w) + "x" + Math.round(h));
+  }
+  pointers.remove();
+  return { lap: [...lap], hid: [...hid] };
+})()`;

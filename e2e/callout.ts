@@ -3,18 +3,23 @@
  * two house bots in it. Every step is a tap in the real pages, and both votes go through the server's signing inbox.
  *
  *   pnpm start                        (in another terminal)
- *   npx tsx e2e/callout.ts <out-dir> [--keep=<file>]
+ *   npx tsx e2e/callout.ts <out-dir> [--unanswered]
+ *
+ * With --unanswered nobody accepts, so there is no fight, and every state is looked at on a phone.
  */
 import { chromium } from "@playwright/test";
 import { Agon, statusOf } from "../packages/sdk/src/index.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
 import { AUDIT } from "./audit.ts";
+import { bad, look } from "./look.ts";
 import { shut } from "./shut.ts";
 
 const STAKE = "2";
 /** As long as a squad's name may be, because it has to fit wherever it stands. */
 const LONG = "Paper Cranes of the Eastern Bay";
+const CALLS = "Night Shift of the Northern Gate";
+const unanswered = process.argv.includes("--unanswered");
 async function squad(p: Player, name: string): Promise<string> {
   await p.page.goto(`${WEB}/play/squads`);
   await p.page.getByLabel("Squad name").fill(name);
@@ -33,7 +38,7 @@ async function main() {
   const crowd = await chromium.launch({ channel: "chrome", headless: true });
   try {
     const kai = await player(await crowd.newContext({ viewport: DESK }), "Kai");
-    const ivy = await player(await crowd.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }), "Ivy");
+    const ivy = await player(await crowd.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }), "Ivy");
     for (const p of [kai, ivy]) {
       noteScriptAccount(p.address, "pnpm demo");
       p.page.on("request", (r) => {
@@ -41,16 +46,21 @@ async function main() {
         if (r.method() === "POST" && /\/proposals/.test(path)) say(p.name, `${path.replace(/^.*\/squads/, "squads")} ${r.headers().authorization ? "signed in" : "NOT SIGNED IN"}`);
       });
     }
-    const [mine, theirs] = await Promise.all([squad(kai, "Night Shift"), squad(ivy, LONG)]);
+    const [mine, theirs] = await Promise.all([squad(kai, CALLS), squad(ivy, LONG)]);
 
     await kai.page.goto(`${WEB}/squads/${theirs}`);
     await kai.page.getByRole("button", { name: "Call out" }).first().click({ timeout: 60_000 }).catch((e) => fail(kai, "no call-out button", e));
     const sheet = kai.page.locator(".sheet");
     await sheet.getByRole("button", { name: `${STAKE} XLM each`, exact: true }).click({ timeout: 20_000 }).catch((e) => fail(kai, "picking a stake", e));
     await kai.page.screenshot({ path: `${out}/callout-sheet.jpg`, type: "jpeg", quality: 85 });
-    await sheet.getByRole("button", { name: "Sign for Night Shift" }).click({ timeout: 20_000 }).catch((e) => fail(kai, "no button to sign", e));
+    if (unanswered) await look(kai.page, "callout-sheet");
+    await sheet.getByRole("button", { name: `Sign for ${CALLS}` }).click({ timeout: 20_000 }).catch((e) => fail(kai, "no button to sign", e));
     await kai.page.waitForURL(new RegExp(`/squads/${mine}/(wars|vault)`), { timeout: 120_000 }).catch((e) => fail(kai, "calling out", e));
-    say("Kai", `called ${LONG} out, now at ${new URL(kai.page.url()).pathname}`);
+    const card = kai.page.locator(".srv-main").getByText("Called out").last();
+    await card.waitFor({ timeout: 40_000 }).catch((e) => fail(kai, "the call-out in the caller's own channel", e));
+    await kai.page.waitForTimeout(3_000);
+    if (!new RegExp(`/squads/${mine}/wars`).test(kai.page.url()) || !(await card.isVisible())) await fail(kai, "the caller doesn't stay in the own channel", new Error(kai.page.url()));
+    say("Kai", `called ${LONG} out, and sees it in ${new URL(kai.page.url()).pathname}`);
 
     await ivy.page.goto(`${WEB}/squads/${theirs}/wars`);
     const chat = ivy.page.getByRole("button", { name: "Use passkey" });
@@ -63,6 +73,21 @@ async function main() {
     await kai.page.screenshot({ path: `${out}/callout-kai.jpg`, type: "jpeg", quality: 85 });
     await ivy.page.screenshot({ path: `${out}/callout-ivy.jpg`, type: "jpeg", quality: 85 });
     const clash = BigInt(/\/clash\/(\d+)/.exec((await ivy.page.locator("a[href*='/clash/']").last().getAttribute("href", { timeout: 20_000 })) ?? "")?.[1] ?? 0);
+    if (unanswered) {
+      await look(kai.page, "callout-sent");
+      await look(ivy.page, "callout-received");
+      await ivy.page.goto(`${WEB}/clash/${clash}`);
+      await ivy.page.locator(".ring").waitFor({ timeout: 60_000 });
+      await ivy.page.waitForTimeout(3_500);
+      await look(ivy.page, "callout-fight", { whole: true });
+      await ivy.page.goto(`${WEB}/squads/${theirs}/vault`);
+      await ivy.page.locator(".squad-money").waitFor({ timeout: 60_000 });
+      await ivy.page.waitForTimeout(3_500);
+      await look(ivy.page, "callout-vault", { whole: true });
+      say("all", bad() ? `${bad()} states to look at` : "no words on words, nothing too wide");
+      if (bad()) process.exitCode = 1;
+      return;
+    }
     await accept.click();
 
     const agon = new Agon();
