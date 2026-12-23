@@ -171,6 +171,8 @@ At 20:51 UTC the computer ran short of memory and its watchdog stopped the serve
 
 The proof ends with “Stopped: NotOpen”. By then everything above had been checked, and the script tried to call off fight #13 itself, seconds after the keeper had done it. It now waits for the keeper.
 
+**The move once more on the code that goes online**, on Dec 23 with the game's own checkout and the rehearsal's second set of contracts: switch over, unit tests, a server on the new set, the live tests of SDK and server, back again, unit tests, every file as before. It took three full runs. The first two failed only in the server's live tests, around 22:00 and 22:48 UTC: Coinbase and testnet's faucet didn't answer our computer in time. The same tests passed alone in between. The third run, from 23:20 to 23:57 UTC, passed whole, with a fight played to its payout on the new set ([`e4994b03…`](https://stellar.expert/explorer/testnet/tx/e4994b03c22fea928566263bc592107cb84229081a5026bb3d4fcf334c37784a)).
+
 Not rehearsed: the end of a week, which can't be hurried on testnet. [`contracts/season/src/test/moved.rs`](contracts/season/src/test/moved.rs) moves the clock instead: a week with fights of both sets is closed and paid once. After going back, a fight that ends on the new contracts still pays, but the old Season doesn't score it.
 
 ## The bout
