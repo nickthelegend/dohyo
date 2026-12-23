@@ -4,7 +4,9 @@
  * Mines is played three times, for the three ways a fighter can take it, and has to show where the four worst coins were.
  * No account, no contract, no stake.
  *
- *   npx tsx e2e/practice.ts <out-dir> [--only=mines,rocket] [--size=390]
+ * With --still the browser asks for less movement: then the four turn over at once and the fighter doesn't hop.
+ *
+ *   npx tsx e2e/practice.ts <out-dir> [--only=mines,rocket] [--size=390] [--still]
  */
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
@@ -15,6 +17,7 @@ if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/practice.ts <o
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const only = arg("only")?.split(",");
 const size = Number(arg("size") ?? 0);
+const still = process.argv.includes("--still");
 mkdirSync(out, { recursive: true });
 
 const button = (p: Page, name: RegExp | string) => p.getByRole("button", { name });
@@ -132,14 +135,25 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   for (const [w, h] of [[390, 844], [1440, 900]] as const) {
     if (size && size !== w) continue;
-    const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(w < 900 ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, reducedMotion: still ? "reduce" : "no-preference", ...(w < 900 ? { deviceScaleFactor: 2, isMobile: true, hasTouch: true } : {}) });
     for (const [game, play] of Object.entries(PLAY)) {
       if (only && !only.includes(game)) continue;
       const p = await ctx.newPage();
       const errors: string[] = [];
       p.on("pageerror", (e) => errors.push(e.message));
       const look = async (as: string) => {
+        if (still && game === "mines") {
+          // In the picture right after the first of them, all four are there.
+          await p.locator(".g-mines .mine").first().waitFor({ timeout: 5_000 });
+          await p.waitForTimeout(60);
+          const n = await p.locator(".g-mines .mine").count();
+          if (n !== 4) (bad++, console.log(`BAD ${w} ${as}: only ${n} of 4 mines at once, with less movement`));
+        }
         await over(p);
+        if (still) {
+          const moves = await p.evaluate(`Promise.all([0, 40, 120, 240].map((ms) => new Promise((r) => setTimeout(() => r(Math.round(document.querySelector(".g-man").getBoundingClientRect().top)), ms)))).then((y) => new Set(y).size > 1)`);
+          if (moves) (bad++, console.log(`BAD ${w} ${as}: the fighter moves, with less movement`));
+        }
         await p.waitForTimeout(1_300);
         const got = (await p.evaluate(LOOK)) as { bad: string[]; n: number; how: string };
         const faults = [...got.bad, ...errors];
