@@ -113,7 +113,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
   // On a desk the stickers have room between the buttons, and the lines get their row.
-  const inDock = useMedia("(min-width: 1400px), (min-width: 1000px) and (max-width: 1239px)");
+  const roomy = useMedia("(min-width: 1400px), (min-width: 1000px) and (max-width: 1239px)");
   const s = useStore();
   const id = String(c.id);
   useEffect(() => store.watch(id), [id]);
@@ -157,6 +157,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const said = s.thread(clashChannel(id)).messages.length > 0;
   const [talking, setTalking] = useState(false);
   const column = beside && (talking || said || !(ha && hb));
+  const inDock = roomy || (beside && !column);
   const open = (what: NonNullable<typeof sheet>) => (what === "chat" && beside ? setTalking(true) : setSheet(what));
 
   return (

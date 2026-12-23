@@ -30,6 +30,9 @@ const OUT_LOW = { x: 452, z: 118, up: 480 };
 const NEARER = 0.22;
 /** A tall screen sees this much night above the picture. */
 const OVER = 260;
+/** A wide, low one sees this much of it left and right, so the heads stay below the names. */
+const BESIDE = 420;
+const WIDE = W + 2 * BESIDE;
 const STEP = 1 / 120;
 const TAU = Math.PI * 2;
 
@@ -631,7 +634,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     // On a phone with its browser's bars the names, the clock and the bar take 60% of the ring.
     const share = clamp(1 - names / vh, 0.36, 1);
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
-    w = clamp(Math.max(w * clamp(wide / 1.05, 0.78, 1.2), ((tall + low) / share) * wide), 420, Math.min(W, (H + OVER) * wide));
+    w = clamp(Math.max(w * clamp(wide / 1.05, 0.78, 1.2), ((tall + low) / share) * wide), 420, Math.min(WIDE, (H + OVER) * wide));
     const h = (snap ? w : cam.w) / wide;
     const [up, down] = [FLOOR - tall + h * (share - 0.5), FLOOR + low - h / 2];
     const y = up > down ? clamp(RING.y - TALL * 0.5 + h * (phase === "rest" ? -0.12 : 0.03), down, up) : (up + down) / 2;
@@ -639,7 +642,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     const flier = phase === "over" && since < AIR + 0.02 ? there().find((m) => !m.won && !m.landed) : undefined;
     const seat = flier && { ...body(flier), low: FLOOR + Math.max(46, flier.z + 34) };
     const over = 14 + rattle();
-    const need = seat ? Math.min(W, (H + OVER) * wide, (seat.low - seat.top + over) * wide) : 0;
+    const need = seat ? Math.min(WIDE, (H + OVER) * wide, (seat.low - seat.top + over) * wide) : 0;
     w = Math.max(w, need);
     if (snap) (cam.w = w), (cam.x = x), (cam.y = y), (snap = false);
     const rate = phase === "over" && since < 0.3 ? 9 : 3.2;
@@ -655,7 +658,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     // And whoever jumps for joy takes the picture up with them, so they never jump into the words above.
     const top = Math.min(...there().map((m) => (m.pose === "win" ? body(m).top : Infinity)));
     if (phase === "over" && !still) cam.y = Math.min(cam.y, top - rattle() - 3 + (0.5 - names / vh) * cam.h);
-    cam.cx = clamp(cam.x, cam.w / 2, W - cam.w / 2);
+    cam.cx = cam.w < W ? clamp(cam.x, cam.w / 2, W - cam.w / 2) : W / 2;
     cam.cy = clamp(cam.y, cam.h / 2 - OVER, H - cam.h / 2);
   }
 
@@ -838,6 +841,17 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       top.addColorStop(1, "rgba(0,5,7,0)");
       g.fillStyle = top;
       g.fillRect(-200, -4, W + 400, 194);
+    }
+    // And so do its sides, where the screen is wider than the picture.
+    if (cam.w > W) {
+      const soft = Math.min(240, cam.w - W + 40);
+      for (const [from, to] of [[0, soft], [W, W - soft]] as const) {
+        const side = g.createLinearGradient(from, 0, to, 0);
+        side.addColorStop(0, "#000507");
+        side.addColorStop(1, "rgba(0,5,7,0)");
+        g.fillStyle = side;
+        g.fillRect(Math.min(from, to) - 4, -OVER, soft + 8, H + OVER);
+      }
     }
     // Flashes from the seats.
     g.fillStyle = "#e9fdff";
