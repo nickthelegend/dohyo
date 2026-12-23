@@ -148,6 +148,8 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 
 Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's own and starts nothing.
 
+`agon`, the old name, stays in the contracts and the tags they check signatures against, in what a browser has saved, and in data files, because changing it there would break what people have signed or saved. Settings called `AGON_…` still work.
+
 ## Putting it online
 
 Nothing is hosted yet. Both halves are ready:
