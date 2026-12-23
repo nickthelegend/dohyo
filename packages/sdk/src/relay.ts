@@ -1,6 +1,6 @@
 /**
  * Fee-sponsored submission. The player signs only Soroban auth entries (passkey,
- * session key or keypair); the Agon relay (or the OZ relayer, same protocol)
+ * session key or keypair); the Dohyo relay (or the OZ relayer, same protocol)
  * wraps the host function in a tx it pays for. Simulate with a source that is
  * not the player so the player's auth comes back as an address credential.
  */

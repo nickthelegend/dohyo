@@ -103,7 +103,7 @@ function LatestCall() {
   );
 }
 
-/** What Agon's five contracts did lately, from the RPC, each line with its transaction. */
+/** What Dohyo's five contracts did lately, from the RPC, each line with its transaction. */
 function Events({ now }: { now: number }) {
   const ev = usePoll(() => recentEvents(20), [], 60_000);
   if (ev.loading && !ev.data) return <SkeletonRows n={5} h={56} />;

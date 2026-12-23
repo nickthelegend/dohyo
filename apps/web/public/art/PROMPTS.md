@@ -252,7 +252,7 @@ Original 2D hand-inked anime fighting-game illustration with the finish of premi
 
 
 # v2: black, electric cyan and laurel gold (Dec 19 2026)
-Nick asked for new theme colours so Agon stops reading like Clashy. Every v1 image above was regenerated with OpenAI's image model through the Codex CLI image tool (`gpt-6.2-astra`, headless, `assets-codex.sh`). For the existing images the tool edited our own v1 file of the same name (recolour only: same subject, pose and framing); four new images were drawn for the v2 landing (`stadium`, `stakes-scale`, `oracle-lighthouse`, `podium`) with the recoloured Glaux as the character reference. `rank-bronze` was made twice: the first recolour turned the bronze disc cyan, so it was redone with the disc kept bronze. Files were then trimmed, resized and converted to WebP (`og.jpg`, `mark-512.png`, `icon-64.png` derived as before). Below are the prompts the tool recorded for each file. Art direction: [docs/ART.md](../../../../docs/ART.md).
+Every v1 image above was made again in new colours with OpenAI's image model, through the Codex CLI image tool (`gpt-6.2-astra`). For the existing images the tool edited our own v1 file of the same name (recolour only: same subject, pose and framing); four new images were drawn for the v2 landing (`stadium`, `stakes-scale`, `oracle-lighthouse`, `podium`) with the recoloured Glaux as the character reference. `rank-bronze` was made twice: the first recolour turned the bronze disc cyan, so it was redone with the disc kept bronze. Files were then trimmed, resized and converted to WebP (`og.jpg`, `mark-512.png`, `icon-64.png` derived as before). Below are the prompts the tool recorded for each file. Art direction: [docs/ART.md](../../../../docs/ART.md).
 
 Shared style line:
 

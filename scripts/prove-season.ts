@@ -109,7 +109,7 @@ async function play(): Promise<Proof> {
       const s = statusOf((await reader.clash.get(id)).status);
       if (s === "Settled" || s === "Refunded") break;
       if (i > 60) throw new Error(`clash #${id} is still ${s}`);
-      // A running Agon keeper usually settles first; if none does, this account settles it.
+      // A running Dohyo keeper usually settles first; if none does, this account settles it.
       if (i >= 6) {
         try {
           await send(`Settled clash #${id}`, reader.clash.h, reader.clash.settle(id), a);

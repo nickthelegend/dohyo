@@ -1,6 +1,6 @@
 /**
- * Copied from Lathra's SDK (projects/lathra, packages/sdk/src/beacon.ts, MIT,
- * same author), whose deployed beacon contract Agon's Royale uses.
+ * Copied from Lathra's SDK (packages/sdk/src/beacon.ts there, MIT,
+ * same author), whose deployed beacon contract Dohyo's Royale uses.
  *
  * drand quicknet beacon: fetch rounds, convert them to the uncompressed point
  * encoding Soroban's BLS12-381 host functions take, and check them off chain

@@ -1,6 +1,6 @@
 /**
- * Agon's port of Clashy's styled kit (projects/clashy/app/src/ui/kit.tsx): the same pieces and names,
- * rebuilt for the DOM. Every screen is built from these. The art they show is Agon's (docs/ART.md).
+ * Dohyo's port of Clashy's styled kit: the same pieces and names,
+ * rebuilt for the DOM. Every screen is built from these. The art they show is Dohyo's (docs/ART.md).
  */
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
@@ -326,7 +326,7 @@ export function AreaChart({ values, labels, h = 220, color, startAt = 0, from: o
   );
 }
 
-/* ---------- ranks (Agon's own thresholds, from on-chain wins) ---------- */
+/* ---------- ranks (Dohyo's own thresholds, from on-chain wins) ---------- */
 export type Tier = "straw" | "bronze" | "silver" | "gold" | "cyan" | "black";
 export const RANKS: { t: Tier; label: string; at: number }[] = [
   { t: "straw", label: "Straw", at: 0 },

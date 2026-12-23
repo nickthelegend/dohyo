@@ -1,6 +1,6 @@
 /**
  * Stickers and emoji for every chat. A sticker travels as "pack/name", and both packs are the game's own art. The emoji
- * list is emojibase-data (MIT) as Clashy prepared it, and `jumbo` and `backspace` are Clashy's too (projects/clashy).
+ * list is emojibase-data (MIT) as Clashy prepared it, and `jumbo` and `backspace` are Clashy's too.
  */
 import { ART, STICKERS } from "../art";
 

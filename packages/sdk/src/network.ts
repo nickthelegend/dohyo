@@ -29,7 +29,7 @@ export const TESTNET = {
 
 export type Network = typeof TESTNET;
 
-/** The 300 s oracle boundary every Agon mode settles on. */
+/** The 300 s oracle boundary every Dohyo mode settles on. */
 export const RESOLUTION = 300;
 
 export const STROOPS = 10_000_000n;

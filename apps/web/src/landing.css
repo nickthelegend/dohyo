@@ -1,4 +1,4 @@
-/* Agon's landing: the scene is the page, the type sits in its empty sky. Readex Pro, black, cyan, gold for money won. */
+/* Dohyo's landing: the scene is the page, the type sits in its empty sky. Readex Pro, black, cyan, gold for money won. */
 .lx { font-family: var(--display); background: var(--bg); overflow-x: hidden; }
 .lx .num { font-variant-numeric: tabular-nums; }
 .lx-wrap { width: 100%; max-width: 1360px; margin: 0 auto; padding: 0 40px; }

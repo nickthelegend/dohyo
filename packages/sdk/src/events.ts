@@ -1,4 +1,4 @@
-/** Recent on-chain activity: every Agon contract's events from Soroban RPC. */
+/** Recent on-chain activity: every Dohyo contract's events from Soroban RPC. */
 import { rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { server } from "./chain.js";
 import { DEPLOYMENT, allSets, type Game } from "./sets.js";
@@ -18,7 +18,7 @@ export interface ArenaEvent {
   path?: string;
 }
 
-/** Ledger of the first Agon contract deploy (deployments/testnet.json, clash.deployLedger). */
+/** Ledger of the first Dohyo contract deploy (deployments/testnet.json, clash.deployLedger). */
 export const FIRST_DEPLOY_LEDGER = 6_298_740;
 
 const sym = (v: xdr.ScVal) => {
@@ -84,7 +84,7 @@ export function eventFilters(games: Game[], squads = false): rpc.Api.EventFilter
 export const cursorLedger = (cursor: string) => Number(BigInt(cursor.split("-")[0]) >> 32n);
 
 /**
- * The newest contract events across the Agon contracts, newest first.
+ * The newest contract events across the Dohyo contracts, newest first.
  * Looks back `ledgers` ledgers (about 5 s each; RPC keeps roughly 7 days).
  */
 export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaEvent[]> {

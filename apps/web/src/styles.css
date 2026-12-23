@@ -1,5 +1,5 @@
 /*
- * Agon's base kit: tokens, type, the shell, buttons, form controls, sheets and states. The screens are in arena.css.
+ * Dohyo's base kit: tokens, type, the shell, buttons, form controls, sheets and states. The screens are in arena.css.
  * One action colour (electric cyan, "your corner"), bone white for the rival's corner, straw gold only for winners, pots
  * and trophies, green and red only for price up and down. Flat: nothing glows and nothing is bevelled.
  */
@@ -274,7 +274,7 @@ i, em { font-style: normal; }
   background: var(--s2);
 }
 
-/* the wordmark: agon in heavy italic, like clashy's */
+/* the wordmark: the name in heavy italic, like clashy's */
 .wordmark {
   min-height: 44px;
   font-family: var(--font);

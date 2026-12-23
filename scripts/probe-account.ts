@@ -1,7 +1,7 @@
 /**
  * The smart-account auth path without a browser: an OZ smart account whose
  * default rule is one Ed25519 key, then a Rooms deposit (two auth contexts:
- * deposit + the XLM transfer under it) and a bet, both relayed by the Agon
+ * deposit + the XLM transfer under it) and a bet, both relayed by the Dohyo
  * server. Prints the simulation's diagnostic events if a step fails. Session
  * rules need the kit's admin path, so the browser e2e covers those.
  *

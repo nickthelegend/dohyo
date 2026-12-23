@@ -1,6 +1,6 @@
 /**
  * Live relay check: the deployer (a plain G-account, address-credential auth)
- * creates the demo "XLM · 5 min" room; the Agon relay pays the fee.
+ * creates the demo "XLM · 5 min" room; the Dohyo relay pays the fee.
  */
 import "../packages/sdk/src/old-names.ts";
 import { RoomsApi, signAuthWithKeypair, relay, market, txUrl } from "../packages/sdk/src/index.ts";

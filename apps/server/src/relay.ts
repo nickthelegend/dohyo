@@ -5,7 +5,7 @@
  * player's authority: it only submits auth entries the player's passkey or
  * session key already signed, and the network re-checks them.
  *
- * It sponsors only: calls into Agon's own contracts, XLM SAC transfers,
+ * It sponsors only: calls into Dohyo's own contracts, XLM SAC transfers,
  * smart accounts changing their own keys and rules (session keys), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */

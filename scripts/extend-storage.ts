@@ -1,5 +1,5 @@
 /**
- * Pay testnet storage rent for Agon's contracts from outside, without redeploying.
+ * Pay testnet storage rent for Dohyo's contracts from outside, without redeploying.
  *
  * Every write tops the contract's instance and code back up to 30 days (clash, rooms, royale) or 60 (season,
  * squads), so the first write after a few quiet days pays for all of them at once. When testnet rent spikes, that can

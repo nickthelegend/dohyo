@@ -1,5 +1,5 @@
 /**
- * Accounts created by Agon's own scripts, so the UI can label them honestly.
+ * Accounts created by Dohyo's own scripts, so the UI can label them honestly.
  * `pnpm demo` (e2e/demo.ts) drives three browser players named Ada, Bo and Cy, each a real passkey
  * smart account on testnet; `scripts/probe-account.ts` makes the "Probe" accounts. Their games are
  * real transactions, but they are not other people, so every place a name shows marks them.

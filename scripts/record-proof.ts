@@ -1,6 +1,6 @@
 /**
- * Adds to deployments/proof.json every Agon contract event still in Soroban RPC's window (one row per
- * transaction), plus the transactions in scripts/proof-extra.json that emit no Agon event. RPC keeps about a
+ * Adds to deployments/proof.json every Dohyo contract event still in Soroban RPC's window (one row per
+ * transaction), plus the transactions in scripts/proof-extra.json that emit no Dohyo event. RPC keeps about a
  * week, so rows already in the file stay: this only ever adds. `pnpm verify` then checks each hash on Horizon.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";

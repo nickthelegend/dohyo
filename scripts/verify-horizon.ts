@@ -1,5 +1,5 @@
 /**
- * One-command proof check: every transaction Agon claims (contract uploads and
+ * One-command proof check: every transaction Dohyo claims (contract uploads and
  * deploys from deployments/testnet.json, every transaction in
  * deployments/proof.json, the season payout proof and the storage payments) is looked up on Horizon testnet and must be
  * `successful: true`. Exits 1 if any is missing or failed. It also warns when the accounts behind the game can't pay

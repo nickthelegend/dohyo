@@ -1,5 +1,5 @@
 /**
- * Contract access for Agon: typed reads (simulations, no fee) and assembled
+ * Contract access for Dohyo: typed reads (simulations, no fee) and assembled
  * write transactions that any signer can finish: a Stellar keypair (keeper,
  * scripts), a passkey smart account (kit.signAndSubmit) or a session key
  * (signAuthEntryWithSigners + relay).

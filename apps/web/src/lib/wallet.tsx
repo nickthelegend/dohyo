@@ -1,6 +1,6 @@
 /**
  * Passkey accounts: an OpenZeppelin smart account per player, created and
- * signed with smart-account-kit. Every write is fee-sponsored by the Agon relay
+ * signed with smart-account-kit. Every write is fee-sponsored by the Dohyo relay
  * (the player signs only the Soroban auth entry). Rooms can also run on a
  * session key: an Ed25519 key held by this browser, added to the account as a
  * context rule that only covers calls to the Rooms contract and expires.

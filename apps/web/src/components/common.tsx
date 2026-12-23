@@ -40,7 +40,7 @@ export function ContractLink({ id }: { id: string }) {
   );
 }
 
-/* ---- display names (off-chain, set by each player on the Agon server) ---- */
+/* ---- display names (off-chain, set by each player on the Dohyo server) ---- */
 const NamesCtx = createContext<Record<string, string>>({});
 const none = new Map<string, Squad>();
 /** Every squad with a vault, by the vault's address: the account that fights for it. */
@@ -179,7 +179,7 @@ export function CoinPicker({ value, onChange, offered, label, few = QUICK.length
   );
 }
 
-/** What a tap costs: the passkey signs, Agon's relay pays the testnet fee. */
+/** What a tap costs: the passkey signs, Dohyo's relay pays the testnet fee. */
 export function SignNote() {
   // While it is being signed the sheet shows the price itself.
   if (useWallet().fee) return null;

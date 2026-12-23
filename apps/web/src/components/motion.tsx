@@ -3,7 +3,7 @@ import { Link, type LinkProps } from "react-router-dom";
 import { AnimatePresence, cubicBezier, PresenceContext, type HTMLMotionProps, LazyMotion, m, MotionConfig, MotionGlobalConfig, useReducedMotion } from "motion/react";
 
 /**
- * Agon's motion, in one place, on top of the Clashy port's CSS. Motion only:
+ * Dohyo's motion, in one place, on top of the Clashy port's CSS. Motion only:
  * nothing here sets a colour, a size, a font or art. When the OS asks for less movement nothing animates at all:
  * every change lands at once, fades included.
  *

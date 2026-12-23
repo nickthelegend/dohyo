@@ -1,5 +1,5 @@
 /**
- * Agon's landing. The first screen is a real fight: the arena from edge to edge with the clash that is on right now,
+ * Dohyo's landing. The first screen is a real fight: the arena from edge to edge with the clash that is on right now,
  * its clock, its scores and one button. Below it, one settled fight drawn from its two bell prices, the live counts,
  * the four modes, the proof (contracts and real transactions on stellar.expert) and the questions. Every number,
  * player and transaction on this page is read from Stellar testnet or taken from deployments/proof.json.

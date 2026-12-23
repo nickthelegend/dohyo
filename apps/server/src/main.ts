@@ -1,5 +1,5 @@
 /**
- * Agon server: the fee-sponsoring relay, the keeper, the house bots, and the
+ * Dohyo server: the fee-sponsoring relay, the keeper, the house bots, and the
  * off-chain parts that are labelled as such in the app (room chat, the squad
  * signing inbox, share cards, the optional Haiku coach).
  */

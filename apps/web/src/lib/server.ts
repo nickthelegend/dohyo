@@ -1,4 +1,4 @@
-/** The Agon server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
+/** The Dohyo server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
 import { PRODUCT } from "@dohyo/sdk";
 
 /** Set VITE_DOHYO_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */

@@ -1,5 +1,5 @@
 /*
- * Agon's screens. A screen is a scene drawn to the edges of the column with one `.bar` over it and one `.dock` under
+ * Dohyo's screens. A screen is a scene drawn to the edges of the column with one `.bar` over it and one `.dock` under
  * it; whatever else it knows is a plain list on hairlines, or in a sheet.
  */
 .screen { position: relative; container-type: inline-size; min-height: 100vh; min-height: 100dvh; padding-bottom: 112px; }

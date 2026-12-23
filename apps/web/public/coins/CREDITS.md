@@ -1,8 +1,8 @@
 # Market marks
 
 These marks name the real markets a fighter can back. They are not generated art, and no endorsement is
-implied: each trademark belongs to its owner. They were copied from the same files Clashy uses, in
-`clashy-base/app/assets/coins/` (see its CREDITS.md), and from Magen's chain icons.
+implied: each trademark belongs to its owner. They are the same files our earlier
+games use; where each one comes from is in the table.
 
 | File | Market | Source | Rights |
 |---|---|---|---|
