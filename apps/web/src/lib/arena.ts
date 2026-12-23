@@ -1,4 +1,4 @@
-/** Shared reads for the Clashy-style screens: every list here comes from the Clash and Royale contracts. */
+/** Shared reads for the screens: every list here comes from the Clash and Royale contracts. */
 import { Agon, RESOLUTION, closesAt, statusOf, type Clash, type Royale } from "@dohyo/sdk";
 import { usePoll } from "./hooks";
 
@@ -40,7 +40,7 @@ export interface Ranked {
 }
 /**
  * The all-time board, computed from settled on-chain results only: a Clash win is +25 points, a loss −15
- * (Clashy's ladder rule), a Royale win +40. Net is XLM won minus XLM lost in those results.
+ * (our own ladder rule), a Royale win +40. Net is XLM won minus XLM lost in those results.
  */
 export function rankPlayers(clashes: Clash[], royales: Royale[]): Ranked[] {
   const m = new Map<string, Ranked>();

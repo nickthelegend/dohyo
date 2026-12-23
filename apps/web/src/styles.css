@@ -274,7 +274,7 @@ i, em { font-style: normal; }
   background: var(--s2);
 }
 
-/* the wordmark: the name in heavy italic, like clashy's */
+/* the wordmark: the name in heavy italic */
 .wordmark {
   min-height: 44px;
   font-family: var(--font);

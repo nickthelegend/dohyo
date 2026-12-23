@@ -1,5 +1,5 @@
 /**
- * Dohyo's port of Clashy's styled kit: the same pieces and names,
+ * Dohyo's kit, ported from an earlier project of ours (the README's disclosure): the same pieces and names,
  * rebuilt for the DOM. Every screen is built from these. The art they show is Dohyo's (docs/ART.md).
  */
 import { useId, useState, type ReactNode } from "react";
@@ -19,7 +19,7 @@ export function Avatar({ address, size = 40, ring, className }: { address?: stri
 }
 
 /* ---------- money ---------- */
-/** "12.40 XLM" with the decimals dimmed, like Clashy's Money. */
+/** "12.40 XLM" with the decimals dimmed. */
 export function Money({ stroops, size = 26, unit = "XLM", shown = 2, className }: { stroops: bigint | number; size?: number; unit?: string; shown?: number; className?: string }) {
   // Counts up from 0 if on screen at first render (see useCountUp); later balance changes show at once.
   const [ref, n] = useCountUp(Number(stroops));
@@ -106,7 +106,7 @@ export function Chips<K extends string | number>({ items, value, onChange, light
     </div>
   );
 }
-/** Clashy's stake picker: a dark track, the chosen option a white pill. */
+/** The stake picker: a dark track, the chosen option a white pill. */
 /** `unit` is written once, after the numbers, and still read out with each of them. */
 export function Seg<K extends string | number>({ items, value, onChange, label, sm, unit }: { items: { key: K; label: ReactNode; disabled?: boolean }[]; value: K; onChange: (k: K) => void; label: string; sm?: boolean; unit?: string }) {
   const pill = useId();
@@ -126,7 +126,7 @@ export function Seg<K extends string | number>({ items, value, onChange, label, 
     </div>
   );
 }
-/** Up / Down, as Clashy's big Long / Short buttons. */
+/** Up / Down, as two big buttons. */
 export function DirPick({ up, onChange, sm, lockUp, lockDown }: { up: boolean; onChange: (up: boolean) => void; sm?: boolean; lockUp?: boolean; lockDown?: boolean }) {
   return (
     <div className={`dir ${sm ? "sm" : ""}`} data-tour="dir" role="group" aria-label="Direction">
@@ -252,7 +252,7 @@ export function SkeletonRows({ n = 3, h = 70 }: { n?: number; h?: number }) {
   );
 }
 
-/* ---------- charts (Clashy PriceChart: area, dashed start line, end label; crosshair on hover/touch) ---------- */
+/* ---------- charts (area, dashed start line, end label; crosshair on hover/touch) ---------- */
 export function AreaChart({ values, labels, h = 220, color, startAt = 0, from: origin = "start", fmt = (v: number) => formatUsd(v), ariaLabel }: { values: number[]; labels?: string[]; h?: number; color?: string; startAt?: number; from?: string; fmt?: (v: number) => string; ariaLabel: string }) {
   const id = useId().replace(/:/g, "");
   const [hover, setHover] = useState<number | null>(null);

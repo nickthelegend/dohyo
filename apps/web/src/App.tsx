@@ -78,7 +78,7 @@ function NotFound() {
   );
 }
 
-/** Clashy's tabs layout: sidebar and one wide column on a desk, column and tab bar on a phone. */
+/** The tabs' layout: sidebar and one wide column on a desk, column and tab bar on a phone. */
 function Shell() {
   const { pathname } = useLocation();
   // The exiting page keeps the outlet it was rendered with while it fades out.
