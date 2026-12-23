@@ -234,7 +234,7 @@ export function ErrorLine({ msg, onRetry, retry = "Retry" }: { msg: string; onRe
         <div>{msg}</div>
         {cantPay(msg) && <PastFight />}
         {onRetry && (
-          <button className="btn sm ghost" style={{ marginTop: 8 }} onClick={onRetry}>
+          <button className="btn sm ghost" onClick={onRetry}>
             {retry}
           </button>
         )}

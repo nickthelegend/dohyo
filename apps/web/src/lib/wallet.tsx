@@ -129,6 +129,8 @@ function message(e: unknown): string {
   const any = e as { message?: string; error?: { message?: string } };
   const text = String(any?.error?.message ?? any?.message ?? e);
   if (/NotAllowedError|The operation either timed out or was not allowed/.test(text)) return "The passkey prompt was cancelled or timed out.";
+  // What browsers and the Stellar SDK say when nothing answered. A call that was on its way may still have arrived, so this doesn't claim otherwise.
+  if (/^(TypeError: )?(Failed to fetch|Load failed|NetworkError|Network Error|fetch failed)/i.test(text)) return "No connection to Dohyo's server or to Stellar. Try again in a minute.";
   return text.length > 400 ? text.slice(0, 400) + "…" : text;
 }
 

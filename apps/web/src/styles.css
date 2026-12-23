@@ -416,13 +416,18 @@ i, em { font-style: normal; }
 .out .past { font-size: 16px; color: var(--muted); }
 .err { display: flex; gap: 12px; align-items: flex-start; background: #1d0b0c; color: #ffb1ab; border-radius: 14px; padding: 14px 16px; font-size: 16px; overflow-wrap: anywhere; }
 .err .x { font-weight: 800; color: var(--down); }
-.err .btn { margin-top: 10px; }
+.err .btn { margin-top: 8px; }
 .skel { border-radius: 18px; background: linear-gradient(90deg, var(--s3) 0%, var(--s1) 50%, var(--s3) 100%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; display: inline-block; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.toast { position: fixed; z-index: 60; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); }
-@media (min-width: 900px) { .toast { bottom: 24px; } }
+/* On a phone at the top edge: the header can wait, the price, Up, Down and the button can't. */
+.toast { position: fixed; z-index: 60; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); width: min(520px, calc(100% - 24px)); }
+.toast .err .grow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toast .err .grow > :first-child { flex: 1 1 180px; }
+.toast .err .btn { margin-top: 0; }
+.toast .err .past { flex-basis: 100%; }
+@media (min-width: 900px) { .toast { top: auto; bottom: 24px; } }
 /* An open sheet shows the same line itself. */
 body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .fee-line { width: fit-content; margin: 0 auto; padding: 12px 18px; border-radius: 14px; background: var(--s2); color: var(--ink); font-size: 16px; }
@@ -478,6 +483,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 
 /* ---------- chat ---------- */
 .coach-list { display: flex; flex-direction: column; gap: 8px; max-height: 46vh; overflow-y: auto; }
+.coach-list > * { scroll-margin-bottom: 20px; }
 .bubble { max-width: 86%; align-self: flex-start; padding: 10px 14px; border-radius: 18px 18px 18px 6px; background: var(--s2); font-size: 16px; overflow-wrap: anywhere; }
 .bubble.mine { align-self: flex-end; background: var(--brand); color: var(--on-brand); border-radius: 18px 18px 6px 18px; }
 .bubble.tool { font-size: 14px; }

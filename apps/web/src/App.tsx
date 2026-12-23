@@ -42,6 +42,8 @@ function ScrollTop() {
 function Notice() {
   const w = useWallet();
   const still = useReducedMotion();
+  // It comes in from the edge it stands at: the top one on a phone, where it covers no price and no button.
+  const from = still ? 0 : matchMedia("(min-width: 900px)").matches ? 16 : -16;
   return (
     <AnimatePresence>
       {(w.error || w.fee || w.more) && (
@@ -49,9 +51,9 @@ function Notice() {
           key="toast"
           className="toast"
           // .toast centres itself with translateX(-50%); motion owns the transform now, so it keeps that x.
-          initial={{ opacity: 0, x: "-50%", y: still ? 0 : 16 }}
+          initial={{ opacity: 0, x: "-50%", y: from }}
           animate={{ opacity: 1, x: "-50%", y: 0, transition: SPRING }}
-          exit={{ opacity: 0, x: "-50%", y: still ? 0 : 16, transition: { duration: 0.16 } }}
+          exit={{ opacity: 0, x: "-50%", y: from, transition: { duration: 0.16 } }}
         >
           {w.error ? <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" /> : w.more ? <MoreLine /> : w.fee && <FeeLine xlm={w.fee} />}
         </m.div>
