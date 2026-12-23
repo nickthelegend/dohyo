@@ -6,6 +6,8 @@
  */
 import type { Cut, Look } from "./cut";
 import type { Pose } from "../fighters";
+import type { GoalLevel } from "@agon/sdk";
+import { handful, saltOf } from "./salt";
 
 const W = 1536;
 const H = 1024;
@@ -119,6 +121,8 @@ export interface Bout {
   to(phase: Exclude<Phase, "over">, o?: { at?: number; cut?: boolean }): void;
   end(winner: Side, cut?: boolean): void;
   score(lead: number, near?: number): void;
+  /** Which salt each of them throws. */
+  salts(a: GoalLevel, b: GoalLevel): void;
   cheer(side: Side, combo?: number): void;
   /** How much of the picture's top the names take, in CSS pixels: heads stay below it. */
   under(px: number): void;
@@ -174,6 +178,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
   const pair = { x: RING.x, v: 0 };
   const cam = { x: RING.x, y: 560, w: 900, h: 560, cx: RING.x, cy: 560 };
   const spirit = { a: 0, b: 0 };
+  const salts: Record<Side, GoalLevel> = { a: 0, b: 0 };
   let bits: Bit[] = [];
   let flashes: { x: number; y: number; t: number }[] = [];
   let waves: { x: number; y: number; t: number }[] = [];
@@ -223,13 +228,13 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
 
   /* ---- what flies about ---- */
   const shake = (v: number) => (trauma = still ? 0 : Math.min(1, trauma + v));
-  const add = (n: number, make: () => Bit) => {
-    if (!still) for (let i = 0; i < n; i++) bits.push(make());
+  const add = (n: number, make: (i: number) => Bit) => {
+    if (!still) for (let i = 0; i < n; i++) bits.push(make(i));
   };
   const puff = (x: number, dir: number, n = 6, power = 1, z = 0) =>
     add(Math.round(n * 1.7), () => ({ k: "dust", x: x + rand(-34, 34), y: FLOOR + z + rand(-12, 6), vx: dir * rand(40, 300) * power + rand(-60, 60), vy: -rand(30, 190) * power, r: rand(4, 14) * (0.7 + power * 0.4), life: 0, long: rand(0.4, 0.8), back: Math.random() < 0.4 }));
   const sweat = (x: number, y: number, n = 5) => add(n, () => ({ k: "drop", x, y, vx: rand(-380, 380), vy: -rand(180, 520), r: rand(3, 6), life: 0, long: rand(0.4, 0.8) }));
-  const salt = (m: Man) => add(46, () => ({ k: "salt", x: m.x + m.dir * 60, y: RING.y - 200, vx: m.dir * rand(60, 420), vy: -rand(240, 620), r: rand(2.5, 6), life: 0, long: rand(0.8, 1.3), floor: FLOOR + rand(-20, 50) }));
+  const salt = (m: Man) => add(handful(salts[m.side], 46), (i) => ({ k: "salt", c: saltOf(salts[m.side], i), x: m.x + m.dir * 60, y: RING.y - 200, vx: m.dir * rand(60, 420), vy: -rand(240, 620), r: rand(2.5, 6), life: 0, long: rand(0.8, 1.3), floor: FLOOR + rand(-20, 50) }));
   const cushions = (n: number) =>
     add(n, () => {
       const left = Math.random() < 0.5;
@@ -753,7 +758,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
       g.fill();
     } else if (p.k === "salt") {
       g.globalAlpha = 1 - k * k;
-      g.fillStyle = "#fff";
+      g.fillStyle = p.c!;
       g.fillRect(-p.r / 2, -p.r / 2, p.r, p.r);
     } else if (p.k === "coin") {
       g.globalAlpha = clamp((1 - k) * 4, 0, 1);
@@ -974,6 +979,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     },
     to,
     end,
+    salts: (a, b) => void ((salts.a = a), (salts.b = b)),
     score(v, close = 0) {
       stir = Math.min(1, stir + Math.abs(v - lead) * 5 * (1 - pace));
       lead = v;

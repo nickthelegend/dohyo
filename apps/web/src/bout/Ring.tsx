@@ -3,6 +3,7 @@
  * stands there, where the fight is and how far ahead somebody is; it never works out who won.
  */
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import type { GoalLevel } from "@agon/sdk";
 import type { Wrestler } from "../fighters";
 import { feel, feelOn, setFeel } from "../lib/feel";
 import { useMedia } from "../lib/hooks";
@@ -38,6 +39,8 @@ export interface RingProps {
   coins?: boolean;
   /** What to call out when the lead changes hands: "You lead!" */
   leads: Record<Side, string>;
+  /** Whose small goals gave their salt a colour. */
+  salts?: Record<Side, GoalLevel>;
   label: string;
   /** Names, clock and the like. The words keep clear of it. */
   children?: ReactNode;
@@ -46,7 +49,7 @@ export interface RingProps {
 const RING = "/art/ring-night.webp";
 type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean; left?: string };
 
-export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, label, children }: RingProps) {
+export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, salts, label, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -107,6 +110,9 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bout, ida, idb, late, winner]);
+
+  const [sa, sb] = [salts?.a ?? 0, salts?.b ?? 0];
+  useEffect(() => bout?.salts(sa, sb), [bout, sa, sb]);
 
   /* ---- where the fight is ---- */
   const begun = useRef<Bout | null>(null);

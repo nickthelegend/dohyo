@@ -1,5 +1,5 @@
 /** What the ring needs to know about a real fight besides its two scores. Pure, so the tests can walk through it. */
-import { PULL, leadOf, type TechniqueId } from "@agon/sdk";
+import { PULL, leadOf, type GoalLevel, type TechniqueId } from "@agon/sdk";
 import type { Phase as Fight } from "../lib/arena";
 import type { Phase } from "./engine";
 
@@ -10,8 +10,10 @@ export interface BoutFacts {
   technique: TechniqueId | null;
   /** Whether the Season contract gave points for it. Null until it has said so. */
   counted: boolean | null;
+  /** The colour of the salt in each corner (salt.ts). Looks, nothing else. */
+  looks: { a: GoalLevel; b: GoalLevel };
 }
-export const NO_FACTS: BoutFacts = { pull: null, technique: null, counted: null };
+export const NO_FACTS: BoutFacts = { pull: null, technique: null, counted: null, looks: { a: 0, b: 0 } };
 
 /** From -1 (b far ahead) to 1; level while a score is missing. */
 export const leadIn = (a: number | null, b: number | null, pull: number | null) => (a === null || b === null ? 0 : leadOf(a, b, pull ?? PULL));

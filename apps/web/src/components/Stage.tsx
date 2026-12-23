@@ -128,6 +128,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
         winner={decided ? ahead : null}
         pace={0.22}
         coins
+        salts={facts.looks}
         leads={{ a: nameA === "You" ? "You lead!" : `${nameA} leads!`, b: nameB === "You" ? "You lead!" : `${nameB} leads!` }}
         label={`${nameA} against ${nameB || "an open corner"}`}
       >

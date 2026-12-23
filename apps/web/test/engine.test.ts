@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Look } from "../src/bout/cut";
 import { createBout, type Options } from "../src/bout/engine";
+import { SALT } from "../src/bout/salt";
 import measured from "./fighters.json";
 
 /** The engine on a canvas that draws nothing, with its clock wound by hand. The sizes are those of the real drawings. */
@@ -20,8 +21,10 @@ const wind = (s: number, step = 1 / 60) => {
 /** The same dice in every run, so two bouts can be compared. */
 const dice = (seed: number) => vi.spyOn(Math, "random").mockImplementation(() => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646);
 let sheet = [1000, 500];
+/** Every colour the canvas was given. */
+let inks = new Set<unknown>();
 const paper = () => {
-  const ink: unknown = new Proxy(() => undefined, { get: (_, k) => (k === "createLinearGradient" || k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : () => undefined), set: () => true });
+  const ink: unknown = new Proxy(() => undefined, { get: (_, k) => (k === "createLinearGradient" || k === "createRadialGradient" ? () => ({ addColorStop: () => undefined }) : () => undefined), set: (_, k, v) => (k === "fillStyle" && inks.add(v), true) });
   return { getContext: () => ink, clientWidth: sheet[0], clientHeight: sheet[1], width: 0, height: 0 } as unknown as HTMLCanvasElement;
 };
 const ring = (o: Partial<Options> = {}) => createBout(paper(), { ring: {} as HTMLImageElement, a: lookOf("hana"), b: lookOf("iwao"), ...o });
@@ -37,6 +40,7 @@ beforeEach(() => {
   clock = 1_000;
   next = null;
   sheet = [1000, 500];
+  inks = new Set();
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => ((next = f), 1));
   vi.stubGlobal("cancelAnimationFrame", () => (next = null));
   vi.stubGlobal("window", { devicePixelRatio: 1 });
@@ -74,6 +78,25 @@ describe("the bout's engine", () => {
         expect(far, `${p} at ${lead}`).toBeLessThan(75);
         b.stop();
       }
+  });
+  it("throws the salt each of them has earned, and moves nobody by it", () => {
+    const bout = (salts?: [0 | 1 | 2 | 3, 0 | 1 | 2 | 3]) => {
+      dice(11);
+      clock = 1_000;
+      inks = new Set();
+      const b = ring({ pace: 1 });
+      if (salts) b.salts(...salts);
+      b.to("ready");
+      wind(2.8);
+      const { a, b: other, lead } = b.see();
+      b.stop();
+      return { colours: [...inks].filter((c) => Object.values(SALT).flat().includes(c as string)).sort(), at: [a!.x, other!.x, lead] };
+    };
+    const plain = bout();
+    expect(plain.colours).toEqual(["#ffffff"]);
+    const dressed = bout([1, 2]);
+    expect(dressed.colours).toEqual([...SALT[1], ...SALT[2]].sort());
+    expect(dressed.at).toEqual(plain.at);
   });
   it("shows every head below the names and every foot above the lower edge, on a phone and on a desk", () => {
     const out: string[] = [];
