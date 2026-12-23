@@ -15,8 +15,8 @@ export function Fit({ text, w, h, most, least }: { text: string; w: number; h: n
   const { lines, size } = useMemo(() => fit(text, emOf(600, SPACING), { w, h, most, least }), [text, w, h, most, least, fonts]);
   return (
     <span className="fit" title={lines.join(" ") === text ? undefined : text} style={{ fontSize: size, lineHeight: `${h / lines.length}px`, letterSpacing: `${SPACING}em` }}>
-      {lines.map((line) => (
-        <span key={line}>{line} </span>
+      {lines.map((line, i) => (
+        <span key={i}>{line} </span>
       ))}
     </span>
   );
