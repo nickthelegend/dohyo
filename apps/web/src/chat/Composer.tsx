@@ -1,11 +1,13 @@
 /** Where you write: a field that grows, names after "@", the keyboard, the + menu, and one tap for 🔥 when it is empty. */
 import { ART } from "../art";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
 import { SOCIAL_LIMITS, SocialError, type CardRef, type Person } from "@dohyo/sdk";
 import { social, store, type Shown } from "../lib/social";
 import { useMedia } from "../lib/hooks";
 import { KindTag } from "../components/common";
 import { Avatar } from "../components/ui";
+import type { WRITE } from "./layout";
 import { Icon } from "./Message";
 import { Picker, type Tab } from "./Picker";
 
@@ -41,6 +43,16 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
   const typed = useRef(0);
   const touch = useMedia("(pointer: coarse)");
   const box = useRef<HTMLDivElement>(null);
+  // A click on the channel's link brings you into its field with the page, at the end of what you had begun here. Not
+  // where that would bring up a keyboard.
+  const { state, key: visit } = useLocation();
+  const write = !touch && !!(state as Partial<typeof WRITE> | null)?.write;
+  useLayoutEffect(() => {
+    const f = field.current;
+    if (!write || !f) return;
+    f.focus({ preventScroll: true });
+    f.setSelectionRange(f.value.length, f.value.length);
+  }, [write, visit]);
 
   useLayoutEffect(() => {
     const f = field.current;

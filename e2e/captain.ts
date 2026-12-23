@@ -39,6 +39,23 @@ async function main() {
     ok(true, "Kai sees Ivy typing");
     await ivy.page.locator(".writer textarea").fill("");
 
+    // Fast, as people do it: half a sentence here, a click on another channel, and on with the keys without a click into its
+    // field. All of it belongs there, and the half sentence stays here.
+    await ivy.page.locator(".writer textarea").fill("half a thought");
+    const fast = `straight on ${stamp}`;
+    await ivy.page.getByRole("link", { name: /calls/ }).first().click();
+    // The field takes keys 8 to 36 ms after the click, measured. A hand needs longer than this to get from the mouse to them.
+    await ivy.page.waitForTimeout(100);
+    await ivy.page.keyboard.type(fast, { delay: 12 });
+    await ivy.page.keyboard.press("Enter");
+    const said = ivy.page.locator(".msg:not(.sending) .say", { hasText: "straight on" }).last();
+    await said.waitFor({ timeout: 15_000 }).catch((e) => fail(ivy, "typing right after the click", e));
+    const [words, title] = [(await said.innerText()).trim(), (await ivy.page.locator(".chan-head h2").innerText()).trim()];
+    ok(words === fast && title === "calls", `whoever types right after the click writes there, every letter: "${words}" in #${title}`);
+    await channel(ivy, "general");
+    ok((await ivy.page.locator(".writer textarea").inputValue()) === "half a thought" && !(await ivy.page.locator(".chat").innerText()).includes(fast), "what was begun in the first channel is still there, and nothing else is");
+    await ivy.page.locator(".writer textarea").fill("");
+
     // Deleting: your own, and as captain anybody's.
     await type(kai, `typo ${stamp}`);
     await bar(kai, `typo ${stamp}`, "More");

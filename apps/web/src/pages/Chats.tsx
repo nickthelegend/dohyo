@@ -14,6 +14,7 @@ import { agon } from "../lib/arena";
 import { usePoll } from "../lib/hooks";
 import { Crest } from "../chat/crest";
 import { Chat, Unlock } from "../chat/Chat";
+import { WRITE } from "../chat/layout";
 import { Icon } from "../chat/Message";
 import { usePlus } from "../chat/Plus";
 import { since } from "../components/CallCard";
@@ -117,7 +118,7 @@ function List({ on, desk }: { on?: string; desk: boolean }) {
           )}
           {me.squads.length > 0 && <h3>Squads</h3>}
           {me.squads.map((q) => (
-            <Link key={q.id} to={`/squads/${q.id}`} className={`chat-row ${q.unread ? "unread" : ""}`}>
+            <Link key={q.id} to={`/squads/${q.id}`} state={WRITE} className={`chat-row ${q.unread ? "unread" : ""}`}>
               <Crest s={q} size={48} />
               <b className="grow lines-1">{q.name}</b>
               {q.mentions > 0 ? <span className="badge num">{q.mentions}</span> : q.unread > 0 && <i className="new-dot" role="img" aria-label={`${q.unread} unread`} />}
@@ -135,7 +136,7 @@ function Row({ d, now, on }: { d: Dm; now: number; on: boolean }) {
   const typing = (s.typing.get(d.id) ?? []).some((x) => x.who === d.with.address && x.until > Date.now());
   const mine = d.last?.author === s.account;
   return (
-    <Link to={`/chats/${d.with.address}`} className={`chat-row ${on ? "on" : ""} ${d.unread && !d.muted ? "unread" : ""} ${d.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
+    <Link to={`/chats/${d.with.address}`} state={WRITE} className={`chat-row ${on ? "on" : ""} ${d.unread && !d.muted ? "unread" : ""} ${d.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
       <Face p={d.with} />
       <span className="grow">
         <b className="lines-1">

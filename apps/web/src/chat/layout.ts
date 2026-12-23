@@ -31,3 +31,6 @@ export function rows(messages: Shown[], mark: number, me?: string): Row[] {
   });
   return out;
 }
+
+/** On a link that opens a talk: whoever clicks it on a desk can write at once, without a second click into the field. */
+export const WRITE = { write: true };

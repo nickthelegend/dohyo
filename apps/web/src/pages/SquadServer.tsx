@@ -24,6 +24,7 @@ import { Chat } from "../chat/Chat";
 import { usePlus } from "../chat/Plus";
 import { Icon, Key } from "../chat/Message";
 import { Banner, Crest } from "../chat/crest";
+import { WRITE } from "../chat/layout";
 import { LeaveSquad, SquadSettings } from "./SquadSettings";
 import SquadVault from "./SquadVault";
 import Squads from "./Squads";
@@ -52,7 +53,7 @@ function Rail({ on, looking }: { on?: string; looking?: { id: string; name: stri
       </Link>
       {mine.length > 0 && <hr />}
       {mine.map((s) => (
-        <Link key={s.id} to={`/squads/${s.id}`} className={`rail-item ${on === s.id ? "on" : ""} ${s.unread ? "unread" : ""}`} aria-label={`${s.name}${s.unread ? `, ${s.unread} unread` : ""}`} data-tip={s.name} aria-current={on === s.id ? "page" : undefined}>
+        <Link key={s.id} to={`/squads/${s.id}`} state={WRITE} className={`rail-item ${on === s.id ? "on" : ""} ${s.unread ? "unread" : ""}`} aria-label={`${s.name}${s.unread ? `, ${s.unread} unread` : ""}`} data-tip={s.name} aria-current={on === s.id ? "page" : undefined}>
           <Crest s={s} size={48} />
           {s.mentions > 0 && <span className="badge num">{s.mentions}</span>}
         </Link>
@@ -315,7 +316,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
       {!squad?.role &&
         member &&
         FIRST.map((c) => (
-          <Link key={c} to={`/squads/${id}/${c}`} className={`chan ${on === c ? "on" : ""}`} aria-current={on === c ? "page" : undefined}>
+          <Link key={c} to={`/squads/${id}/${c}`} state={WRITE} className={`chan ${on === c ? "on" : ""}`} aria-current={on === c ? "page" : undefined}>
             <i aria-hidden="true">#</i>
             <span className="grow">{c}</span>
           </Link>
@@ -326,7 +327,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
 }
 function Chan({ id, c, on }: { id: string; c: Channel; on: boolean }) {
   return (
-    <Link to={`/squads/${id}/${c.id.split(":")[2]}`} className={`chan ${on ? "on" : ""} ${c.unread && !c.muted ? "unread" : ""} ${c.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
+    <Link to={`/squads/${id}/${c.id.split(":")[2]}`} state={WRITE} className={`chan ${on ? "on" : ""} ${c.unread && !c.muted ? "unread" : ""} ${c.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
       <i aria-hidden="true">#</i>
       <span className="grow lines-1">{c.name}</span>
       {c.mentions > 0 ? <span className="badge num">{c.mentions}</span> : null}
