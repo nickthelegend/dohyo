@@ -77,7 +77,9 @@
   .desk { grid-template: auto auto minmax(clamp(228px, 100dvh - 436px, 300px), 1fr) auto / minmax(0, 1fr); height: calc(100dvh - var(--bar, 68px) - 68px - max(env(safe-area-inset-bottom), 0px)); min-height: clamp(528px, 100dvh - 136px, 600px); padding-bottom: 10px; }
   .desk .pc { margin: 0 calc(var(--gutter) * -1); }
   .desk .pc-foot { padding: 0 var(--gutter); }
-  .desk .cchips { margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
+  /* In the fight's lobby a row of terms stands under the buttons, and the chart makes room for that too. The coins never do. */
+  .desk:has(.terms) { grid-template-rows: auto auto minmax(clamp(200px, 100dvh - 464px, 300px), 1fr) auto; }
+  .desk .cchips { min-height: 48px; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
   .desk .dir button { height: 58px; font-size: 21px; border-radius: 16px; }
   .desk-more { display: none; }
   .desk.one { grid-template-rows: auto minmax(240px, 1fr) auto; }
