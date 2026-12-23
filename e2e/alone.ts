@@ -78,6 +78,8 @@ try {
   await page.waitForURL(/\/squads\/\d+/, { timeout: 90_000 });
   done("started a squad on chain");
   await shot(page, "alone-squad-forming");
+  // A desk opens the vault beside the squad's channels. A phone shows the channels first, and the seats are one tap further.
+  if (width < 900) await page.getByRole("link", { name: "Fill the seats" }).click();
   await page.getByRole("button", { name: "Seat house bots now" }).click({ timeout: 60_000 });
   await page.getByRole("button", { name: "Fund vault" }).waitFor({ timeout: 120_000 });
   done("house bots took two seats and the contract deployed the vault");
