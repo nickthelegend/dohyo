@@ -173,9 +173,8 @@ function Talk({ who, back }: { who: string; back?: boolean }) {
         <Link to={`/u/${who}`} className="talk-who">
           <Avatar address={who} size={40} />
           <span className="grow">
-            <h2 className="lines-1">
-              {name} <KindTag a={who} />
-            </h2>
+            <h2 className="lines-1">{name}</h2>
+            <KindTag a={who} />
             {DOING[state] && <span className="lines-1">{DOING[state]}</span>}
           </span>
         </Link>
