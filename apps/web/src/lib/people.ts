@@ -26,6 +26,11 @@ export function useProfile(address: string | undefined) {
       off = true;
     };
   }, [address, standing, n]);
+  // They say yes, or follow you, while their page is open: it shows at once.
+  useEffect(
+    () => store.onNews((e) => e.type === "notice" && e.notice.who?.address === address && e.notice.kind.startsWith("follow") && again((x) => x + 1)),
+    [address],
+  );
   const p = got.p?.address === address ? got.p : undefined;
   return { p, error: got.error, reload: () => again((x) => x + 1), change: (part: Partial<Profile>) => set((was) => (was.p ? { ...was, p: { ...was.p, ...part } } : was)) };
 }

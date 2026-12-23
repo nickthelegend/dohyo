@@ -435,7 +435,7 @@ body:has(> .sheet-host[data-open]) .toast { visibility: hidden; }
 .sheet-host::backdrop { background: rgba(0, 5, 7, 0.76); opacity: 0; transition: opacity 0.2s; }
 .sheet-host[data-open]::backdrop { opacity: 1; }
 @starting-style { .sheet-host[data-open]::backdrop { opacity: 0; } }
-.sheet { position: absolute; background: var(--s3); overflow-y: auto; overscroll-behavior: contain; }
+.sheet { position: absolute; outline: none; background: var(--s3); overflow-y: auto; overscroll-behavior: contain; }
 .sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 24px 12px; background: var(--s3); }
 .sheet-head h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.6px; line-height: 1.2; }
 .sheet-x { width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--s2); flex-shrink: 0; }
