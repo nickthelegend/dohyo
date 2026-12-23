@@ -3,7 +3,7 @@
  * the words that lie on other words. A test that only opens pages never sees these.
  *
  *   pnpm run server & pnpm dev        (it puts long names and a closed week into its own page, which only the development page allows)
- *   npx tsx e2e/inner.ts <out-dir> --keep=<file of e2e/talk.ts> [--answers=<file of ask-coach.ts>]
+ *   npx tsx e2e/inner.ts <out-dir> --keep=<file of e2e/talk.ts> [--answers=<file of ask-coach.ts>] [--only=fights,closed,channels,coach,sheets,errors]
  *
  * Nothing here is on the chain: no fight, no stake. The names, the error and the closed week exist only in this browser. The coach's
  * answer is a real one from the file, so no question is paid for.
@@ -19,6 +19,14 @@ import { shut } from "./shut.ts";
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 const LONG = ["The Iron Lotus Society of Osaka!", "Paper Cranes of the Eastern Bay!"];
 const answers = process.argv.find((a) => a.startsWith("--answers="))?.slice(10);
+/** --only=coach,sheets: some of it again, without the rest. */
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
+let stopped = 0;
+/** One part of the run. If it stops halfway the others still have their turn, and the run is red at the end. */
+async function part(name: string, does: () => Promise<unknown>) {
+  if (only && !only.includes(name)) return;
+  await does().catch((e) => (stopped++, say(name, `STOPPED: ${(e as Error).message.split("\n").slice(0, 3).join(" ")}`)));
+}
 const go = async (page: Page, path: string, ready: string) => {
   await page.goto(WEB + path);
   await page.locator(ready).first().waitFor({ timeout: 60_000 });
@@ -67,14 +75,19 @@ async function sheets(page: Page, squad: string) {
     ["squad-chain", `/squads/${squad}/vault`, ".squad-money", "On chain"],
   ];
   for (const [name, path, ready, open] of all) {
-    await go(page, path, ready);
-    const button = page.locator(".main").getByRole("button", typeof open === "string" ? { name: open, exact: true } : { name: open }).first();
-    if (!(await button.isVisible().catch(() => false))) {
-      say(name, `no button "${open}" on ${path}: not looked at`);
-      continue;
+    const missed = (why: string) => (stopped++, say(name, `NOT looked at: ${why}`));
+    try {
+      await go(page, path, ready);
+      const button = page.locator(".main").getByRole("button", typeof open === "string" ? { name: open, exact: true } : { name: open }).first();
+      if (!(await button.isVisible())) {
+        missed(`no button "${open}" on ${path}`);
+        continue;
+      }
+      await button.click();
+      await sheetOf(page, name);
+    } catch (e) {
+      missed((e as Error).message.split("\n").slice(0, 2).join(" "));
     }
-    await button.click();
-    await sheetOf(page, name).catch((e) => say(name, `NOT looked at: ${(e as Error).message.split("\n")[0]}`));
   }
 }
 
@@ -127,7 +140,7 @@ async function coach(p: Player) {
   await go(p.page, "/clash/107", ".ring");
   await p.page.getByRole("button", { name: /details|more/i }).last().click();
   await p.page.getByText("Ask the AI coach").click();
-  await p.page.getByLabel(/^Ask/).last().fill(real.question);
+  await p.page.getByPlaceholder(/^Ask about this/).last().fill(real.question);
   await p.page.getByRole("button", { name: "Ask the coach" }).click();
   await p.page.getByText(real.answer!.slice(0, 24)).waitFor({ timeout: 20_000 }).catch((e) => fail(p, "the coach's answer", e));
   await p.page.getByText(real.answer!.slice(0, 24)).scrollIntoViewIfNeeded();
@@ -141,13 +154,27 @@ try {
   const guest = await (await b.newContext(PHONE)).newPage();
   await guest.goto(WEB);
   await guest.evaluate(`localStorage.setItem("dohyo:tour", "seen")`);
-  await fights(guest);
-  await closed(guest);
+  await part("fights", () => fights(guest));
+  await part("closed", () => closed(guest));
   const id = kept.squad;
   if (!id) throw new Error("--keep needs the file of e2e/talk.ts, for its squad");
   const [kai, ivy] = [await player(await b.newContext({ viewport: DESK }), "Kai"), await player(await b.newContext(PHONE), "Ivy")];
   await kai.page.goto(`${WEB}/squads/${id}/general`);
   await open(kai);
+  await ivy.page.goto(`${WEB}/squads/${id}/general`);
+  await open(ivy);
+  await part("channels", () => channels(kai, ivy, id));
+  await part("coach", () => coach(ivy));
+  await part("sheets", () => sheets(ivy.page, id));
+  await part("errors", () => errors(ivy.page));
+} finally {
+  await shut(b);
+}
+say("all", bad() || stopped ? `${bad()} states to look at, ${stopped} parts stopped` : "nothing lies on anything, nothing too wide");
+process.exit(bad() || stopped ? 1 : 0);
+
+/** A channel with slow mode, an ordinary one, the stickers, #wars, and the captain's settings. */
+async function channels(kai: Player, ivy: Player, id: string) {
   const slow = `slow-${Date.now().toString(36).slice(-4)}`;
   await kai.page.getByRole("button", { name: "Squad settings" }).click();
   const sheet = kai.page.locator(".sheet");
@@ -158,7 +185,7 @@ try {
   await sheet.locator(".set-chan", { hasText: slow }).getByText("Slow 1m").waitFor({ timeout: 15_000 }).catch((e) => fail(kai, "slow mode", e));
   try {
     await ivy.page.goto(`${WEB}/squads/${id}/${slow}`);
-    await open(ivy);
+    await ivy.page.locator(".writer textarea").waitFor({ timeout: 40_000 });
     await type(ivy, "a sentence that is long enough to take two lines on a phone");
     await ivy.page.locator(".writer textarea").fill("and the next one, which has to wait until the minute is over");
     await look(ivy.page, "slow-mode");
@@ -185,11 +212,4 @@ try {
     await sheet.getByRole("button", { name: /Yes, remove it/ }).click();
     await kai.page.waitForTimeout(2_000);
   }
-  await coach(ivy);
-  await sheets(ivy.page, id);
-  await errors(ivy.page);
-} finally {
-  await shut(b);
 }
-say("all", bad() ? `${bad()} states to look at` : "nothing lies on anything, nothing too wide");
-process.exit(bad() ? 1 : 0);
