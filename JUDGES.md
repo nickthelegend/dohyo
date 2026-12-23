@@ -8,7 +8,7 @@ pnpm start
 Press **Open app**, then **Fight Iwao (bot)**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)
 
 Your opening bell rings five to ten minutes after you press, and the fight takes five more, because Reflector publishes one price every five minutes. While you wait:
-- Home shows the newest fight. Further down, **All** lists the others, the finished ones too: open one, and **Details** has the prices that the contract stored. The house bots fight each other there while network fees are normal; when testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
+- Home shows the newest fight. Further down, **All** lists the others, the finished ones too: open one, and **Details** has the prices that the contract stored. The house bots fight each other there around the clock while network fees are normal, and the number of fights on the first page leaves those out. When testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
 - **Rooms:** put 5 XLM in the room wallet and bet a round. Iwao takes the other side.
 - **Stables** (squads): start one and press **Seat house bots now** (on a phone, **Fill the seats** first). The contract deploys a 2-of-3 vault while you watch. Fund it, press **Fight** (on a phone, **Pick a fight** under the vault), then **Propose**, sign once, and a bot adds the second signature. **Rival squad** waits for another squad instead; `pnpm squads` plays two of them against each other from the command line.
 - **Banzuke** (ranks): this week's points, worked out by the Season contract, and the pot.
@@ -19,7 +19,7 @@ Everything else the app does, where to find it and which test proves it: [docs/F
 ```bash
 pnpm verify
 ```
-It looks up all 621 transactions this repo claims on `horizon-testnet.stellar.org`. All must be `successful`.
+It looks up all 621 transactions this repo claims on `horizon-testnet.stellar.org`, 158 of them from fights that house bots had among themselves. All must be `successful`.
 
 ## 3. Read the chain yourself
 ```bash
