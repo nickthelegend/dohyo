@@ -42,7 +42,13 @@ const WATCH = `(() => {
   const m = (window.__ends = { faces: 0, words: 0, jump: 0, frames: 0 });
   let was = null;
   const over = (p, q) => Math.min(Math.min(p.right, q.right) - Math.max(p.left, q.left), Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top));
+  const said = (window.__said = {});
+  let then = performance.now();
   const step = () => {
+    const word = document.querySelector(".shout")?.textContent;
+    const t = performance.now();
+    if (word) said[word] = (said[word] ?? 0) + t - then;
+    then = t;
     const e = ["a", "b"].map((k) => document.querySelector(".race-end." + k));
     if (e[0] && e[1]) {
       const f = e.map((x) => x.firstElementChild.getBoundingClientRect());
@@ -159,11 +165,16 @@ try {
       if (await page.locator(".practice-bout button:disabled").count()) no(name, "a dead button stands there after the bell");
       const x = (await look(page))!;
       if (x.covered) no(name, `"${x.shout}" is over a face at the end`);
+      if (what === "flying" && !x.shout) no(name, "no word on how it was won while somebody flies");
     }
     const x = (await look(page))!;
     say(name, `lead at the bell ${x.lead.toFixed(2)}, ${turns} turns, furthest ${most.toFixed(2)}, hands ${apart.toFixed(1)} units off at most, ${await page.locator(".bar-title").innerText()}, ${await page.locator(".found").innerText()}`);
     const ends = (await page.evaluate("window.__ends")) as { faces: number; words: number; jump: number; frames: number };
     say(name, `faces at the lines: ${ends.faces > 0 ? `${ends.faces.toFixed(0)} px over each other` : "never touched"}, words ${ends.words > 1 ? `${ends.words.toFixed(0)} px over each other` : "never touched"}, longest step in a frame ${ends.jump.toFixed(0)} px, ${ends.frames} frames`);
+    // The words over the ring are for everybody, also for whoever asked for less movement.
+    const said = Object.entries((await page.evaluate("window.__said")) as Record<string, number>);
+    say(name, `words over the ring: ${said.map(([w, ms]) => `${w} ${(ms / 1000).toFixed(1)} s`).join(", ")}`);
+    if (said.length < 2 || said.some(([, ms]) => ms < 800)) no(name, "words over the ring were gone before anybody could read them");
     if (ends.faces > 1 || ends.words > 2) no(name, "the two at the lines' ends covered each other");
     say(name, `${Math.round(bytes / 1024)} KB of fighters and ring`);
     if (!bytes || bytes > 700 * 1024) no(name, "the pictures of a first bout have to stay under 700 KB");

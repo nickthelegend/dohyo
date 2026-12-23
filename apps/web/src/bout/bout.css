@@ -99,7 +99,9 @@
   .found { min-width: 260px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .shout { animation-name: shout-still; }
+  /* The app cuts every animation to nothing here. These are words: they stand still, and they stay as long. */
+  .shout { animation-name: shout-still; animation-duration: 1.15s !important; }
+  .shout.call { animation-duration: 2.2s !important; }
   @keyframes shout-still { 0%, 90% { opacity: 1; } 100% { opacity: 0; } }
   .bout-clock.hot, .cheer.beat i, .found-dots i.new { animation: none; }
 }
