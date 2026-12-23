@@ -3,16 +3,19 @@ import { pairOf, pic } from "../art";
 import { usePicture } from "../lib/names";
 import { Link } from "react-router-dom";
 import { stroopsToXlm, type Clash } from "@agon/sdk";
-import { clock } from "../lib/hooks";
+import { clock, useWidth } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
 import { pct, type Race } from "../lib/live";
 import { bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
 import { LiveDot } from "./ui";
+import { Fit } from "./Fit";
 
 export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
   const names = useNames();
+  const [box, W] = useWidth(360);
+  const wide = W >= 860;
   const ph = phaseOf(c, now);
   const left = ph === "live" ? clashEnd(c) - now : ph === "open" || ph === "waiting" ? Number(c.start_ts) - now : 0;
   const begun = ph !== "open" && ph !== "waiting";
@@ -38,7 +41,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
     );
   };
   return (
-    <Link className="strip" data-tour="strip" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
+    <Link ref={box} className="strip" data-tour="strip" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
       <img className="strip-bg" {...pic("arena")} />
       {man("a")}
       {man("b")}
@@ -48,7 +51,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
           {clock(left)}
         </b>
       ) : (
-        <b className="strip-clock word">{ph === "won" ? `${bare(nameOf(names, c.winner))} won` : ph === "settling" ? "Bell!" : "Dead heat"}</b>
+        <b className="strip-clock word">{ph === "won" ? <Fit text={`${bare(nameOf(names, c.winner))} won`} w={wide ? (W - 448) * 0.42 : W * 0.38} h={wide ? 54 : 38} most={wide ? 26 : 19} least={wide ? 18 : 14} /> : ph === "settling" ? "Bell!" : "Dead heat"}</b>
       )}
       {score("b")}
       {who("a")}

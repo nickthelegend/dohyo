@@ -2,10 +2,11 @@
  * The ring on a page: the canvas with the two in it, the words that jump out over them, and the sound. It is told who
  * stands there, where the fight is and how far ahead somebody is; it never works out who won.
  */
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
 import type { GoalLevel } from "@agon/sdk";
 import type { Wrestler } from "../fighters";
 import { feel, feelOn, setFeel } from "../lib/feel";
+import { emOf, fit } from "../lib/fit";
 import { useMedia } from "../lib/hooks";
 import { createBout, type Bout, type Phase, type Side } from "./engine";
 import { firstLook, lastLook, picture, type Look } from "./cut";
@@ -47,7 +48,9 @@ export interface RingProps {
 }
 
 const RING = "/art/ring-night.webp";
-type Shout = { n: number; text: string; tone: Tone; top: number; size: number; call?: boolean; left?: string };
+type Shout = { n: number; lines: string[]; tone: Tone; top: number; size: number; pop: number; call?: boolean; left?: string };
+/** The outline, and how far a line reaches sideways while it stands askew: 7 degrees as it lands (bout.css), then 3. */
+const [OUTLINE, LANDING, STANDING] = [0.17, 0.122, 0.053];
 
 export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, salts, label, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
@@ -148,24 +151,36 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       const el = box.current;
       if (!el) return;
       const [w, h] = [el.clientWidth, el.clientHeight];
-      const size = Math.min(w > 700 ? 92 : 64, h * 0.26, (w * 1.44) / Math.max(4, text.length));
       const seen = bout?.see();
       const hud = over.current?.firstElementChild;
       const under = hud ? hud.getBoundingClientRect().bottom - el.getBoundingClientRect().top : 0;
+      // The words land a little larger than they stay, and nothing of them leaves the ring, then either.
+      const put = (tall: number, x = 50) => {
+        const wide = (2 * Math.min(x, 100 - x) * w) / 100 - 12;
+        const most = Math.min(w > 700 ? 92 : 64, h * 0.26, tall);
+        const set = fit(text, emOf(700, -0.035), { w: still ? wide : wide / 1.12, h: tall, most, least: w > 700 ? 30 : 20, edge: OUTLINE, askew: still ? STANDING : LANDING });
+        const high = set.size * set.lines.length;
+        // From its middle to its lowest corner while it stands most askew.
+        const deep = (high + set.size * OUTLINE + set.wide * LANDING) / 2;
+        return { ...set, high, deep, pop: (y: number) => Math.max(1, Math.min(2.1, wide / set.wide, (Math.min(y, h - y) - 2) / deep)) };
+      };
       if (call && hud) {
         // Somebody flies through the picture and somebody stands in it, so these words take the names' place.
         const from = parseFloat(getComputedStyle(hud).paddingTop);
         // On a wide screen the one who flies comes up that high, so the words stand on the winner's side. Without the
         // movement nobody flies: the winner stands there with a fist up, and the free place is over the one who sits.
         const side = w > 700 && now.current.winner;
-        const x = still ? 78 : 33;
-        return setWords((was) => ({ n: (was?.n ?? 0) + 1, text, tone, call, left: side ? `${side === "a" ? x : 100 - x}%` : undefined, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82, side ? (w * (still ? 0.8 : 0.94)) / text.length : 99) }));
+        const at = side ? (side === "a" ? (still ? 78 : 33) : still ? 22 : 67) : 50;
+        const { lines, size, pop } = put((under - from) * 0.82, at);
+        const top = (from + under) / 2 + 4;
+        return setWords((was) => ({ n: (was?.n ?? 0) + 1, lines, tone, call, left: `${at}%`, top, size, pop: pop(top) }));
       }
+      const { lines, size, high, deep, pop } = put(h * 0.3);
       const top = seen?.top ?? h * 0.4;
       const room = top - under;
       // Over their heads if there is room for it, else on the clay under their feet. Never on a face.
-      const y = room > size * 1.8 ? under + room / 2 : Math.min(h - size * 0.62, (seen?.floor ?? h * 0.75) + size * 0.62);
-      setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, top: y, size }));
+      const y = room > high + size * 0.8 ? under + room / 2 : Math.min(h - deep * 1.04 - 3, (seen?.floor ?? h * 0.75) + high / 2 + size * 0.12);
+      setWords((x) => ({ n: (x?.n ?? 0) + 1, lines, tone, top: y, size, pop: pop(y) }));
     },
     [bout, still],
   );
@@ -208,8 +223,8 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
   // Only while developing: what the browser tests read. The built app has no such window.
   useEffect(() => {
     if (!import.meta.env.DEV || !bout) return;
-    (window as { __bout?: Bout }).__bout = bout;
-  }, [bout]);
+    Object.assign(window, { __bout: bout, __shout: shout });
+  }, [bout, shout]);
 
   useImperativeHandle(
     ref,
@@ -235,8 +250,10 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       </div>
       <div className="ring-words" role="status">
         {words && (
-          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, left: words.left, fontSize: words.size }} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
-            {words.text}
+          <b key={words.n} className={`shout ${words.tone} ${words.call ? "call" : ""}`} style={{ top: words.top, left: words.left, fontSize: words.size, "--pop": words.pop } as CSSProperties} onAnimationEnd={() => setWords((x) => (x?.n === words.n ? null : x))}>
+            {words.lines.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
           </b>
         )}
       </div>

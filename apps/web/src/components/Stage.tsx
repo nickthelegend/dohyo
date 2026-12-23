@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
-import { clock } from "../lib/hooks";
+import { clock, short, useWidth } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
 import { houseName, kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
@@ -20,7 +20,10 @@ import { CoinToken, LiveDot } from "./ui";
 import { m } from "./motion";
 import { Keys } from "./war";
 import { Crest } from "../chat/crest";
+import { Fit } from "./Fit";
 
+/** A long name in a small line, written like an address. */
+const brief = (name: string) => (name.length > 12 ? short(name) : name);
 const STATE: Partial<Record<Phase, string>> = { open: "until it closes", waiting: "to the bell", live: "Live" };
 const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
 
@@ -86,6 +89,8 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
   const nameA = c.creator === you ? "You" : bare(nameOf(names, c.creator));
   const nameB = c.joiner === you ? "You" : c.joiner ? bare(nameOf(names, c.joiner)) : "";
   const way = decided && facts.technique ? techniqueBy(facts.technique) : undefined;
+  const [hud, W] = useWidth(390);
+  const wide = W >= 700;
 
   /* ---- the two in the ring ---- */
   const lead = ph === "live" || ph === "settling" ? leadIn(a, b, facts.pull) : 0;
@@ -104,14 +109,16 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
 
   /* ---- the bells and the verdict, for whoever is here when they come ---- */
   const seen = useRef({ ph, decided, left, way: way?.id });
+  /** Whether it was decided before these eyes. Who opens a fight that is over reads how it was won; it isn't called out. */
+  const there = useRef(false);
   useEffect(() => {
     const was = seen.current;
     seen.current = { ph, decided, left, way: way?.id };
     if (was.ph === "waiting" && ph === "live") feel("bell"), ring.current?.shout("Fight!", "teal");
     if (was.ph === "live" && ph !== "live") feel("bell"), decided || ring.current?.shout("Bell!");
     if (ph === "live" && left <= 10 && left > 0 && left !== was.left) feel("clap");
-    if (decided && !was.decided && was.ph !== "won") ring.current?.call(lost ? "Out!" : winner === you ? "You win!" : `${ahead === "a" ? nameA : nameB} wins!`, lost ? "red" : "gold");
-    else if (way && !was.way && was.decided) ring.current?.call(way.en, "gold");
+    if (decided && !was.decided && was.ph !== "won") (there.current = true), ring.current?.call(lost ? "Out!" : winner === you ? "You win!" : `${ahead === "a" ? nameA : nameB} wins!`, lost ? "red" : "gold");
+    else if (way && !was.way && was.decided && there.current) ring.current?.call(way.en, "gold");
     if (ph === "draw" && was.ph !== "draw") ring.current?.call("Dead heat");
   }, [ring, ph, decided, left, way, lost, winner, you, ahead, nameA, nameB]);
 
@@ -132,7 +139,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
         leads={{ a: nameA === "You" ? "You lead!" : `${nameA} leads!`, b: nameB === "You" ? "You lead!" : `${nameB} leads!` }}
         label={`${nameA} against ${nameB || "an open corner"}`}
       >
-        <div className="fight-hud">
+        <div ref={hud} className="fight-hud">
           <Fighter squad={war?.a} side={c.a} who={c.creator} corner="a" out={decided && ahead === "b"} you={!!you && you === c.creator} tag={!kind} />
           <div className="st-mid">
             {left > 0 ? (
@@ -141,7 +148,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
               </b>
             ) : winner ? (
               <m.b key="won" className={`st-clock word ${lost ? "" : "won"}`} initial={{ opacity: 0, scale: still ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
-                {playing ? (winner === you ? "You win" : "You lose") : `${bare(nameOf(names, winner))} wins`}
+                {playing ? winner === you ? "You win" : "You lose" : <Fit text={`${bare(nameOf(names, winner))} wins`} w={W * (wide ? 0.4 : 0.43)} h={wide ? 44 : 38} most={wide ? 38 : 21} least={wide ? 20 : 15} />}
               </m.b>
             ) : (
               <b className="st-clock word">{WORD[ph]}</b>
@@ -152,7 +159,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
                   {ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : STATE[ph]}
                 </i>
               )}
-              {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${bare(nameOf(names, winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+              {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(bare(nameOf(names, winner)))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
               {kind && <span className="chip-tag">{kind}</span>}
             </span>
             {way && <b className="st-way">{way.en}</b>}

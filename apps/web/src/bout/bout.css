@@ -7,14 +7,15 @@
 .ring[data-call] > .ring-hud { opacity: 0; }
 .ring-hud:has(> .bout-hud)::before { content: ""; position: absolute; inset: 0 0 -34px; z-index: -1; background: linear-gradient(rgba(0, 5, 7, 0.88), rgba(0, 5, 7, 0.55) 60%, transparent); pointer-events: none; }
 .ring-words { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.shout { position: absolute; left: 50%; transform: translate(-50%, -50%) rotate(-3deg); white-space: nowrap; font-family: var(--display); font-weight: 700; line-height: 1; letter-spacing: -0.035em; color: #fff; -webkit-text-stroke: 0.15em #04181d; paint-order: stroke fill; text-shadow: 0 0.09em 0 #04181d; animation: shout 1.15s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.shout { position: absolute; left: 50%; transform: translate(-50%, -50%) rotate(-3deg); white-space: nowrap; text-align: center; font-family: var(--display); font-weight: 700; line-height: 1; letter-spacing: -0.035em; color: #fff; -webkit-text-stroke: 0.15em #04181d; paint-order: stroke fill; text-shadow: 0 0.09em 0 #04181d; animation: shout 1.15s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.shout > span { display: block; }
 .shout.teal { color: var(--brand); }
 .shout.bone { color: var(--opp); }
 .shout.gold { color: #ffd75a; }
 .shout.call { animation-duration: 2.2s; }
 .shout.red { color: #ff6a50; }
 @keyframes shout {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.1) rotate(-7deg); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(var(--pop)) rotate(-7deg); }
   16% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-3deg); }
   80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) rotate(-3deg); }
   100% { opacity: 0; transform: translate(-50%, -68%) scale(1) rotate(-3deg); }

@@ -14,6 +14,8 @@
 .st-mid { display: grid; justify-items: center; min-width: 0; text-align: center; }
 .st-clock { font-family: var(--display); font-size: 36px; line-height: 38px; font-weight: 600; letter-spacing: -1.3px; }
 .st-clock.word { font-size: 26px; line-height: 38px; letter-spacing: -0.8px; white-space: nowrap; }
+.fit { display: block; text-align: center; white-space: nowrap; }
+.fit > span { display: block; }
 .st-clock.won { color: var(--gold-ink); }
 .st-clock.hot { color: var(--down); }
 .st-way { font-size: 16px; line-height: 22px; font-weight: 700; color: var(--gold-ink); white-space: nowrap; }
