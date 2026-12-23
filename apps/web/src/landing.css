@@ -210,7 +210,7 @@
   .lx-sec { padding: 64px 0; }
   .lx-stats { grid-template-columns: 1fr 1fr; margin-bottom: 40px; }
   .lx-stat { font-size: 17px; }
-  .lx-stat b { font-size: 46px; }
+  .lx-stat b { font-size: 42px; }
   .lx-modes { padding: 0; }
   .lx-modes-art { display: none; }
   .lx-modes .lx-wrap { padding: 0; }
