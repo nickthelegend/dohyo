@@ -131,6 +131,9 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
     void f().catch(onError);
   };
   const signedIn = s.standing === "ready";
+  // Slow mode holds for everybody but the captain.
+  const here = s.channel(channel);
+  const slow = !captain && here && "slowMode" in here ? here.slowMode : 0;
   return (
     <div className="chat">
       <div className="chat-scroll" ref={box} onScroll={onScroll} role="log" aria-label="Messages" tabIndex={0}>
@@ -191,6 +194,7 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
           onUnreply={() => setReply(null)}
           plus={plus}
           closed={closed}
+          slow={slow}
           onError={onError}
           onSent={() => {
             atEnd.current = true;

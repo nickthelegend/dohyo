@@ -25,6 +25,8 @@ interface Props {
   plus?: Plus[];
   /** Why nobody can write here, instead of the field. */
   closed?: ReactNode;
+  /** Seconds between two messages of one person here. */
+  slow?: number;
   onError: (e: unknown) => void;
   onSent: () => void;
 }
@@ -33,7 +35,7 @@ interface Props {
 const handle = (p: Person) => p.name.replace(/\s+/g, "_");
 const AT = /(^|\s)@([\p{L}\p{N}._-]*)$/u;
 
-export function Composer({ channel, label, people, reply, onUnreply, plus = [], closed, onError, onSent }: Props) {
+export function Composer({ channel, label, people, reply, onUnreply, plus = [], closed, slow = 0, onError, onSent }: Props) {
   const key = `agon:draft:${channel}`;
   const [text, setText] = useState(() => sessionStorage.getItem(key) ?? "");
   const [panel, setPanel] = useState<Tab | "plus" | null>(null);
@@ -94,10 +96,13 @@ export function Composer({ channel, label, people, reply, onUnreply, plus = [], 
     const mentions = people.filter((p) => p.name && words.has(`@${handle(p)}`)).map((p) => p.address).slice(0, SOCIAL_LIMITS.mentions);
     const to = reply ?? undefined;
     onUnreply();
-    store.say(channel, { ...m, replyTo: to?.id, mentions }, to).catch((e: unknown) => {
-      if (e instanceof SocialError && e.code === "SLOW_DOWN") setWait(Math.ceil(e.retryAfter ?? 5));
-      else onError(e);
-    });
+    store.say(channel, { ...m, replyTo: to?.id, mentions }, to).then(
+      () => setWait(slow),
+      (e: unknown) => {
+        if (e instanceof SocialError && e.code === "SLOW_DOWN") setWait(Math.ceil(e.retryAfter ?? 5));
+        else onError(e);
+      },
+    );
     onSent();
   };
   const submit = () => {

@@ -79,7 +79,11 @@ async function main() {
     await kai.page.screenshot({ path: `${out}/settings-1440.jpg`, type: "jpeg", quality: 88 });
     await channel(ivy, `night-${stamp}`);
     await type(ivy, "first one here");
-    ok(await ivy.page.locator(".writer").getByText(/\d+s/).first().isVisible().catch(() => false) || (await ivy.page.locator(".writer textarea").isDisabled()), "slow mode counts down for a friend");
+    await ivy.page.getByRole("status", { name: /^Wait \d+ seconds$/ }).waitFor({ timeout: 10_000 }).catch((e) => fail(ivy, "no countdown in slow mode", e));
+    await ivy.page.locator(".writer textarea").fill("too soon");
+    await ivy.page.locator(".writer textarea").press("Enter");
+    await ivy.page.waitForTimeout(1_500);
+    ok((await ivy.page.locator(".writer textarea").inputValue()) === "too soon" && !(await ivy.page.locator(".chat").innerText()).includes("Not sent"), "slow mode counts down for a friend, and what is written too soon stays in the field");
     await ivy.page.screenshot({ path: `${out}/slow-1440.jpg`, type: "jpeg", quality: 88 });
     await sheet.getByRole("button", { name: "Remove" }).click();
     await sheet.getByRole("button", { name: /Yes, remove it/ }).click();
