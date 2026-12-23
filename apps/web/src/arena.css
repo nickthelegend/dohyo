@@ -153,7 +153,6 @@
 .slant:hover, .slant:focus-visible { flex-grow: 1.7; }
 .slant:focus-visible { outline-offset: -4px; }
 .slant-in { position: absolute; inset: 0 -90px; transform: skewX(9deg); }
-.slant-in picture { display: contents; }
 .slant-in img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s; opacity: 0.82; }
 .slant:hover img { opacity: 1; }
 .slant-in::after { content: ""; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 48%, rgba(0, 5, 7, 0.96)); }
@@ -183,6 +182,8 @@
   .slant-in::after { inset: 0; background: linear-gradient(90deg, rgba(0, 5, 7, 0.86), transparent 64%); }
   .slant-t, .slant:first-child .slant-t { left: var(--gutter); bottom: auto; top: 50%; transform: translateY(-50%); }
   .slant-t b { font-size: 38px; }
+  /* The words stand on the left here, so the bell hangs on the right. */
+  .slant.flip img { transform: scaleX(-1); }
   .slant-t span { font-size: 17px; }
   .pot-line { margin-top: 4px; }
 }

@@ -9,6 +9,8 @@ export { asDrawn, faceOf, pairOf, type Wrestler } from "./fighters";
 
 /** The names that come with the pictures. The bots' are the ones the server registers on the Season contract. */
 export const CAST = { mascot: "Kaji", rival: "Iwao", seats: ["Kashi", "Sugi"] } as const;
+/** The rival on a button, where no tag stands beside the name: whoever locks XLM has to know first that it is a bot. */
+export const RIVAL_BOT = `${CAST.rival} (bot)`;
 
 const FILES = {
   // The mascot, one picture per mood. All of them are stickers too.
