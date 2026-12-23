@@ -32,6 +32,8 @@ export interface ChatProps {
   captain?: boolean;
 }
 
+const heights = (b: HTMLElement) => `${b.clientHeight} ${b.scrollHeight}`;
+
 export function Chat({ channel, label, people: given, opening, plus, closed, dm, captain }: ChatProps) {
   const s = useStore();
   const w = useWallet();
@@ -40,6 +42,8 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
   const box = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(true);
   const atEnd = useRef(true);
+  /** How tall the list and the talk in it were, when somebody last read. */
+  const tall = useRef("");
   const [reply, setReply] = useState<Shown | null>(null);
   const [menu, setMenu] = useState<Shown | null>(null);
   const [any, setAny] = useState(false);
@@ -81,7 +85,10 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
   useEffect(() => {
     const inner = box.current?.firstElementChild;
     if (!inner) return;
-    const o = new ResizeObserver(() => atEnd.current && down());
+    const o = new ResizeObserver(() => {
+      tall.current = heights(box.current!);
+      if (atEnd.current) down();
+    });
     o.observe(inner);
     // The list itself gets shorter when the sticker keyboard or a phone's own opens.
     o.observe(box.current!);
@@ -89,6 +96,8 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
   }, [down]);
   const onScroll = () => {
     const b = box.current!;
+    // Moved because the list or a card in it changed its height, not because somebody scrolled up: the end stays in sight.
+    if (atEnd.current && tall.current && tall.current !== heights(b)) return;
     atEnd.current = b.scrollHeight - b.scrollTop - b.clientHeight < 80;
     setStuck(atEnd.current);
     if (b.scrollTop < 240) void store.older(channel);
