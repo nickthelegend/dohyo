@@ -5,9 +5,10 @@
  * accounts live on testnet.
  *
  *   bash deploy/page.sh <page-dir> http://127.0.0.1:8898
- *   AGON_WEB=http://localhost:5298 AGON_SERVER=http://127.0.0.1:8898 npx tsx e2e/two-addresses.ts <out-dir> <page-dir>
+ *   AGON_WEB=http://localhost:5298 AGON_SERVER=http://127.0.0.1:8898 npx tsx e2e/two-addresses.ts <out-dir> <page-dir> [--second=chrome]
  *
- * WebKit's passkey is soft-passkey.ts, so Safari's own window for it stays for a person to try.
+ * WebKit's passkey is soft-passkey.ts, so Safari's own window for it stays for a person to try. Without a WebKit on this
+ * computer (`npx playwright install webkit`), --second=chrome takes another Chrome in its place, and says nothing about Safari.
  */
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -27,6 +28,7 @@ if (!page || !existsSync(join(page, "index.html"))) throw new Error("usage: tsx 
 const SERVER = process.env.AGON_SERVER ?? "http://127.0.0.1:8898";
 const [WEB_PORT, PROXY_PORT] = [Number(new URL(WEB).port), Number(new URL(SERVER).port)];
 const [INNER, OTHER] = [PROXY_PORT + 1, WEB_PORT + 1];
+const second = process.argv.includes("--second=chrome") ? "Chrome 2" : "WebKit";
 const VISITOR = "203.0.113.7"; // an address kept for examples: the server has to take us for a stranger
 
 function check(ok: unknown, what: string): asserts ok {
@@ -94,7 +96,7 @@ try {
     }
     if (Date.now() > end) throw new Error("the server didn't get ready");
   }
-  const [chrome, safari] = await Promise.all([chromium.launch({ channel: "chrome", headless: true }), webkit.launch({ headless: true })]);
+  const [chrome, safari] = await Promise.all([chromium.launch({ channel: "chrome", headless: true }), second === "WebKit" ? webkit.launch({ headless: true }) : chromium.launch({ channel: "chrome", headless: true })]);
   browsers.push(chrome, safari);
   const ada = await newcomer(chrome, "Ada", async (p) => {
     const { cdp } = await virtualAuthenticator(p);
@@ -110,18 +112,18 @@ try {
   const mark = Date.now() % 100_000;
   const reads = (p: Player, text: string) => p.page.locator(".msg", { hasText: text }).last().waitFor({ timeout: 15_000 }).then(() => true, () => false);
   await type(ada, `hello from Chrome ${mark}`);
-  check(await reads(bo, `hello from Chrome ${mark}`), "WebKit gets Chrome's message while it watches");
-  await type(bo, `hello from WebKit ${mark}`);
-  check(await reads(ada, `hello from WebKit ${mark}`), "Chrome gets WebKit's message while it watches");
+  check(await reads(bo, `hello from Chrome ${mark}`), `${second} gets Chrome's message while it watches`);
+  await type(bo, `hello from ${second} ${mark}`);
+  check(await reads(ada, `hello from ${second} ${mark}`), `Chrome gets ${second}'s message while it watches`);
   for (const p of [ada, bo]) {
     const before = p.approvals();
     await p.page.reload();
     await p.page.locator(".writer textarea").waitFor({ timeout: 60_000 });
     await type(p, `${p.name} again ${mark}`);
     check(p.approvals() === before, `${p.name}'s chat is still open after a reload, without another approval`);
-    await p.page.screenshot({ path: `${out}/${p === ada ? "chrome" : "webkit"}.png` });
+    await p.page.screenshot({ path: `${out}/${p === ada ? "chrome" : second.toLowerCase().replace(" ", "-")}.png` });
   }
-  for (const [name, browser] of [["Chrome", chrome], ["WebKit", safari]] as const) {
+  for (const [name, browser] of [["Chrome", chrome], [second, safari]] as const) {
     const p = await (await browser.newContext()).newPage();
     await p.goto(`http://localhost:${OTHER}/`);
     const got = await p.evaluate(
