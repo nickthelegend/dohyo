@@ -39,11 +39,16 @@ const LOOK = `(() => {
     const [a, m, b] = [ink(".st-fighter.a .st-who b"), ink(".st-clock"), ink(".st-fighter.b .st-who b")];
     return Math.round(Math.max(a && m ? a.right - m.left : -99, b && m ? m.right - b.left : -99));
   };
-  return { ring: ring.dataset.ring, s: s && { phase: s.phase, lead: s.lead, gap: s.gap, slip: s.slip, frame: s.frame, work: s.work, a: s.a?.pose, b: s.b?.pose }, shout: ring.querySelector(".shout")?.textContent, clock: document.querySelector(".st-clock")?.textContent, race: box(document.querySelector(".race, [data-chart]")), stage: box(ring), lap: words(), over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, way: document.querySelector("[data-technique]")?.dataset.technique };
+  const at = (q, side) => document.querySelector(q)?.getBoundingClientRect()[side];
+  return { bar: Math.round(at(".fight-hud > .tug", "bottom") ?? -1), pile: Math.round((at(".track", "bottom") ?? 0) - (at(".clash-main > .throw", "top") ?? 9999)), ring: ring.dataset.ring, s: s && { phase: s.phase, lead: s.lead, gap: s.gap, slip: s.slip, frame: s.frame, work: s.work, head: Math.round(ring.getBoundingClientRect().top + s.top), a: s.a?.pose, b: s.b?.pose }, shout: ring.querySelector(".shout")?.textContent, clock: document.querySelector(".st-clock")?.textContent, race: box(document.querySelector(".race, [data-chart]")), stage: box(ring), lap: words(), over: document.documentElement.scrollWidth - innerWidth, tall: document.documentElement.scrollHeight - innerHeight, way: document.querySelector("[data-technique]")?.dataset.technique };
 })()`;
 interface Look {
   ring: string;
-  s?: { phase: string; lead: number; gap: number; slip: number; frame: number; work: number; a?: string; b?: string };
+  /** Where the bar that shows who leads ends, on the page. Heads stay below it. */
+  bar: number;
+  /** How many pixels the lines and the counters under them reach into the row of stickers. */
+  pile: number;
+  s?: { phase: string; lead: number; gap: number; slip: number; frame: number; work: number; /** Where the higher of the two heads ends, on the page. */ head: number; a?: string; b?: string };
   shout?: string;
   clock?: string;
   race?: { h: number; out: boolean };
@@ -57,6 +62,8 @@ interface Look {
 const look = (p: Page) => p.evaluate(LOOK) as Promise<Look | null>;
 function fits(who: string, x: Look) {
   if (x.over > 0 || x.tall > 0) no(who, `${x.over} px too wide, ${x.tall} px too tall`);
+  if (x.ring === "live" && x.s && x.bar > 0 && x.s.head < x.bar) no(who, `a head is ${x.bar - x.s.head} px behind the bar`);
+  if (x.pile > 0) no(who, `the counters lie ${x.pile} px on the stickers to throw`);
   if (x.lap > 0) no(who, `a name runs ${x.lap} px into the words in the middle`);
   if (!x.race || x.race.out) no(who, "the lines aren't all in sight over the buttons");
   else say(who, `ring ${x.stage.h} px, lines ${x.race.h} px high`);
@@ -177,8 +184,10 @@ try {
         const until = now() + Number(arg("stay") ?? 150);
         const seen = new Set<string>();
         const once = async (k: string, what = k) => !seen.has(k) && (seen.add(k), await shot(what));
+        let hidden = 0;
         while (now() < until) {
           const x = (await look(page))!;
+          if (x.ring === "live" && x.s) hidden = Math.max(hidden, x.bar - x.s.head);
           if (x.shout && !seen.has(x.shout)) say(name, `"${x.shout}" with ${x.clock}`), await once(x.shout, `shout-${x.shout.replace(/\W+/g, "-").toLowerCase()}`);
           if (x.ring === "live" && end - now() < 25) await once("dark", "3-last-minute");
           if (x.ring === "live" && end - now() < 6 && !seen.has("ten")) (await once("ten", "4-last-ten")), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
@@ -191,6 +200,7 @@ try {
           }
           await page.waitForTimeout(300);
         }
+        if (hidden > 0) no(name, `while they shoved each other a head was up to ${hidden} px behind the bar`);
       }),
     );
   }
