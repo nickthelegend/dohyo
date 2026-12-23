@@ -2,9 +2,8 @@
 import { useEffect, useState } from "react";
 import { CARD, MOVE_UP, TECHNIQUES, type TechniqueId, type Tournament } from "@agon/sdk";
 import { social } from "../lib/social";
+import { STAR } from "./GoalStar";
 import "./card.css";
-
-const STAR = "M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21l1.3-7L1.9 9.1l7-.9z";
 
 /** White star won, dark star lost, and the places still free. `fresh` marks the last one as just earned. */
 export function TournamentCard({ t, fresh, className = "" }: { t: Tournament; fresh?: boolean; className?: string }) {

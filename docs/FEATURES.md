@@ -52,6 +52,7 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 |---|---|---|
 | The live chart next to every Up and Down, without scrolling | Home, Play, Rooms, Royale, a challenge in the chat | `e2e/charts.ts`, as a visitor and as a member (`--members`) |
 | Two wrestlers who push as the prices move; the contract's result decides who is thrown | `/clash/<id>` | `apps/web/test/engine.test.ts`: "throws out whoever the caller says, not whoever the score favours" |
+| Three small goals a day; finished ones colour the salt your wrestler throws before a fight, and do nothing else | Home, `/me` | `e2e/goals.ts`; `goals.test.ts`, one for the server and one for the page |
 | Stickers as taunts, cheers, rematch, share | `/clash/<id>` | rematch: `e2e/alone.ts`; taunts: `posts.test.ts`: "a sticker flies from the thrower's corner, to those who watch, while the fight is on" |
 | Open challenges and live fights to watch | `/play` | `e2e/charts.ts` |
 

@@ -18,6 +18,7 @@ import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { pct, settleLine, useRace } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
+import { did } from "../lib/goals";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -141,6 +142,13 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   // Your card, once the Season contract has counted this fight, and only while this is the last star on it.
   const yours = !!w.address && (c.creator === w.address || c.joiner === w.address);
   const card = useCard(yours && facts.counted && now - end < 1_800 ? w.address : null, facts.counted);
+  // Somebody else's fight, seen while it ran and seen to its end, is one of the small goals.
+  const saw = useRef(false);
+  useEffect(() => {
+    if (yours || document.visibilityState === "hidden") return;
+    if (ph === "live") saw.current = true;
+    else if (saw.current && (oracle || done)) (saw.current = false), void did("watch");
+  }, [now, ph, yours, oracle, done]);
   const ring = useRef<RingHandle>(null);
   const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
@@ -169,7 +177,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
                   <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), face: pair.a.face, squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), face: pair.b?.face, squad: sides?.b }} />
                   <div className="track-foot">
                     <Decides lines />
-                    <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} onCheer={cheered} />
+                    <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />
                   </div>
                 </>
               ) : (
@@ -352,7 +360,7 @@ function CalledOff({ c, ph, pair, children }: { c: Clash; ph: Phase; pair: Retur
 }
 
 /** How many browsers have this fight open, and a cheer for each corner. Everybody's cheers are seen and heard in the ring; none of them moves anybody. */
-function Watching({ c, live, names, war, faces, onCheer }: { c: Clash; live: boolean; names: Record<string, string>; war?: ClashCard["war"]; faces: (string | undefined)[]; onCheer: (side: "a" | "b") => void }) {
+function Watching({ c, live, names, war, faces, yours, onCheer }: { c: Clash; live: boolean; yours: boolean; names: Record<string, string>; war?: ClashCard["war"]; faces: (string | undefined)[]; onCheer: (side: "a" | "b") => void }) {
   const [crowd, setCrowd] = useState<Crowd | null>(null);
   const had = useRef<Crowd | null>(null);
   useEffect(() => {
@@ -362,7 +370,7 @@ function Watching({ c, live, names, war, faces, onCheer }: { c: Clash; live: boo
   }, [crowd, onCheer]);
   const beat = usePoll(() => api.watch(c.id).then((x) => (setCrowd(x), x)), [c.id], 6_000);
   if (beat.error || !crowd) return null;
-  const cheer = (k: 0 | 1) => api.watch(c.id, k).then(setCrowd, () => undefined);
+  const cheer = (k: 0 | 1) => api.watch(c.id, k).then((x) => (setCrowd(x), yours || void did("cheer")), () => undefined);
   return (
     <span className="crowd">
       {live &&

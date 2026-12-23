@@ -12,6 +12,7 @@ import { OldWallet } from "../components/OldWallet";
 import { usePoll, useNow, short, utc } from "../lib/hooks";
 import { useStore } from "../lib/social";
 import { TournamentCard, Ways } from "../bout/Card";
+import { Goals } from "../bout/Goals";
 import { agon, allClashes, useRoyales } from "../lib/arena";
 import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
@@ -238,6 +239,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         {error && <ErrorBox error={error} onRetry={() => (clash.reload(), history.reload())} />}
         {p?.blocked && <Empty art={ART.shield}>You blocked them</Empty>}
         {hidden && !p?.blocked && <Empty art={p?.you === "requested" ? ART.wait : ART.search}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
+        {own && <Goals />}
         {!hidden && about?.tournament && <TournamentCard t={about.tournament} className="me-card" />}
         {!hidden && settled.length > 1 && (
           <section className="pnl" aria-label="Won and lost in fights">

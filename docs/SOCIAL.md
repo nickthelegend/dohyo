@@ -134,6 +134,11 @@ Something said in a squad's chat is counted by the server. A finished practice f
 only seen by the page, so for those the server takes the app's word. Somebody could claim them without having done them. That is why nothing else
 hangs on them, and why the app doesn't show other people's as an achievement.
 
+The app shows the three on Home and on your own profile: grey until they are done, then in colour with a star. When one is reached somewhere else, a star
+lands on the "You" tab and stays until you have seen the card. The three steps are the salt your wrestler throws before a fight: white at first, then pink, blue, and
+both at once. The page reports a goal only while your chat is open, and never asks for a passkey because of one. A cheer and a watched fight count in other people's fights
+only, so nobody has a reason to stake for them.
+
 ## Play limits
 
 A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.

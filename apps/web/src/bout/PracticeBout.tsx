@@ -12,6 +12,7 @@ import { CoinToken } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { UpDown } from "../games/kit";
 import { feel } from "../lib/feel";
+import { did, useGoals } from "../lib/goals";
 import { useSize } from "../lib/hooks";
 import { candles, product, type Race as RaceData } from "../lib/live";
 import { hhmm } from "../lib/prices";
@@ -75,6 +76,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   const mine = useMine();
   const me = useMyFighter(mine.fighter);
   const name = PLAYABLE.find(([d]) => d === me)![1];
+  const salt = useGoals().goals?.level ?? 0;
   const rival = match?.rival ?? RIVALS[turn % RIVALS.length];
   const [stage, setStage] = useState<Stage>("pick");
   const [landed, setLanded] = useState(false);
@@ -98,6 +100,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
     const calls = { a: up, b: match.up.b };
     const hour = { ...match.hour, pull: pullFrom(match.hour.a.before, match.hour.b.before, calls.a === calls.b) };
     feel("pop");
+    if (!up) void did("down");
     setRun({ hour, up: calls, tale: taleOf(hour, calls), from: performance.now() });
     setStage("ready");
   };
@@ -142,7 +145,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
     // Without the movement the loser sits there at once. On a wide screen the words are over them, so the two can have
     // the names' room right away; on a phone the words stand above the winner.
     const beside = matchMedia("(prefers-reduced-motion: reduce) and (min-width: 1000px)").matches;
-    const t = [setTimeout(() => setSaid(true), beside ? 0 : CALL * 1000), setTimeout(() => setEnd((e) => e && { ...e, done: true }), SHOW * 1000)];
+    const t = [setTimeout(() => setSaid(true), beside ? 0 : CALL * 1000), setTimeout(() => (setEnd((e) => e && { ...e, done: true }), void did("practice")), SHOW * 1000)];
     return () => t.forEach(clearTimeout);
   }, [stage]);
 
@@ -190,6 +193,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
         b={pair.b}
         phase={phase}
         winner={winner}
+        salts={{ a: salt, b: 0 }}
         leads={{ a: "You lead!", b: `${rival.name} leads!` }}
         label={`${name} against ${rival.name}${live ? "" : stage === "over" ? `. ${verdict}` : ""}`}
       >

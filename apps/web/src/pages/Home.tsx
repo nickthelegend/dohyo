@@ -19,6 +19,7 @@ import { Sheet } from "../components/sheet";
 import { Strip } from "../components/Strip";
 import { QuickFight } from "../components/QuickFight";
 import { TournamentCard, useCard } from "../bout/Card";
+import { Goals } from "../bout/Goals";
 import { Avatar, Empty, SkeletonRows } from "../components/ui";
 
 /** The one fight worth the big screen: yours before others', and the closer to a bell the better. */
@@ -68,6 +69,7 @@ export default function Home() {
             <TournamentCard t={card} />
           </Link>
         )}
+        <Goals fights={all} now={now} />
         {list.data ? <FightList list={[...on, ...over]} now={now} title={on.length ? "In the ring" : "Results"} max={3} more="/play/clash#all" wide /> : !list.error && <SkeletonRows n={1} h={76} />}
         <LatestCall />
         <button className="more quiet" onClick={() => setChain(true)}>

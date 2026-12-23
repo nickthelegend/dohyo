@@ -1,0 +1,56 @@
+/* Today's three: grey like a tab nobody is on, in their own colours once they are done. */
+.goals ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.goal { position: relative; display: grid; justify-items: center; align-content: start; gap: 8px; height: 100%; padding: 14px 6px 12px; border-radius: 18px; background: var(--s1); text-align: center; }
+.goal b { font-size: 15px; line-height: 19px; font-weight: 600; text-wrap: balance; }
+.goal-pic { position: relative; display: block; width: 72px; height: 72px; }
+.goal-pic img, .goal-pic > svg { display: block; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) brightness(0.86); }
+.goal.done .goal-pic img, .goal.done .goal-pic > svg { filter: none; }
+/* Each star keeps a dark rim, so it stands clear of whatever is under it. */
+.goal-mark { width: 26px; height: 26px; overflow: visible; fill: var(--s1); stroke: #37515c; stroke-width: 2; stroke-linejoin: round; }
+.goal-mark > .goal-back { fill: var(--s1); stroke: var(--s1); stroke-width: 9; }
+.goal > .goal-mark { position: absolute; right: 8px; top: 8px; }
+.goal.done > .goal-mark { fill: #fff; stroke: #fff; }
+/* All three: gold, as on a card that is won. */
+.goals.made .goal > .goal-mark { fill: #ffd75a; stroke: #ffd75a; }
+.goal.new .goal-pic img, .goal.new .goal-pic > svg { animation: goal-in 0.5s var(--ease) both; }
+.goal.new > .goal-mark { animation: mark-in 0.5s 0.12s var(--ease) both; }
+@keyframes mark-in { from { opacity: 0; transform: scale(2.2) rotate(-24deg); } }
+@keyframes goal-in { from { filter: grayscale(1) brightness(0.86); transform: scale(0.86); } 45% { transform: scale(1.12); } }
+@media (hover: hover) { .goal:hover { background: var(--s2); } }
+
+/* The way to the next salt, and the four of them. */
+.goal-salt { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--brand-soft); }
+.heap { display: block; width: 36px; height: auto; overflow: visible; }
+.heap-dish { fill: #6b3a22; stroke: #04090b; stroke-width: 1.6; stroke-linejoin: round; }
+.salt-show { position: relative; height: 196px; margin: -4px -24px 0; overflow: hidden; }
+.salt-ring { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.salt-man { position: absolute; left: 14%; bottom: 14px; height: 158px; width: auto; }
+.salt-show .throw-salt { left: 46%; top: 44%; }
+.salts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.salts button { display: grid; justify-items: center; gap: 8px; padding: 14px 4px 10px; border-radius: 16px; background: var(--s1); font-size: 16px; color: var(--muted); }
+.salts button.mine { box-shadow: inset 0 0 0 2px var(--brand); color: var(--ink); }
+.salts .heap { width: 56px; }
+.salt-note { color: var(--muted); font-size: 16px; line-height: 23px; }
+
+/* Square grains, as in the ring. They start from one point and take no room. */
+.throw-salt { position: absolute; left: 50%; top: 46%; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.throw-salt i { position: absolute; width: calc(var(--g) * 1.3); height: calc(var(--g) * 1.3); margin: -2px; opacity: 0; }
+
+/* A star on the tab that leads to them. All of it stays inside the tab, which keeps its size. */
+.goal-star { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.goal-star .goal-mark { position: absolute; right: 5px; top: 4px; width: 17px; height: 17px; fill: #fff; stroke: #fff; animation: mark-in 0.45s var(--ease) both; }
+.goal-star .goal-back { fill: var(--bg); stroke: var(--bg); }
+.goal-star .throw-salt { left: calc(100% - 14px); top: 14px; }
+.nav-item .goal-mark { right: 14px; top: 13px; width: 19px; height: 19px; }
+.nav-item .throw-salt { left: calc(100% - 24px); top: 24px; }
+.sidebar.collapsed .nav-item .goal-mark { right: 4px; top: 4px; width: 16px; height: 16px; }
+.sidebar.collapsed .nav-item .throw-salt { left: calc(100% - 12px); top: 14px; }
+
+@media (min-width: 700px) {
+  .goals ul { gap: 12px; }
+  .goal { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; align-content: center; gap: 18px; padding: 14px 48px 14px 20px; text-align: left; }
+  .goal b { font-size: 18px; line-height: 23px; }
+  .goal > .goal-mark { right: 18px; top: 50%; margin-top: -13px; width: 26px; height: 26px; }
+}
+@media (max-width: 899px) and (min-width: 700px) { .goal { gap: 12px; padding: 12px 40px 12px 12px; } .goal b { font-size: 16px; line-height: 20px; } .goal > .goal-mark { right: 10px; } }
+@media (prefers-reduced-motion: reduce) { .goal.new *, .goal.new > .goal-mark, .goal-star .goal-mark { animation: none !important; } }

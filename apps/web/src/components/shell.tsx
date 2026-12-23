@@ -13,6 +13,7 @@ import { useJoin } from "./join";
 import { clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { clock, useNow } from "../lib/hooks";
 import { Dot, Pill } from "./motion";
+import { GoalStar } from "../bout/GoalStar";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "tabHome" },
@@ -67,6 +68,7 @@ export function TabBar() {
             {on === t.to && <Dot id="tab-dot" />}
             <img src={ART[t.icon]} alt="" width={31} height={31} />
             <Badge n={waiting[t.to]} />
+            {t.to === "/me" && <GoalStar />}
           </Link>
         ),
       )}
@@ -197,6 +199,7 @@ export function Sidebar() {
             <img src={ART[t.icon]} alt="" width={26} height={26} />
             <span className="nav-label">{t.label}</span>
             <Badge n={waiting[t.to]} />
+            {t.to === "/me" && <GoalStar />}
           </Link>
         ))}
         <div className="nav-gap" />
