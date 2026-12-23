@@ -149,6 +149,8 @@
 .g-end b { font-family: var(--display); font-size: 48px; font-weight: 600; letter-spacing: -1.6px; line-height: 50px; }
 .g-end i { font-style: normal; font-size: 16px; color: var(--muted); }
 .g-end .btn { min-width: 160px; }
+/* Coin Race has the tallest row of buttons; the result covers it whole. */
+.g-table:has(.g-runners) .g-end { min-height: 128px; }
 
 @media (min-width: 900px) {
   .hall-tiles { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; padding: 8px 28px 0; }
@@ -159,6 +161,7 @@
   .game { padding-bottom: 0; }
   .g-coins { padding: 0 28px 12px; }
   .g-dock, .g-dock.row, .g-end { padding: 18px 28px 24px; }
+  .g-table:has(.g-runners) .g-end { min-height: 156px; }
   .g-dock > *, .g-dock.row { max-width: none; }
   .g-dock:not(.row) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
   .g-dock:not(.row) > :only-child { grid-column: 1 / -1; }
