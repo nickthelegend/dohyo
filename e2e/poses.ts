@@ -7,6 +7,7 @@
 import "./dev-page.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -76,6 +77,6 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  await shut(browser);
 }
 process.exit(bad ? 1 : 0);

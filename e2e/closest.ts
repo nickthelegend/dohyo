@@ -8,6 +8,7 @@
  */
 import { chromium } from "@playwright/test";
 import { DESK, WEB, fail, kept, open, out, player, say, type Player } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 if (!kept.squad) throw new Error("no squad yet: run e2e/talk.ts with the same --keep first");
@@ -91,5 +92,5 @@ try {
   }
   process.exitCode = 1;
 } finally {
-  await browser.close().catch(() => undefined);
+  await shut(browser);
 }

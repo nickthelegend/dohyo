@@ -7,6 +7,7 @@
  */
 import { chromium } from "@playwright/test";
 import { DESK, WEB, at, bar, fail, kept, open, out, player, say, type } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const ok = (yes: unknown, what: string) => {
   if (!yes) throw new Error(`not so: ${what}`);
@@ -87,7 +88,7 @@ async function main() {
     await ivy.page.locator(".writer textarea").waitFor({ timeout: 60_000 }).catch((e) => fail(ivy, "coming back", e));
     ok(true, "a new link lets them in again");
   } finally {
-    await crowd.close().catch(() => undefined);
+    await shut(crowd);
   }
 }
 main().catch((e) => {

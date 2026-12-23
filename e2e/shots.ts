@@ -12,6 +12,7 @@ import { AUDIT } from "./audit.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -103,4 +104,4 @@ for (const w of widths) {
   await keep?.close();
   await ctx.close();
 }
-await browser.close();
+await shut(browser);

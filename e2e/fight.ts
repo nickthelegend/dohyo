@@ -9,6 +9,7 @@ import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon, RESOLUTION, statusOf } from "../packages/sdk/src/index.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -127,7 +128,7 @@ if (process.argv.includes("--bell")) {
       fits(name, (await look(page))!);
     }),
   );
-  await crowd.close();
+  await shut(crowd);
   say("all", bad ? `${bad} things wrong` : "good");
   process.exit(bad ? 1 : 0);
 }
@@ -211,7 +212,7 @@ try {
       await page.context().close();
     }
 } finally {
-  await browser.close();
+  await shut(browser);
 }
 say("all", bad ? `${bad} things wrong` : "good");
 process.exit(bad ? 1 : 0);

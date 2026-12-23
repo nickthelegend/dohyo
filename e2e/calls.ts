@@ -12,6 +12,7 @@ import { chromium } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { halfXlm } from "./half-xlm.ts";
 import { DESK, WEB, fail, kept, out, player, say, type Player } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const shot = async (p: Player, what: string) => {
@@ -100,5 +101,5 @@ try {
   }
   console.log("CALLS OK");
 } finally {
-  await browser.close().catch(() => undefined);
+  await shut(browser);
 }

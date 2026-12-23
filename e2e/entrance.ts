@@ -17,6 +17,7 @@ import type { Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { halfXlm } from "./half-xlm.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 };
 let bad = 0;
@@ -81,7 +82,7 @@ try {
   if (ends) await end(rin, sora, ends);
   else await begin(rin, sora);
 } finally {
-  await browser.close();
+  await shut(browser);
 }
 say("all", bad ? `${bad} things wrong` : "good");
 process.exit(bad ? 1 : 0);

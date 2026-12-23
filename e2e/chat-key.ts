@@ -10,6 +10,7 @@ import { chromium, type Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { SocialClient, memorySessions, verifyProof } from "../packages/sdk/dist/index.js";
 import { DESK, WEB, open, out, player, say, type } from "./players.ts";
+import { shut } from "./shut.ts";
 
 function check(ok: unknown, what: string): asserts ok {
   if (!ok) throw new Error(`It doesn't hold: ${what}`);
@@ -74,7 +75,7 @@ async function main() {
     check(!(await kept(p.page)).length, "signing out removes the key from the browser");
     console.log(JSON.stringify({ account: p.address, message: m.id }));
   } finally {
-    await browser.close().catch(() => undefined);
+    await shut(browser);
   }
 }
 main().catch((e) => {

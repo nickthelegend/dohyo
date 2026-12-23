@@ -14,6 +14,7 @@ import { chromium, type Browser, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
 import { Agon, JOIN_LEAD, closesAt, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
 import { WEB, kept, open, out, player, say } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const SIZES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
@@ -250,7 +251,7 @@ async function main() {
     if (!process.argv.includes("--members")) await visitor(b);
     if (!process.argv.includes("--visitors")) await members(b);
   } finally {
-    await b.close().catch(() => undefined);
+    await shut(b);
   }
   console.log(`${good} looks keep the rule, ${bad} don't`);
   if (bad || !good) process.exit(1);

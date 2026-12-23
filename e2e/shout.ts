@@ -13,6 +13,7 @@ import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon } from "../packages/sdk/dist/index.js";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -188,7 +189,7 @@ try {
     await page.close();
   }
 } finally {
-  await b.close();
+  await shut(b);
 }
 say("all", bad ? `${bad} things are wrong` : "good");
 process.exit(bad ? 1 : 0);

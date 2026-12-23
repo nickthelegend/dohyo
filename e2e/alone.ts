@@ -13,6 +13,7 @@ import { virtualAuthenticator } from "./authenticator.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
@@ -119,5 +120,5 @@ try {
   writeFileSync(file, JSON.stringify({ web: WEB, steps, sent, errors }, null, 2));
   for (const s of sent) console.log(`      ${s.hash}  ${s.label}`);
   console.log(`page errors: ${errors.length}${errors.length ? "\n  " + [...new Set(errors)].join("\n  ") : ""}\nsaved ${file}`);
-  await browser.close();
+  await shut(browser);
 }

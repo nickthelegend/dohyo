@@ -9,6 +9,7 @@
 import { chromium } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, kept, open, out, player, save, say, type, type Player } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const wide = async (p: Player, what: string) => {
@@ -43,7 +44,7 @@ async function main() {
     if (part !== "meet") await write(tom, aya, n);
     console.log("ALL OK");
   } finally {
-    await browser.close().catch(() => undefined);
+    await shut(browser);
   }
 }
 

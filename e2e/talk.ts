@@ -12,6 +12,7 @@
 import { chromium } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, at, bar, fail, kept, open, out, player, save, say, sticker, type } from "./players.ts";
+import { shut } from "./shut.ts";
 
 async function main() {
   const crowd = await chromium.launch({ channel: "chrome", headless: true });
@@ -101,7 +102,7 @@ async function main() {
     await kai.page.screenshot({ path: `${out}/squad-1440.jpg`, type: "jpeg", quality: 92 });
     console.log(JSON.stringify({ id, path: `/squads/${id}/general`, players: Object.fromEntries([kai, noa, ren, ivy].map((p) => [p.name, p.address])) }));
   } finally {
-    await crowd.close().catch(() => undefined);
+    await shut(crowd);
   }
 }
 main().catch((e) => {

@@ -11,6 +11,7 @@
 import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -194,7 +195,7 @@ try {
     await ctx.close();
   }
 } finally {
-  await browser.close().catch(() => undefined);
+  await shut(browser);
 }
 console.log(bad ? `${bad} faults` : "ALL OK");
 process.exit(bad ? 1 : 0);

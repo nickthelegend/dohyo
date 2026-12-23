@@ -10,6 +10,7 @@
 import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -186,7 +187,7 @@ try {
     await ctx.close();
   }
 } finally {
-  await browser.close();
+  await shut(browser);
 }
 say("all", bad ? `${bad} things wrong` : "good");
 process.exit(bad ? 1 : 0);

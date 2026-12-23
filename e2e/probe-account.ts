@@ -4,6 +4,7 @@ import { chromium } from "@playwright/test";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
@@ -23,4 +24,4 @@ await page.getByRole("button", { name: "Start a 2-hour session" }).click();
 await waitText(page, "Session key added", 120_000).catch((e) => console.log(e.message.slice(0, 600)));
 console.log((await page.locator("main").innerText()).slice(0, 1500));
 await page.screenshot({ path: "scripts/.live/probe-me.png" });
-await browser.close();
+await shut(browser);
