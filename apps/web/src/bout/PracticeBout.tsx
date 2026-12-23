@@ -21,11 +21,12 @@ import { fightAs, noteBout, useMine } from "./mine";
 import { Ring, Tug, type RingHandle } from "./Ring";
 import type { Phase } from "./engine";
 
-/** Seconds: stamping and salt, the three claps, the hour itself, and until the result can be read under the ring. */
+/** Seconds: stamping and salt, the three claps, the hour itself, the words over the throw, and until the result can be read under the ring. */
 const RITUAL = 3.2;
 const CLAP = 0.56;
 const OPEN = RITUAL + 3 * CLAP;
 const LONG = 36;
+const CALL = 2.1;
 const SHOW = 2.6;
 
 /** The three of the house, each with a coin of their own. */
@@ -82,6 +83,8 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   const [k, setK] = useState(0);
   const [count, setCount] = useState(0);
   const [end, setEnd] = useState<{ way: TechniqueId | null; fresh: boolean; done: boolean } | null>(null);
+  /** The words over the throw are gone. The clock doesn't come back after them: it has nothing left to say. */
+  const [said, setSaid] = useState(false);
 
   // They leap in, and then they wait for you.
   useEffect(() => {
@@ -136,8 +139,8 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   }, [run]);
   useEffect(() => {
     if (stage !== "over") return;
-    const t = setTimeout(() => setEnd((e) => e && { ...e, done: true }), SHOW * 1000);
-    return () => clearTimeout(t);
+    const t = [setTimeout(() => setSaid(true), CALL * 1000), setTimeout(() => setEnd((e) => e && { ...e, done: true }), SHOW * 1000)];
+    return () => t.forEach(clearTimeout);
   }, [stage]);
 
   /* ---- cheering changes how it looks and sounds, and nothing else ---- */
@@ -195,7 +198,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
               {match && `, who has ${coins.b} ${calls.b ? "▲ up" : "▼ down"}`}
             </small>
           </h1>
-        ) : end?.done ? null : (
+        ) : said ? null : (
           <div className="bout-hud">
             <Who name={name} coin={coins.a} up={calls.a} />
             <b className={`bout-clock ${stage === "ready" ? "word" : "num"} ${live && left <= 10 ? "hot" : ""}`}>{clock}</b>

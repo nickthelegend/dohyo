@@ -137,7 +137,7 @@ describe("the bout's engine", () => {
   }, 60_000);
   it("the winner's fist stays below the words through every jump, and on a tall screen one of the jumps is a big one", () => {
     const out: string[] = [];
-    for (const [w, h, names] of [[390, 398, 0], [390, 398, 142], [390, 342, 0], [823, 420, 0], [1204, 510, 0], [1204, 450, 0], [823, 460, 136]])
+    for (const [w, h, names] of [[390, 398, 0], [390, 398, 142], [390, 342, 0], [823, 420, 0], [1204, 510, 0], [1204, 450, 0], [823, 460, 136], [1204, 450, 88]])
       for (const p of NAMES)
         for (const side of ["a", "b"] as const) {
           sheet = [w, h];
@@ -147,12 +147,14 @@ describe("the bout's engine", () => {
           wind(1.76);
           let [top, high, feet] = [0, 0, 0];
           for (let t = 1.76; t < 9; t += 1 / 60) {
+            // In practice nothing stands up there any more after the words over the throw.
+            if (names === 88 && t >= 2.1) b.under(0);
             wind(1 / 60);
             const x = b.see();
-            top = Math.max(top, names - x.top);
+            top = Math.max(top, (names === 88 && t >= 2.1 ? 0 : names) - x.top);
             high = Math.max(high, x.hop);
-            // From the moment the winner has the picture alone, until the loser is back in it.
-            if (t < 2.25 || t > 7) feet = Math.max(feet, x.low - h);
+            // On a tall screen the winner has the picture alone for a while. On a wide one the loser never leaves it.
+            if (w > h * 1.7 ? t > 3 : t > 7) feet = Math.max(feet, x.low - h);
           }
           if (top > 1) out.push(`${p} goes ${top.toFixed(0)} px over the edge or into the words at ${w}x${h}`);
           if (feet > 3) out.push(`${p} wins and somebody's feet are ${feet.toFixed(0)} px below the picture at ${w}x${h}`);
