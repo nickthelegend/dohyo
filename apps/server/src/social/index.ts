@@ -455,8 +455,8 @@ export class Social {
         case "/look": {
           if (!Array.isArray(b.open) || b.open.length > 50) return refuse("BAD_INPUT", "Say which channels are open.");
           const open = b.open.map((id) => String(id).slice(0, 200)); // whether they may read each one is asked with every event
-          if (!x.bus.look(String(b.stream), session, open, watched(b.clash))) return refuse("NOT_FOUND", "That stream has closed.");
-          return { ok: true };
+          // Not ok: that stream has just been replaced, as right after signing in. The new one brought its own list along.
+          return { ok: x.bus.look(String(b.stream), session, open, watched(b.clash)) };
         }
         case "/typing": {
           const who = signedIn();

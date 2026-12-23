@@ -11,15 +11,16 @@
  * computer (`npx playwright install webkit`), --second=chrome takes another Chrome in its place, and says nothing about Safari.
  */
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { createServer, request, type Server } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Browser, type Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { WEB, open, out, say, type, type Player } from "./players.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
+import { pageOf, proxyTo } from "./page-server.ts";
 import { softPasskey } from "./soft-passkey.ts";
 import { waitText } from "./wait.ts";
 
@@ -29,38 +30,19 @@ const SERVER = process.env.AGON_SERVER ?? "http://127.0.0.1:8898";
 const [WEB_PORT, PROXY_PORT] = [Number(new URL(WEB).port), Number(new URL(SERVER).port)];
 const [INNER, OTHER] = [PROXY_PORT + 1, WEB_PORT + 1];
 const second = process.argv.includes("--second=chrome") ? "Chrome 2" : "WebKit";
-const VISITOR = "203.0.113.7"; // an address kept for examples: the server has to take us for a stranger
 
 function check(ok: unknown, what: string): asserts ok {
   if (!ok) throw new Error(`It doesn't hold: ${what}`);
   console.log(`  ✓ ${what}`);
 }
-const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".woff2": "font/woff2", ".wasm": "application/wasm" };
-/** As deploy/vercel.json has it: a file if there is one, the app for every other address. */
-const site = createServer((req, res) => {
-  const path = normalize(decodeURIComponent(new URL(req.url!, "http://x").pathname));
-  const file = join(page, path);
-  const real = file.startsWith(page) && existsSync(file) && statSync(file).isFile();
-  if (!real && /^\/(assets|art)\//.test(path)) return void res.writeHead(404).end();
-  const at = real ? file : join(page, "index.html");
-  res.writeHead(200, { "Content-Type": TYPES[extname(at)] ?? "application/octet-stream" }).end(readFileSync(at));
-});
-/** Adds the address it saw to whatever a visitor claims, as Traefik would replace it. */
-const proxy = createServer((req, res) => {
-  const on = request({ host: "127.0.0.1", port: INNER, path: req.url, method: req.method, headers: { ...req.headers, "x-forwarded-for": `1.1.1.1, ${VISITOR}` } }, (r) => {
-    res.writeHead(r.statusCode!, r.headers);
-    r.pipe(res);
-  });
-  on.on("error", () => res.destroy());
-  res.on("close", () => on.destroy());
-  req.pipe(on);
-});
+const site = createServer(pageOf(page));
+const proxy = createServer(proxyTo(INNER));
 const listen = (s: Server, port: number, host: string) => new Promise<void>((ok, no) => s.once("error", no).listen(port, host, ok));
 
 async function newcomer(browser: Browser, name: string, passkey: (p: Page) => Promise<() => number>): Promise<Player> {
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
   p.on("pageerror", (e) => say(name, `pageerror ${e.message}`));
-  p.on("console", (m) => m.type() === "error" && say(name, `console ${m.text().slice(0, 200)}`));
+  p.on("console", (m) => m.type() === "error" && say(name, `console ${m.text().slice(0, 200)} ${m.location().url}`));
   const approvals = await passkey(p);
   await p.goto(`${WEB}/me`);
   await p.getByRole("button", { name: "Pick your name" }).click();
