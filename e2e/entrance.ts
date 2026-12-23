@@ -11,6 +11,7 @@
  * opened earlier (same --keep): the throw, the winner pressing "Settle now" because no keeper runs, and how it was won
  * turning up on both screens without a reload.
  */
+import "./dev-page.ts";
 import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";

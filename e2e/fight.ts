@@ -5,7 +5,7 @@
  *
  *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell [--whole]] [--way]
  */
-import "../packages/sdk/src/old-names.ts";
+import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon, RESOLUTION, statusOf } from "../packages/sdk/src/index.ts";

@@ -4,7 +4,7 @@
  *
  *   npx tsx e2e/poses.ts <out-dir> [--size=phone | --size=desk] [--pairs=mimi:goro,hana:iwao] [--only=waiting,edge]
  */
-import "../packages/sdk/src/old-names.ts";
+import "./dev-page.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 

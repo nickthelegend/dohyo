@@ -170,7 +170,7 @@ Not rehearsed: the end of a week, which can't be hurried on testnet. [`contracts
 
 ## The bout
 
-The fights in the ring are checked in real Chrome, on real prices and real testnet fights, at 390x844 and 1440x900. Each run fails by itself when something on its list is wrong, and leaves pictures to look at. Run on Dec 23 2026.
+The fights in the ring are checked in real Chrome, on real prices and real testnet fights, at 390x844 and 1440x900. Each run fails by itself when something on its list is wrong, and leaves pictures to look at. Run on Dec 23 2026. They ask the ring where the fighters stand, which only the development page tells: start `pnpm run server` and `pnpm dev`, not `pnpm start`.
 
 | Run | What it does | What it checks | Result |
 |---|---|---|---|

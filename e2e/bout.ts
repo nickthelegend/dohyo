@@ -7,7 +7,7 @@
  *
  * --still is for whoever asks their computer for less movement: no shake, no dust, no slow motion, and the bout still ends right.
  */
-import "../packages/sdk/src/old-names.ts";
+import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 

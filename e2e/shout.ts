@@ -9,7 +9,7 @@
  *
  *   npx tsx e2e/shout.ts <out-dir> [--id=168] [--war=<id>] [--still]
  */
-import "../packages/sdk/src/old-names.ts";
+import "./dev-page.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon } from "../packages/sdk/dist/index.js";
