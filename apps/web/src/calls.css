@@ -14,7 +14,8 @@
 .post-in > header { display: flex; align-items: center; gap: 8px; min-height: 26px; }
 .post-in > header .by { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Easier to hit than they look. */
-.post-in > header > a { padding: 9px 0; margin: -9px 0; }
+.post-in > header > a { padding: 10px 0; margin: -10px 0; }
+.post-in > header > a.num { padding: 11px 8px; margin: -11px -8px; }
 .post-in > header time { font-size: 15px; color: var(--muted); white-space: nowrap; }
 .post-more { margin: -6px 0 -6px auto; width: 44px; height: 44px; display: grid; place-items: center; color: var(--muted); border-radius: 10px; }
 .post-more:hover { color: var(--ink); background: var(--s2); }

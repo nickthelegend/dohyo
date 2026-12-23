@@ -34,7 +34,8 @@ export const AUDIT = `(() => {
       if (b[3] > 0) layers.push(b);
       if (b[3] > 0.98) break;
     }
-    if (art) continue;
+    // Not on the screen at all until the mouse is over it.
+    if (art || !alpha) continue;
     const bg = layers.reverse().reduce((a, b) => over(b, a), [0, 0, 0, 1]);
     const c = rgba(s.color); c[3] *= alpha;
     const r = ratio(over(c, bg), bg); const big = px >= 24 || (px >= 18.6 && Number(s.fontWeight) >= 700);

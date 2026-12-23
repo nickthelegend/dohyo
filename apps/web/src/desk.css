@@ -119,11 +119,15 @@
 
 /* ---------- Up and Down: both in their own colour, the picked one outlined ---------- */
 .dir button.u, .pools button.u { background: var(--up); color: #03140a; }
-.dir button.d, .pools button.d { background: #f03a2f; color: #fff; }
+.dir button.d { background: #f03a2f; color: #fff; }
+/* A room says in small letters how much is in, and white on the brighter red is under 4.5:1. */
+.pools button.d { background: var(--down-btn); color: #fff; }
 .dir button.u:hover:not(:disabled), .pools button.u:hover:not(:disabled) { background: color-mix(in srgb, var(--up) 88%, #fff); color: #03140a; }
-.dir button.d:hover:not(:disabled), .pools button.d:hover:not(:disabled) { background: color-mix(in srgb, #f03a2f 88%, #fff); color: #fff; }
+.dir button.d:hover:not(:disabled) { background: color-mix(in srgb, #f03a2f 88%, #fff); color: #fff; }
+.pools button.d:hover:not(:disabled) { background: color-mix(in srgb, var(--down-btn) 90%, #000); color: #fff; }
 .dir button.u[aria-pressed="true"], .pools button.u[aria-pressed="true"] { background: var(--up); color: #03140a; box-shadow: inset 0 0 0 4px #fff; }
-.dir button.d[aria-pressed="true"], .pools button.d[aria-pressed="true"] { background: #f03a2f; color: #fff; box-shadow: inset 0 0 0 4px #fff; }
+.dir button.d[aria-pressed="true"] { background: #f03a2f; color: #fff; box-shadow: inset 0 0 0 4px #fff; }
+.pools button.d[aria-pressed="true"] { background: var(--down-btn); color: #fff; box-shadow: inset 0 0 0 4px #fff; }
 
 /* ---------- the fight that is on, as a strip: a fighter at each end, everything to read between them ---------- */
 .strip { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-content: center; align-items: center; column-gap: 40px; row-gap: 2px; height: 196px; margin: 18px 28px 0; padding: 0 224px; border-radius: 22px; overflow: hidden; isolation: isolate; background: var(--s3); }
