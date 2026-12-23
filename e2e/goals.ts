@@ -3,7 +3,7 @@
  * and 1440. One passkey account of ours, which stays on disk with --keep, so several runs of a day add up.
  *
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> [--guest] [--look=<name>] [--practice[=down]] [--say] [--salt] [--still]
- *   npx tsx e2e/goals.ts <out-dir> --fight                          two throwaway accounts open a fight for half an XLM
+ *   npx tsx e2e/goals.ts <out-dir> --fight[=<n>]                    two throwaway accounts open a fight for half an XLM, n times 5 minutes long
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --watch[=<fight>]  cheers in it, or in one that is on, and stays to the bell
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --midnight         stands on Home while the server's day ends
  *
@@ -13,7 +13,7 @@
  */
 import { chromium, type BrowserContextOptions, type Page } from "@playwright/test";
 import { Keypair } from "@stellar/stellar-sdk";
-import { Agon, STROOPS, TESTNET, goalsOf, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
+import { Agon, STROOPS, TESTNET, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, kept, out, player, save, say, type Player } from "./players.ts";
 
@@ -51,9 +51,9 @@ const card = (p: Page) => p.evaluate(CARD) as Promise<Card | null>;
 const doneOf = (c: Card | null) => c?.goals.filter((g) => g.done).map((g) => g.id).join(" ") || "none";
 const shot = (p: Page, name: string) => p.screenshot({ path: `${out}/goals-${name}.jpg`, type: "jpeg", quality: 90 });
 
-/** Home and You, at both sizes. */
+/** Home and You, on a small phone, a phone and a desk. */
 async function look(page: Page, name: string, you = true) {
-  for (const [size, box] of [["390", PHONE], ["1440", DESK]] as const) {
+  for (const [size, box] of [["375", { width: 375, height: 667 }], ["390", PHONE], ["1440", DESK]] as const) {
     await page.setViewportSize(box);
     for (const at of you ? ["home", "me"] : ["home"]) {
       await page.goto(`${WEB}/${at}`);
@@ -127,7 +127,7 @@ async function signedIn() {
   await count.click();
   await page.locator(".goal-salt").waitFor({ timeout: 60_000 }).catch((e) => fail(rin, "opening the chat from the card", e));
   say(rin.name, `counted from now on, after ${rin.approvals() - asked} approval`);
-  if (arg("look")) await look(page, arg("look")!);
+  const three = (await card(page))!.goals.map((g) => g.id);
   if (has("salt"))
     for (const [name, box] of [["390", PHONE], ["1440", DESK]] as const) {
       await page.setViewportSize(box);
@@ -149,7 +149,7 @@ async function signedIn() {
     say(rin.name, `a practice fight, ${down ? "Down" : "Up"}`);
     await page.waitForTimeout(2_700);
     await shot(page, "salt-in-the-ring");
-    if (down) await page.waitForFunction(`document.querySelector(".goal-star[data-on]")`, undefined, { timeout: 5_000 }).catch(() => say(rin.name, "no star for the call itself"));
+    if (down) await page.waitForFunction(`document.querySelector(".goal-star[data-on]")`, undefined, { timeout: 5_000 }).catch(() => no(rin.name, "no star for the call itself, right after the page has opened"));
     await page.getByRole("button", { name: "Again" }).waitFor({ timeout: 90_000 });
     await landing(rin, down ? "down" : "practice", size);
   }
@@ -187,9 +187,9 @@ async function signedIn() {
     say(rin.name, "cheered");
     await page.waitForTimeout(1_500);
     await shot(page, "watch-live");
-    await landing(rin, today().includes("cheer") ? "cheer" : "watch", size, 420_000);
+    await landing(rin, three.includes("cheer") ? "cheer" : "watch", size, 420_000);
   }
-  if (arg("look")) await look(page, `${arg("look")}-after`);
+  if (arg("look")) await look(page, arg("look")!);
   if (has("midnight")) {
     await page.goto(`${WEB}/home`);
     await page.locator(".goal-salt").waitFor({ timeout: 40_000 });
@@ -206,7 +206,6 @@ async function signedIn() {
     await look(page, "new-day");
   }
 }
-const today = () => goalsOf(Math.floor((Date.now() + Number(process.env.SHIFT ?? 0)) / 86_400_000));
 
 async function strangers() {
   const [one, two] = [Keypair.random(), Keypair.random()];
@@ -217,8 +216,8 @@ async function strangers() {
   }
   const up = (symbol: string): Side => ({ market: { feed: 0, symbol }, up: true });
   const [ca, cb] = [one, two].map((kp) => new Agon(kp.publicKey()).clash);
-  const startTs = nextBoundary(330);
-  const { result: id } = await sendWithKeypair<bigint>(ca.h, await ca.open({ creator: one.publicKey(), a: up("BTC"), b: up("ETH"), stake: STROOPS / 2n, startTs, rounds: 1 }), one);
+  const [startTs, rounds] = [nextBoundary(330), Number(arg("fight") ?? 1)];
+  const { result: id } = await sendWithKeypair<bigint>(ca.h, await ca.open({ creator: one.publicKey(), a: up("BTC"), b: up("ETH"), stake: STROOPS / 2n, startTs, rounds }), one);
   await sendWithKeypair(cb.h, await cb.join(id, two.publicKey(), up("ETH")), two);
-  say("all", `fight #${id} for half an XLM each, from ${new Date(startTs * 1000).toISOString().slice(11, 16)} to ${new Date((startTs + 300) * 1000).toISOString().slice(11, 16)} UTC`);
+  say("all", `fight #${id} for half an XLM each, from ${new Date(startTs * 1000).toISOString().slice(11, 16)} to ${new Date((startTs + rounds * 300) * 1000).toISOString().slice(11, 16)} UTC`);
 }
