@@ -60,7 +60,7 @@ const listen = (s: Server, port: number, host: string) => new Promise<void>((ok,
 async function newcomer(browser: Browser, name: string, passkey: (p: Page) => Promise<() => number>): Promise<Player> {
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 860 } })).newPage();
   p.on("pageerror", (e) => say(name, `pageerror ${e.message}`));
-  p.on("console", (m) => m.type() === "error" && say(name, `console ${m.text().slice(0, 200)}`));
+  p.on("console", (m) => m.type() === "error" && say(name, `console ${m.text().slice(0, 200)} ${m.location().url}`));
   const approvals = await passkey(p);
   await p.goto(`${WEB}/me`);
   await p.getByRole("button", { name: "Pick your name" }).click();
