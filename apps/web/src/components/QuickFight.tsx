@@ -1,5 +1,5 @@
 /** The shortest way into a fight: a coin with its chart, a call, a stake, one button. */
-import { CAST } from "../art";
+import { CAST, RIVAL_BOT } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { RESOLUTION, nextBoundary } from "@agon/sdk";
@@ -49,7 +49,7 @@ export function QuickFight() {
               </span>
             ) : (
               <span className="two">
-                {talos ? `Fight ${CAST.rival}` : "Challenge anyone"}
+                {talos ? `Fight ${RIVAL_BOT}` : "Challenge anyone"}
                 <i className="pays num">Winner gets {stake * 2} XLM</i>
               </span>
             )}
