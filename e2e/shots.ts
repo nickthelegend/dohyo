@@ -3,7 +3,7 @@
  * with them (horizontal overflow, words cut off or out of their box, console and page errors, contrast, text size, touch targets). The signed-in pass creates one real passkey
  * account on testnet with Chrome's virtual authenticator.
  *
- *   DOHYO_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--dpr=2]
+ *   DOHYO_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--phone=664] [--dpr=2]
  */
 import "../packages/sdk/src/old-names.ts";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
@@ -21,6 +21,8 @@ mkdirSync(out, { recursive: true });
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const only = arg("only")?.split(",");
 const signedIn = process.argv.includes("--signed-in");
+/** How high a phone's page is: 844 is the whole screen of one, 664 is what the browser's bars leave of it. */
+const phone = Number(arg("phone") ?? 844);
 const widths = (arg("widths") ?? "1440,390").split(",").map(Number);
 const SQUAD = arg("squad") ?? process.env.DOHYO_SHOT_SQUAD ?? "";
 
@@ -53,7 +55,7 @@ const ROUTES: [string, string][] = [
 
 async function shoot(ctx: BrowserContext, w: number, tag: string) {
   const page = await ctx.newPage();
-  await page.setViewportSize({ width: w, height: w < 600 ? 844 : 900 });
+  await page.setViewportSize({ width: w, height: w < 600 ? phone : 900 });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`pageerror ${e.message}`));
   page.on("console", (m) => m.type() === "error" && errors.push(`console ${m.text().slice(0, 200)}`));
@@ -99,7 +101,7 @@ async function signIn(ctx: BrowserContext): Promise<Page> {
 
 const browser = await chromium.launch({ channel: "chrome" });
 for (const w of widths) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? 844 : 900 }, deviceScaleFactor: Number(arg("dpr") ?? (w < 600 ? 2 : 1)), hasTouch: w < 600 });
+  const ctx = await browser.newContext({ viewport: { width: w, height: w < 600 ? phone : 900 }, deviceScaleFactor: Number(arg("dpr") ?? (w < 600 ? 2 : 1)), hasTouch: w < 600 });
   let keep: Page | null = null;
   if (signedIn) keep = await signIn(ctx);
   await shoot(ctx, w, signedIn ? "-in" : "");

@@ -5,7 +5,7 @@
  * coins against the server's measurement: what would mostly tie is greyed, and everything else can be picked.
  *
  *   npx tsx e2e/charts.ts <out-dir> [--keep=<the file e2e/talk.ts wrote>]
- *     [--visitors | --members: only what a visitor sees, or only what is behind an account] [--size=phone | --size=desk]
+ *     [--visitors | --members: only what a visitor sees, or only what is behind an account] [--size=phone | --size=low | --size=desk]
  *
  * With --keep it also opens the pickers behind an account: taking an open corner, a challenge in a squad's chat, the
  * vault's fight, calling a squad out, and a seat in a royale. Without it, it says that those weren't looked at.
@@ -18,8 +18,10 @@ import { shut } from "./shut.ts";
 
 const SIZES = [
   { name: "phone", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  // The same phone with its browser's bars. Only when asked for.
+  { name: "low", viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
   { name: "desk", viewport: { width: 1440, height: 900 } },
-].filter((s) => !process.argv.some((a) => a.startsWith("--size=")) || process.argv.includes(`--size=${s.name}`));
+].filter((s) => (process.argv.some((a) => a.startsWith("--size=")) ? process.argv.includes(`--size=${s.name}`) : s.name !== "low"));
 const agon = new Agon();
 let bad = 0;
 let good = 0;
