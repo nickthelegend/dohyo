@@ -83,6 +83,8 @@ export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
 };
 /** Somebody in it isn't marked as a bot, a demo player or a test: a person, as far as this app knows. */
 export const hasPerson = (addresses: (string | null | undefined)[]) => addresses.some((a) => a && scriptedKind(a) === null);
+/** Squads that a person started. Asked of the founder only: a bot takes a seat but never starts a squad, and a bot whose name isn't read yet would pass for a person. */
+export const peoplesSquads = <T extends { founder: string }>(squads: T[]) => squads.filter((s) => hasPerson([s.founder]));
 
 /**
  * One label for a whole object with several accounts in it (a fight, a squad, a list): "Bots" when all of them are

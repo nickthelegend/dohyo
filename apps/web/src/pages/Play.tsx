@@ -22,7 +22,7 @@ import { Sheet } from "../components/sheet";
 import { Glyph } from "../games/glyphs";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
-import { hasPerson, houseName } from "../lib/demo";
+import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
 import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
 import { useNowPrices, useOffer } from "../lib/prices";
@@ -57,7 +57,7 @@ function Arena() {
   const live = all.filter((c) => phaseOf(c, now) === "live" && hasPerson([c.creator, c.joiner])).length;
   const waiting = all.filter((c) => phaseOf(c, now) === "open" && hasPerson([c.creator])).length;
   const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts) && hasPerson(r.entries.map((e) => e.player))).length;
-  const teams = (squads.data ?? []).filter((s) => hasPerson(s.members.map((x) => x.address))).length;
+  const teams = peoplesSquads(squads.data ?? []).length;
   const modes = [
     { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
     { to: "/play/rooms", art: ART.bellStrike, at: "30% 50%", flip: true, t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
