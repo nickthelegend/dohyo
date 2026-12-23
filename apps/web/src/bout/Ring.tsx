@@ -149,9 +149,11 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       if (call && hud) {
         // Somebody flies through the picture and somebody stands in it, so these words take the names' place.
         const from = parseFloat(getComputedStyle(hud).paddingTop);
-        // On a wide screen the one who flies comes up that high, so the words stand on the winner's side.
+        // On a wide screen the one who flies comes up that high, so the words stand on the winner's side. Without the
+        // movement nobody flies: the winner stands there with a fist up, and the free place is over the one who sits.
         const side = w > 700 && now.current.winner;
-        return setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, call, left: side ? (side === "a" ? "33%" : "67%") : undefined, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82, side ? (w * 0.94) / text.length : 99) }));
+        const x = still ? 78 : 33;
+        return setWords((was) => ({ n: (was?.n ?? 0) + 1, text, tone, call, left: side ? `${side === "a" ? x : 100 - x}%` : undefined, top: (from + under) / 2 + 4, size: Math.min(size, (under - from) * 0.82, side ? (w * (still ? 0.8 : 0.94)) / text.length : 99) }));
       }
       const top = seen?.top ?? h * 0.4;
       const room = top - under;
@@ -159,7 +161,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       const y = room > size * 1.8 ? under + room / 2 : Math.min(h - size * 0.62, (seen?.floor ?? h * 0.75) + size * 0.62);
       setWords((x) => ({ n: (x?.n ?? 0) + 1, text, tone, top: y, size }));
     },
-    [bout],
+    [bout, still],
   );
   const told = useRef({ side: 0, lead: -1e9, edge: -1e9 });
   const hum = useCallback(
