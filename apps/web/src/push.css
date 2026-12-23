@@ -101,7 +101,7 @@
   .clash-main { height: 100dvh; min-height: 740px; }
   .screen.clash:not(:has(.off)) { padding-bottom: 0; }
   .track-coin.over { left: 28px; }
-  .fight-hud { padding: 70px 28px 0; }
+  .fight-hud { padding: 70px 28px 0; gap: 0 20px; }
   /* You trade on the lines, so on a desk they get at least 30% of its height, before the bell too. */
   .track { flex-basis: max(43%, 340px); }
   .track:has(> .pc) { flex-basis: max(48%, 384px); }
