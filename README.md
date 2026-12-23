@@ -41,7 +41,7 @@ So in Dohyo nobody opens, joins or bets later than **four minutes before the ope
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
-Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that can look up fights but never signs or picks a side.
+Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that explains a fight or a price but never signs or picks a side.
 
 ## Proof
 
@@ -139,7 +139,7 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 | You want | Do this |
 |---|---|
 | A fixed port | `AGON_PORT=8080 pnpm start` |
-| The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day |
+| The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day, at $4 at the latest |
 | No house bots | `AGON_HOUSE=off pnpm start` |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
