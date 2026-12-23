@@ -4,6 +4,9 @@
  * longest names the app takes: 24 characters for a person and 32 for a squad. The names are only put in here, on this
  * page; nobody is renamed.
  *
+ * And whether a player without a name can still be told apart: every address on the fight's page, on Home and on the
+ * other pages that list players is there as "GCHF…H3HE" or as "…H3HE", never cut a second time.
+ *
  *   npx tsx e2e/shout.ts <out-dir> [--id=168] [--war=<id>] [--still]
  */
 import { chromium, type Page } from "@playwright/test";
@@ -69,31 +72,68 @@ interface Middle {
   off: number;
   size: number;
 }
-async function between(page: Page, who: string, [mid, a, b]: [string, string, string], does: string) {
+async function between(page: Page, who: string, [mid, a, b]: [string, string, string], does: string, apart = 0) {
   const x = (await page.evaluate(middle(mid, a, b))) as Middle;
-  if (x.lap > 0 || x.cut > 0 || x.off > 0 || !x.says.endsWith(does)) no(who, `"${x.says}" runs ${x.lap.toFixed(0)} px into a name, ${x.cut} px are cut, ${x.off.toFixed(0)} px are off the screen`);
+  if (x.lap > -apart || x.cut > 0 || x.off > 0 || !x.says.endsWith(does)) no(who, `"${x.says}" is ${(-x.lap).toFixed(1)} px from a name instead of ${apart}, ${x.cut} px are cut, ${x.off.toFixed(0)} px are off the screen`);
   else say(who, `"${x.says}", ${x.size.toFixed(0)} px, ${(-x.lap).toFixed(0)} px to the next name`);
+}
+/** Every address in view that stands on one line, as it is seen: whole, its last half, or cut a second time. */
+const ADDRESSES = `(() => {
+  const seen = [];
+  for (const e of document.querySelectorAll("body *")) {
+    if (!/^\\s*[GC][A-Z2-7]{3}…[A-Z2-7]{4}\\s*$/.test(e.textContent) || !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const box = e.getBoundingClientRect();
+    if (!box.width || getComputedStyle(e).overflowX !== "hidden") continue;
+    const inside = (r) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+    const outside = (r) => r.bottom <= box.top + 0.5 || r.top >= box.bottom - 0.5;
+    const [first, last] = [...e.children].map((x) => x.getBoundingClientRect());
+    const gone = first && !first.width;
+    // The pill of a stand is as wide as what it says.
+    const pill = e.closest(".os-says")?.getBoundingClientRect(), on = (r) => !pill || (r.left >= pill.left && r.right <= pill.right);
+    const says = e.textContent.trim(), where = (e.parentElement.className || e.parentElement.tagName) + "";
+    if (last) seen.push({ says: !gone && inside(first) ? says : says.slice(4), where, good: inside(last) && on(last) && (gone || inside(first) || outside(first)) });
+    else seen.push({ says, where, good: e.scrollWidth <= e.clientWidth });
+  }
+  return seen;
+})()`;
+/** On the landing page the two fighters stand beside each other: the px between what is written about them. */
+const CORNERS = `(() => {
+  const [a, b] = ["a", "b"].map((k) => { const r = document.createRange(); r.selectNodeContents(document.querySelector(".lx-corner." + k)); return r.getBoundingClientRect(); });
+  return b.left - a.right;
+})()`;
+async function addresses(page: Page, who: string, least: number) {
+  const all = (await page.evaluate(ADDRESSES)) as { says: string; where: string; good: boolean }[];
+  for (const x of all.filter((x) => !x.good)) no(who, `${x.says} is cut a second time or runs out of its place in "${x.where}"`);
+  if (all.length < least) no(who, `only ${all.length} addresses found, there should be ${least}`);
+  else if (all.every((x) => x.good)) say(who, `${all.length} addresses, none cut twice: ${[...new Set(all.map((x) => x.says))].slice(0, 8).join(", ")}`);
 }
 const named = (page: Page, account: string, name: string) => page.evaluate(`import("/src/lib/names.ts").then((x) => x.noteName(${JSON.stringify(account)}, ${JSON.stringify(name)}))`);
 
-const { clash } = new Agon();
+const { clash, royale } = new Agon();
 const [id, war] = [arg("id") ?? "168", arg("war")];
 const winner = (await clash.get(BigInt(id)))?.winner;
 if (!winner) throw new Error(`fight #${id} has no winner`);
-const short = `${winner.slice(0, 4)}…${winner.slice(-4)}`;
+const shortOf = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+const short = shortOf(winner);
+const players = (await royale.get(9n))!.entries.map((e) => e.player);
 const b = await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio"] });
 try {
   for (const { name: size, ...how } of SIZES) {
     const page = await (await b.newContext({ ...how, reducedMotion: still ? "reduce" : "no-preference" })).newPage();
     page.on("pageerror", (e) => no(size, e.message));
+    page.on("console", (m) => m.type() === "error" && /same key/.test(m.text()) && no(size, m.text().slice(0, 200)));
     await page.goto(`${WEB}/clash/${id}`);
     await page.waitForSelector(".ring.on .st-clock.won, .ring.on");
     await page.locator(".st-clock.word").waitFor();
     await page.evaluate("document.fonts.ready.then(() => 0)");
+    await page.locator(".race-end.b").waitFor();
+    await addresses(page, `${size} fight #${id}`, 2);
+    // On a desk there is the room to keep the winner's line clear of the names.
+    const apart = how.viewport.width >= 700 ? 16 : 0;
     for (const [what, name] of Object.entries(NAMES)) {
       if (name) await named(page, winner, name);
       await page.waitForTimeout(700);
-      await between(page, `${size} ${what}, header`, [".st-clock", ".st-fighter.a .st-who b", ".st-fighter.b .st-who b"], "wins");
+      await between(page, `${size} ${what}, header`, [".st-clock", ".st-fighter.a .st-who b", ".st-fighter.b .st-who b"], "wins", apart);
       if (what !== "short") await page.screenshot({ path: `${out}/header-${size}-${what.replace(" ", "-")}${still ? "-still" : ""}.jpg`, type: "jpeg", quality: 88 });
       for (const [does, tone, call] of [["wins!", "gold", true], ["leads!", "teal", false]] as const) {
         await page.evaluate(`window.__shout(${JSON.stringify(`${name || short} ${does}`)}, "${tone}", ${call})`);
@@ -113,7 +153,7 @@ try {
       await page.goto(`${WEB}/clash/${war}`);
       await page.locator(".ring.on").waitFor();
       await page.waitForTimeout(2_500);
-      await between(page, `${size} war #${war}`, [".st-clock", ".st-fighter.a .st-who b", ".st-fighter.b .st-who b"], "wins");
+      await between(page, `${size} war #${war}`, [".st-clock", ".st-fighter.a .st-who b", ".st-fighter.b .st-who b"], "wins", apart);
       await page.screenshot({ path: `${out}/war-${size}.jpg`, type: "jpeg", quality: 88 });
     }
     // The last fight on Home, if it has a winner.
@@ -131,6 +171,17 @@ try {
         await between(page, `${size} ${what}, corners on Home`, [".strip-pot", ".strip-who.a b", ".strip-who.b b"], "");
         if (what !== "short") await strip.screenshot({ path: `${out}/home-${size}-${what.replace(" ", "-")}.jpg`, type: "jpeg", quality: 88 });
       }
+    for (const [path, ready, least] of [["home", "a.strip", 0], ["leaderboard", ".lines-1", 0], ["calls", ".main", 0], ["royale/9", ".os-says b", 1], ["", ".lx-who", 0]] as const) {
+      await page.goto(`${WEB}/${path}`);
+      await page.locator(ready).first().waitFor({ timeout: 40_000 });
+      // Its players all have names. Here they go by their address, as somebody without a name does; a house bot keeps its own.
+      if (path === "royale/9") for (const a of players) await named(page, a, shortOf(a));
+      await page.waitForTimeout(2_500);
+      await addresses(page, `${size} /${path}`, least);
+    }
+    const gap = (await page.evaluate(CORNERS)) as number;
+    if (gap < 8) no(`${size} landing page`, `${gap.toFixed(0)} px between the two corners`);
+    else say(`${size} landing page`, `${gap.toFixed(0)} px between the two corners`);
     await page.close();
   }
 } finally {
