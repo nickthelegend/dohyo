@@ -10,7 +10,7 @@ import { pct, type Race } from "../lib/live";
 import { bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
 import { LiveDot } from "./ui";
-import { Fit } from "./Fit";
+import { Fit, Name } from "./Fit";
 
 export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
   const names = useNames();
@@ -35,7 +35,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
     const s = k === "a" ? c.a : c.b_open && !c.joiner ? undefined : c.b;
     return (
       <span className={`strip-who ${k}`}>
-        <b className="lines-1">{it ? bare(nameOf(names, it)) : "Open corner"}</b>
+        <Name name={it ? bare(nameOf(names, it)) : "Open corner"} />
         {s && <SideText s={s} />}
       </span>
     );

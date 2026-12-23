@@ -29,7 +29,7 @@
 .st-tag { display: none; }
 .st-id { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .st-who { display: flex; align-items: center; gap: 8px; font-size: 18px; min-width: 0; }
-.st-fighter.b .st-who, .st-fighter.b .st-call { justify-content: flex-end; }
+.st-fighter.b .st-who, .st-fighter.b .st-call, .st-fighter.b .addr { justify-content: flex-end; }
 .st-fighter.b { justify-content: flex-start; }
 .st-fighter.b .st-id { text-align: right; }
 .st-call { display: flex; align-items: center; gap: 6px; font-size: 16px; }
@@ -101,7 +101,7 @@
   .clash-main { height: 100dvh; min-height: 740px; }
   .screen.clash:not(:has(.off)) { padding-bottom: 0; }
   .track-coin.over { left: 28px; }
-  .fight-hud { padding: 70px 28px 0; }
+  .fight-hud { padding: 70px 28px 0; gap: 0 20px; }
   /* You trade on the lines, so on a desk they get at least 30% of its height, before the bell too. */
   .track { flex-basis: max(43%, 340px); }
   .track:has(> .pc) { flex-basis: max(48%, 384px); }

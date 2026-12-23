@@ -15,6 +15,7 @@ import { agon } from "../lib/arena";
 import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
+import { Name } from "../components/Fit";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { PriceChart } from "../components/PriceChart";
@@ -223,7 +224,7 @@ function Seat({ e, r, you, tag, at: [x, y], many }: { e: Entry | null; r: Royale
       {many ? <Avatar address={e.player} size={56} /> : <img className="os-man" src={out ? (man.sit ?? man.ready) : man.ready} alt="" />}
       {sym && <CoinToken sym={sym} size={many ? 24 : 30} />}
       <span className="os-says">
-        <b className="lines-1">{you ? "You" : nameOf(names, e.player)}</b>
+        <Name name={you ? "You" : nameOf(names, e.player)} />
         {fought && <span className="num">{does}</span>}
         {tag && <KindTag a={e.player} />}
       </span>
