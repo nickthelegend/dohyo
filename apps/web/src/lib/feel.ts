@@ -23,6 +23,10 @@ export function setFeel(k: keyof typeof KEY, on: boolean) {
 }
 /** iPhones have no such thing in a browser, so there is nothing to switch there. */
 export const canBuzz = () => typeof navigator.vibrate === "function" && matchMedia("(pointer: coarse)").matches;
+/** Like sound, it waits for the first tap: before that Chrome does nothing and writes a warning into the console. */
+export function buzz(v: number | number[]) {
+  if (read("buzz") && canBuzz() && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate(v);
+}
 
 const LOUD = 0.22;
 let ctx: AudioContext | null = null;
@@ -82,7 +86,7 @@ const BUZZ: Record<Kind, number | number[]> = { bell: [30, 40, 60], clap: 16, wi
 
 export function feel(k: Kind) {
   if (document.visibilityState !== "visible") return;
-  if (read("buzz") && canBuzz()) navigator.vibrate(BUZZ[k]);
+  buzz(BUZZ[k]);
   if (!read("sound")) return;
   const c = awake();
   if (c) SOUND[k](c, c.currentTime + 0.01);

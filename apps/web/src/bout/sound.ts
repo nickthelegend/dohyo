@@ -2,12 +2,12 @@
  * What a bout sounds like, made from noise and a few tones like everything in lib/feel.ts, and under the same switches in
  * Settings. The hall hums while a bout is quick or nearly over; a long fight is almost silent until somebody moves.
  */
-import { awake, canBuzz, feelOn, speaker, tone } from "../lib/feel";
+import { awake, buzz, feelOn, speaker, tone } from "../lib/feel";
 import type { Beat } from "./engine";
 
 const quiet = () => document.visibilityState !== "visible" || !feelOn("sound");
-const buzz = (v: number | number[]) => {
-  if (document.visibilityState === "visible" && feelOn("buzz") && canBuzz()) navigator.vibrate(v);
+const shake = (v: number | number[]) => {
+  if (document.visibilityState === "visible") buzz(v);
 };
 
 /** A big drum: a tone that falls as the skin settles. */
@@ -92,9 +92,9 @@ export class Hall {
   }
 
   beat(k: Beat, p: number) {
-    if (k === "stamp") buzz(14);
-    if (k === "clash") buzz([30, 30, 60]);
-    if (k === "land") buzz(70);
+    if (k === "stamp") shake(14);
+    if (k === "clash") shake([30, 30, 60]);
+    if (k === "land") shake(70);
     const c = quiet() ? null : awake();
     if (!c) return;
     if (k === "stamp") drum(c, 0.8 * p, 70);
