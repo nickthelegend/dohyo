@@ -174,9 +174,11 @@ try {
     for (const [path, ready, least] of [["home", "a.strip", 0], ["leaderboard", ".lines-1", 0], ["calls", ".main", 0], ["royale/9", ".os-says b", 1], ["", ".lx-who", 0]] as const) {
       await page.goto(`${WEB}/${path}`);
       await page.locator(ready).first().waitFor({ timeout: 40_000 });
-      // Its players all have names. Here they go by their address, as somebody without a name does; a house bot keeps its own.
-      if (path === "royale/9") for (const a of players) await named(page, a, shortOf(a));
       await page.waitForTimeout(2_500);
+      // Its players all have names. Once the server has given them, they go by their address here, as somebody without a
+      // name does; a house bot keeps its own.
+      if (path === "royale/9") for (const a of players) await named(page, a, shortOf(a));
+      await page.waitForTimeout(400);
       await addresses(page, `${size} /${path}`, least);
     }
     const gap = (await page.evaluate(CORNERS)) as number;
