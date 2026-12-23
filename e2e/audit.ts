@@ -133,12 +133,13 @@ export const LAPS = `(() => {
     }
     lap.add('"' + p.says + '" on "' + q.says + '" ' + Math.round(w) + "x" + Math.round(h));
   }
-  // Neighbours on one line, a letter or number against a letter or number, with nothing written between them and less than 4 px of air.
+  // Neighbours on one line, a letter or number against a letter, a number or an amount, less than 4 px apart. A space somebody wrote is enough, and in small letters that is 3 px.
   const tight = new Set();
+  const spaced = (a, b) => { const r = document.createRange(); r.setStartAfter(a); r.setEndBefore(b); return /^\\s/.test(r.toString() + b.data) || /\\s$/.test(a.data); };
   for (const p of items) for (const q of items) {
     if (p.e === q.e || p.in !== q.in || p.gone || q.gone) continue;
     const gap = q.r.l - p.r.r, h = Math.min(p.r.b, q.r.b) - Math.max(p.r.t, q.r.t);
-    if (gap < -1 || gap >= 4 || h < 4 || !/[\\p{L}\\p{N}]$/u.test(p.t.data) || !/^[\\p{L}\\p{N}]/u.test(q.t.data)) continue;
+    if (gap < -1 || gap >= 4 || h < 4 || (gap > 2.5 && spaced(p.t, q.t)) || !/[\\p{L}\\p{N}]$/u.test(p.t.data) || !/^[\\p{L}\\p{N}\\p{Sc}+−]/u.test(q.t.data)) continue;
     tight.add('"' + p.says + '" against "' + q.says + '" ' + gap.toFixed(1) + " px");
   }
   // Two buttons on each other. A star on its own sticker, and a link that is stretched over its card, are meant so: they share a parent.

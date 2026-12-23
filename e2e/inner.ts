@@ -97,15 +97,17 @@ async function errors(page: Page) {
   await look(page, "home");
   await page.route("**/relay**", (r) => (r.request().method() === "POST" ? r.abort() : r.continue()));
   await page.locator(".desk-go .btn.lg").click();
-  await page.locator(".toast").first().waitFor({ timeout: 90_000 });
+  // First it says what the call costs; the error is the one that can be dismissed.
+  await page.locator(".toast").getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 120_000 });
   await look(page, "home-error");
   await page.unroute("**/relay**");
-  // A coin whose price can't be read.
+  // Coinbase's candles can't be had, though its trades still come in: Reflector's points take their place, and no grey box stays.
   await page.route(/coinbase\.com/, (r) => r.abort());
-  await go(page, "/home", ".desk .dir");
-  await look(page, "home-no-price");
-  await go(page, "/rooms/1", ".pools");
-  await look(page, "room-no-price");
+  for (const [name, path, ready] of [["home-no-candles", "/home", ".desk .dir"], ["room-no-candles", "/rooms/1", ".pools"]] as const) {
+    await go(page, path, ready);
+    await page.locator('[data-chart][data-source="reflector"] svg').first().waitFor({ timeout: 30_000 });
+    await look(page, name);
+  }
   await page.unroute(/coinbase\.com/);
   await go(page, "/rooms/1", ".pools");
   await look(page, "room", { whole: true });
