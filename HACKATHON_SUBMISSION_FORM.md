@@ -24,7 +24,7 @@ One person can try all of it. House bots, labelled as bots on chain and in the a
 ## Proof
 - Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
 - `pnpm verify` looks up 621 recorded transactions on Horizon: the deploys, the storage payments, three three-player runs, one-person runs against the house, and a season that closed and paid its top three.
-- 517 tests: 77 contract tests against the real Reflector and beacon WASMs, 100 SDK unit, 201 server, 105 web unit, 34 live testnet. These numbers are from full local runs on Dec 22 and 23; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
+- 522 tests: 77 contract tests against the real Reflector and beacon WASMs, 100 SDK unit, 201 server, 110 web unit, 34 live testnet. These numbers are from full local runs on Dec 22 and 23; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
 
 ## Reuse disclosure
 The app screens are ported from our earlier game Clashy (screens, component kit and app shell; listed in the README; the landing page and the colours were replaced with Dohyo's own on Dec 19), and its mechanics (1v1 clashes, royale, squads with a shared chest) inspired Dohyo's modes. Copied from it: a prepared emoji list and a few small functions for odds, named in the README. No contracts, server code or art of Clashy is reused: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. Everything else was written since Dec 17 2026.
