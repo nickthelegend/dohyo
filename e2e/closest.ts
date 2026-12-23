@@ -57,7 +57,7 @@ try {
   };
   for (let n = 1; n <= 5; n++) {
     await Promise.all(all.map((p) => p.page.waitForFunction(`document.querySelector('.g-best')?.innerText.replace(/\\s+/g, ' ').includes('Round ${n} of')`, undefined, { timeout: 40_000 }).catch((e) => fail(p, `round ${n}`, e))));
-    await Promise.all([kai, noa, ren].map((p) => p.page.locator(".board-line").waitFor({ timeout: 9_000 }).catch((e) => fail(p, `round ${n} has no chart`, e))));
+    await Promise.all([kai, noa, ren].map((p) => p.page.locator(".board-dot").waitFor({ timeout: 9_000 }).catch((e) => fail(p, `round ${n} has no chart`, e))));
     await Promise.all([draw(kai, 0.42), draw(noa, 0.52), draw(ren, 0.62)]);
     // Everybody knows who has drawn, nobody knows where.
     await ren.page.waitForFunction("document.querySelectorAll('.pt-seats .av-ring.you').length === 3", undefined, { timeout: 9_000 }).catch((e) => fail(ren, `three drawn lines in round ${n}`, e));

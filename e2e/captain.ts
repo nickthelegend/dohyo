@@ -57,7 +57,7 @@ async function main() {
     await sheet.getByLabel("New channel").fill(`night-${stamp}`);
     await sheet.getByRole("button", { name: "Add" }).click();
     await sheet.getByRole("button", { name: new RegExp(`night-${stamp}`) }).click();
-    await sheet.getByRole("radio", { name: "30s" }).or(sheet.getByRole("button", { name: "30s" })).first().click();
+    await sheet.getByRole("group", { name: `Wait between messages in night-${stamp}` }).getByRole("button", { name: "30s", exact: true }).click();
     await sheet.locator(".set-chan", { hasText: `night-${stamp}` }).getByText("Slow 30s").waitFor({ timeout: 15_000 }).catch((e) => fail(kai, "slow mode", e));
     await kai.page.screenshot({ path: `${out}/settings-1440.jpg`, type: "jpeg", quality: 88 });
     await channel(ivy, `night-${stamp}`);
