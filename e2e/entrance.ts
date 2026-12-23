@@ -3,9 +3,11 @@
  * corner, the friend opens the link on a computer, takes the corner and leaps into the ring on both screens. Two people
  * with passkey accounts made here. Needs the game server (AGON_KEEPER=off is enough) and the app:
  *
- *   npx tsx e2e/entrance.ts <out-dir> [--keep=<file>] [--bell]
+ *   npx tsx e2e/entrance.ts <out-dir> [--keep=<file>] [--bell | --end=<fight>]
  *
- * --bell stays until the opening bell, five to ten minutes later.
+ * --bell stays until the opening bell, five to ten minutes later. --end brings the two back for the end of the fight they
+ * opened earlier (same --keep): the throw, the winner pressing "Settle now" because no keeper runs, and how it was won
+ * turning up on both screens without a reload.
  */
 import { chromium } from "@playwright/test";
 import type { Page } from "@playwright/test";
@@ -53,7 +55,49 @@ try {
     noteScriptAccount(p.address, "pnpm test:browser");
     p.page.on("pageerror", (e) => no(p.name, `page error: ${e.message}`));
   }
+  const ends = process.argv.find((a) => a.startsWith("--end="))?.slice(6);
+  if (ends) await end(rin, sora, ends);
+  else await begin(rin, sora);
+} finally {
+  await browser.close();
+}
+say("all", bad ? `${bad} things wrong` : "good");
+process.exit(bad ? 1 : 0);
 
+async function end(rin: Player, sora: Player, id: string) {
+  const both = [rin, sora];
+  const results = await Promise.all(
+    both.map(async (p) => {
+      await p.page.goto(`${WEB}/clash/${id}`);
+      const x = await until(p, "the result", (l) => l.ring === "over" || l.ring === "even", 420_000);
+      for (const [ms, what] of [[150, "throw"], [450, "flying"], [700, "landed"], [600, "jump"], [1_300, "winner"]] as const) await p.page.waitForTimeout(ms), await shot(p, `5-${what}`);
+      const after = (await look(p.page))!;
+      fits(p, after);
+      say(p.name, `#${id}: ${after.clock}`);
+      return { p, tie: x.ring === "even", won: /^You win/.test(after.clock ?? "") };
+    }),
+  );
+  if (results.some((r) => r.tie)) return say("all", "a tie: nobody was thrown, so there is no name for it");
+  const winner = results.find((r) => r.won)?.p;
+  if (!winner || results.every((r) => r.won)) return no("all", "the two screens don't agree on who won");
+  await winner.page.getByRole("button", { name: "Settle now" }).click({ timeout: 120_000 }).catch((e) => fail(winner, "settling the fight", e));
+  const pressed = Date.now();
+  const names = await Promise.all(
+    both.map(async (p) => {
+      const way = p.page.locator(".st-way");
+      await way.waitFor({ timeout: 240_000 }).catch(() => no(p.name, "nobody said how it was won"));
+      const name = (await way.innerText({ timeout: 1_000 }).catch(() => "")).trim();
+      if (name) say(p.name, `"${name}" ${((Date.now() - pressed) / 1000).toFixed(1)} s after settling, without a reload`);
+      await p.page.waitForTimeout(700);
+      await shot(p, "6-way");
+      fits(p, (await look(p.page))!);
+      return name;
+    }),
+  );
+  if (names[0] !== names[1]) no("all", `one screen says "${names[0]}", the other "${names[1]}"`);
+}
+
+async function begin(rin: Player, sora: Player) {
   await rin.page.goto(`${WEB}/play/clash?against=${sora.address}`);
   await rin.page.getByRole("button", { name: "1 XLM each" }).click({ timeout: 40_000 }).catch((e) => fail(rin, "picking a stake", e));
   await rin.page.getByRole("button", { name: /^Send it/ }).click({ timeout: 40_000 }).catch((e) => fail(rin, "no button to open it", e));
@@ -105,8 +149,4 @@ try {
         say(p.name, `the bell rang: ${x.a?.pose} and ${x.b?.pose}`);
       }),
     );
-} finally {
-  await browser.close();
 }
-say("all", bad ? `${bad} things wrong` : "good");
-process.exit(bad ? 1 : 0);
