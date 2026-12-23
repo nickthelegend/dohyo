@@ -181,4 +181,6 @@ Dec 22, 16 pages at two widths, signed out and signed in (64 screens), against t
 
 Tabbing through the landing page, Home, Play and its four lobbies, a clash, a room, Leaderboard and Profile shows a focus ring on every button and link, and a cyan border on every field. A sheet keeps the focus inside, Escape closes it and focus goes back to the button that opened it. With `prefers-reduced-motion` set, nothing animates on the landing page, Home, a clash, a royale or Leaderboard.
 
+[`e2e/charts.ts`](e2e/charts.ts) opens every screen with an Up and Down, on a phone and on a computer. It fails if that coin's live chart isn't in view without scrolling, has no data or shows an old price, and if a coin list offers what the last day's measurement says would mostly tie. Dec 23: 20 looks as a visitor and 12 behind an account, and all of them keep the rule.
+
 Home was watched across a bell while the coin was changed every few seconds (3,256 readings): the largest move shown was 0.146%. Before that fix a corner could flash a false move for a moment after a bell, because the last fight's price was read against the new coin.
