@@ -145,7 +145,7 @@ export function LeaveSquad({ s, onDone }: { s: SquadServer; onDone: () => void }
         }, w.report)
       }
     >
-      Leave {s.name}
+      <span className="lines-1">Leave {s.name}</span>
     </button>
   );
 }

@@ -60,7 +60,7 @@ export default function Squads() {
           <h2>Three keys. Two open it.</h2>
           {mine.length > 0 && (
             <Link className="btn lg" to={`/squads/${mine[0].id}`}>
-              Open {mine[0].name}
+              <span className="lines-1">Open {mine[0].name}</span>
             </Link>
           )}
           <CreateSquad second={mine.length > 0} />

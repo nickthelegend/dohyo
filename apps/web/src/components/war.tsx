@@ -103,7 +103,7 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
       <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
       <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
-        {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : `Sign for ${me.name}`}
+        {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : <span className="lines-1">Sign for {me.name}</span>}
       </button>
       <p className="hint">{alone ? "The bot in your squad signs with you, so it goes out at once." : "It goes out once one more of you signs."}</p>
       {err && <ErrorBox error={err} />}
@@ -139,9 +139,11 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
     }
   };
   if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
+  // A squad's name can have 32 letters, and the button on a card has room for about twenty.
+  const put = `Put in ${stroopsToXlm(c.stake, 0)} XLM`;
   return (
-    <button className={className} disabled={busy || !votes.data} onClick={() => void go()}>
-      {busy ? <span className="spinner" /> : null} {vote ? `Sign for ${mine.name}` : `Put in ${stroopsToXlm(c.stake, 0)} XLM for ${mine.name}`}
+    <button className={className} disabled={busy || !votes.data} onClick={() => void go()} aria-label={vote ? `Sign for your squad, ${mine.name}` : `${put} for ${mine.name}`}>
+      {busy ? <span className="spinner" /> : null} {vote ? "Sign for your squad" : put}
     </button>
   );
 }

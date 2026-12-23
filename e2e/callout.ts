@@ -9,9 +9,12 @@ import { chromium } from "@playwright/test";
 import { Agon, statusOf } from "../packages/sdk/src/index.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
+import { AUDIT } from "./audit.ts";
 import { shut } from "./shut.ts";
 
 const STAKE = "2";
+/** As long as a squad's name may be, because it has to fit wherever it stands. */
+const LONG = "Paper Cranes of the Eastern Bay";
 async function squad(p: Player, name: string): Promise<string> {
   await p.page.goto(`${WEB}/play/squads`);
   await p.page.getByLabel("Squad name").fill(name);
@@ -38,7 +41,7 @@ async function main() {
         if (r.method() === "POST" && /\/proposals/.test(path)) say(p.name, `${path.replace(/^.*\/squads/, "squads")} ${r.headers().authorization ? "signed in" : "NOT SIGNED IN"}`);
       });
     }
-    const [mine, theirs] = await Promise.all([squad(kai, "Night Shift"), squad(ivy, "Paper Cranes")]);
+    const [mine, theirs] = await Promise.all([squad(kai, "Night Shift"), squad(ivy, LONG)]);
 
     await kai.page.goto(`${WEB}/squads/${theirs}`);
     await kai.page.getByRole("button", { name: "Call out" }).first().click({ timeout: 60_000 }).catch((e) => fail(kai, "no call-out button", e));
@@ -47,13 +50,16 @@ async function main() {
     await kai.page.screenshot({ path: `${out}/callout-sheet.jpg`, type: "jpeg", quality: 85 });
     await sheet.getByRole("button", { name: "Sign for Night Shift" }).click({ timeout: 20_000 }).catch((e) => fail(kai, "no button to sign", e));
     await kai.page.waitForURL(new RegExp(`/squads/${mine}/(wars|vault)`), { timeout: 120_000 }).catch((e) => fail(kai, "calling out", e));
-    say("Kai", `called Paper Cranes out, now at ${new URL(kai.page.url()).pathname}`);
+    say("Kai", `called ${LONG} out, now at ${new URL(kai.page.url()).pathname}`);
 
     await ivy.page.goto(`${WEB}/squads/${theirs}/wars`);
     const chat = ivy.page.getByRole("button", { name: "Use passkey" });
     await chat.click({ timeout: 40_000 }).catch((e) => fail(ivy, "opening the chat", e));
-    const accept = ivy.page.getByRole("button", { name: /Accept for Paper Cranes/ });
+    const accept = ivy.page.getByRole("button", { name: `Put in ${STAKE} XLM for ${LONG}` });
     await accept.waitFor({ timeout: 60_000 }).catch((e) => fail(ivy, "no challenge to accept", e));
+    const { cut, spill } = await ivy.page.evaluate<Record<"cut" | "spill", [string, string][]>>(AUDIT);
+    const broken = [...cut, ...spill].filter(([words]) => /^(Put in|Sign|View)/.test(words));
+    if (broken.length) await fail(ivy, `a button's words are cut off: ${broken.map(([words, by]) => `"${words}" by ${by}`).join(", ")}`, new Error("see the picture"));
     await kai.page.screenshot({ path: `${out}/callout-kai.jpg`, type: "jpeg", quality: 85 });
     await ivy.page.screenshot({ path: `${out}/callout-ivy.jpg`, type: "jpeg", quality: 85 });
     const clash = BigInt(/\/clash\/(\d+)/.exec((await ivy.page.locator("a[href*='/clash/']").last().getAttribute("href", { timeout: 20_000 })) ?? "")?.[1] ?? 0);
