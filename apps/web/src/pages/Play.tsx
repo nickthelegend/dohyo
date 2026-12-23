@@ -15,7 +15,7 @@ import { agon, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
-import { Bar, Sumo } from "../components/shell";
+import { Bar } from "../components/shell";
 import { CallPick, Desk } from "../components/Desk";
 import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
@@ -62,7 +62,7 @@ function Arena() {
     { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
     { to: "/play/rooms", art: ART.bellStrike, at: "30% 50%", flip: true, t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
-    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Stables", plain: "squads", s: teams > 1 ? `${teams} on chain` : "Build yours" },
+    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Stables", s: teams > 1 ? `${teams} squads on chain` : "Build your squad" },
   ];
   return (
     <div className="screen hub">
@@ -73,7 +73,7 @@ function Arena() {
             <span className="slant-in">
               <img src={x.art} alt="" style={{ objectPosition: x.at }} />
               <span className="slant-t">
-                <b>{x.plain ? <Sumo name={x.t} plain={x.plain} /> : x.t}</b>
+                <b>{x.t}</b>
                 <span className="num">
                   {x.on && <LiveDot />} {x.s}
                 </span>
@@ -86,7 +86,7 @@ function Arena() {
       <Link to="/leaderboard" data-tour="pot" className="pot-line">
         <img src={ART.trophy} alt="" width={36} height={36} />
         <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
-        <span>this week's tournament</span>
+        <span>tournament pot</span>
       </Link>
       <Link to="/practice" data-tour="practice" className="pot-line">
         <Glyph of="tap-grid" />
