@@ -67,7 +67,9 @@ export const tap = { whileTap: { scale: 0.97 }, transition: { duration: 0.14, ea
 export function Pill({ id, className = "" }: { id: string; className?: string }) {
   // Layout animations ignore MotionConfig's reduced motion, so the glide is switched off here.
   const still = useReducedMotion();
-  return <m.span layoutId={still ? undefined : id} className={`m-pill ${className}`} aria-hidden="true" transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
+  // It glides when another tab is chosen, which makes a new one of these. Without the dependency it would also set out from
+  // its old place on the page whenever something above the tabs grows.
+  return <m.span layoutId={still ? undefined : id} layoutDependency={id} className={`m-pill ${className}`} aria-hidden="true" transition={{ type: "spring", stiffness: 500, damping: 40 }} />;
 }
 
 /**
