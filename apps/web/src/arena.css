@@ -117,6 +117,14 @@
 .crowd button.b:hover { background: var(--t-opp-line); }
 .records-h { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; }
 .records-h .src { margin-left: auto; font-size: 15px; color: var(--muted); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.steps li { position: relative; display: grid; padding: 0 0 16px 32px; }
+.steps li::before { content: ""; position: absolute; left: 3px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--s4); }
+.steps li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 24px; bottom: -1px; width: 2px; background: var(--s4); }
+.steps .done::before { background: var(--ink); }
+.steps .now::before { background: var(--brand); }
+.steps .next b { color: var(--muted); }
+.steps span { color: var(--muted); font-size: 15px; }
 .bells { display: grid; font-size: 15px; }
 .bells [role="row"] { display: grid; grid-template-columns: minmax(0, 1.5fr) 1fr 1fr 1fr; gap: 10px; align-items: center; min-height: 60px; border-top: 1px solid var(--line); }
 .bells .bh { min-height: 36px; border: 0; color: var(--muted); font-size: 14px; }
