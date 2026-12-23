@@ -79,7 +79,8 @@ async function sheets(page: Page, squad: string) {
     try {
       await go(page, path, ready);
       const button = page.locator(".main").getByRole("button", typeof open === "string" ? { name: open, exact: true } : { name: open }).first();
-      if (!(await button.isVisible())) {
+      // Some buttons come with an answer from the server.
+      if (!(await button.waitFor({ timeout: 15_000 }).then(() => true, () => false))) {
         missed(`no button "${open}" on ${path}`);
         continue;
       }
@@ -112,7 +113,7 @@ async function errors(page: Page) {
   await free("the fee");
   await page.locator(".toast").getByRole("button", { name: "Dismiss" }).waitFor({ timeout: 120_000 });
   const said = await page.locator(".toast [role=alert]").innerText();
-  if (!said.startsWith("No connection to Dohyo's server")) throw new Error(`the error reads "${said}"`);
+  if (!said.includes("No connection to Dohyo's server or to Stellar.")) throw new Error(`the error reads "${said}"`);
   await free("the error");
   await page.setViewportSize({ width: 390, height: 844 });
   await look(page, "home-error");
