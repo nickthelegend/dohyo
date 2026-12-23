@@ -4,7 +4,7 @@
  * scoring and the coach wait in the Details sheet.
  * Everything is read from the Clash contract and Reflector.
  */
-import { CAST, TAUNTS, large } from "../art";
+import { CAST, RIVAL_BOT, TAUNTS, large } from "../art";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
@@ -544,7 +544,7 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
       <CopyLink label="Copy link to watch" main />
     ) : (
       <Link className="btn lg" to="/play/clash">
-        {house?.ready ? `Fight ${CAST.rival}` : "Fight"}
+        {house?.ready ? `Fight ${RIVAL_BOT}` : "Fight"}
       </Link>
     );
   return (
