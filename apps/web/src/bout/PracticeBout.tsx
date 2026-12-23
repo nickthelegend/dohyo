@@ -139,7 +139,10 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   }, [run]);
   useEffect(() => {
     if (stage !== "over") return;
-    const t = [setTimeout(() => setSaid(true), CALL * 1000), setTimeout(() => setEnd((e) => e && { ...e, done: true }), SHOW * 1000)];
+    // Without the movement the loser sits there at once. On a wide screen the words are over them, so the two can have
+    // the names' room right away; on a phone the words stand above the winner.
+    const beside = matchMedia("(prefers-reduced-motion: reduce) and (min-width: 1000px)").matches;
+    const t = [setTimeout(() => setSaid(true), beside ? 0 : CALL * 1000), setTimeout(() => setEnd((e) => e && { ...e, done: true }), SHOW * 1000)];
     return () => t.forEach(clearTimeout);
   }, [stage]);
 
