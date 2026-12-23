@@ -10,8 +10,11 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, Math.max(0, ms))
 it("Coinbase has a last trade and fifteen minutes for every coin of the game", async () => {
   const prices = coinbase();
   const at = Date.now() - 30_000;
+  // One slow answer is no news about a coin. The server asks again then too, and so does this, once and out loud.
+  const twice = <T>(s: string, ask: () => Promise<T>) =>
+    ask().catch((e) => (console.log(`${s}: ${(e as Error).message}. Asking once more.`), ask()));
   for (const s of PARTY_COINS) {
-    const [price, minutes] = [await prices.at(s, at), await prices.minutes(s, at)];
+    const [price, minutes] = [await twice(s, () => prices.at(s, at)), await twice(s, () => prices.minutes(s, at))];
     expect(price, s).not.toBeNull();
     expect(minutes, s).toHaveLength(15);
     console.log(`${s} ${price} ± ${Number(bandOf(units(price!), minutes)) / 1e10}`);
