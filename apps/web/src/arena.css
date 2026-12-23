@@ -339,10 +339,11 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .your-fighter { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
 .your-fighter b { display: block; color: var(--ink); font-size: 18px; }
 @container (max-width: 699px) {
-  .ringside { min-height: 600px; }
-  .ringside > img { left: 0; object-position: 100% 50%; height: 330px; }
-  .ringside::after { background: linear-gradient(transparent 200px, var(--bg) 322px); }
-  .ringside-in { width: auto; margin: 226px var(--gutter) 24px; }
+  /* On a low screen the picture gives up what the button under it needs. */
+  .ringside { --cut: clamp(0px, 740px - 100dvh, 76px); min-height: calc(600px - var(--cut)); }
+  .ringside > img { left: 0; object-position: 100% 50%; height: calc(330px - var(--cut)); }
+  .ringside::after { background: linear-gradient(transparent calc(200px - var(--cut)), var(--bg) calc(322px - var(--cut))); }
+  .ringside-in { width: auto; margin: calc(226px - var(--cut)) var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
   .big-pot { font-size: 84px; letter-spacing: -4px; }
   .oval { --rx: 34%; --ry: 32%; --cy: 52%; --stand: 78px; --tall-man: 80px; --wide-man: 90px; aspect-ratio: auto; width: 100%; height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 640px; }
