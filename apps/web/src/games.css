@@ -132,7 +132,10 @@
 .g-mines button { display: grid; align-content: center; justify-items: center; gap: 6px; border-radius: 16px; background: var(--s2); font-size: 15px; transition: background 0.16s; }
 .g-mines button:hover:not(:disabled) { background: var(--s4); }
 .g-mines button.open { background: var(--s1); }
-.g-mines button.mine { background: var(--down-bg); }
+.g-mines button.mine { background: var(--down-bg); animation: mine 0.32s var(--ease); }
+.g-mines button.mine i { font-style: normal; font-size: 14px; font-weight: 600; margin-bottom: -4px; }
+.g-mines button.spared { opacity: 0.4; }
+@keyframes mine { from { transform: scale(0.82); } 55% { transform: scale(1.07); } }
 .g-mines button.hit { background: var(--down-btn); }
 .g-mines button.mine .num { color: var(--ink); }
 .g-pair { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 420px; margin: auto 0; height: 100%; }

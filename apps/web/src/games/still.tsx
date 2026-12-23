@@ -1,5 +1,6 @@
 /** The practice games that don't run on one coin's trades: a race of four, an old hour, and today's changes. */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { CoinToken } from "../components/ui";
 import { useSize } from "../lib/hooks";
 import type { Candle } from "../lib/live";
@@ -217,22 +218,30 @@ export function Mines({ finish, goal }: GameProps) {
   const hit = open.find((i) => tiles?.[i].mine);
   const safe = open.length - (hit === undefined ? 0 : 1);
   const points = minePoints(safe, TILES, MINES);
-  const over = hit !== undefined || safe === TILES - MINES;
+  const [stopped, setStopped] = useState(false);
+  const over = hit !== undefined || stopped || safe === TILES - MINES;
   useEffect(() => {
     if (!over) return;
-    const id = setTimeout(() => finish(hit === undefined ? points : 0), 1_100);
+    const id = setTimeout(() => finish(hit === undefined ? points : 0), 1_300);
     return () => clearTimeout(id);
   }, [over]);
+  // However it ended, the four turn over, one after the other: that's what everybody wants to see.
+  const still = useReducedMotion();
+  const [turned, setTurned] = useState(0);
+  useBeat(() => setTurned(still ? MINES : turned + 1), over && turned < MINES, still ? 0 : 200);
+  const mines = tiles?.flatMap((t, i) => (t.mine && i !== hit ? [i] : [])) ?? [];
   return (
     <>
       <div className="g-board tiles">
         {tiles ? (
           <div className="g-mines" role="group" aria-label="Sixteen coins">
             {tiles.map((t, i) => {
-              const shown = open.includes(i) || over;
+              const bad = over && t.mine && (i === hit || mines.indexOf(i) < turned);
+              const shown = open.includes(i) || bad;
               return (
-                <button key={t.symbol} className={`${shown ? "open" : ""} ${shown && t.mine ? "mine" : ""} ${hit === i ? "hit" : ""}`} disabled={shown} onClick={() => setOpen([...open, i])} aria-label={shown ? `${t.symbol} ${signed(t.change)}` : t.symbol}>
+                <button key={t.symbol} className={`${shown ? "open" : ""} ${bad ? "mine" : ""} ${hit === i ? "hit" : ""} ${over && !shown && !t.mine ? "spared" : ""}`} disabled={shown || over} onClick={() => setOpen([...open, i])} aria-label={shown ? `${t.symbol} ${signed(t.change)}` : t.symbol}>
                   <CoinToken sym={t.symbol} size={34} />
+                  {bad && <i>{t.symbol}</i>}
                   <b>{shown ? <span className={`num ${t.change < 0 ? "down" : "up"}`}>{signed(t.change, Math.abs(t.change) >= 10 ? 1 : 2)}</span> : t.symbol}</b>
                 </button>
               );
@@ -244,7 +253,7 @@ export function Mines({ finish, goal }: GameProps) {
       </div>
       <div className="g-dock">
         <p className="g-ask">{goal}</p>
-        <button className="btn lg block" disabled={!safe || over} onClick={() => finish(points)}>
+        <button className="btn lg block" disabled={!safe || over} onClick={() => setStopped(true)}>
           {safe ? `Stop with ${points}` : "Tap a coin"}
         </button>
       </div>
