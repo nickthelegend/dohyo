@@ -60,7 +60,7 @@ function Arena() {
   const teams = (squads.data ?? []).filter((s) => hasPerson(s.members.map((x) => x.address))).length;
   const modes = [
     { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
-    { to: "/play/rooms", art: ART.arena, at: "12% 60%", t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
+    { to: "/play/rooms", art: ART.arena, wide: ART.bellStrike, at: "12% 60%", t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
     { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: teams > 1 ? `${teams} on chain` : "Build yours" },
   ];
@@ -71,7 +71,11 @@ function Arena() {
         {modes.map((x, i) => (
           <MLink key={x.to} to={x.to} data-tour={x.to.slice(6)} className="slant" {...reveal(i)}>
             <span className="slant-in">
-              <img src={x.art} alt="" style={{ objectPosition: x.at }} />
+              <picture>
+                {/* A tall tile would show only the empty hall above the ring. */}
+                {x.wide && <source media="(min-width: 960px)" srcSet={x.wide} />}
+                <img src={x.art} alt="" style={{ objectPosition: x.at }} />
+              </picture>
               <span className="slant-t">
                 <b>{x.t}</b>
                 <span className="num">

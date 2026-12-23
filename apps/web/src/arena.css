@@ -153,6 +153,7 @@
 .slant:hover, .slant:focus-visible { flex-grow: 1.7; }
 .slant:focus-visible { outline-offset: -4px; }
 .slant-in { position: absolute; inset: 0 -90px; transform: skewX(9deg); }
+.slant-in picture { display: contents; }
 .slant-in img { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.3s; opacity: 0.82; }
 .slant:hover img { opacity: 1; }
 .slant-in::after { content: ""; position: absolute; inset: 52% 0 0; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 48%, rgba(0, 5, 7, 0.96)); }
