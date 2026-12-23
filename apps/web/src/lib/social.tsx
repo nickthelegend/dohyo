@@ -8,7 +8,7 @@ import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, typ
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { later } from "./party";
-import { withNewer } from "./thread";
+import { preview, withNewer } from "./thread";
 import { social } from "./social-client";
 import { useWallet } from "./wallet";
 
@@ -279,7 +279,7 @@ class Store {
     const id = -++this.temp;
     const mine: Shown = {
       id, channel, by: "player", author: me.address, name: me.name, picture: me.picture, at: Date.now(), text: m.text ?? "", sticker: m.sticker, mentions: m.mentions ?? [], reactions: [], signed: true, sending: true,
-      reply: reply && { id: reply.id, author: reply.author, name: reply.name, preview: reply.text || (reply.sticker ? "Sticker" : "Card") },
+      reply: reply && { id: reply.id, author: reply.author, name: reply.name, preview: preview(reply) },
     };
     if (this.thread(channel).after) await this.open(channel);
     this.set(channel, { messages: [...this.thread(channel).messages, mine] });
@@ -372,7 +372,7 @@ class Store {
         if (c) {
           const mine = m.author === this.me?.profile.address;
           this.marks(m.channel, {
-            last: { id: m.id, at: m.at, author: m.author, name: m.name, preview: m.text || (m.sticker ? "Sticker" : "Card") },
+            last: { id: m.id, at: m.at, author: m.author, name: m.name, preview: preview(m) },
             ...(mine ? { lastRead: m.id } : { unread: c.unread + 1, mentions: c.mentions + Number(m.mentions.includes(this.me?.profile.address ?? "-")) }),
           });
         } else if (m.channel.startsWith("squad:") && this.me) {

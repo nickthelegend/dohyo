@@ -105,7 +105,7 @@
 .chan-head { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
 .chan-head > i { font-size: 24px; font-weight: 500; color: var(--dim); }
 .chan-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.2; }
-.chan-head .grow > span { display: block; font-size: 15px; color: var(--muted); }
+.chan-head .grow > span:not(.chip-tag) { display: block; font-size: 15px; color: var(--muted); }
 .chan-head .pill { gap: 7px; padding: 0 14px; font-size: 16px; }
 .chan-open { padding: 24px 0 20px; }
 .chan-open img { width: 148px; height: 148px; object-fit: contain; margin-left: -8px; }

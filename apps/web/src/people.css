@@ -32,7 +32,16 @@
 
 .talk { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .talk-who { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; }
-.talk-who h2 { display: flex; align-items: center; gap: 8px; }
+.talk-who .grow { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); align-items: center; column-gap: 8px; }
+.talk-who h2 { grid-column: 1; }
+.talk-who .chip-tag { justify-self: start; }
+.talk-who .grow > .lines-1:last-child:not(h2) { grid-column: 1 / -1; }
+/* Beside "your fight" there is no room for a name and its tag in one line. */
+@media (max-width: 639px) {
+  .talk-who h2 { grid-column: 1 / -1; }
+  .talk-who .chip-tag { grid-column: 1; }
+  .talk-who .grow > .chip-tag + .lines-1:last-child { grid-column: 2; }
+}
 .talk-open { display: grid; justify-items: start; gap: 4px; }
 .talk-open .av { width: 120px; height: 120px; margin: 0 0 8px; }
 .talk-open p { font-size: 16px; color: var(--muted); }
