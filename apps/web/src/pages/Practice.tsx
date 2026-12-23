@@ -1,5 +1,5 @@
 /** Practice: small games on real prices, for points in this browser. No stake, no contract, no passkey. */
-import { useCallback, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { Bar } from "../components/shell";
 import { BackBtn, CoinToken } from "../components/ui";
@@ -55,6 +55,17 @@ function Hall() {
 function Table({ g }: { g: Game }) {
   const [round, setRound] = useState(0);
   const [end, setEnd] = useState<{ points: number; best: boolean } | null>(null);
+  const table = useRef<HTMLElement>(null);
+  const me = useMyFighter(useMine().fighter);
+  // The same fighter as in the hall: cheering for a new best, sitting for nothing, standing otherwise.
+  const man = useMemo(() => {
+    const w = wrestler(me, "");
+    return { best: w.win ?? w.ready, none: w.sit ?? w.ready, some: w.ready };
+  }, [me]);
+  useEffect(() => {
+    // Loaded while the round runs, so they stand there the moment it is over.
+    for (const src of Object.values(man)) new Image().src = src;
+  }, [man]);
   const [symbol, setSymbol] = useState(FAST[0]);
   const best = useScores()[g.slug]?.best ?? 0;
   const finish = useCallback((points: number) => setEnd((was) => was ?? { points, best: record(g.slug, points) }), [g.slug]);
@@ -63,6 +74,7 @@ function Table({ g }: { g: Game }) {
     setRound((n) => n + 1);
   };
   const Still = STILL[g.slug];
+  const how = end && (end.best ? "best" : end.points ? "some" : "none");
   return (
     <div className="screen game">
       <header className="bar">
@@ -77,14 +89,22 @@ function Table({ g }: { g: Game }) {
           <span className="chip-tag">Practice</span>
         </span>
       </header>
-      <section className="g-table" aria-label={g.name}>
+      <section ref={table} className={`g-table ${end ? "over" : ""}`} aria-label={g.name}>
         {g.live ? <Live key={symbol} g={g} symbol={symbol} onSymbol={(s) => (setSymbol(s), again())} round={round} finish={finish} /> : <Still key={round} goal={g.goal} finish={finish} />}
         <AnimatePresence>
-          {end && (
-            <m.div className="g-end" role="status" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: SPRING }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+          {end && how && (
+            // As tall as the buttons it takes the place of, which differ from game to game.
+            <m.div className="g-end" role="status" style={{ minHeight: table.current?.querySelector<HTMLElement>(".g-dock")?.offsetHeight }} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0, transition: SPRING }} exit={{ opacity: 0, transition: { duration: 0.12 } }}>
+              <m.img
+                className={`g-man ${how}`}
+                src={man[how]}
+                alt=""
+                initial={{ y: 40 }}
+                animate={end.best ? { y: [40, 0, -22, 0, -12, 0], transition: { duration: 0.95, times: [0, 0.22, 0.42, 0.62, 0.8, 1], ease: "easeInOut" } } : { y: 0, transition: SPRING }}
+              />
               <span>
                 <b className={`num ${end.best ? "gold" : ""}`}>{end.points}</b>
-                <i>{end.best ? "New best" : end.points ? "points" : "Nothing this time"}</i>
+                <i>{end.best ? "New best" : end.points ? "points" : "Not this time"}</i>
               </span>
               <button className="btn lg" autoFocus onClick={again}>
                 Again

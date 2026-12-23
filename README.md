@@ -4,7 +4,7 @@
 
 Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
-![A live fight: your coin against Iwao, one line each, with the time to the bell](docs/screens/clash-live.jpg)
+![A live fight: the two wrestlers push while their coins move, one line each, with the time to the bell](docs/screens/clash-live.jpg)
 
 ## Try it in 60 seconds
 
@@ -83,13 +83,25 @@ Clash, Rooms and Royale have not changed since Dec 17; their IDs and history are
 
 ## Screens
 
+Taken on Dec 23. Every fight, squad and royale in them is on Stellar testnet. "Demo" and "Test" mark our own accounts, "Bot" a house bot.
+
 | Landing | Home |
 |---|---|
-| ![Landing page with the newest fight in the hero](docs/screens/landing.jpg) | ![Home: the newest fight, one row of controls and the last results](docs/screens/home.jpg) |
-| **A decided fight** (the prices the contract stored) | **A squad and its vault** |
-| ![A decided fight: the winner, both coins' moves and the race between the bells](docs/screens/clash-result.jpg) | ![A squad page: its three key holders, the vault balance and the votes](docs/screens/squad.jpg) |
-| **This week's season** | **Play** |
-| ![The week's podium with the pot](docs/screens/season.jpg) | ![Play: fight, rooms, royale and squads side by side](docs/screens/play.jpg) |
+| ![Landing page with the live fight in the hero](docs/screens/landing.jpg) | ![Home: the coin's live chart above Up and Down, and the fight that is on](docs/screens/home.jpg) |
+| **How a fight ends** (the prices the contract stored) | **A squad and its vault** |
+| ![A decided fight: the winner in the ring, the other one thrown out, and both coins' moves](docs/screens/clash-result.jpg) | ![A squad's vault: 10 XLM, three key holders, any two of them move it](docs/screens/squad.jpg) |
+| **Squad against squad** | **Royale** |
+| ![A war between two squads, 4 XLM paid out to the winner's vault](docs/screens/war.jpg) | ![A royale of four: the last one standing took 4 XLM, the others sit on their stands](docs/screens/royale.jpg) |
+| **Play** | **A room** |
+| ![Play: fight, rooms, royale and squads side by side](docs/screens/play.jpg) | ![A room for XLM: the live chart, how much is in on Up and on Down, and the chat](docs/screens/room.jpg) |
+| **This week's ranks** | |
+| ![The week's ranks with the pot](docs/screens/season.jpg) | |
+
+On a phone:
+
+| Home | A live fight | How it ends | Squad | Royale | Play | Rooms |
+|---|---|---|---|---|---|---|
+| ![Home on a phone](docs/screens/home-phone.jpg) | ![A live fight on a phone](docs/screens/clash-live-phone.jpg) | ![A decided fight on a phone](docs/screens/clash-result-phone.jpg) | ![A squad's vault on a phone](docs/screens/squad-phone.jpg) | ![A decided royale on a phone](docs/screens/royale-phone.jpg) | ![Play on a phone](docs/screens/play-phone.jpg) | ![The rooms on a phone](docs/screens/rooms-phone.jpg) |
 
 The app screens began as a port of Clashy's layout (see the disclosure below). The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)). [Clashy's arena next to Dohyo's first play screen](docs/screens/clashy-vs-agon-play.jpg) shows where it started.
 

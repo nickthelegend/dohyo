@@ -132,7 +132,10 @@
 .g-mines button { display: grid; align-content: center; justify-items: center; gap: 6px; border-radius: 16px; background: var(--s2); font-size: 15px; transition: background 0.16s; }
 .g-mines button:hover:not(:disabled) { background: var(--s4); }
 .g-mines button.open { background: var(--s1); }
-.g-mines button.mine { background: var(--down-bg); }
+.g-mines button.mine { background: var(--down-bg); animation: mine 0.32s var(--ease); }
+.g-mines button.mine i { font-style: normal; font-size: 14px; font-weight: 600; margin-bottom: -4px; }
+.g-mines button.spared { opacity: 0.4; }
+@keyframes mine { from { transform: scale(0.82); } 55% { transform: scale(1.07); } }
 .g-mines button.hit { background: var(--down-btn); }
 .g-mines button.mine .num { color: var(--ink); }
 .g-pair { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 420px; margin: auto 0; height: 100%; }
@@ -144,13 +147,17 @@
 .g-pair .least { opacity: 0.55; }
 .g-pair .least.picked { box-shadow: inset 0 0 0 3px var(--down); opacity: 1; }
 
-.g-end { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px var(--gutter); background: var(--s1); border-top: 1px solid var(--line); }
+/* The result stands where the buttons were, and the clock in the middle has nothing left to say. */
+.g-table.over .g-dock { visibility: hidden; }
+.g-table.over .g-left { display: none; }
+.g-end { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; align-items: center; gap: 12px; padding: 18px var(--gutter); background: var(--s1); border-top: 1px solid var(--line); }
+/* One size in every game. Their feet are on the bar and their heads over its edge. */
+.g-man { align-self: flex-end; flex: none; width: 92px; height: 124px; margin: -60px 0 -8px -4px; object-fit: contain; object-position: 50% 100%; }
+.g-man.none { height: 92px; }
 .g-end span { display: grid; }
 .g-end b { font-family: var(--display); font-size: 48px; font-weight: 600; letter-spacing: -1.6px; line-height: 50px; }
 .g-end i { font-style: normal; font-size: 16px; color: var(--muted); }
-.g-end .btn { min-width: 160px; }
-/* Coin Race has the tallest row of buttons; the result covers it whole. */
-.g-table:has(.g-runners) .g-end { min-height: 128px; }
+.g-end .btn { flex: none; min-width: 112px; margin-left: auto; padding: 0 20px; }
 
 @media (min-width: 900px) {
   .hall-tiles { grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 14px; padding: 8px 28px 0; }
@@ -161,7 +168,10 @@
   .game { padding-bottom: 0; }
   .g-coins { padding: 0 28px 12px; }
   .g-dock, .g-dock.row, .g-end { padding: 18px 28px 24px; }
-  .g-table:has(.g-runners) .g-end { min-height: 156px; }
+  .g-end { gap: 24px; }
+  .g-end .btn { min-width: 160px; }
+  .g-man { width: 150px; height: 178px; margin: -110px 0 -12px -8px; }
+  .g-man.none { height: 132px; }
   .g-dock > *, .g-dock.row { max-width: none; }
   .g-dock:not(.row) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; }
   .g-dock:not(.row) > :only-child { grid-column: 1 / -1; }

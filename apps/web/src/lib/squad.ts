@@ -16,6 +16,7 @@ import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigne
 import { REHEARSAL_SQUADS, TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@agon/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
+import { houseName } from "./demo";
 import { api } from "./server";
 import { social } from "./social-client";
 
@@ -75,7 +76,16 @@ function fromChain(s: SquadOnChain): Squad {
     deployTx: v1.squads.find((x) => x.vault === s.vault)?.deployTx,
     members: s.members.map((m) => {
       const key = new Uint8Array(m.key);
-      return { address: m.address, name: m.name.replace(/ \(house bot\)$/, ""), publicKey: hex(key.length === 32 ? key : key.slice(0, 65)), credentialId: key.length === 32 ? "" : b64url(key.slice(65)) };
+      const joined = m.name.replace(/ \(house bot\)$/, "");
+      return {
+        address: m.address,
+        /** A bot goes by the name it has today, not by the one it joined with. Who is a bot can arrive after this. */
+        get name() {
+          return houseName(m.address) ?? joined;
+        },
+        publicKey: hex(key.length === 32 ? key : key.slice(0, 65)),
+        credentialId: key.length === 32 ? "" : b64url(key.slice(65)),
+      };
     }),
   };
 }

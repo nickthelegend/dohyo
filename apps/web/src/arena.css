@@ -333,7 +333,8 @@
   .oval.some { --ry: 31%; --cy: 51%; --stand: 66px; --tall-man: 68px; --wide-man: 78px; }
   .oval.some .os-says { padding: 1px 7px 2px; font-size: 13px; line-height: 15px; }
   .oval.some .os-says .num { font-size: 12px; }
-  .oval.over { --rx: 36%; --stand: 66px; --cy: 50%; }
+  /* Around the winner they sit high and low, out of reach of two raised arms. */
+  .oval.over { --rx: 36%; --ry: 39%; --stand: 66px; --cy: 50%; }
   .oval.many { --rx: 35.5%; --ry: 37%; --cy: 50%; --stand: 54px; }
   .os .coin { width: 24px !important; height: 24px !important; right: -3px; bottom: 0; outline-width: 2px; }
   .oval.many .os .av { width: 38px; height: 38px; outline-width: 2px; }
@@ -351,8 +352,9 @@
   .oval-mid .big-pot { font-size: 46px; letter-spacing: -2px; }
   .oval-cup { width: 104px; height: 104px; }
   .oval-line { font-size: 26px; }
+  .oval-mid.won { top: 52%; }
   .oval-champ { width: 164px; padding-top: 158px; }
-  .oval-champ .oval-win { bottom: 38px; height: 192px; }
+  .oval-champ .oval-win { bottom: 38px; height: 176px; }
 }
 
 /* ---------- squads ---------- */
