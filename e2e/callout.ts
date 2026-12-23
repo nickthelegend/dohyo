@@ -9,6 +9,7 @@ import { chromium } from "@playwright/test";
 import { Agon, statusOf } from "../packages/sdk/src/index.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
+import { shut } from "./shut.ts";
 
 const STAKE = "2";
 async function squad(p: Player, name: string): Promise<string> {
@@ -42,7 +43,7 @@ async function main() {
     await kai.page.goto(`${WEB}/squads/${theirs}`);
     await kai.page.getByRole("button", { name: "Call out" }).first().click({ timeout: 60_000 }).catch((e) => fail(kai, "no call-out button", e));
     const sheet = kai.page.locator(".sheet");
-    await sheet.getByRole("button", { name: `${STAKE} XLM`, exact: true }).click({ timeout: 20_000 }).catch((e) => fail(kai, "picking a stake", e));
+    await sheet.getByRole("button", { name: `${STAKE} XLM each`, exact: true }).click({ timeout: 20_000 }).catch((e) => fail(kai, "picking a stake", e));
     await kai.page.screenshot({ path: `${out}/callout-sheet.jpg`, type: "jpeg", quality: 85 });
     await sheet.getByRole("button", { name: "Sign for Night Shift" }).click({ timeout: 20_000 }).catch((e) => fail(kai, "no button to sign", e));
     await kai.page.waitForURL(new RegExp(`/squads/${mine}/(wars|vault)`), { timeout: 120_000 }).catch((e) => fail(kai, "calling out", e));
@@ -71,7 +72,7 @@ async function main() {
     await ivy.page.waitForTimeout(4_000);
     await ivy.page.screenshot({ path: `${out}/callout-accepted.jpg`, type: "jpeg", quality: 85 });
   } finally {
-    await crowd.close().catch(() => undefined);
+    await shut(crowd);
   }
 }
 main().catch((e) => {

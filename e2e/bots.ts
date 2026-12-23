@@ -11,6 +11,7 @@ import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon } from "../packages/sdk/src/index.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
@@ -22,6 +23,10 @@ try {
   page.on("pageerror", (e) => (bad++, console.log("pageerror", e.message)));
   await page.goto(`${WEB}/play/squads`);
   const withBots = page.locator(".pennant", { has: page.locator(".chip-tag", { hasText: /bots/i }) });
+  // Six squads hang there at first, and people's come before the ones with bots.
+  await page.locator(".pennant").first().waitFor({ timeout: 60_000 });
+  const all = page.getByRole("button", { name: "All", exact: true });
+  if (await all.isVisible()) await all.click();
   await withBots.first().waitFor({ timeout: 60_000 });
   const squads = await withBots.evaluateAll((all) => all.slice(0, 3).map((a) => a.getAttribute("href")!));
   for (const href of squads) {
@@ -77,7 +82,7 @@ try {
       if (out) await page.screenshot({ path: `${out}/bots${path.replace(/\//g, "-").slice(0, 14)}.png` });
     }
 } finally {
-  await browser.close();
+  await shut(browser);
 }
 console.log(bad ? `${bad} BAD` : "ALL OK");
 process.exit(bad ? 1 : 0);

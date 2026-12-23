@@ -27,6 +27,7 @@ import { noteScriptAccount } from "../scripts/lib.ts";
 import { freeName } from "./names.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
+import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const SERVER = (process.env.DOHYO_SERVER ?? `${WEB}/api`).replace(/\/$/, "");
@@ -135,7 +136,7 @@ async function main() {
   let clashPath = "";
   if (only.has("clash")) {
     await ada.page.goto(`${WEB}/play/clash`);
-    await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM", exact: true }).click();
+    await ada.page.getByRole("group", { name: "Stake" }).getByRole("button", { name: "2 XLM each", exact: true }).click();
     await ada.page.getByRole("button", { name: /Change/ }).last().click();
     await ada.page.getByRole("group", { name: "Your rival" }).getByRole("button", { name: "A friend" }).click();
     await ada.page.getByRole("button", { name: "Done" }).click();
@@ -259,7 +260,7 @@ async function main() {
   record.finished = new Date().toISOString();
   save();
   console.log(`saved ${outFile}`);
-  await browser.close();
+  await shut(browser);
 }
 
 main().catch((e) => {
