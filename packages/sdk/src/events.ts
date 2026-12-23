@@ -91,16 +91,22 @@ export async function recentEvents(limit = 20, ledgers = 17_280): Promise<ArenaE
   const [latest, health] = await Promise.all([server.getLatestLedger(), server.getHealth()]);
   // A start ledger before the RPC's retention window returns nothing, so clamp it.
   // RPC also scans a bounded ledger range per call, so never start before the contracts existed.
-  const start = Math.max(health.oldestLedger + 1, FIRST_DEPLOY_LEDGER, latest.sequence - ledgers);
+  const from = (back: number) => Math.max(health.oldestLedger + 1, FIRST_DEPLOY_LEDGER, latest.sequence - back);
   const filters = eventFilters(["clash", "rooms", "royale", "season"], true);
   // getEvents pages forward and scans a bounded stretch of ledgers per call, so a quiet stretch comes back
   // empty with more to read behind it. Walk until the cursor reaches the newest ledger, and keep the tail.
-  let page = await server.getEvents({ startLedger: start, filters, limit: 200 });
-  let events = page.events as rpc.Api.EventResponse[];
-  for (let i = 0; i < 60 && cursorLedger(page.cursor) < latest.sequence - 1; i++) {
-    page = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
-    events = events.concat(page.events as rpc.Api.EventResponse[]).slice(-Math.max(400, 2 * limit));
-  }
+  const walk = async (startLedger: number) => {
+    let page = await server.getEvents({ startLedger, filters, limit: 200 });
+    let events = page.events as rpc.Api.EventResponse[];
+    for (let i = 0; i < 60 && cursorLedger(page.cursor) < latest.sequence - 1; i++) {
+      page = await server.getEvents({ cursor: page.cursor, filters, limit: 200 });
+      events = events.concat(page.events as rpc.Api.EventResponse[]).slice(-Math.max(400, 2 * limit));
+    }
+    return events;
+  };
+  // A whole day takes some four seconds to read. On most days the last two hours already hold enough.
+  let events = ledgers > 1_440 ? await walk(from(1_440)) : [];
+  if (events.length < 2 * limit) events = await walk(from(ledgers));
   const out: ArenaEvent[] = [];
   for (const e of events) {
     const [k, a] = e.topic;
