@@ -25,7 +25,7 @@ import { usePlus } from "../chat/Plus";
 import { Icon, Key } from "../chat/Message";
 import { Banner, Crest } from "../chat/crest";
 import { WRITE } from "../chat/layout";
-import { LeaveSquad, SquadSettings } from "./SquadSettings";
+import { LeaveSquad, SquadSettings, slow } from "./SquadSettings";
 import SquadVault from "./SquadVault";
 import Squads from "./Squads";
 
@@ -390,7 +390,7 @@ function ChannelView({ id, slug, name, channel, list, captain, back, onPeople, o
           <h2 className="lines-1">{channel?.name ?? slug}</h2>
           {(back || channel?.topic) && <span className="lines-1">{back ? name : channel?.topic}</span>}
         </span>
-        {!!channel?.slowMode && <span className="chip-tag num">Slow {channel.slowMode}s</span>}
+        {!!channel?.slowMode && <span className="chip-tag num">Slow {slow(channel.slowMode)}</span>}
         <YourFight />
         {onPeople && (
           <button className="pill" onClick={onPeople} aria-label={`${list.length} members, ${online} here`}>

@@ -10,7 +10,7 @@ import { Seg } from "../components/ui";
 import { Crest } from "../chat/crest";
 import { Icon } from "../chat/Message";
 
-const slow = (s: number) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60}m`);
+export const slow = (s: number) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60}m`);
 const X = "M6 6l12 12M18 6L6 18";
 
 export function SquadSettings({ s }: { s: SquadServer }) {
