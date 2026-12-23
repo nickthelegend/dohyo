@@ -97,7 +97,8 @@ try {
 
   // 5. The bell: Reflector decides, the contract pays, and the rematch is one tap.
   await page.goto(fight, { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: "Rematch" }).waitFor({ timeout: 720_000 });
+  // Up to nine and a half minutes to the first bell, five to the last, and one or two for the keeper.
+  await page.getByRole("button", { name: "Rematch" }).waitFor({ timeout: 1_080_000 });
   done("Reflector decided and the contract paid");
   await shot(page, "alone-decided");
   await page.getByRole("button", { name: "Rematch" }).click();
