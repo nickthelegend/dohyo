@@ -14,6 +14,9 @@ services:
       DOHYO_ORIGINS: https://dohyo-stellar.vercel.app
       DOHYO_PROXY: "on"
       DOHYO_KEEPER: ${DOHYO_KEEPER:-on}
+      # The house bots fight each other through this day (UTC), also with nobody here, and after it only while somebody is.
+      # An empty DOHYO_HOUSE_ALWAYS_UNTIL= in .env ends it sooner.
+      DOHYO_HOUSE_ALWAYS_UNTIL: ${DOHYO_HOUSE_ALWAYS_UNTIL-2027-01-31}
       NODE_OPTIONS: --max-old-space-size=176
     env_file:
       - path: .env

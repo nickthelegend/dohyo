@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
 import { JOIN_LEAD, type Clash } from "@dohyo/sdk";
-import { HOUSE_MAX_STAKE, House, MOST_HELD, pickSide, wants } from "../src/house.ts";
+import { HOUSE_FLOOR, HOUSE_MAX_STAKE, House, MOST_HELD, alwaysUntil, mayAsk, pickSide, restsBecause, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
 const bots = new Set(["TALOS", "MILON"]);
@@ -85,5 +85,66 @@ describe("fights that may be meant for a friend", () => {
     // Asking again doesn't make it last longer.
     expect(h.hold("clash", "1", "6.6.6.6", t - 1)).toBe(true);
     expect([h.waits("clash", 1n, local), h.waits("clash", 500n, local)]).toEqual([false, true]);
+  });
+});
+
+describe("house fights around the clock", () => {
+  const until = alwaysUntil("2027-01-31")!;
+  const at = (iso: string) => Date.parse(iso) / 1000;
+  const now = at("2026-12-24T03:00:00Z");
+  const full = [{ name: "Kashi", has: HOUSE_FLOOR }, { name: "Iwao", has: 9_000n * 10_000_000n }];
+  const rests = (over: Partial<Parameters<typeof restsBecause>[0]> = {}) => restsBecause({ now, until, here: false, fights: [], isBot: (a) => bots.has(a), purses: full, ...over });
+  const fight = (over: Partial<Clash>) => clash({ start_ts: BigInt(now + 300), joiner: "TALOS", status: { tag: "Matched" }, ...over });
+
+  it("go on with nobody here until the last second of the setting's day, then only while somebody is here", () => {
+    expect(rests()).toBeUndefined();
+    expect(rests({ now: at("2027-01-31T23:59:59Z") })).toBeUndefined();
+    for (const later of ["2027-02-01T00:00:00Z", "2027-06-01T12:00:00Z"]) {
+      expect(rests({ now: at(later) })).toBe("nobody is here");
+      expect(rests({ now: at(later), here: true })).toBeUndefined();
+    }
+  });
+  it("without the setting need somebody here", () => {
+    expect(alwaysUntil(undefined)).toBeUndefined();
+    expect(alwaysUntil("")).toBeUndefined();
+    expect(rests({ until: undefined })).toBe("nobody is here");
+    expect(rests({ until: undefined, here: true })).toBeUndefined();
+  });
+  it("a day that isn't one stops the server from starting, instead of meaning never or for ever", () => {
+    for (const bad of ["31.01.2027", "2027-13-01", "2027-02-30", "soon"]) expect(() => alwaysUntil(bad)).toThrow("DOHYO_HOUSE_ALWAYS_UNTIL");
+  });
+  it("stop while somebody waits for a rival, and until that fight is over", () => {
+    for (const here of [false, true]) {
+      const waiting = fight({ id: 7n, joiner: undefined, status: { tag: "Open" }, start_ts: BigInt(now + JOIN_LEAD + 60) });
+      expect(rests({ here, fights: [waiting] })).toBe("fight #7 comes first");
+      expect(rests({ here, fights: [fight({ id: 8n })] })).toBe("fight #8 comes first");
+      const [start, rounds] = [BigInt(now - 299), 1];
+      expect(rests({ here, fights: [fight({ id: 9n, start_ts: start, rounds })] })).toBe("fight #9 comes first");
+      expect(rests({ here, fights: [fight({ id: 9n, start_ts: start - 1n, rounds })] })).toBeUndefined();
+    }
+  });
+  it("count a bot's own fight with a person as that person's", () => {
+    expect(rests({ fights: [fight({ id: 5n, creator: "MILON", joiner: "PLAYER" })] })).toBe("fight #5 comes first");
+  });
+  it("don't wait for each other's fights, for one nobody took in time, or for one that is hours away", () => {
+    expect(rests({ fights: [fight({ creator: "MILON" }), fight({ creator: "MILON", joiner: undefined, status: { tag: "Open" } })] })).toBeUndefined();
+    expect(rests({ fights: [fight({ joiner: undefined, status: { tag: "Open" }, start_ts: BigInt(now + JOIN_LEAD - 1) })] })).toBeUndefined();
+    expect(rests({ fights: [fight({ start_ts: BigInt(now + 6 * 3_600) })] })).toBeUndefined();
+  });
+  it("stop when one of the two is below the floor, and say which and how much it has", () => {
+    const low = (has: bigint | null) => rests({ purses: [full[1], { name: "Kashi", has }] });
+    expect(low(HOUSE_FLOOR)).toBeUndefined();
+    expect(low(HOUSE_FLOOR - 5_000_000n)).toBe("Kashi can spend 299.50 XLM, and stops below 300");
+    expect(low(null)).toBe("Kashi's balance hasn't been read yet");
+  });
+  it("ask Friendbot once a day at most, and whenever somebody is here", () => {
+    const day = 86_400_000;
+    expect([mayAsk(false, undefined, day), mayAsk(false, 0, day - 1), mayAsk(false, 0, day), mayAsk(true, day - 1, day)]).toEqual([true, false, true, true]);
+  });
+  it("are told in /health: until when, and why they rest", () => {
+    const keys = { RELAYER: Keypair.random(), KEEPER: Keypair.random(), TALOS: Keypair.random(), MILON: Keypair.random(), ATALANTA: Keypair.random() };
+    expect(new House(keys).always).toBeNull();
+    expect(new House(keys, Date.now() - 1).always).toMatchObject({ on: false });
+    expect(new House(keys, 4_000_000_000_000).always).toEqual({ until: "2096-10-02T07:06:40.000Z", on: true, rests: null });
   });
 });

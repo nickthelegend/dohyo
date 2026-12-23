@@ -9,7 +9,8 @@
  * - Like everybody, they never open, join or bet later than four minutes before an opening bell (JOIN_LEAD).
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
  * - With nobody fighting, Iwao and Kashi put on an exhibition each round, unless testnet storage has become so
- *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open.
+ *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open. They stop once nobody has looked for
+ *   ten minutes. With DOHYO_HOUSE_ALWAYS_UNTIL they go on until that day, so whoever comes finds a fight that runs.
  * - They hold squad seats when a founder asks, and add their signature after a human member has signed.
  *
  * They declare themselves on the Season contract, which gives them no points and no prizes, and lets every
@@ -18,7 +19,7 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, JOIN_LEAD, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, JOIN_LEAD, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type Royale, type Side, type Tx,
 } from "@dohyo/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
@@ -37,6 +38,11 @@ const HELD_FOR = 3_600_000;
 const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
 const IDLE_MS = 10 * 60_000;
+/** Around the clock, the bots fight each other only while each of the two can spend this much. */
+export const HOUSE_FLOOR = 300n * XLM;
+/** Below this a bot asks Friendbot. */
+const HOUSE_LOW = 500;
+const DAY_MS = 24 * 3_600_000;
 /** The most the network may charge to open an exhibition. It is usually about 0.4 XLM. */
 const SHOW_MAX_FEE = XLM;
 /** Coins that trade often enough to make five minutes worth watching. */
@@ -76,6 +82,51 @@ export function wants(c: Clash, bots: Set<string>, now: number, held: boolean): 
   return !held || left <= HOLD_UNTIL;
 }
 
+/** The setting's day, as the first moment after it (UTC). Undefined without the setting. */
+export function alwaysUntil(day: string | undefined): number | undefined {
+  if (!day) return undefined;
+  const at = Date.parse(`${day}T00:00:00Z`);
+  // February 30 would quietly become March 2.
+  if (Number.isNaN(at) || new Date(at).toISOString().slice(0, 10) !== day) throw new Error(`DOHYO_HOUSE_ALWAYS_UNTIL has to be a day like 2027-01-31, not "${day}".`);
+  return at + DAY_MS;
+}
+
+/** A person's fight comes first from this many seconds before its bell. A fight can be booked almost a day ahead. */
+const SOON = 600;
+
+/**
+ * Why the bots don't fight each other right now. Undefined when they do. Until the setting's day they go on with nobody
+ * here, but only between people's fights and while both can afford it. Without it, or after it, they need somebody here.
+ */
+export function restsBecause(o: {
+  now: number;
+  /** Until when the setting holds, in milliseconds. */
+  until: number | undefined;
+  /** Somebody looked in the last ten minutes. */
+  here: boolean;
+  /** The newest fights. */
+  fights: Pick<Clash, "id" | "creator" | "joiner" | "status" | "start_ts" | "rounds">[];
+  isBot: (address: string) => boolean;
+  /** What the two can spend. Null: not read yet. */
+  purses: { name: string; has: bigint | null }[];
+}): string | undefined {
+  if (!o.until || o.now * 1000 >= o.until) return o.here ? undefined : "nobody is here";
+  const theirs = o.fights.find((c) => {
+    if (o.isBot(c.creator) && (!c.joiner || o.isBot(c.joiner))) return false;
+    const [st, bell] = [statusOf(c.status), Number(c.start_ts)];
+    return (st === "Open" && o.now < closesAt(bell)) || (st === "Matched" && o.now >= bell - SOON && o.now < bell + 300 * Number(c.rounds));
+  });
+  if (theirs) return `fight #${theirs.id} comes first`;
+  for (const p of o.purses) {
+    if (p.has === null) return `${p.name}'s balance hasn't been read yet`;
+    if (p.has < HOUSE_FLOOR) return `${p.name} can spend ${stroopsToXlm(p.has)} XLM, and stops below ${stroopsToXlm(HOUSE_FLOOR, 0)}`;
+  }
+  return undefined;
+}
+
+/** Whether a bot that is low may ask Friendbot: whenever somebody is here, and otherwise once a day at most. */
+export const mayAsk = (here: boolean, lastAsked: number | undefined, now: number) => here || lastAsked === undefined || now - lastAsked >= DAY_MS;
+
 class Bot {
   readonly agon: Agon;
   readonly address: string;
@@ -108,11 +159,17 @@ export class House {
   private lastSeen = Date.now();
   private balances = new Map<string, string>();
   private busy = false;
+  /** What each bot can spend, and when it last asked Friendbot with nobody here. */
+  private purse = new Map<string, bigint>();
+  private asked = new Map<string, number>();
+  /** Why the bots don't fight each other right now, for /health. */
+  private rests: string | undefined;
   /** The next bell an exhibition may be priced for, and whether the last one was too dear. */
   private priced = 0;
   private tooDear = false;
 
-  constructor(keys: Keys) {
+  /** Until when the bots fight each other with nobody here, in milliseconds. */
+  constructor(keys: Keys, private readonly until?: number) {
     this.bots = BOTS.map(([name, role]) => new Bot(name, keys[role]));
     this.addresses = new Set(this.bots.map((b) => b.address));
   }
@@ -125,6 +182,17 @@ export class House {
   }
   has(address: string) {
     return this.addresses.has(address);
+  }
+
+  /** Somebody has asked for the arena in the last ten minutes. */
+  private here(now = Date.now()) {
+    return now - this.lastSeen <= IDLE_MS;
+  }
+
+  /** For /health: whether the bots go on with nobody here, until when, and what stops them now. */
+  get always() {
+    if (!this.until) return null;
+    return { until: new Date(this.until).toISOString(), on: Date.now() < this.until, rests: this.rests ?? null };
   }
 
   status() {
@@ -205,13 +273,24 @@ export class House {
   private async refill() {
     for (const b of this.bots) {
       try {
-        await ensureFunded(b.kp);
+        await this.fill(b);
         if ((await b.agon.rooms.balance(b.address)) < HOUSE_MAX_BET) await b.send(b.agon.rooms.h, () => b.agon.rooms.deposit(b.address, ROOM_FLOAT));
         this.balances.set(b.address, (await xlmBalance(b.address)).toString());
       } catch (e) {
         console.error(`[house] ${b.name} refill failed: ${(e as Error).message.slice(0, 160)}`);
       }
     }
+  }
+
+  /** Tops a bot up when it is low. Fights that nobody watches mustn't lean on Friendbot. */
+  private async fill(b: Bot) {
+    const has = await spendable(server, b.address).catch(() => null);
+    if (has !== null) this.purse.set(b.address, has);
+    if (has !== null && has >= BigInt(HOUSE_LOW) * XLM) return;
+    if (!mayAsk(this.here(), this.asked.get(b.address), Date.now())) return;
+    this.asked.set(b.address, Date.now());
+    await ensureFunded(b.kp, HOUSE_LOW);
+    this.purse.set(b.address, await spendable(server, b.address));
   }
 
   /** Runs one piece of work at most once at a time; a failure is logged and may be retried next tick. */
@@ -246,9 +325,11 @@ export class House {
     await this.exhibition(list, now);
   }
 
-  /** An exhibition for the next bell, if no fight is booked for it and someone is watching. */
+  /** An exhibition for the next bell, if no fight is booked for it and someone is watching, or the setting keeps them going. */
   private async exhibition(list: Clash[], now: number) {
-    if (Date.now() - this.lastSeen > IDLE_MS) return;
+    const purses = [this.kashi, this.iwao].map((b) => ({ name: b.name, has: this.purse.get(b.address) ?? null }));
+    this.rests = restsBecause({ now, until: this.until, here: this.here(), fights: list, isBot: (a) => this.has(a), purses });
+    if (this.rests) return;
     // Two transactions have to land before it closes, and a player's own fight comes first if there is one.
     const bell = nextBoundary(JOIN_LEAD + 20, now);
     if (bell - now > 298) return;

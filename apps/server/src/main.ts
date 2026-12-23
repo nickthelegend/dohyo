@@ -19,7 +19,7 @@ import { Store } from "./store.ts";
 import { clashCard } from "./cards.ts";
 import { chainAccepts, findSquad } from "./squads.ts";
 import { Inbox } from "./inbox.ts";
-import { House } from "./house.ts";
+import { alwaysUntil, House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 import { isLocal, mayWrite } from "./origins.ts";
@@ -53,7 +53,7 @@ const crowd = new Crowd();
 const keys = loadKeys(process.env.DOHYO_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
 const relayKp = keys.RELAYER;
 const keeperKp = keys.KEEPER;
-const house = process.env.DOHYO_HOUSE === "off" ? null : new House(keys);
+const house = process.env.DOHYO_HOUSE === "off" ? null : new House(keys, alwaysUntil(process.env.DOHYO_HOUSE_ALWAYS_UNTIL));
 const relay = new Relay(relayKp, undefined, undefined, (a) => house?.has(a) ?? false);
 relay.onPlayer = (address) => house?.meet(address);
 /** Which coins hardly move today. Nobody can start a fight on them here, and the bots don't either. */
@@ -206,7 +206,7 @@ const server = createServer(async (req, res) => {
         relay: relayKp.publicKey(),
         keeper: keeperKey,
         commit: process.env.DOHYO_COMMIT || null,
-        house: house ? { ready: house.ready, error: house.error } : null,
+        house: house ? { ready: house.ready, error: house.error, always: house.always } : null,
         coach: !social.coachOff(),
         coachOff: social.coachOff(),
       });
