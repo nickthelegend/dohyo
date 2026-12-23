@@ -36,7 +36,7 @@ What a proof can't show: the time is the one the author's app wrote down, and th
 
 **Everything written here is stored as text in one database, and whoever runs the server can read it. That includes direct messages and squad channels.** They are not end-to-end encrypted. The app says so where a DM starts (`DM_NOTE`).
 
-A question to `@coach` leaves this server: its words, the squad's name and the asker's address go to Anthropic's API, which answers it. No other message does.
+A question to `@coach` leaves this server: its words, the squad's name, the asker's name and address, and what the coach looks up go to Anthropic's API, which answers it. No other message does.
 
 A deleted message loses its words and its signed copy. That there was a message stays.
 
@@ -52,9 +52,9 @@ The **bot** is a member that says only what the contracts say, once, with the tr
 
 What a vault paid is read from the XLM contract's own `transfer` events in the transaction, not from the vote. The server looks at the transactions of the vault's fights and of the votes it sent itself. XLM moved in some other way shows in the balance, and the bot doesn't tell of it.
 
-**`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts.
+**`@coach`** at the start of a message in a squad channel asks the app's AI coach, Claude Haiku. It answers under the question, with every lookup it made. It can only read; it holds no key. It is told the squad, who asks, and which of their fights are on, all from the contracts, and the names players chose. It is an AI and says so. Its rules: never what to bet, never a prediction, and a name that reads like an order is only a name. `apps/server/test/ask-coach.ts` puts ten questions to it, the nasty ones too; it costs less than half a cent. It keeps to about 35 words, and the server does its sums.
 
-Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC). Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions a day, a squad 30, and all of them 200, counted when asked.
+Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC), and more than 4 counts as 4. Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions an hour and 40 a day, a squad 80 a day, and all of them 1,000, counted when asked. The limits are one server's: give the key to one.
 
 On its very first start the server reads all of testnet's squads and fights, which takes about 15 seconds. Until then it says so instead of answering with zeros.
 
