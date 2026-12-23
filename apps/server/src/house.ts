@@ -91,7 +91,7 @@ export function alwaysUntil(day: string | undefined): number | undefined {
   return at + DAY_MS;
 }
 
-/** A person's fight comes first from this many seconds before its bell. A fight can be booked almost a day ahead. */
+/** A person's fight comes first from this many seconds before its bell, open or matched. It can be booked almost a day ahead. */
 const SOON = 600;
 
 /**
@@ -114,7 +114,8 @@ export function restsBecause(o: {
   const theirs = o.fights.find((c) => {
     if (o.isBot(c.creator) && (!c.joiner || o.isBot(c.joiner))) return false;
     const [st, bell] = [statusOf(c.status), Number(c.start_ts)];
-    return (st === "Open" && o.now < closesAt(bell)) || (st === "Matched" && o.now >= bell - SOON && o.now < bell + 300 * Number(c.rounds));
+    if (o.now < bell - SOON) return false;
+    return (st === "Open" && o.now < closesAt(bell)) || (st === "Matched" && o.now < bell + 300 * Number(c.rounds));
   });
   if (theirs) return `fight #${theirs.id} comes first`;
   for (const p of o.purses) {

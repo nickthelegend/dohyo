@@ -131,6 +131,13 @@ describe("house fights around the clock", () => {
     expect(rests({ fights: [fight({ joiner: undefined, status: { tag: "Open" }, start_ts: BigInt(now + JOIN_LEAD - 1) })] })).toBeUndefined();
     expect(rests({ fights: [fight({ start_ts: BigInt(now + 6 * 3_600) })] })).toBeUndefined();
   });
+  it("aren't silenced for a day by a fight that is held for a friend tomorrow, but make room when it's five minutes away", () => {
+    const held = (inSeconds: number) => fight({ id: 6n, joiner: undefined, invited: "FRIEND", status: { tag: "Open" }, start_ts: BigInt(now + inSeconds) });
+    expect(rests({ fights: [held(20 * 3_600)] })).toBeUndefined();
+    expect(rests({ fights: [held(601)] })).toBeUndefined();
+    expect(rests({ fights: [held(600)] })).toBe("fight #6 comes first");
+    expect(rests({ fights: [held(300)] })).toBe("fight #6 comes first");
+  });
   it("stop when one of the two is below the floor, and say which and how much it has", () => {
     const low = (has: bigint | null) => rests({ purses: [full[1], { name: "Kashi", has }] });
     expect(low(HOUSE_FLOOR)).toBeUndefined();
