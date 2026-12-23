@@ -4,10 +4,13 @@
  * emoji shown big. The fight and both accounts are on Stellar testnet.
  *
  *   pnpm start                        (in another terminal)
- *   npx tsx e2e/calls.ts <out-dir> [--keep=<file>]      the players and the squad of e2e/talk.ts, if there are any
+ *   npx tsx e2e/calls.ts <out-dir> [--keep=<file>] [--uncounted]
+ *
+ * --keep takes the players and the squad of e2e/talk.ts, if there are any. --uncounted fights for half an XLM, which the season never counts.
  */
 import { chromium } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { halfXlm } from "./half-xlm.ts";
 import { DESK, WEB, fail, kept, out, player, say, type Player } from "./players.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
@@ -26,10 +29,11 @@ try {
   const noa = await player(await browser.newContext(PHONE), "Noa");
   for (const p of [kai, noa]) noteScriptAccount(p.address, "pnpm demo");
 
+  const small = process.argv.includes("--uncounted") && (await halfXlm());
   // A corner closes four minutes before its bell, so the fight has to start on one with time left for the other.
   const left = 300 - ((Date.now() / 1000 + 270) % 300);
   if (left < 130) await kai.page.waitForTimeout((left + 2) * 1000);
-  await kai.page.goto(`${WEB}/play/clash`);
+  await kai.page.goto(`${WEB}/play/clash${small ? `?rematch=${small}` : ""}`);
   await kai.page.locator(".terms").click();
   await tap(kai, "A friend", true);
   await tap(kai, "Done");
