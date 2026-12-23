@@ -5,6 +5,7 @@ import { usePoll, short } from "../lib/hooks";
 import { useKnownNames, want } from "../lib/names";
 import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
+import { useLearned, wantKind } from "../lib/register";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
 import { useWallet } from "../lib/wallet";
 import { useOffer } from "../lib/prices";
@@ -47,20 +48,12 @@ const VaultsCtx = createContext(none);
 export const useVaults = () => useContext(VaultsCtx);
 const HouseCtx = createContext<{ house?: House; error: string | null }>({ error: null });
 
-/** House-bot labels come from the Season contract's register, so they hold even when the server is down. */
-const asked = new Set<string>();
-async function learnHouse(squads: Squad[]) {
+/** Asks early for whoever is likely to be shown next. What a squad's member calls themselves proves nothing, so members are asked for too. */
+async function askAhead(squads: Squad[]) {
   const [clashes, royales] = await Promise.all([agon.clash.list(0n, 25), agon.royale.list(0n, 10)]);
-  // Forty a round, the recent fighters first. What a squad's member calls themselves proves nothing, so members are asked for too.
-  const who = [...clashes.flatMap((c) => [c.creator, c.joiner]), ...royales.flatMap((r) => r.entries.map((e) => e.player)), ...squads.flatMap((s) => s.members.map((m) => m.address))];
-  const fresh = [...new Set(who)].filter((a): a is string => !!a && a.startsWith("G") && !asked.has(a)).slice(0, 40);
-  if (!fresh.length) return 0;
-  const names = await agon.season.houseNames(fresh);
-  fresh.forEach((a, i) => {
-    asked.add(a);
-    if (names[i]) noteHouse(a, names[i]!);
-  });
-  return fresh.length;
+  for (const c of clashes) [c.creator, c.joiner].forEach(wantKind);
+  for (const r of royales) for (const e of r.entries) wantKind(e.player);
+  for (const q of squads) for (const m of q.members) wantKind(m.address);
 }
 
 export function NamesProvider({ children }: { children: ReactNode }) {
@@ -83,14 +76,15 @@ export function NamesProvider({ children }: { children: ReactNode }) {
     return { n, vaults, squads };
   }, [], 30_000);
   // The names don't wait for the register; whoever turns out to be a bot is drawn again.
-  const learned = usePoll(async () => (squads.data ? { fresh: await learnHouse(squads.data.squads) } : null), [squads.data], 0);
+  const learned = useLearned();
+  usePoll(async () => squads.data && askAhead(squads.data.squads), [squads.data]);
   const house = usePoll(async () => {
     const h = await api.house();
     for (const b of h.bots) noteHouse(b.address, b.name);
     return h;
   }, [], 10_000);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const names = useMemo(() => ({ ...known, ...squads.data?.n }), [known, squads.data, learned.data]);
+  const names = useMemo(() => ({ ...known, ...squads.data?.n }), [known, squads.data, learned]);
   return (
     <NamesCtx.Provider value={names}>
       <VaultsCtx.Provider value={squads.data?.vaults ?? none}>
@@ -108,6 +102,7 @@ export function useHouse() {
 }
 export function nameOf(names: Record<string, string>, a?: string | null) {
   if (!a) return "open seat";
+  wantKind(a);
   const said = houseName(a) ?? names[a];
   if (!said) want(a);
   return said ?? short(a);
@@ -119,6 +114,7 @@ export function KindTag({ a }: { a?: string | null }) {
   // Who is a bot arrives after the page does: the tag asks again itself, wherever it stands.
   useNames();
   useHouse();
+  wantKind(a);
   const kind = scriptedKind(a);
   if (!kind) return null;
   return (
