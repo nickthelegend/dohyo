@@ -4,6 +4,7 @@
  *
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> [--guest] [--look=<name>] [--practice[=down]] [--say] [--salt] [--still]
  *   npx tsx e2e/goals.ts <out-dir> --fight[=<n>]                    two throwaway accounts open a fight for half an XLM, n times 5 minutes long
+ *   npx tsx e2e/goals.ts <out-dir> --settle=<id>,<id>               settles those afterwards, for no keeper does it here
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --watch[=<fight>]  cheers in it, or in one that is on, and stays to the bell
  *   npx tsx e2e/goals.ts <out-dir> --keep=<file> --midnight         stands on Home while the server's day ends
  *
@@ -98,11 +99,12 @@ async function landing(p: Player, goal: string, box: { width: number; height: nu
   say(p.name, `on the card: ${doneOf(after)}, ${after?.salt}`);
 }
 
-const b = has("fight") ? null : await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
+const b = has("fight") || has("settle") ? null : await chromium.launch({ channel: "chrome", headless: true, args: ["--mute-audio", "--autoplay-policy=no-user-gesture-required"] });
 const size = arg("size") === "desk" ? DESK : PHONE;
 const opts: BrowserContextOptions = { viewport: size, deviceScaleFactor: 2, reducedMotion: still ? "reduce" : "no-preference", ...(size === PHONE && { isMobile: true, hasTouch: true }) };
 try {
   if (has("fight")) await strangers();
+  if (has("settle")) await settle(arg("settle")!.split(",").map(BigInt));
   if (has("guest")) {
     const page = await b!.newPage({ deviceScaleFactor: 2 });
     page.on("pageerror", (e) => no("guest", e.message));
@@ -207,6 +209,17 @@ async function signedIn() {
   }
 }
 
+/** Anybody may settle a fight that is over. The contract decides who won. */
+async function settle(ids: bigint[]) {
+  const kp = Keypair.random();
+  const paid = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
+  if (!paid.ok) throw new Error(`friendbot answers ${paid.status}, so nobody can settle`);
+  const { clash } = new Agon(kp.publicKey());
+  for (const id of ids) {
+    const { hash } = await sendWithKeypair(clash.h, await clash.settle(id), kp);
+    say("all", `fight #${id} is settled: ${hash}`);
+  }
+}
 async function strangers() {
   const [one, two] = [Keypair.random(), Keypair.random()];
   for (const kp of [one, two]) {

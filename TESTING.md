@@ -183,7 +183,7 @@ The fights in the ring are checked in real Chrome, on real prices and real testn
 
 ### Three goals a day
 
-[`e2e/goals.ts`](e2e/goals.ts) reaches the goals as a player would, with a passkey account in real Chrome. Run on Dec 23 2026, 02:25 to 03:13 UTC, with a game server on this computer that has no keeper. Fights #167 to #169 were opened for it by accounts of ours, for half an XLM each, which the season never counts.
+[`e2e/goals.ts`](e2e/goals.ts) reaches the goals as a player would, with a passkey account in real Chrome. Run on Dec 23 2026, 02:25 to 03:13 UTC, with a game server on this computer that has no keeper. Fights #167 to #169 were opened for it by accounts of ours, for half an XLM each, which the season never counts, and settled afterwards with `--settle=167,168,169`.
 
 | Run | What it checks | Result |
 |---|---|---|
