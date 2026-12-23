@@ -317,6 +317,11 @@ const server = createServer(async (req, res) => {
   }
 });
 
+/**
+ * The proxy in front has to be the one who closes an idle connection. Traefik does after 90 s, Node after 6, and a call that
+ * Traefik sent in that moment came back to the player as "502 Bad Gateway" without ever getting here.
+ */
+server.keepAliveTimeout = 120_000;
 server.listen(PORT, () => {
   console.log(`${PRODUCT} server on :${PORT}${webDist ? " (app and API)" : ""} relay=${relayKp.publicKey()} keeper=${keeperKey ?? "off"} house=${house ? "on" : "off"} coach=${social.coachOff() ? "off" : "on"}`);
 });

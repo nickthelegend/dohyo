@@ -1,7 +1,7 @@
 /** main.ts as it runs, cut off from the network: what it answers, and what it no longer does. */
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { createServer } from "node:net";
+import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -56,6 +56,23 @@ test("another site's page can't write here, and an address can't go on for ever"
   expect(many).toContain(429);
   expect((await from("https://play.example", "8.8.8.8")).status).toBe(400); // the address the proxy saw, not the one a visitor wrote
 });
+
+test("it closes no idle connection before the proxy in front of it does", async () => {
+  // Traefik keeps one for 90 s. Whatever it sends on a connection that is just being closed here comes back as "502 Bad Gateway".
+  const line = connect(Number(new URL(base).port), "127.0.0.1");
+  let got = "", closed = false;
+  line.on("data", (d) => void (got += d)).on("close", () => (closed = true));
+  const answers = async (n: number) => {
+    line.write("GET /health HTTP/1.1\r\nHost: x\r\n\r\n");
+    await expect.poll(() => got.split("HTTP/1.1 200 OK").length - 1, { timeout: 2_000 }).toBe(n);
+  };
+  await answers(1);
+  expect(Number(/Keep-Alive: timeout=(\d+)/i.exec(got)?.[1])).toBeGreaterThan(90);
+  await new Promise((r) => setTimeout(r, 7_000)); // Node's own limit is 6 s
+  expect(closed).toBe(false);
+  await answers(2);
+  line.destroy();
+}, 15_000);
 
 test("nobody can give out a name or write in a room without signing: the old routes are gone", async () => {
   expect((await ask("/health"))[0]).toBe(200);
