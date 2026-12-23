@@ -628,7 +628,8 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     const fits = (at: Pose) => Math.max(...there().map((m) => (phase === "over" && !m.won ? 0 : (lookOf(m)[at] ?? lookOf(m).ready).h)));
     const tall = fits(phase === "over" && since >= 1.75 ? "win" : phase === "live" || phase === "hold" || phase === "over" ? "push" : "ready") * PX + 16;
     const low = phase === "over" && !alone() ? out.z + 34 : 46;
-    const share = clamp(1 - names / vh, 0.5, 1);
+    // On a phone with its browser's bars the names, the clock and the bar take 60% of the ring.
+    const share = clamp(1 - names / vh, 0.36, 1);
     // A tall screen sees the fighters bigger, a wide one more of the hall; never past the picture's edge.
     w = clamp(Math.max(w * clamp(wide / 1.05, 0.78, 1.2), ((tall + low) / share) * wide), 420, Math.min(W, (H + OVER) * wide));
     const h = (snap ? w : cam.w) / wide;
