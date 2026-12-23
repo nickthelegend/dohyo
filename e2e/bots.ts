@@ -2,8 +2,8 @@
  * A house bot says it is one wherever it stands. The register on the Season contract answers after the page is there, so
  * every place has to notice: this opens a squad with bots in it, straight from its address as somebody without an account,
  * and compares the list of who holds a key with the three beside the vault. It also looks for a bot's name from before.
- * Then it reads every fight and the register itself, and looks for each bot on the all-time board, and at the profile and
- * the last fight of one that hasn't fought for long. Read only.
+ * Then it reads every fight and the register itself, and looks that no bot stands on the all-time board, and at the profile
+ * and the last fight of one that hasn't fought for long. Read only.
  *
  *   npx tsx e2e/bots.ts [<out-dir>]
  */
@@ -64,10 +64,9 @@ try {
   const rows = await page.evaluate<[string, boolean][]>(`[...document.querySelectorAll(".banzuke li a")].map((a) => [a.getAttribute("href").split("/").pop(), !!a.querySelector(".chip-tag.house")])`);
   await ask(rows.map(([a]) => a).filter((a) => a.startsWith("G"))); // somebody may only have been in a royale
   const onBoard = rows.filter(([a]) => bots.has(a));
-  const bare = onBoard.filter(([, tag]) => !tag).map(([a]) => a);
   const wrong = rows.filter(([a, tag]) => tag && !bots.has(a)).map(([a]) => a);
-  if (!onBoard.length || bare.length || wrong.length) bad++;
-  console.log(!onBoard.length || bare.length || wrong.length ? "BAD" : "ok ", `/leaderboard, all time: ${onBoard.length} bots among ${rows.length}`, bare.length ? `without a tag: ${bare.join(", ")}` : "", wrong.length ? `tagged, but not a bot: ${wrong.join(", ")}` : "");
+  if (!rows.length || onBoard.length || wrong.length) bad++;
+  console.log(!rows.length || onBoard.length || wrong.length ? "BAD" : "ok ", `/leaderboard, all time: ${rows.length} accounts`, onBoard.length ? `bots among them: ${onBoard.map(([a]) => a).join(", ")}` : "and no bot", wrong.length ? `tagged, but not a bot: ${wrong.join(", ")}` : "");
   if (out) await page.screenshot({ path: `${out}/bots-board.png`, fullPage: true });
 
   const recent = new Set(inFights(fights.slice(0, 25)));

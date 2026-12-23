@@ -20,7 +20,7 @@ describe("fights with somebody in them, and the bots' own", () => {
 
   it("are counted apart, another server's bots included", async () => {
     const r = register();
-    expect(await new Fights(() => all, r.names).counts()).toEqual({ others: 3, bots: 4, newest: [[iwao, VAULT], [VAULT, null], [ann, iwao]] });
+    expect(await new Fights(() => all, r.names).counts()).toEqual({ others: 3, bots: 4, newest: [[VAULT], [VAULT], [ann]] });
     expect(r.asked.flat()).not.toContain(VAULT);
   });
   it("a hundred more fights of the bots change neither the number nor the list", async () => {

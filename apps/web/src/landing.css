@@ -86,7 +86,8 @@
 /* ---------- live ---------- */
 .lx-sec { padding: 100px 0; }
 .lx-stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 24px; margin-bottom: 64px; }
-.lx-stat { display: grid; font-size: 19px; color: var(--muted); }
+.lx-stat { display: grid; align-content: start; font-size: 19px; color: var(--muted); }
+.lx-stat small { display: block; }
 .lx-stat b { white-space: nowrap; font-size: 112px; font-weight: 700; letter-spacing: -0.06em; line-height: 1; color: var(--ink); }
 .lx-stat b.lx-gold { color: var(--gold-ink); }
 .lx-stat:hover span { color: var(--brand-soft); }

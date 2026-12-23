@@ -1,6 +1,6 @@
 /**
  * Who is a house bot, as the Season contract's register says it: that holds even when our server is down, and for any
- * server's bots. Whoever a screen shows is asked for, so an old fight, the all-time board and a profile opened by its
+ * server's bots. Whoever a screen shows is asked for, so an old fight and a profile opened by its
  * link say "Bot" too, and not only what was played last.
  */
 import { useSyncExternalStore } from "react";
@@ -39,6 +39,17 @@ export function wantKind(a?: string | null) {
   if (!a?.startsWith("G") || asked.has(a) || wanted.has(a) || houseName(a)) return;
   wanted.add(a);
   timer ??= setTimeout(() => void ask(), 30);
+}
+
+const people = new Set<string>();
+/** Those of them that are house bots, for a list where none may stand. It fails when the register can't be read. */
+export async function botsAmong(who: string[]): Promise<Set<string>> {
+  const list = who.filter((a) => a.startsWith("G") && !people.has(a) && !houseName(a));
+  for (let i = 0; i < list.length; i += MANY) {
+    const part = list.slice(i, i + MANY);
+    (await agon.season.houseNames(part)).forEach((name, n) => (name ? noteHouse(part[n], name) : people.add(part[n])));
+  }
+  return new Set(who.filter((a) => houseName(a)));
 }
 
 const subscribe = (f: () => void) => (subs.add(f), () => void subs.delete(f));

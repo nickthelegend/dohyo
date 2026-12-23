@@ -10,6 +10,7 @@ import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding,
 import { useWallet } from "../lib/wallet";
 import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, pastFights, rankPlayers } from "../lib/arena";
+import { botsAmong } from "../lib/register";
 import { social } from "../lib/social-client";
 import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
@@ -70,7 +71,17 @@ export default function Leaderboard() {
     [season, w.activity.length],
     30_000,
   );
-  const ever = usePoll(async () => (view === "all" || sheet === "points" ? rankPlayers(await pastFights(), await agon.royale.list(0n, 20)) : null), [view === "all" || sheet === "points"], 60_000);
+  const ever = usePoll(
+    async () => {
+      if (view !== "all" && sheet !== "points") return null;
+      const all = rankPlayers(await pastFights(), await agon.royale.list(0n, 20));
+      // House bots earn no points, here as little as in the week.
+      const bots = await botsAmong(all.map((p) => p.player));
+      return all.filter((p) => !bots.has(p.player));
+    },
+    [view === "all" || sheet === "points"],
+    60_000,
+  );
   const d = week.data;
   const closed = !!d && Number(d.s.closed_at) > 0;
   const best = (ever.data ?? []).filter((p) => p.wins + p.losses + p.royales > 0);

@@ -12,8 +12,8 @@ export interface FightCounts {
   others: number;
   /** Bot against bot. */
   bots: number;
-  /** Who fought the newest of the others. */
-  newest: [creator: string, joiner: string | null][];
+  /** Who fought the newest of the others, without the bots among them: a page can't know every server's bots by itself. */
+  newest: string[][];
 }
 /** As many addresses as one read of the register takes. */
 const AT_ONCE = 40;
@@ -32,7 +32,7 @@ export class Fights {
 
   async counts(): Promise<FightCounts> {
     const { others, bots } = await this.sorted();
-    return { others: others.length, bots, newest: others.slice(0, 20).map((c) => [c.creator, c.joiner]) };
+    return { others: others.length, bots, newest: others.slice(0, 20).map((c) => [c.creator, c.joiner ?? ""].filter((a) => a && !this.isBot.get(a))) };
   }
 
   /** The fights of one account, a bot's too. Without one, everybody's but the bots' own. Newest first. */

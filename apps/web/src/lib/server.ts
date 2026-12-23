@@ -78,8 +78,8 @@ const viewer = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.to
 
 export const api = {
   house: () => j<House>("/house"),
-  /** How many fights had somebody in them, how many were bot against bot, and who fought the newest of the first. */
-  fightCounts: () => j<{ others: number; bots: number; newest: [string, string | null][] }>("/fights"),
+  /** How many fights had somebody in them, how many were bot against bot, and who, bots left out, fought the newest of the first. */
+  fightCounts: () => j<{ others: number; bots: number; newest: string[][] }>("/fights"),
   /** One account's fights, or everybody's but the bots' own. */
   fights: (who?: string) => j<FightCopy[]>(`/fights/list${who ? `?who=${who}` : ""}`),
   /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before it closes. */

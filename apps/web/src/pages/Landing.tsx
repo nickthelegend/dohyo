@@ -253,7 +253,7 @@ function Live() {
               <b className={`num ${i === 3 ? "lx-gold" : ""}`}>{v === undefined ? (counts.error ? "—" : "…") : v}</b>
               <span>
                 {k} {tests && <i className="chip-tag">{i ? "Mostly tests and bots" : "Mostly our tests"}</i>}
-                {!i && !!fights.data?.bots && <small className="num"> + {fights.data.bots} between bots</small>}
+                {!i && !!fights.data?.bots && <small className="num">+ {fights.data.bots} between bots</small>}
               </span>
             </Link>
           ))}
