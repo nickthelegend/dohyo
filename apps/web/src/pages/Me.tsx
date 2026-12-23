@@ -145,7 +145,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
             <span>{wins === 1 ? "win" : "wins"}</span>
           </p>
           <p>
-            <b className={`num ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : net < 0n ? "−" : ""}${stroopsToXlm(Math.abs(Math.round(n)), 1)}`} />}</b>
+            <b className={`num ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : net < 0n ? "−" : ""}${stroopsToXlm(Math.abs(Math.round(n)), net ? 1 : 0)}`} />}</b>
             <span>XLM made</span>
           </p>
           <p>
