@@ -1,9 +1,10 @@
 /** Clash pieces shared by Home, the lobby, the landing and a profile: one fight as a row, and a list of them. */
 import { useState } from "react";
-import { closesAt, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
+import { RESOLUTION, closesAt, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
+import { isLate } from "../lib/late";
 import { KindTag, bare, useNames, nameOf } from "./common";
 import { Avatar, CoinToken, LiveDot } from "./ui";
 import { MLink, reveal, useGlide, usePress } from "./motion";
@@ -58,7 +59,7 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
           ) : ph === "waiting" ? (
             <>bell in {clock(Number(c.start_ts) - now)}</>
           ) : ph === "settling" ? (
-            "final bell"
+            isLate(clashEnd(c), now) ? "result is late" : "final bell"
           ) : ph === "won" || ph === "draw" || ph === "void" ? (
             c.settled_at ? ago(Number(c.settled_at), now).replace(" ago", "") : "settled"
           ) : (
@@ -81,6 +82,7 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
   const kind = kindOfAll(r.entries.map((e) => e.player));
+  const late = isLate(st === "Live" ? start + (r.round + 1) * RESOLUTION : start, now);
   return (
     <MLink {...reveal(i)} {...press} to={`/royale/${r.id}`} className="fight-row" aria-label={`Royale ${r.id}`}>
       <span className="fr-faces" aria-hidden="true">
@@ -89,10 +91,10 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
         ))}
       </span>
       <span className="fr-who">
-        <b className="lines-1">{st === "Finished" ? `${nameOf(names, r.winner)} won` : st === "Live" ? `Round ${r.round + 1}` : st === "Open" ? (now < closesAt(start) ? "Joining" : "Dealing") : st}</b>
+        <b className="lines-1">{st === "Finished" ? `${nameOf(names, r.winner)} won` : st === "Live" ? `Round ${r.round + 1}` : st === "Open" ? (now < closesAt(start) ? "Joining" : late ? "The deal is late" : "Dealing") : st}</b>
         <span className="fr-sub">
-          {st === "Live" && <LiveDot />}
-          <span className="num">{st === "Open" && now < start ? clock((now < closesAt(start) ? closesAt(start) : start) - now) : `${r.entries.length} fighters`}</span>
+          {st === "Live" && !late && <LiveDot />}
+          <span className="num">{st === "Live" && late ? "result is late" : st === "Open" && now < start ? clock((now < closesAt(start) ? closesAt(start) : start) - now) : `${r.entries.length} fighters`}</span>
           {kind && <span className="chip-tag">{kind}</span>}
         </span>
       </span>

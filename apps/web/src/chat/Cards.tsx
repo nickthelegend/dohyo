@@ -11,6 +11,7 @@ import { mayPlay } from "../lib/limits";
 import { useNow, usePoll, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { sideOf } from "../lib/fight";
+import { isLate } from "../lib/late";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
 import { cosign, loadSquad, type Proposal } from "../lib/squad";
@@ -84,7 +85,7 @@ function Clash({ c }: { c: ClashCard }) {
                 <LiveDot /> {clock(c.endTs - now)}
               </>
             ) : (
-              "Final bell"
+              isLate(c.endTs, now) ? "Result is late" : "Final bell"
             )
           ) : over ? (
             c.winner ? "Over" : "Stakes went back"

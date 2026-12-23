@@ -22,6 +22,8 @@ import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import { Coach } from "../components/Coach";
+import { Late } from "../components/Late";
+import { isLate } from "../lib/late";
 import { Desk } from "../components/Desk";
 
 export default function RoomPage() {
@@ -254,12 +256,14 @@ function Rounds({ room, lock, open, onOpen, onClose }: { room: Room; lock: numbe
   if (rounds.error) return <ErrorBox error={rounds.error} onRetry={rounds.reload} />;
   const played = (rounds.data ?? []).filter((x) => x.r.bettors.length > 0);
   if (!played.length) return null;
+  const late = played.filter((x) => statusOf(x.r.status) === "Open" && isLate(x.l + period, now));
   const word = (r: Round, l: number) => {
     const st = statusOf(r.status);
-    return st === "Settled" ? (r.outcome === 1 ? "Up won" : "Down won") : st === "Refunded" ? "Refunded" : now >= l + period + 20 ? "Settling" : "Running";
+    return st === "Settled" ? (r.outcome === 1 ? "Up won" : "Down won") : st === "Refunded" ? "Refunded" : isLate(l + period, now) ? "Late" : now >= l + period + 20 ? "Settling" : "Running";
   };
   return (
     <>
+      {late[0] && <Late due={late[0].l + period} now={now} yours={late.some((x) => !!x.mine && x.mine.amount > 0n)} />}
       <button className="medals" onClick={onOpen} aria-label="Recent rounds">
         {[...played].reverse().map(({ l, r }) => {
           const st = statusOf(r.status);

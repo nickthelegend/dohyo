@@ -285,9 +285,14 @@
 .ringside-k { font-size: 22px; font-weight: 600; letter-spacing: -0.4px; margin-bottom: 10px; }
 .ringside .seg { background: var(--s1); }
 .join-table { min-height: 44px; display: inline-flex; align-items: center; font-size: 17px; }
+/* Where a result should be by now: one line, right over the buttons. */
+.late { margin: 0 28px 10px; padding: 11px 16px; border-radius: 14px; background: var(--s1); font-size: 16px; line-height: 21px; color: var(--muted); text-wrap: pretty; }
+.late b { color: var(--ink); }
+.wrap > .late { margin-inline: 0; }
 /* The ring of a royale. Everything on it is placed by share of the picture: --x and --y point from the middle, --rx and --ry say how far out the stands are. */
 .oval { --rx: 35%; --ry: 28%; --cy: 54%; --stand: 128px; --tall-man: 126px; --wide-man: 158px; position: relative; height: min(780px, calc(100vh - 150px)); min-height: 540px; aspect-ratio: 3 / 2; max-width: 100%; margin: 0 auto; isolation: isolate; }
 .oval::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(46% 52% at 50% 52%, transparent 12%, rgba(0, 5, 7, 0.48) 58%, rgba(0, 5, 7, 0.62) 92%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
+.oval:has(+ .late) { height: min(726px, calc(100vh - 214px)); min-height: 480px; }
 .oval.many { --rx: 38%; --ry: 33%; --cy: 50%; --stand: 92px; }
 .oval.over { --ry: 32%; --cy: 50%; }
 .oval.over.crowd .os-says { display: none; }
@@ -343,6 +348,10 @@
   .os-says { display: grid; justify-items: center; gap: 0; height: auto; padding: 2px 7px; font-size: 14px; line-height: 17px; }
   .os-says b { max-width: 84px; }
   .os-says .num { font-size: 13px; }
+  .late { margin-inline: var(--gutter); }
+  .oval:has(+ .late) { height: calc(100dvh - 68px - 75px - 78px - 74px); min-height: 440px; }
+  /* With your fighter in it, the row of buttons takes a second line. */
+  .royale:has(.your-fighter) .oval:has(+ .late) { height: calc(100dvh - 68px - 75px - 142px - 74px); }
   /* Narrow, so it stays between the ones who stand left and right. */
   .oval-mid { font-size: 15px; gap: 5px; }
   .oval-mid p:not(.big-pot, .oval-line) { display: grid; justify-items: center; gap: 0; }
