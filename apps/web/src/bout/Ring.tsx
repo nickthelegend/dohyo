@@ -201,6 +201,8 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       const t = performance.now() / 1000;
       const side = lead > 0.12 ? 1 : lead < -0.12 ? -1 : 0;
       const was = told.current;
+      // The last 1.2 seconds belong to the bell: whatever is called out now would be gone before anybody has read it.
+      if (near > (pace > 0.6 ? 0.88 : 0.98)) return;
       if (side && was.side && side !== was.side && t - was.lead > (pace > 0.6 ? 2.5 : 30)) (was.lead = t), shout(side > 0 ? now.current.leads.a : now.current.leads.b, side > 0 ? "teal" : "bone");
       else if (Math.abs(lead) > 0.78 && t - was.edge > (pace > 0.6 ? 9 : 60) && t - was.lead > 2) (was.edge = t), shout("On the edge!", "red");
       if (side) was.side = side;
