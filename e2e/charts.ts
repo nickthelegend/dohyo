@@ -80,6 +80,8 @@ function wrong(x: Look, least: number, picker: boolean): string[] {
   return no;
 }
 async function check(page: Page, size: string, what: string, { least = 160, picker = true } = {}) {
+  // On the low screen the chart gives way so that Up and Down stay in view with it. Two thirds of its height are enough there.
+  if (size === "low") least = Math.round(least * 0.66);
   let x = {} as Look;
   let no = ["never looked"];
   // Prices need a moment to arrive; what is wrong after that stays wrong.
