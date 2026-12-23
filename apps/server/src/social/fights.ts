@@ -1,5 +1,5 @@
 /** Around the fights: stickers thrown in a live one, and the week's best squads. */
-import { RESOLUTION, type Podium, type SocialActions } from "@agon/sdk";
+import { RESOLUTION, type Podium, type SocialActions } from "@dohyo/sdk";
 import { apart, art, chainId, nameOf, only, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
 import type { ClashFact } from "./facts.ts";

@@ -2,7 +2,7 @@
 import { pairOf, pic } from "../art";
 import { usePicture } from "../lib/names";
 import { Link } from "react-router-dom";
-import { stroopsToXlm, type Clash } from "@agon/sdk";
+import { stroopsToXlm, type Clash } from "@dohyo/sdk";
 import { clock, useWidth } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";

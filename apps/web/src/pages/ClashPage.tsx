@@ -7,7 +7,7 @@
 import { CAST, RIVAL_BOT, TAUNTS, large } from "../art";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@agon/sdk";
+import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";

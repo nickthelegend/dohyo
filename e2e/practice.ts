@@ -8,10 +8,11 @@
  *
  *   npx tsx e2e/practice.ts <out-dir> [--only=mines,rocket] [--size=390] [--still]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/practice.ts <out-dir> [--only=<games>] [--size=<width>]");
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);

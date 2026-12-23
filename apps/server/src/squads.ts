@@ -8,7 +8,7 @@
  */
 import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
-import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@agon/sdk";
+import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@dohyo/sdk";
 import type { Proposal } from "./store.ts";
 import { refuse } from "./social/errors.ts";
 

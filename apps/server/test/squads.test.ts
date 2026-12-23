@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { Address, Keypair, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { DEPLOYED, DEPLOYMENT, TESTNET, accountDigest, signedDigest } from "@agon/sdk";
+import { DEPLOYED, DEPLOYMENT, TESTNET, accountDigest, signedDigest } from "@dohyo/sdk";
 import { Inbox, type InboxSetup } from "../src/inbox.ts";
 import { addedSignature, botFollows, seatKey, signWithKey, signatures, voteKind, type VaultSquad } from "../src/squads.ts";
 import { Store, type Proposal, type Vote } from "../src/store.ts";

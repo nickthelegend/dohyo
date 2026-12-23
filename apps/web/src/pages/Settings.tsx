@@ -1,7 +1,7 @@
 /** Settings: what makes noise, what you hear about, who may see and write, and the account behind it all. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { contractUrl, exactXlm, xlmToStroops, type NoticeKind, type PlayLimits, type Settings as Mine, type SocialActions } from "@agon/sdk";
+import { contractUrl, exactXlm, xlmToStroops, type NoticeKind, type PlayLimits, type Settings as Mine, type SocialActions } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { short } from "../lib/hooks";
 import { canBuzz, feel, feelOn, setFeel } from "../lib/feel";

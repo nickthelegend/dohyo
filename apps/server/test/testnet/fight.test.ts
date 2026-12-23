@@ -3,7 +3,7 @@
  * by somebody who only watches. It takes about ten minutes, because a bell is a bell.
  */
 import { afterAll, beforeAll, expect, it } from "vitest";
-import { Agon, JOIN_LEAD, clashChannel, fundFromFriendbot, market, nextBoundary, returnOf, roomChannel, statusOf, xlmToStroops, type Card, type ClashCard, type SocialClient, type SocialEvent } from "@agon/sdk";
+import { Agon, JOIN_LEAD, clashChannel, fundFromFriendbot, market, nextBoundary, returnOf, roomChannel, statusOf, xlmToStroops, type Card, type ClashCard, type SocialClient, type SocialEvent } from "@dohyo/sdk";
 import { App, SITE } from "./app.ts";
 import { ScriptPasskey, makeAccount } from "./script-account.ts";
 

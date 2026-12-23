@@ -3,7 +3,7 @@
  * proposed it: "lunch money" on a vote that empties the vault would be a trap.
  */
 import { StrKey, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, credentialAddress, gameAt } from "@agon/sdk";
+import { TESTNET, credentialAddress, gameAt } from "@dohyo/sdk";
 import { stakeOf } from "../squads.ts";
 import { xlm } from "./facts.ts";
 

@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { TECHNIQUES, formatUsd, technique, techniqueBy, type TechniqueId } from "@agon/sdk";
+import { TECHNIQUES, formatUsd, technique, techniqueBy, type TechniqueId } from "@dohyo/sdk";
 import { PLAYABLE, wrestler } from "../fighters";
 import { Race } from "../components/Race";
 import { Bar } from "../components/shell";

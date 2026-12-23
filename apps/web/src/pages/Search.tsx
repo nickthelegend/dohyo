@@ -2,7 +2,7 @@
 import { ART } from "../art";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, stroopsToXlm, type SearchResult } from "@agon/sdk";
+import { FIGHT_MARKETS, stroopsToXlm, type SearchResult } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow } from "../lib/hooks";
 import { useSquadPeople } from "../lib/squad-people";

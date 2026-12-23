@@ -1,6 +1,6 @@
 /** Clash pieces shared by Home, the lobby, the landing and a profile: one fight as a row, and a list of them. */
 import { useState } from "react";
-import { RESOLUTION, closesAt, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@agon/sdk";
+import { RESOLUTION, closesAt, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@dohyo/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";

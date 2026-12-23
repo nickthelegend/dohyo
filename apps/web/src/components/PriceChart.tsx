@@ -8,7 +8,7 @@
  * What it was at the opening bell is the line to beat, so that one still moves until the bell.
  */
 import { useId, useMemo, useState, type PointerEvent, type ReactNode } from "react";
-import { formatUsd, market } from "@agon/sdk";
+import { formatUsd, market } from "@dohyo/sdk";
 import { useNow, useSize } from "../lib/hooks";
 import { hhmm, SPAN, stepOf, useCandles, useDecider, useQuote, type Decider, type Dot, type Range } from "../lib/prices";
 import { product, type Candle } from "../lib/live";

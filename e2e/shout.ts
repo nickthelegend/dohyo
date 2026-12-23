@@ -9,11 +9,12 @@
  *
  *   npx tsx e2e/shout.ts <out-dir> [--id=168] [--war=<id>] [--still]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon } from "../packages/sdk/dist/index.js";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/shout.ts <out-dir>");
 mkdirSync(out, { recursive: true });

@@ -5,7 +5,7 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@agon/sdk";
+import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { useNow, usePoll, clock } from "../lib/hooks";

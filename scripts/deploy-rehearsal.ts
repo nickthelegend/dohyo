@@ -31,7 +31,7 @@ if (!(await server.getAccountEntry(deployer.publicKey()).then(() => true, () => 
 
 const d = (existsSync(DEPLOYMENTS) ? readDeployments() : {}) as { sets?: Record<string, SetRecord>; pending?: Record<string, Partial<SetRecord>> } & Record<string, unknown>;
 Object.assign(d, {
-  note: "A rehearsal of a change of contracts. Not the game: the app never reads this file unless it is built with AGON_DEPLOYMENT=rehearsal. These contracts are left to run out.",
+  note: "A rehearsal of a change of contracts. Not the game: the app never reads this file unless it is built with DOHYO_DEPLOYMENT=rehearsal. These contracts are left to run out.",
   network: "testnet", deployer: deployer.publicKey(), squads: live.squads, timeline: d.timeline ?? [{ from: 0, set: "old" }], sets: d.sets ?? {},
 });
 const common = { deployer, xlm: TESTNET.xlm, feeds: TESTNET.feeds, beacon: TESTNET.beacon };

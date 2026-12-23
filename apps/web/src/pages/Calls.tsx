@@ -2,7 +2,7 @@
 import { ART } from "../art";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
-import { SOCIAL_LIMITS, type CardRef, type Post } from "@agon/sdk";
+import { SOCIAL_LIMITS, type CardRef, type Post } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { allClashes, clashEnd, phaseOf, useClashes } from "../lib/arena";

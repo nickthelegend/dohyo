@@ -1,6 +1,6 @@
 /** The day's three goals: which they are, who did them, and that nothing but looks comes of it. */
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { GOALS, goalDay, goalLevel, goalsOf, squadChannel, type GoalId } from "@agon/sdk";
+import { GOALS, goalDay, goalLevel, goalsOf, squadChannel, type GoalId } from "@dohyo/sdk";
 import { ADA, BO, SQUAD, World } from "./harness.ts";
 
 const DAY = 86_400_000;

@@ -5,7 +5,7 @@
 import { ART } from "../art";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { PRODUCT, stroopsToXlm } from "@agon/sdk";
+import { PRODUCT, stroopsToXlm } from "@dohyo/sdk";
 import { useStore } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { BackBtn } from "./ui";

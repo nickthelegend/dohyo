@@ -2,7 +2,7 @@
  * Who is who. The social server gives names in batches: whatever a screen names is asked for once, and again later.
  * A name you picked but haven't signed for yet stays in this browser, and only you see it.
  */
-import type { NameNo } from "@agon/sdk";
+import type { NameNo } from "@dohyo/sdk";
 import { useSyncExternalStore } from "react";
 import { social } from "./social-client";
 

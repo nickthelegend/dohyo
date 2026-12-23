@@ -1,5 +1,5 @@
 # The server alone, for the page at https://dohyo-stellar.vercel.app. It runs behind Traefik, on a machine shared with others.
-#   AGON_COMMIT=$(cat COMMIT) docker compose -f deploy/docker-compose.yml up -d --build
+#   DOHYO_COMMIT=$(cat COMMIT) docker compose -f deploy/docker-compose.yml up -d --build
 # `.env` beside this file (mode 600, never in git) holds ANTHROPIC_API_KEY and COACH_DAILY_USD. Without it the coach is off.
 name: dohyo
 services:
@@ -10,10 +10,10 @@ services:
       args: { NODE: node:24-alpine } # that machine has it already
     image: hk-dohyo-server
     environment:
-      AGON_COMMIT: ${AGON_COMMIT:?the commit this runs}
-      AGON_ORIGINS: https://dohyo-stellar.vercel.app
-      AGON_PROXY: "on"
-      AGON_KEEPER: ${AGON_KEEPER:-on}
+      DOHYO_COMMIT: ${DOHYO_COMMIT:?the commit this runs}
+      DOHYO_ORIGINS: https://dohyo-stellar.vercel.app
+      DOHYO_PROXY: "on"
+      DOHYO_KEEPER: ${DOHYO_KEEPER:-on}
       NODE_OPTIONS: --max-old-space-size=224
     env_file:
       - path: .env

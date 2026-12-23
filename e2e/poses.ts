@@ -4,10 +4,11 @@
  *
  *   npx tsx e2e/poses.ts <out-dir> [--size=phone | --size=desk] [--pairs=mimi:goro,hana:iwao] [--only=waiting,edge]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/poses.ts <out-dir>");
 mkdirSync(out, { recursive: true });

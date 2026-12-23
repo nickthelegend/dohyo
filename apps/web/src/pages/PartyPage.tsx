@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { PARTY, formatUsd, type Party, type PartyMove, type PartyRound } from "@agon/sdk";
+import { PARTY, formatUsd, type Party, type PartyMove, type PartyRound } from "@dohyo/sdk";
 import { faceOf, pic } from "../art";
 import { Unlock } from "../chat/Chat";
 import { ErrorBox, nameOf, useNames } from "../components/common";

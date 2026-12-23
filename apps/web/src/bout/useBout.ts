@@ -1,6 +1,6 @@
 /** The server's word on one fight: the size of its ring and how it was won. Without a server the ring has its usual size. */
 import { useEffect, useState } from "react";
-import type { Bout } from "@agon/sdk";
+import type { Bout } from "@dohyo/sdk";
 import { social, store } from "../lib/social";
 import { onReturn } from "../lib/wake";
 import { NO_FACTS, type BoutFacts } from "./facts";

@@ -4,12 +4,13 @@
  * signing inbox, share cards, the optional Haiku coach).
  */
 import "./http.ts"; // Has to stay, and first: without it Node 26 sends requests to testnet one after another.
+import { oldNames } from "../../../packages/sdk/src/old-names.ts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { PRODUCT, server as testnet, xlmBalance } from "@agon/sdk";
+import { PRODUCT, server as testnet, xlmBalance } from "@dohyo/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
@@ -31,22 +32,28 @@ import { describeVote } from "./social/votes.ts";
 
 // Env: apps/server/.env, then the optional Anthropic key file. Values are never logged.
 const envFile = fileURLToPath(new URL("../.env", import.meta.url));
-if (existsSync(envFile)) process.loadEnvFile(envFile);
-const anthropicEnv = process.env.AGON_ANTHROPIC_ENV;
-if (anthropicEnv && existsSync(anthropicEnv)) process.loadEnvFile(anthropicEnv);
+if (existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+  oldNames();
+}
+const anthropicEnv = process.env.DOHYO_ANTHROPIC_ENV;
+if (anthropicEnv && existsSync(anthropicEnv)) {
+  process.loadEnvFile(anthropicEnv);
+  oldNames();
+}
 
-const PORT = Number(process.env.AGON_SERVER_PORT ?? 8787);
-const store = new Store(process.env.AGON_DATA ?? fileURLToPath(new URL("../data/agon.json", import.meta.url)));
+const PORT = Number(process.env.DOHYO_SERVER_PORT ?? 8787);
+const store = new Store(process.env.DOHYO_DATA ?? fileURLToPath(new URL("../data/agon.json", import.meta.url)));
 
 /** The built web app, when this process serves it too (pnpm start, Docker). */
-const webDist = process.env.AGON_WEB_DIST;
+const webDist = process.env.DOHYO_WEB_DIST;
 
 const crowd = new Crowd();
 
-const keys = loadKeys(process.env.AGON_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
+const keys = loadKeys(process.env.DOHYO_KEYS ?? fileURLToPath(new URL("../data/keys.json", import.meta.url)));
 const relayKp = keys.RELAYER;
 const keeperKp = keys.KEEPER;
-const house = process.env.AGON_HOUSE === "off" ? null : new House(keys);
+const house = process.env.DOHYO_HOUSE === "off" ? null : new House(keys);
 const relay = new Relay(relayKp, undefined, undefined, (a) => house?.has(a) ?? false);
 relay.onPlayer = (address) => house?.meet(address);
 /** Which coins hardly move today. Nobody can start a fight on them here, and the bots don't either. */
@@ -90,7 +97,7 @@ const matches = new Matches(
 );
 
 /** A server without a keeper says so, and its page then doesn't name one. */
-const keeperOn = process.env.AGON_KEEPER !== "off";
+const keeperOn = process.env.DOHYO_KEEPER !== "off";
 const keeperKey = keeperOn ? keeperKp.publicKey() : null;
 /** Per network address. The social server has its own. */
 const limits = new Limits();
@@ -108,9 +115,9 @@ relay.often = (what, who) => {
 /** What the relay and keeper need before the server opens. The reserve fills up behind it. */
 const FLOAT = 5_000;
 const reserve = new Reserve({ relay: relayKp.publicKey(), keeper: keeperKp.publicKey(), talos: keys.TALOS.publicKey() });
-/** Behind a proxy of ours (AGON_PROXY=on) the visitor is the last address it added. Anyone can fake the header otherwise. */
+/** Behind a proxy of ours (DOHYO_PROXY=on) the visitor is the last address it added. Anyone can fake the header otherwise. */
 const visitor = (req: IncomingMessage) =>
-  visitorOf((process.env.AGON_PROXY === "on" && String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim()) || (req.socket.remoteAddress ?? ""));
+  visitorOf((process.env.DOHYO_PROXY === "on" && String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim()) || (req.socket.remoteAddress ?? ""));
 
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
 let starting: string | null = "Funding the server's testnet accounts";
@@ -198,7 +205,7 @@ const server = createServer(async (req, res) => {
         reserve: { firstFights: reserve.fights, storagePrice: reserve.price, error: reserve.error },
         relay: relayKp.publicKey(),
         keeper: keeperKey,
-        commit: process.env.AGON_COMMIT || null,
+        commit: process.env.DOHYO_COMMIT || null,
         house: house ? { ready: house.ready, error: house.error } : null,
         coach: !social.coachOff(),
         coachOff: social.coachOff(),

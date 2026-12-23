@@ -5,6 +5,7 @@
  *   pnpm start                        (in another terminal)
  *   npx tsx e2e/chat-key.ts <out-dir>
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { SocialClient, memorySessions, verifyProof } from "../packages/sdk/dist/index.js";
@@ -55,7 +56,7 @@ async function main() {
     check(k.extractable === false && !k.seed && !k.taken.length, "the page can't take it out, in any format");
 
     // Somebody else, with no session, checks who wrote it.
-    const reader = new SocialClient({ server: process.env.AGON_SERVER ?? `${WEB}/api`, sessions: memorySessions() });
+    const reader = new SocialClient({ server: process.env.DOHYO_SERVER ?? `${WEB}/api`, sessions: memorySessions() });
     const m = (await reader.messages("room:1")).messages.findLast((x) => x.text === first);
     check(m?.signed && m.author === p.address, "the server has the message as signed by this account");
     const proof = await verifyProof(await reader.proof(m.id), m);

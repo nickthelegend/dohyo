@@ -6,7 +6,7 @@
 import { ART, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@agon/sdk";
+import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { OldWallet } from "../components/OldWallet";
 import { usePoll, useNow, short, utc } from "../lib/hooks";

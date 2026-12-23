@@ -1,7 +1,7 @@
 /** Off-chain state (the squads' votes, and squads from before the contract, which are only read): one JSON file. Chat and names are in social/. */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import type { Followed } from "@agon/sdk";
+import type { Followed } from "@dohyo/sdk";
 
 export interface SquadMember {
   address: string;

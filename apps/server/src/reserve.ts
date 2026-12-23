@@ -2,7 +2,7 @@
  * Keeps enough test XLM in the relay, the keeper and Iwao for a day of newcomers, in case Friendbot goes down. How much
  * that is follows today's storage price, so it is worked out again at every check.
  */
-import { VISITORS, fightsLeft, reserveOf, server, spendable, storagePrice, topUp, type Payer } from "@agon/sdk";
+import { VISITORS, fightsLeft, reserveOf, server, spendable, storagePrice, topUp, type Payer } from "@dohyo/sdk";
 
 export class Reserve {
   /** First fights the server can still pay for without Friendbot. Null until the first check. */

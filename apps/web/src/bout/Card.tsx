@@ -1,6 +1,6 @@
 /** The card of fifteen, and the ways somebody has won. Both come from the server, which read them off the chain. */
 import { useEffect, useState } from "react";
-import { CARD, MOVE_UP, TECHNIQUES, type TechniqueId, type Tournament } from "@agon/sdk";
+import { CARD, MOVE_UP, TECHNIQUES, type TechniqueId, type Tournament } from "@dohyo/sdk";
 import { social } from "../lib/social";
 import { STAR } from "./GoalStar";
 import "./card.css";

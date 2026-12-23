@@ -1,5 +1,5 @@
 /** A squad's crest and banner: the captain's pick from the game's own art, or one that follows from its number. */
-import type { SquadBrief } from "@agon/sdk";
+import type { SquadBrief } from "@dohyo/sdk";
 import { ART, BANNERS, CRESTS } from "../art";
 
 const pick = <T extends [string, ...unknown[]]>(list: T[], chosen: string, id: string) => list.find((x) => x[0] === chosen) ?? list[(Number(id) * 5 + Math.floor(Number(id) / list.length)) % list.length];

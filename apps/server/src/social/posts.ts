@@ -1,5 +1,5 @@
 /** The calls feed: short posts that carry a real fight or bet of their author, read from the chain. */
-import { SOCIAL_LIMITS, type BetCard, type CardRef, type ClashCard, type Post, type PostPage, type Signed, type SocialActions } from "@agon/sdk";
+import { SOCIAL_LIMITS, type BetCard, type CardRef, type ClashCard, type Post, type PostPage, type Signed, type SocialActions } from "@dohyo/sdk";
 import { checkCard, keep, writeCard } from "./cards.ts";
 import { apart, blocks, count, knows, mutes, only, person, text, yes, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";

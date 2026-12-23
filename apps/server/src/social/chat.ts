@@ -2,7 +2,7 @@
 import {
   BUILTIN_CHANNELS, SOCIAL_LIMITS, dmChannel, squadChannel,
   type Channel, type ChannelKind, type MessagePage, type MessageProof, type Reaction, type Signed, type SocialActions, type SocialMessage,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import { account, apart, art, count, isAccount, isBuiltin, mutes, nameOf, only, person, roleIn, text, yes, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
 import { writeCard } from "./cards.ts";

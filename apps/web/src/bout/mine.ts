@@ -1,6 +1,6 @@
 /** What this browser remembers of its practice bouts: who you fight as, and how you have won. No points, no money. */
 import { useSyncExternalStore } from "react";
-import { techniqueBy, type TechniqueId } from "@agon/sdk";
+import { techniqueBy, type TechniqueId } from "@dohyo/sdk";
 import { PLAYABLE } from "../fighters";
 
 export interface Mine {

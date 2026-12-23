@@ -4,10 +4,11 @@
  *
  *   npx tsx e2e/tour.ts <out-dir>
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out) throw new Error("usage: tsx e2e/tour.ts <out-dir>");
 mkdirSync(out, { recursive: true });

@@ -9,7 +9,7 @@ import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
   Agon, FIRST_DEPLOY_LEDGER, RESOLUTION, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import type { Db } from "./db.ts";
 import { Refused } from "./errors.ts";
 

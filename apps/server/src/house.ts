@@ -20,7 +20,7 @@ import type { Keypair } from "@stellar/stellar-sdk";
 import {
   Agon, FIGHT_MARKETS, JOIN_LEAD, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type Royale, type Side, type Tx,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
 
 const XLM = 10_000_000n;

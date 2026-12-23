@@ -5,7 +5,7 @@
  */
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { PARTY, PARTY_COINS, squadChannel, type Party } from "@agon/sdk";
+import { PARTY, PARTY_COINS, squadChannel, type Party } from "@dohyo/sdk";
 import { coinbase, decimal, units } from "../../src/social/coinbase.ts";
 import { bandOf, score } from "../../src/social/party.ts";
 import { ADA, BO, CY, NIA, SQUAD, World, type Someone } from "./harness.ts";

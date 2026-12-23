@@ -6,7 +6,7 @@
 import { ART, CAST } from "../art";
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { RESOLUTION, openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@agon/sdk";
+import { RESOLUTION, openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { OldWallet } from "../components/OldWallet";
 import { mayPlay } from "../lib/limits";

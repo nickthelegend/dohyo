@@ -5,7 +5,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SocialClient, TESTNET, hostCall, memorySessions, ruleIdsFor, server } from "@agon/sdk";
+import { SocialClient, TESTNET, hostCall, memorySessions, ruleIdsFor, server } from "@dohyo/sdk";
 import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import type { RelayResult } from "../../src/relay.ts";
@@ -13,7 +13,7 @@ import type { ScriptPasskey } from "./script-account.ts";
 
 export const SITE = "http://localhost:5190";
 /** Something in the key's place, no amount to spend, and an address where nothing listens. */
-const COACH = { ANTHROPIC_API_KEY: "not-a-key", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" };
+const COACH = { ANTHROPIC_API_KEY: "not-a-key", DOHYO_ANTHROPIC_ENV: "", COACH_DAILY_USD: "", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" };
 
 const free = () =>
   new Promise<number>((ok) => {
@@ -34,7 +34,7 @@ export class App {
     if (old) writeFileSync(join(dir, "agon.json"), JSON.stringify(old));
     const port = await free();
     this.base = `http://127.0.0.1:${port}`;
-    const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: join(dir, "agon.json"), AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_WEB_DIST: "", ...COACH };
+    const env = { ...process.env, DOHYO_SERVER_PORT: String(port), DOHYO_DATA: join(dir, "agon.json"), DOHYO_KEYS: join(dir, "keys.json"), DOHYO_HOUSE: "off", DOHYO_KEEPER: "off", DOHYO_WEB_DIST: "", ...COACH };
     const main = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("../..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
     for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (this.log += d));
     this.stopIt = async () => {

@@ -1,7 +1,7 @@
 /** The four-minute rule at the relay. The calls are real ones, made here; the time and the fights' starts are given. */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Address, Keypair, StrKey, hash, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
-import { DEPLOYED, DEPLOYMENT, JOIN_LEAD, SEASON, TESTNET, type GameSet } from "@agon/sdk";
+import { DEPLOYED, DEPLOYMENT, JOIN_LEAD, SEASON, TESTNET, type GameSet } from "@dohyo/sdk";
 import { ANSWER, entryOf, outdated, tooClose } from "../src/bells.ts";
 import { Relay, refusal } from "../src/relay.ts";
 

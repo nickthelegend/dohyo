@@ -1,7 +1,7 @@
 /**
  * Writes apps/server/.env (gitignored) with the relayer and keeper secrets from
  * the stellar CLI keystore. Nothing secret is printed. The Anthropic key is not
- * copied: the server reads it from AGON_ANTHROPIC_ENV at start. That alone does
+ * copied: the server reads it from DOHYO_ANTHROPIC_ENV at start. That alone does
  * not switch the coach on. It spends money, so it stays off until somebody also
  * sets COACH_DAILY_USD, the dollars it may spend a day. This script never does.
  */
@@ -15,9 +15,9 @@ const path = fileURLToPath(new URL("../apps/server/.env", import.meta.url));
 writeFileSync(
   path,
   [
-    `AGON_RELAYER_SECRET=${relayer.secret()}`,
-    `AGON_KEEPER_SECRET=${keeper.secret()}`,
-    `AGON_ANTHROPIC_ENV=${process.env.HOME}/.config/grokbot/anthropic.env`,
+    `DOHYO_RELAYER_SECRET=${relayer.secret()}`,
+    `DOHYO_KEEPER_SECRET=${keeper.secret()}`,
+    `DOHYO_ANTHROPIC_ENV=${process.env.HOME}/.config/grokbot/anthropic.env`,
     "",
   ].join("\n"),
 );

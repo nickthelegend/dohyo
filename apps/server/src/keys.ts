@@ -5,10 +5,11 @@
  * friendbot and keeps it in apps/server/data/keys.json (gitignored, owner-readable only). So a fresh clone
  * needs no .env. These accounts only ever hold free testnet XLM; secrets are never logged.
  */
+import "../../../packages/sdk/src/old-names.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
-import { STROOPS, TESTNET, fund, server, spendable, topUp } from "@agon/sdk";
+import { STROOPS, TESTNET, fund, server, spendable, topUp } from "@dohyo/sdk";
 
 export const ROLES = ["RELAYER", "KEEPER", "TALOS", "MILON", "ATALANTA"] as const;
 export type Role = (typeof ROLES)[number];
@@ -19,7 +20,7 @@ export function loadKeys(file: string): Keys {
   const keys = {} as Keys;
   let made = false;
   for (const role of ROLES) {
-    const fromEnv = process.env[`AGON_${role}_SECRET`];
+    const fromEnv = process.env[`DOHYO_${role}_SECRET`];
     if (fromEnv) {
       keys[role] = Keypair.fromSecret(fromEnv);
       continue;

@@ -1,6 +1,6 @@
 /** The measurement against testnet: the last day of real prices, a real fight and a real room. */
 import { expect, it } from "vitest";
-import { FIGHT_MARKETS, tieShare } from "@agon/sdk";
+import { FIGHT_MARKETS, tieShare } from "@dohyo/sdk";
 import { Stillness, onChain } from "../../src/still.ts";
 
 it("measures the last day from the ledger, and every coin moves", async () => {

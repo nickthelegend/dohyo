@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { technique } from "@agon/sdk";
+import { technique } from "@dohyo/sdk";
 import { closes, hourOf, lineAt, moveAt, pullFrom, taleOf, type Hour } from "../src/bout/hour";
 
 const START = 1_760_000_400;

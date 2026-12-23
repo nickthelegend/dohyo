@@ -2,7 +2,7 @@
  * The hour a practice bout is fought over: sixty real minutes of two coins from the last year, played in half a minute.
  * Everything here is worked out from the exchange's closes, so a bout can be told again from its hour alone.
  */
-import { leadOf, pathOf, type Minute } from "@agon/sdk";
+import { leadOf, pathOf, type Minute } from "@dohyo/sdk";
 import type { Pt } from "../lib/live";
 
 export const MINUTES = 60;

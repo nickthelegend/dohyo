@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Address, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { TESTNET, contractFor } from "@agon/sdk";
+import { TESTNET, contractFor } from "@dohyo/sdk";
 import { movesOf, type ClashFact, type SquadFact } from "../../src/social/facts.ts";
 import { openSocial } from "../../src/social/index.ts";
 import type { Proposal } from "../../src/store.ts";

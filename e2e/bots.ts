@@ -7,11 +7,12 @@
  *
  *   npx tsx e2e/bots.ts [<out-dir>]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon } from "../packages/sdk/src/index.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (out) mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: "chrome", headless: true });

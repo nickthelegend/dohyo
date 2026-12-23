@@ -4,7 +4,7 @@
  * Testnet forgets a transaction after about a week.
  */
 import { writeFileSync } from "node:fs";
-import { server } from "@agon/sdk";
+import { server } from "@dohyo/sdk";
 
 const out: { hash: string; events: string[] }[] = [];
 for (const hash of process.argv.slice(2)) {

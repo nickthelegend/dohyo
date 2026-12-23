@@ -5,7 +5,7 @@
  */
 import type { ServerResponse } from "node:http";
 import { randomBytes } from "node:crypto";
-import type { SocialEvent } from "@agon/sdk";
+import type { SocialEvent } from "@dohyo/sdk";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
 import type { Viewer } from "./sign-in.ts";

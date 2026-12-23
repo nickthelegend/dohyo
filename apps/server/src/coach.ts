@@ -10,7 +10,7 @@
  * nothing is asked before the most that call can cost has been set aside.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { Agon, MARKETS, PRODUCT, formatUsd, priceToNumber, statusOf, scorePct, stroopsToXlm, market } from "@agon/sdk";
+import { Agon, MARKETS, PRODUCT, formatUsd, priceToNumber, statusOf, scorePct, stroopsToXlm, market } from "@dohyo/sdk";
 
 const MODEL = "claude-haiku-5-5";
 const agon = new Agon();

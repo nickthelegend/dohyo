@@ -2,7 +2,7 @@
 import { ART } from "../art";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { statusOf, stroopsToXlm, type Clash, type Notice } from "@agon/sdk";
+import { statusOf, stroopsToXlm, type Clash, type Notice } from "@dohyo/sdk";
 import { useNow, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { useWallet } from "../lib/wallet";

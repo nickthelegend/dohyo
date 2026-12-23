@@ -1,6 +1,6 @@
 /** The party game in real time, with Coinbase's prices as they are now. The squad is the recorded one: no chain here. */
 import { expect, it } from "vitest";
-import { PARTY, PARTY_COINS, squadChannel, type Party } from "@agon/sdk";
+import { PARTY, PARTY_COINS, squadChannel, type Party } from "@dohyo/sdk";
 import { coinbase, units } from "../../src/social/coinbase.ts";
 import { bandOf } from "../../src/social/party.ts";
 import { ADA, BO, SQUAD, World } from "../social/harness.ts";

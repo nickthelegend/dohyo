@@ -7,10 +7,11 @@
  *
  * --still is for whoever asks their computer for less movement: no shake, no dust, no slow motion, and the bout still ends right.
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/bout.ts <out-dir>");
 mkdirSync(out, { recursive: true });

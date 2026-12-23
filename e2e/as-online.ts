@@ -51,9 +51,9 @@ const run = spawn(command[0], command.slice(1), {
   stdio: "inherit",
   env: {
     ...process.env,
-    AGON_WEB: `https://${PAGE}`,
-    AGON_SERVER: local ? `http://127.0.0.1:${local}` : `https://${SERVER}`, // for what the test itself asks, outside the browser
-    AGON_CHROME_ARGS: JSON.stringify([`--host-resolver-rules=${rules.join(", ")}`, `--ignore-certificate-errors-spki-list=${pin}`]),
+    DOHYO_WEB: `https://${PAGE}`,
+    DOHYO_SERVER: local ? `http://127.0.0.1:${local}` : `https://${SERVER}`, // for what the test itself asks, outside the browser
+    DOHYO_CHROME_ARGS: JSON.stringify([`--host-resolver-rules=${rules.join(", ")}`, `--ignore-certificate-errors-spki-list=${pin}`]),
     NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${new URL("./as-online-chrome.mjs", import.meta.url).href}`,
   },
 });

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { canFight, txUrl, contractUrl } from "@agon/sdk";
+import { canFight, txUrl, contractUrl } from "@dohyo/sdk";
 import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
 import { useKnownNames, want } from "../lib/names";

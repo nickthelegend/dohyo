@@ -1,6 +1,6 @@
 /** Somebody's profile as the social server knows it, and where a notification leads. What is on chain isn't asked here. */
 import { useEffect, useState } from "react";
-import { dmChannel, type Notice, type Profile } from "@agon/sdk";
+import { dmChannel, type Notice, type Profile } from "@dohyo/sdk";
 import { social, store, useStore } from "./social";
 import { noteName } from "./names";
 

@@ -1,5 +1,5 @@
 /** What the ring needs to know about a real fight besides its two scores. Pure, so the tests can walk through it. */
-import { PULL, leadOf, type GoalLevel, type TechniqueId } from "@agon/sdk";
+import { PULL, leadOf, type GoalLevel, type TechniqueId } from "@dohyo/sdk";
 import type { Phase as Fight } from "../lib/arena";
 import type { Phase } from "./engine";
 

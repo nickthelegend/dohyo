@@ -4,7 +4,7 @@
  */
 import { pic } from "../art";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import type { NameNo } from "@agon/sdk";
+import type { NameNo } from "@dohyo/sdk";
 import { nameNo } from "../lib/names";
 import { useWallet } from "../lib/wallet";
 import { Sheet } from "./sheet";

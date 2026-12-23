@@ -6,7 +6,7 @@
 import { ART, CAST, RIVAL_BOT, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@agon/sdk";
+import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";

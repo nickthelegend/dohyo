@@ -5,11 +5,12 @@
  * accounts live on testnet.
  *
  *   bash deploy/page.sh <page-dir> http://127.0.0.1:8898
- *   AGON_WEB=http://localhost:5298 AGON_SERVER=http://127.0.0.1:8898 npx tsx e2e/two-addresses.ts <out-dir> <page-dir> [--second=chrome]
+ *   DOHYO_WEB=http://localhost:5298 DOHYO_SERVER=http://127.0.0.1:8898 npx tsx e2e/two-addresses.ts <out-dir> <page-dir> [--second=chrome]
  *
  * WebKit's passkey is soft-passkey.ts, so Safari's own window for it stays for a person to try. Without a WebKit on this
  * computer (`npx playwright install webkit`), --second=chrome takes another Chrome in its place, and says nothing about Safari.
  */
+import "../packages/sdk/src/old-names.ts";
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
@@ -26,7 +27,7 @@ import { waitText } from "./wait.ts";
 
 const page = process.argv[3];
 if (!page || !existsSync(join(page, "index.html"))) throw new Error("usage: tsx e2e/two-addresses.ts <out-dir> <page-dir>");
-const SERVER = process.env.AGON_SERVER ?? "http://127.0.0.1:8898";
+const SERVER = process.env.DOHYO_SERVER ?? "http://127.0.0.1:8898";
 const [WEB_PORT, PROXY_PORT] = [Number(new URL(WEB).port), Number(new URL(SERVER).port)];
 const [INNER, OTHER] = [PROXY_PORT + 1, WEB_PORT + 1];
 const second = process.argv.includes("--second=chrome") ? "Chrome 2" : "WebKit";
@@ -59,7 +60,7 @@ async function newcomer(browser: Browser, name: string, passkey: (p: Page) => Pr
 const root = fileURLToPath(new URL("..", import.meta.url));
 const main = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], {
   cwd: join(root, "apps/server"),
-  env: { ...process.env, AGON_KEEPER: "off", AGON_HOUSE: "off", AGON_ANTHROPIC_ENV: "", ANTHROPIC_API_KEY: "", AGON_SERVER_PORT: String(INNER), AGON_PROXY: "on", AGON_ORIGINS: WEB, AGON_COMMIT: readFileSync(join(page, "commit.txt"), "utf8").trim(), AGON_WEB_DIST: "", AGON_DATA: join(out, "server.json"), AGON_KEYS: join(out, "throwaway.json") },
+  env: { ...process.env, DOHYO_KEEPER: "off", DOHYO_HOUSE: "off", DOHYO_ANTHROPIC_ENV: "", ANTHROPIC_API_KEY: "", DOHYO_SERVER_PORT: String(INNER), DOHYO_PROXY: "on", DOHYO_ORIGINS: WEB, DOHYO_COMMIT: readFileSync(join(page, "commit.txt"), "utf8").trim(), DOHYO_WEB_DIST: "", DOHYO_DATA: join(out, "server.json"), DOHYO_KEYS: join(out, "throwaway.json") },
   stdio: ["ignore", "inherit", "inherit"],
 });
 const browsers: Browser[] = [];

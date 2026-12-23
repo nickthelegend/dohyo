@@ -2,6 +2,7 @@
  * The whole way, on the real testnet: main.ts as it runs in production, a real smart account made by a script, its
  * passkey, SDF's web-auth contract, and the app's own client over HTTP.
  */
+import "../../../../packages/sdk/src/old-names.ts";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,7 +14,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import {
   Agon, INCLUSION_FEE, JOIN_LEAD, SocialClient, TESTNET, contractId, fund, fundFromFriendbot, hostCall, inviteMessage, market, memorySessions, nextBoundary, pay, returnOf, ruleIdsFor, sendWithKeypair, server, squadChannel,
   statusOf, stroopsToXlm, vaultCall, verifyProof, webAuthArgs, webAuthEntry, writeEntries, xlmBalance, xlmToStroops, type SocialEvent,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners, type AuthDigestSigner } from "smart-account-kit";
 import { Inbox } from "../../src/inbox.ts";
 import { Relay, type RelayResult } from "../../src/relay.ts";
@@ -77,7 +78,7 @@ it("signs in with the passkey over HTTP, talks in a room, and is heard live", as
   const forged = await new ScriptPasskey().signEntry(SITE)(webAuthEntry(ada, webAuthArgs(entry), 7n).toXDR("base64"), 100);
   const lie = await verifyProof({ ...proof, approval: writeEntries([xdr.SorobanAuthorizationEntry.fromXDR(forged, "base64")]) }, m);
   expect(lie.steps.map((s) => s.ok)).toEqual([true, true, true, true, false]);
-  const script = spawnSync("pnpm", ["-s", "verify:message", String(m.id)], { cwd: fileURLToPath(new URL("../../../..", import.meta.url)), env: { ...process.env, AGON_SERVER: base }, encoding: "utf8" });
+  const script = spawnSync("pnpm", ["-s", "verify:message", String(m.id)], { cwd: fileURLToPath(new URL("../../../..", import.meta.url)), env: { ...process.env, DOHYO_SERVER: base }, encoding: "utf8" });
   console.log(script.stdout + script.stderr);
   expect([script.status, script.stdout.includes("Signed by this account."), script.stdout.includes("✗")]).toEqual([0, true, false]);
   const [before] = (await out.messages("room:1")).messages;
@@ -149,8 +150,8 @@ it("the podium, a profile and Discover say what the contracts say", async () => 
   expect(profile.lastFights.length).toBeGreaterThan(0);
 }, BOTH);
 
-// It leaves a squad on testnet for good, so it runs when asked: AGON_FOUND_SQUAD=1.
-it.runIf(process.env.AGON_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, only its members' own signatures count on a vote, and the bot tells what the vault paid", async () => {
+// It leaves a squad on testnet for good, so it runs when asked: DOHYO_FOUND_SQUAD=1.
+it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, only its members' own signatures count on a vote, and the bot tells what the vault paid", async () => {
   const kp = Keypair.random();
   await fund(server, TESTNET.friendbot, ours(kp.publicKey()));
   const agon = new Agon(kp.publicKey());

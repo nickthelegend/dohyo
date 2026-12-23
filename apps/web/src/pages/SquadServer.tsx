@@ -6,7 +6,7 @@
 import { ART } from "../art";
 import { useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
-import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@agon/sdk";
+import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useTalk, useUnlock } from "../lib/social";
 import { allSquads, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";

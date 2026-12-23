@@ -1,6 +1,6 @@
 /** The calls feed, taunts, and the week's squads. Fights are testnet's own, from testnet.json. */
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { callIn } from "@agon/sdk";
+import { callIn } from "@dohyo/sdk";
 import type { ClashFact } from "../../src/social/facts.ts";
 import { ADA, NIA, World, quiet, recorded } from "./harness.ts";
 

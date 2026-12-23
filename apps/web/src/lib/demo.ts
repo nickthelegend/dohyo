@@ -4,7 +4,7 @@
  * smart account on testnet; `scripts/probe-account.ts` makes the "Probe" accounts. Their games are
  * real transactions, but they are not other people, so every place a name shows marks them.
  */
-import { PRODUCT } from "@agon/sdk";
+import { PRODUCT } from "@dohyo/sdk";
 import scriptAccounts from "../../../../deployments/script-accounts.json";
 import serverAccounts from "../../../../deployments/server-accounts.json";
 const DEMO: Record<string, "demo" | "probe"> = Object.fromEntries([

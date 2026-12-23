@@ -48,13 +48,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Build the SDK
-        run: pnpm --filter @agon/sdk run build
+        run: pnpm --filter @dohyo/sdk run build
       - name: Typecheck
         run: pnpm run typecheck
       - name: Unit tests
         run: pnpm test
       - name: Build the web app
-        run: pnpm --filter @agon/web run build
+        run: pnpm --filter @dohyo/web run build
 
   image:
     runs-on: ubuntu-latest
@@ -62,13 +62,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Build the image
-        run: docker build -t agon .
+        run: docker build -t dohyo .
       - name: It serves the app and the API on one port
         # Bots and keeper off: a CI run should not play on testnet.
         run: |
-          docker run -d --name agon -p 5190:5190 -e AGON_HOUSE=off -e AGON_KEEPER=off agon
+          docker run -d --name dohyo -p 5190:5190 -e DOHYO_HOUSE=off -e DOHYO_KEEPER=off dohyo
           for i in $(seq 1 30); do curl -fs localhost:5190/api/health && break; sleep 2; done || true
           curl -fsS localhost:5190/api/health
           curl -fsS -H 'Accept: text/html' localhost:5190/squads | grep -q "<title>$(sed -n 's/^export const PRODUCT = "\(.*\)";$/\1/p' packages/sdk/src/brand.ts):"
-          docker stop -t 10 agon
-          test "$(docker inspect -f '{{.State.ExitCode}}' agon)" = 0
+          docker stop -t 10 dohyo
+          test "$(docker inspect -f '{{.State.ExitCode}}' dohyo)" = 0

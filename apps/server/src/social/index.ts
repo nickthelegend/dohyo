@@ -5,10 +5,11 @@
  * the chain is asked if it has to be, and then everything the action does happens in one database transaction together
  * with using up its nonce. Only after that are the readers told.
  */
+import "../../../../packages/sdk/src/old-names.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHmac, randomBytes } from "node:crypto";
 import type { xdr } from "@stellar/stellar-sdk";
-import type { ActionName, CardRef, Day, Me, Presence, Signed, SocialActions, SocialEvent } from "@agon/sdk";
+import type { ActionName, CardRef, Day, Me, Presence, Signed, SocialActions, SocialEvent } from "@dohyo/sdk";
 import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
 import { isLocal } from "../origins.ts";
@@ -49,7 +50,7 @@ export interface SocialSetup {
   visitor?: (req: IncomingMessage) => string;
   /** False in tests without a network. */
   chain?: boolean;
-  /** Sites that may sign people in, like AGON_ORIGINS. */
+  /** Sites that may sign people in, like DOHYO_ORIGINS. */
   origins?: string;
   /** Where the party game's prices and a fight's minutes come from: Coinbase, or a recording of it in tests. */
   prices?: Prices;
@@ -89,7 +90,7 @@ export class Social {
     this.secrets = typeof o.secrets === "string" ? loadSecrets(o.secrets) : o.secrets;
     this.visitor = o.visitor ?? ((req) => req.socket.remoteAddress ?? "");
     const facts = new Facts(db);
-    const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.AGON_ORIGINS));
+    const sign = new SignIn(db, this.secrets, allowedHomes(o.origins ?? process.env.DOHYO_ORIGINS));
     const votes = o.votes ?? (() => []);
     const bus = new Bus(db, { may: (scope, c) => this.may(scope, c), write: (ref, viewer) => this.write(ref, viewer), alive: (key) => sign.alive(key) });
     this.x = { db, facts, sign, bus, limits: new Limits(), feed: o.chain === false ? null : new Feed(db, facts, () => sent(votes())), house: o.house ?? (() => new Map()), votes, play: new PlayBook(db, o.db), parties: null!, bouts: null! };

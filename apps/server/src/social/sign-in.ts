@@ -9,11 +9,12 @@
  * After that the browser holds a token for an hour, and the chat key renews it for a week without a prompt. The chat
  * key is known only here. No contract has heard of it, so whoever steals it can talk, and can't move anything.
  */
+import "../../../../packages/sdk/src/old-names.ts";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { Account, Keypair, Operation, StrKey, TransactionBuilder, authorizeEntry, rpc, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, WEB_AUTH, canonical, checkSignature, credentialAddress, passkeySignatures, patient, readEntries, server as testnet, webAuthArgs, webAuthEntry, writeEntries, type Signed, type SignInChallenge } from "@agon/sdk";
+import { TESTNET, WEB_AUTH, canonical, checkSignature, credentialAddress, passkeySignatures, patient, readEntries, server as testnet, webAuthArgs, webAuthEntry, writeEntries, type Signed, type SignInChallenge } from "@dohyo/sdk";
 import type { Db } from "./db.ts";
 import { Refused, refuse } from "./errors.ts";
 
@@ -43,14 +44,14 @@ export function loadSecrets(file: string): Secrets {
     writeFileSync(file, JSON.stringify(saved), { mode: 0o600 });
     chmodSync(file, 0o600);
   }
-  return { web: Keypair.fromSecret(process.env.AGON_WEB_AUTH_SECRET || saved.web), token: Buffer.from(saved.token, "hex") };
+  return { web: Keypair.fromSecret(process.env.DOHYO_WEB_AUTH_SECRET || saved.web), token: Buffer.from(saved.token, "hex") };
 }
 
 /**
- * The sites that may sign people in: this computer, and what AGON_ORIGINS names (`https://a.example,https://b.example`).
+ * The sites that may sign people in: this computer, and what DOHYO_ORIGINS names (`https://a.example,https://b.example`).
  * A site is its host with its port, as in a browser's address bar.
  */
-export function allowedHomes(env = process.env.AGON_ORIGINS): (home: string) => boolean {
+export function allowedHomes(env = process.env.DOHYO_ORIGINS): (home: string) => boolean {
   const named = new Set((env ?? "").split(",").map((o) => o.trim()).filter(Boolean).map((o) => new URL(o).host));
   return (home) => named.has(home) || /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/.test(home);
 }
@@ -90,7 +91,7 @@ export class SignIn {
     if (!StrKey.isValidContract(account) && !StrKey.isValidEd25519PublicKey(account)) refuse("BAD_INPUT", "That isn't a Stellar account.");
     if (!/^[0-9a-f]{64}$/.test(chatKey)) refuse("BAD_INPUT", "A chat key is 32 bytes in hex.");
     if (this.db.get("SELECT 1 FROM keys WHERE key = ?", chatKey)) refuse("BAD_INPUT", "That chat key has been used before. Make a new one.");
-    if (!this.allowed(home)) refuse("NOT_ALLOWED", `Nobody can sign in at ${home.slice(0, 80) || "an unnamed site"} yet. Whoever runs this server has to add it to AGON_ORIGINS.`);
+    if (!this.allowed(home)) refuse("NOT_ALLOWED", `Nobody can sign in at ${home.slice(0, 80) || "an unnamed site"} yet. Whoever runs this server has to add it to DOHYO_ORIGINS.`);
     await this.pin(); // before the passkey prompt, not after it
     const now = Date.now();
     const latest = (await this.reach(() => this.chain.getLatestLedger())).sequence;

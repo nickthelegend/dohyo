@@ -2,7 +2,7 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { stroopsToXlm, type CardRef } from "@agon/sdk";
+import { stroopsToXlm, type CardRef } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { allClashes, phaseOf } from "../lib/arena";

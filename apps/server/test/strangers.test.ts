@@ -3,7 +3,7 @@ import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { Address, Keypair, rpc, xdr } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
-import { TESTNET } from "@agon/sdk";
+import { TESTNET } from "@dohyo/sdk";
 import { isLocal, mayWrite } from "../src/origins.ts";
 import { Relay, visitorOf } from "../src/relay.ts";
 import { Limits, type LimitKind } from "../src/social/limits.ts";

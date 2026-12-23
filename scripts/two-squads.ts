@@ -4,15 +4,16 @@
  * bots each, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
- *   pnpm squads           AGON_SERVER=http://localhost:5190 by default
+ *   pnpm squads           DOHYO_SERVER=http://localhost:5190 by default
  */
+import "../packages/sdk/src/old-names.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import { Agon, TESTNET, statusOf, stroopsToXlm, xlmBalance } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "./lib.ts";
 import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
-const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
+const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:5190";
 const STAKE = 2;
 const agon = new Agon();
 const steps: { label: string; hash?: string }[] = [];

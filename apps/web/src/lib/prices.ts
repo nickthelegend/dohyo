@@ -6,7 +6,7 @@
  * Reflector's points and nothing drawn between them that didn't happen.
  */
 import { useMemo, useSyncExternalStore } from "react";
-import { RESOLUTION, market, priceToNumber, type Still } from "@agon/sdk";
+import { RESOLUTION, market, priceToNumber, type Still } from "@dohyo/sdk";
 import { agon } from "./arena";
 import { aliveAt, average, candles, join, product, trailing, useTick, useTicks, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";

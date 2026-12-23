@@ -5,7 +5,7 @@
 import { pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { statusOf, stroopsToXlm, type Clash, type SquadRecord } from "@agon/sdk";
+import { statusOf, stroopsToXlm, type Clash, type SquadRecord } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { allSquads, myMember, startSquad, type Squad } from "../lib/squad";
 import { usePoll } from "../lib/hooks";

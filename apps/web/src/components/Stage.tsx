@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@agon/sdk";
+import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
 import { clock, short, useWidth } from "../lib/hooks";

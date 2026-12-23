@@ -1,6 +1,6 @@
 /** The calls feed: posts that carry a real fight or bet, loaded a page at a time and kept true by the stream. */
 import { useEffect, useMemo, useState } from "react";
-import { market, type CardSide, type Clash, type ClashCard, type Post, type SocialEvent } from "@agon/sdk";
+import { market, type CardSide, type Clash, type ClashCard, type Post, type SocialEvent } from "@dohyo/sdk";
 import { social, store, useStore } from "./social";
 
 export type PostEvent = Extract<SocialEvent, { type: "post" | "post_changed" }>;

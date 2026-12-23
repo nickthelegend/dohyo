@@ -17,9 +17,10 @@
  *   pnpm start                   (in another terminal)
  *   pnpm demo [--headed] [--only=clash,room,royale,squad]
  *
- * AGON_WEB is where the app runs (default http://localhost:5190). AGON_SERVER is its API, if that isn't
- * AGON_WEB/api.
+ * DOHYO_WEB is where the app runs (default http://localhost:5190). DOHYO_SERVER is its API, if that isn't
+ * DOHYO_WEB/api.
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { noteScriptAccount } from "../scripts/lib.ts";
@@ -27,8 +28,8 @@ import { freeName } from "./names.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
-const SERVER = (process.env.AGON_SERVER ?? `${WEB}/api`).replace(/\/$/, "");
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
+const SERVER = (process.env.DOHYO_SERVER ?? `${WEB}/api`).replace(/\/$/, "");
 const headed = process.argv.includes("--headed");
 const onlyArg = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const only = new Set((onlyArg ?? "clash,room,royale,squad").split(","));

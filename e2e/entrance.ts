@@ -1,7 +1,7 @@
 /**
  * How a real fight begins, on testnet: somebody on a phone opens one against a friend and stands there beside an empty
  * corner, the friend opens the link on a computer, takes the corner and leaps into the ring on both screens. Two people
- * with passkey accounts made here. Needs the game server (AGON_KEEPER=off is enough) and the app:
+ * with passkey accounts made here. Needs the game server (DOHYO_KEEPER=off is enough) and the app:
  *
  *   npx tsx e2e/entrance.ts <out-dir> [--keep=<file>] [--uncounted] [--bell | --end=<fight>]
  *

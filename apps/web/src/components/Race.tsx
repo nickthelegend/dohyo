@@ -5,7 +5,7 @@
  * reads.
  */
 import { useLayoutEffect, useRef } from "react";
-import type { SquadBrief } from "@agon/sdk";
+import type { SquadBrief } from "@dohyo/sdk";
 import { useSize } from "../lib/hooks";
 import { hhmm } from "../lib/prices";
 import { pct, type Pt, type Race as RaceData } from "../lib/live";

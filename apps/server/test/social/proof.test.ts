@@ -2,7 +2,7 @@
 import { randomBytes } from "node:crypto";
 import { Keypair, authorizeEntry, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { TESTNET, checkProof, webAuthEntry, writeEntries, type MessageProof } from "@agon/sdk";
+import { TESTNET, checkProof, webAuthEntry, writeEntries, type MessageProof } from "@dohyo/sdk";
 import { ScriptPasskey } from "../testnet/script-account.ts";
 import { ADA, BO, NIA, World, type Someone } from "./harness.ts";
 

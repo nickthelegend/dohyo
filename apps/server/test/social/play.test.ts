@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Address, Keypair, StrKey, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DEPLOYMENT, TESTNET, playRefusal, type PlayLimits } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, playRefusal, type PlayLimits } from "@dohyo/sdk";
 import { Relay } from "../../src/relay.ts";
 import { openSocial } from "../../src/social/index.ts";
 import { playsOf } from "../../src/social/play.ts";

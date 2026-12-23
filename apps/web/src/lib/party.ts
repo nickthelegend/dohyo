@@ -1,5 +1,5 @@
 /** Which of two pictures of a party game's table is the later one. */
-import type { Party } from "@agon/sdk";
+import type { Party } from "@dohyo/sdk";
 
 const STATE = { lobby: 0, on: 1, over: 2, off: 2 } as const;
 const ROUND = { pick: 0, run: 1, done: 2, void: 2 } as const;

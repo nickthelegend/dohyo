@@ -4,7 +4,7 @@
  * server hasn't said isn't shown.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@agon/sdk";
+import { type Bout, SocialError, type Channel, type Dm, type Me, type Party, type Person, type Presence, type SocialActions, type SocialEvent, type SocialMessage, type SquadMate, type SquadServer } from "@dohyo/sdk";
 import { feel } from "./feel";
 import { noteName, unsigned } from "./names";
 import { later } from "./party";

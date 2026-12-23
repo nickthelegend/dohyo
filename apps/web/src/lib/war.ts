@@ -3,7 +3,7 @@
  * calling a squad out and accepting are votes: whoever asks signs first, one more keyholder signs, and the relay sends it.
  */
 import { scValToNative, xdr } from "@stellar/stellar-sdk";
-import { nextBoundary, squadChannel, xlmToStroops, type Clash } from "@agon/sdk";
+import { nextBoundary, squadChannel, xlmToStroops, type Clash } from "@dohyo/sdk";
 import { agon } from "./arena";
 import { sideOf } from "./fight";
 import { store } from "./social";

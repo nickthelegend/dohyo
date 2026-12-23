@@ -1,6 +1,6 @@
 /** One box for players, squads, coins and fights that are on now. */
 import { StrKey } from "@stellar/stellar-sdk";
-import { FIGHT_MARKETS, type SearchResult } from "@agon/sdk";
+import { FIGHT_MARKETS, type SearchResult } from "@dohyo/sdk";
 import { clashCard } from "./cards.ts";
 import { blocks, nameOf, person, type Context } from "./context.ts";
 import { nameKey } from "./db.ts";

@@ -13,7 +13,7 @@ import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { REHEARSAL_SQUADS, TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@agon/sdk";
+import { REHEARSAL_SQUADS, TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { houseName } from "./demo";

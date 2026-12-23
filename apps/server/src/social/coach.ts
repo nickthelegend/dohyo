@@ -3,7 +3,7 @@
  * every lookup it made is kept with the answer. Each question costs money. How many somebody may ask is counted
  * in the transaction that keeps the question, and what a call can cost is set aside here before it is made.
  */
-import { cleanText, techniqueBy } from "@agon/sdk";
+import { cleanText, techniqueBy } from "@dohyo/sdk";
 import { coach, coachOff, dailyLimit, type CoachAnswer, type Known, type Purse } from "../coach.ts";
 import { parseChannel, row, scopeOf, type MessageRow } from "./chat.ts";
 import { count, nameOf, only, type Context } from "./context.ts";

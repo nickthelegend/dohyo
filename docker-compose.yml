@@ -1,5 +1,5 @@
 services:
-  agon:
+  dohyo:
     build: .
     ports:
       - "5190:5190"
@@ -10,7 +10,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       COACH_DAILY_USD: ${COACH_DAILY_USD:-}
       # "on" when a proxy of yours stands in front, so the fee limit counts visitors and not the proxy.
-      AGON_PROXY: ${AGON_PROXY:-}
+      DOHYO_PROXY: ${DOHYO_PROXY:-${AGON_PROXY:-}}
     restart: unless-stopped
 volumes:
   agon-data:

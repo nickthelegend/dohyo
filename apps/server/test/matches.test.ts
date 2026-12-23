@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { market } from "@agon/sdk";
+import { market } from "@dohyo/sdk";
 import { fits, nextPair, type Waiting } from "../src/matches.ts";
 
 const isHouse = (a: string) => a.startsWith("bot");

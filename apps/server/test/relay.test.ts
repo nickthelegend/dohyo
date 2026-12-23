@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { Address, Keypair, StrKey, xdr, nativeToScVal, hash } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@agon/sdk";
+import { DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@dohyo/sdk";
 import { Allowance, refusal, visitorOf } from "../src/relay.ts";
 
 const invoke = (contract: string, fn = "bet") =>

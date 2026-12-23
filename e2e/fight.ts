@@ -5,11 +5,12 @@
  *
  *   npx tsx e2e/fight.ts <out-dir> [--id=129,107] [--size=phone | --size=desk] [--stay=150] [--bell [--whole]] [--way]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { Agon, RESOLUTION, statusOf } from "../packages/sdk/src/index.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/fight.ts <out-dir>");
 mkdirSync(out, { recursive: true });

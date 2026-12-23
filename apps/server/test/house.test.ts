@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
-import { JOIN_LEAD, type Clash } from "@agon/sdk";
+import { JOIN_LEAD, type Clash } from "@dohyo/sdk";
 import { HOUSE_MAX_STAKE, House, MOST_HELD, pickSide, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });

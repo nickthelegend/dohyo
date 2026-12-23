@@ -5,7 +5,7 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { recentEvents, stroopsToXlm, txUrl, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useFeed } from "../lib/calls";
 import { CallPost } from "../components/CallCard";

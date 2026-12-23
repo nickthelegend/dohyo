@@ -2,7 +2,7 @@
  * Names that pretend to be somebody else. "Таlos" with two Cyrillic letters, "Ta1os" and "T A L O S" all read as Talos,
  * so names are compared by what they look like. One name keeps to one alphabet.
  */
-import { PRODUCT } from "@agon/sdk";
+import { PRODUCT } from "@dohyo/sdk";
 import type { Context } from "./context.ts";
 
 /** The writing systems of living languages (Unicode's recommended list). Others are mostly good for imitating letters. */

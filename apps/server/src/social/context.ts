@@ -1,6 +1,6 @@
 /** What every part of the social server works with, and the questions more than one of them asks. */
 import { StrKey } from "@stellar/stellar-sdk";
-import { BUILTIN_CHANNELS, cleanText, type Person, type Presence, type SquadRole } from "@agon/sdk";
+import { BUILTIN_CHANNELS, cleanText, type Person, type Presence, type SquadRole } from "@dohyo/sdk";
 import type { Bouts } from "./bouts.ts";
 import type { Bus } from "./bus.ts";
 import type { Db } from "./db.ts";

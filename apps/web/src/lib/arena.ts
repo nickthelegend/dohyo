@@ -1,5 +1,5 @@
 /** Shared reads for the Clashy-style screens: every list here comes from the Clash and Royale contracts. */
-import { Agon, RESOLUTION, closesAt, statusOf, type Clash, type Royale } from "@agon/sdk";
+import { Agon, RESOLUTION, closesAt, statusOf, type Clash, type Royale } from "@dohyo/sdk";
 import { usePoll } from "./hooks";
 
 export const agon = new Agon();

@@ -6,7 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   REHEARSAL_SQUADS, SOCIAL_LIMITS, squadChannel, squadPoints,
   type Channel, type Invite, type InviteRecord, type Person, type SocialActions, type SquadListing, type SquadMate, type SquadRail, type SquadServer,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import { brief } from "./cards.ts";
 import { squadChannels, startReading, parseChannel, writeChannel } from "./chat.ts";
 import { account, art, isBuiltin, membersOf, only, person, presenceOf, roleIn, squadsOf, text, type Commit, type Context } from "./context.ts";

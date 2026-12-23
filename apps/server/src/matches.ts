@@ -6,7 +6,7 @@
  * Who is waiting is kept in memory, and only while one of the squad's members has its page open, so nobody is paired
  * with a squad that went home.
  */
-import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@agon/sdk";
+import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@dohyo/sdk";
 import { refuse } from "./social/errors.ts";
 import type { VaultSquad } from "./squads.ts";
 import type { Proposal, Vote } from "./store.ts";

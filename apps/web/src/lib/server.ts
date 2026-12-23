@@ -1,8 +1,8 @@
 /** The Agon server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
-import { PRODUCT } from "@agon/sdk";
+import { PRODUCT } from "@dohyo/sdk";
 
-/** Set VITE_AGON_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
-export const SERVER = (import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
+/** Set VITE_DOHYO_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
+export const SERVER = (import.meta.env.VITE_DOHYO_SERVER || import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
 
 async function j<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;

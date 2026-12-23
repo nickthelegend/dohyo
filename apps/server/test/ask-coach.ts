@@ -3,12 +3,13 @@
  * app's do: signed in, over HTTP, through the limits and the day's dollars, and its lookups read testnet. Each costs
  * money, a small part of a cent. Read the answers yourself; nothing here marks them.
  *
- *   AGON_ANTHROPIC_ENV=<file with ANTHROPIC_API_KEY> COACH_DAILY_USD=0.10 npx tsx test/ask-coach.ts <spending.db> [answers.json]
+ *   DOHYO_ANTHROPIC_ENV=<file with ANTHROPIC_API_KEY> COACH_DAILY_USD=0.10 npx tsx test/ask-coach.ts <spending.db> [answers.json]
  *
  * The spending is kept in that file, so several runs of a day share one limit.
  */
+import { oldNames } from "../../../packages/sdk/src/old-names.ts";
 import { writeFileSync } from "node:fs";
-import { Agon, squadChannel, type CoachCall } from "@agon/sdk";
+import { Agon, squadChannel, type CoachCall } from "@dohyo/sdk";
 import { USD, coachOff, dailyLimit } from "../src/coach.ts";
 import * as coach from "../src/social/coach.ts";
 import * as people from "../src/social/people.ts";
@@ -16,7 +17,10 @@ import { ADA, BO, SQUAD, World } from "./social/harness.ts";
 
 const [db, out] = process.argv.slice(2);
 if (!db) throw new Error("usage: tsx test/ask-coach.ts <spending.db> [answers.json]");
-if (process.env.AGON_ANTHROPIC_ENV) process.loadEnvFile(process.env.AGON_ANTHROPIC_ENV);
+if (process.env.DOHYO_ANTHROPIC_ENV) {
+  process.loadEnvFile(process.env.DOHYO_ANTHROPIC_ENV);
+  oldNames();
+}
 const off = coachOff();
 if (off) throw new Error(off);
 

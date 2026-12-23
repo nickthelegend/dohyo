@@ -1,9 +1,10 @@
-/** Lists what people reported, newest first: pnpm --filter @agon/server run reports */
+/** Lists what people reported, newest first: pnpm --filter @dohyo/server run reports */
+import "../../../../packages/sdk/src/old-names.ts";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
-const old = process.env.AGON_DATA ?? fileURLToPath(new URL("../../data/agon.json", import.meta.url));
+const old = process.env.DOHYO_DATA ?? fileURLToPath(new URL("../../data/agon.json", import.meta.url));
 const db = new DatabaseSync(join(dirname(old), "social.db"), { readOnly: true });
 const rows = db
   .prepare("SELECT r.at, r.by, r.who, r.why, m.channel, m.text AS said, p.text AS posted FROM reports r LEFT JOIN messages m ON m.id = r.message LEFT JOIN posts p ON p.id = r.post ORDER BY r.id DESC LIMIT 100")

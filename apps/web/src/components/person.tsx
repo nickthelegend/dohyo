@@ -1,7 +1,7 @@
 /** One person, wherever they show up: their face with where they are, following them, writing to them, and the rest in a sheet. */
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { contractUrl, type Person, type Profile } from "@agon/sdk";
+import { contractUrl, type Person, type Profile } from "@dohyo/sdk";
 import { scriptedKind } from "../lib/demo";
 import { usePoll, short } from "../lib/hooks";
 import { presenceKnown, presenceOf, social, useStore, useTalk } from "../lib/social";

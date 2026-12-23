@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Address, StrKey, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, STILL_FOR, type Day } from "@agon/sdk";
+import { DEPLOYMENT, STILL_FOR, type Day } from "@dohyo/sdk";
 import { Stillness, type Chain } from "../src/still.ts";
 
 const file = JSON.parse(readFileSync(new URL("../../../packages/sdk/test/fixtures/reflector-day.json", import.meta.url), "utf8")) as { from: number; step: number; prices: Record<string, (string | null)[]> };

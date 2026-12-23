@@ -6,7 +6,7 @@
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
   Agon, Handle, LOST_RACE, SEASON, TESTNET, fetchRound, fightSet, seasonSet, sendWithKeypair, statusOf, uncompressG1, AgonError, type GameSet, type Royale, type Tx,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 
 export interface KeeperLog {
   at: string;

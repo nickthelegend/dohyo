@@ -1,4 +1,4 @@
-import type { CoachAnswer } from "@agon/sdk";
+import type { CoachAnswer } from "@dohyo/sdk";
 import { useState } from "react";
 import { ART } from "../art";
 import { Unlock } from "../chat/Chat";

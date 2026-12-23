@@ -1,7 +1,7 @@
 /** Calling another squad out, and the answer. Both are votes of a vault, so both show who has signed. */
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { stroopsToXlm, type Clash } from "@agon/sdk";
+import { stroopsToXlm, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { nextBell } from "../lib/fight";

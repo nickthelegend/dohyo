@@ -3,7 +3,7 @@
  * nothing. The fights are whatever is there: the last ones with a winner.
  */
 import { beforeAll, expect, test } from "vitest";
-import { Agon, SEASON, TECHNIQUES, coinbaseProduct } from "@agon/sdk";
+import { Agon, SEASON, TECHNIQUES, coinbaseProduct } from "@dohyo/sdk";
 import { Bouts } from "../../src/social/bouts.ts";
 import { coinbase } from "../../src/social/coinbase.ts";
 import type { Context } from "../../src/social/context.ts";

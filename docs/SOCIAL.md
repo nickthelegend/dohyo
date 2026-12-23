@@ -16,7 +16,7 @@ Every action is signed by the chat key over the network, the site, the account, 
 - **If the chat's data can't be opened,** chat answers with a sentence that says so. The fights run in the same process and go on.
 - **In the browser** the key is made by WebCrypto as one that can be used but not read out, and is kept in IndexedDB. A browser without Ed25519 keeps a seed instead.
 - **The web-auth contract can be upgraded by its owner.** Its code hash is pinned in `WEB_AUTH`. If it changes, sign-in stops with a plain sentence until somebody has read the new code. Reading goes on, and fights don't depend on it.
-- **Sites:** `localhost` may always sign people in. Name others in `AGON_ORIGINS`, separated by commas: `https://play.example,https://b.example`. Pages at any other address may then only read. The page and the server may have different addresses: the passkey belongs to the page's, and there are no cookies. `e2e/two-addresses.ts` tries that in Chrome and in WebKit.
+- **Sites:** `localhost` may always sign people in. Name others in `DOHYO_ORIGINS`, separated by commas: `https://play.example,https://b.example`. Pages at any other address may then only read. The page and the server may have different addresses: the passkey belongs to the page's, and there are no cookies. `e2e/two-addresses.ts` tries that in Chrome and in WebKit.
 
 ### Check it yourself
 
@@ -28,7 +28,7 @@ Every action is signed by the chat key over the network, the site, the account, 
 4. A passkey signed that sign-in, on this site.
 5. The account's contract on testnet lists that passkey.
 
-`AGON_SERVER` names the server, `http://localhost:8787` by default. For a squad's channel or a DM, save the proof as a file and give the file instead of the number. In code it is `verifyProof` in the SDK. Without step 5 a server could make up a passkey, so `checkProof`, the part that works offline, isn't enough.
+`DOHYO_SERVER` names the server, `http://localhost:8787` by default. For a squad's channel or a DM, save the proof as a file and give the file instead of the number. In code it is `verifyProof` in the SDK. Without step 5 a server could make up a passkey, so `checkProof`, the part that works offline, isn't enough.
 
 What a proof can't show: the time is the one the author's app wrote down, and that it was right within two minutes is the server's word. A passkey its owner has taken off the account no longer counts. Deleted messages, the bot's, the coach's, and those from before sign-in existed have no proof.
 
@@ -78,7 +78,7 @@ The body is `{type, body, key, at, nonce, sig}`. Types are in `SocialActions`.
 | `post.send`, `post.like`, `post.delete` | | a call carries a fight or bet of its author's own, or none; an answer carries none |
 | `taunt.throw` | signed in | only while the fight is on; seen by whoever watches it |
 | `goal.done {goal}` | signed in | one of today's goals, see [below](#three-goals-a-day) |
-| `report` | | `pnpm --filter @agon/server run reports` lists them |
+| `report` | | `pnpm --filter @dohyo/server run reports` lists them |
 | `squad.edit`, `channel.add`, `channel.edit`, `channel.remove` | captain | five channels more than `#general`, `#calls` and `#wars` |
 | `invite.make`, `invite.revoke`, `friend.remove` | captain | only a hash of a code is kept; a removed friend needs a newer invite |
 | `squad.join`, `squad.leave` | friends | |
@@ -191,4 +191,4 @@ One connection of server-sent events, read with `fetch` so that the token stays 
 ## Tests
 
 - `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`, `moves.json`), so these tests claim nothing about the live network.
-- `pnpm --filter @agon/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `AGON_FOUND_SQUAD=1` it also founds a squad, fills its seats and attacks its vote: a stranger proposes, rubbish instead of a signature, a member's own key for another call, somebody else's good signature. Then the vote pays 1.25 XLM out of the vault, which the bot has to tell. It takes two people for a payment, and one and a bot for a fight. That squad stays on testnet.
+- `pnpm --filter @dohyo/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `DOHYO_FOUND_SQUAD=1` it also founds a squad, fills its seats and attacks its vote: a stranger proposes, rubbish instead of a signature, a member's own key for another call, somebody else's good signature. Then the vote pays 1.25 XLM out of the vault, which the bot has to tell. It takes two people for a payment, and one and a bot for a fight. That squad stays on testnet.

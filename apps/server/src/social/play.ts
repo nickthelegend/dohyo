@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { SOCIAL_LIMITS, TESTNET, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@agon/sdk";
+import { SOCIAL_LIMITS, TESTNET, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@dohyo/sdk";
 import { only, type Commit } from "./context.ts";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";

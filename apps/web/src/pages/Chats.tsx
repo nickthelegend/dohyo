@@ -5,7 +5,7 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { DM_NOTE, SOCIAL_LIMITS, type Dm } from "@agon/sdk";
+import { DM_NOTE, SOCIAL_LIMITS, type Dm } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { short, useMedia, useNow } from "../lib/hooks";
 import { chatWith, useProfile } from "../lib/people";

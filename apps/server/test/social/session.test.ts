@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import { beforeEach, expect, test } from "vitest";
-import { signedBytes, type Signed } from "@agon/sdk";
+import { signedBytes, type Signed } from "@dohyo/sdk";
 import { Db } from "../../src/social/db.ts";
 import { CLOCK_SLACK, KEY_LIFE, SignIn, TOKEN_LIFE, allowedHomes, type Viewer } from "../../src/social/sign-in.ts";
 

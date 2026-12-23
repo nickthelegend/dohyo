@@ -4,13 +4,14 @@
  *
  *   pnpm write:deployment
  *
- * AGON_DEPLOYMENT=rehearsal takes deployments/rehearsal.json instead, for trying a change of contracts on testnet with
+ * DOHYO_DEPLOYMENT=rehearsal takes deployments/rehearsal.json instead, for trying a change of contracts on testnet with
  * addresses of its own (e2e/rehearsal.ts). Nobody else sets that, and a unit test fails if its result is ever committed.
  */
+import "../packages/sdk/src/old-names.ts";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-export const DEPLOYMENTS = fileURLToPath(new URL(`../deployments/${process.env.AGON_DEPLOYMENT === "rehearsal" ? "rehearsal" : "testnet"}.json`, import.meta.url));
+export const DEPLOYMENTS = fileURLToPath(new URL(`../deployments/${process.env.DOHYO_DEPLOYMENT === "rehearsal" ? "rehearsal" : "testnet"}.json`, import.meta.url));
 export const OUT = fileURLToPath(new URL("../packages/sdk/src/deployment.ts", import.meta.url));
 const GAMES = ["clash", "rooms", "royale", "season"] as const;
 

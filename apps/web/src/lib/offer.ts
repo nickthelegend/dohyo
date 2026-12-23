@@ -3,7 +3,7 @@
  * that is a tie, so the server measures the last day every hour (packages/sdk/src/still.ts) and turns away the same
  * choices. Until it has answered, only the coins are offered.
  */
-import { lengthFor, market, moves, STILL_FOR, type Still } from "@agon/sdk";
+import { lengthFor, market, moves, STILL_FOR, type Still } from "@dohyo/sdk";
 
 /** Five minutes to an hour, in rounds of five. */
 export const LENGTHS = [1, 2, 3, 6, 12];

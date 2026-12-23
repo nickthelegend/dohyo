@@ -6,12 +6,13 @@
  *   pnpm verify:message 123                 a message in a room, a clash or a royale
  *   pnpm verify:message proof.json          a saved answer of GET /social/messages/<id>/proof, for squads and DMs
  *
- * AGON_SERVER is the game server, http://localhost:8787 by default. Exits 1 if anything doesn't hold.
+ * DOHYO_SERVER is the game server, http://localhost:8787 by default. Exits 1 if anything doesn't hold.
  */
+import "../packages/sdk/src/old-names.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { SocialClient, memorySessions, verifyProof, type MessageProof } from "../packages/sdk/src/index.ts";
 
-const SERVER = process.env.AGON_SERVER ?? "http://localhost:8787";
+const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:8787";
 const what = process.argv[2] ?? "";
 if (!/^\d+$/.test(what) && !existsSync(what)) {
   console.error("Usage: pnpm verify:message <message number>   or   pnpm verify:message <proof.json>");

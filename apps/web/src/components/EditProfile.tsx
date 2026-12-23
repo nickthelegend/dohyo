@@ -1,6 +1,6 @@
 /** Your face, name and a few words. Signed by the chat key, so nobody else can set them. */
 import { useState } from "react";
-import { SOCIAL_LIMITS, cleanName, cleanText } from "@agon/sdk";
+import { SOCIAL_LIMITS, cleanName, cleanText } from "@dohyo/sdk";
 import { LOOKS, PLAYABLE, asDrawn, faceOf, pictureOf } from "../fighters";
 import { usePicture } from "../lib/names";
 import { store, useStore, useTalk, useUnlock } from "../lib/social";

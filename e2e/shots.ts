@@ -3,8 +3,9 @@
  * with them (horizontal overflow, words cut off or out of their box, console and page errors, contrast, text size, touch targets). The signed-in pass creates one real passkey
  * account on testnet with Chrome's virtual authenticator.
  *
- *   AGON_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--dpr=2]
+ *   DOHYO_WEB=http://localhost:5190 npx tsx e2e/shots.ts <out-dir> [--only=home,play] [--signed-in] [--widths=1440,390] [--dpr=2]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { AUDIT } from "./audit.ts";
@@ -12,7 +13,7 @@ import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error("usage: tsx e2e/shots.ts <out-dir> [--only=a,b] [--signed-in]");
 mkdirSync(out, { recursive: true });
@@ -20,7 +21,7 @@ const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.sl
 const only = arg("only")?.split(",");
 const signedIn = process.argv.includes("--signed-in");
 const widths = (arg("widths") ?? "1440,390").split(",").map(Number);
-const SQUAD = arg("squad") ?? process.env.AGON_SHOT_SQUAD ?? "";
+const SQUAD = arg("squad") ?? process.env.DOHYO_SHOT_SQUAD ?? "";
 
 const ROUTES: [string, string][] = [
   ["landing", "/"],

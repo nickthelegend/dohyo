@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { SocialClient, checkSignature, memorySessions } from "@agon/sdk";
+import { SocialClient, checkSignature, memorySessions } from "@dohyo/sdk";
 import { ADA, BO, CY, NIA, World, quiet } from "./harness.ts";
 
 const GENERAL = "squad:1:general";

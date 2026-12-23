@@ -4,7 +4,7 @@
  * the same measurement; the relay asks `refusal` before it pays for a call that chooses a coin.
  */
 import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { Agon, AgonError, FIGHT_MARKETS, FIGHT_ROUNDS, RESOLUTION, STILL_FOR, gameAt, canFight, lengthFor, measure, market, moves, type Day, type Still } from "@agon/sdk";
+import { Agon, AgonError, FIGHT_MARKETS, FIGHT_ROUNDS, RESOLUTION, STILL_FOR, gameAt, canFight, lengthFor, measure, market, moves, type Day, type Still } from "@dohyo/sdk";
 
 const HOUR = 3_600_000;
 const DAY = 86_400;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { NOTICE_KINDS, dmChannel, squadChannel, type Notice, type NoticeKind } from "@agon/sdk";
+import { NOTICE_KINDS, dmChannel, squadChannel, type Notice, type NoticeKind } from "@dohyo/sdk";
 
 // Only who is signed in matters here, not the connection to the server.
 const store = vi.hoisted(() => ({ account: "GME" as string | null }));

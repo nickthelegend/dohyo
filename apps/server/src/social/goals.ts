@@ -1,5 +1,5 @@
 /** The day's three goals: who did which. What they are and what they change is in the SDK (goals.ts). */
-import { GOALS, goalDay, goalLevel, goalsOf, type GoalId, type GoalLevel, type Goals, type SocialActions } from "@agon/sdk";
+import { GOALS, goalDay, goalLevel, goalsOf, type GoalId, type GoalLevel, type Goals, type SocialActions } from "@dohyo/sdk";
 import { only, type Commit, type Context } from "./context.ts";
 import { refuse } from "./errors.ts";
 

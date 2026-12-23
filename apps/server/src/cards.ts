@@ -2,7 +2,7 @@
  * Share cards: an SVG fight card rendered from the clash as stored on chain, in the app's palette
  * (near-black, electric cyan corner A, marble corner B, laurel gold for the winner). Scores are green when positive and red when negative.
  */
-import { Agon, PRODUCT, scorePct, statusOf, stroopsToXlm, formatUsd } from "@agon/sdk";
+import { Agon, PRODUCT, scorePct, statusOf, stroopsToXlm, formatUsd } from "@dohyo/sdk";
 
 const agon = new Agon();
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

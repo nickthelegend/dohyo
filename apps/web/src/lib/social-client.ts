@@ -1,4 +1,4 @@
-import { SocialClient } from "@agon/sdk";
+import { SocialClient } from "@dohyo/sdk";
 import { SERVER, type SquadMatch, type SquadWaiting } from "./server";
 
 /** This page's one connection to the social server. */

@@ -4,7 +4,7 @@
  * Only the last trade of each second is kept. Answers are saved as Coinbase wrote them.
  */
 import { writeFileSync } from "node:fs";
-import { PARTY_COINS } from "@agon/sdk";
+import { PARTY_COINS } from "@dohyo/sdk";
 
 const API = "https://api.exchange.coinbase.com";
 const get = async (path: string) => {

@@ -1,5 +1,5 @@
 {
-  "name": "@agon/sdk",
+  "name": "@dohyo/sdk",
   "version": "0.1.0",
   "description": "TypeScript SDK for Agon: Clash, Rooms and Royale contracts, Reflector reads, drand, passkey accounts.",
   "license": "MIT",

@@ -3,10 +3,11 @@
  * It makes its own throwaway account from friendbot, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
- *   pnpm solo             AGON_SERVER=http://localhost:5190 by default
+ *   pnpm solo             DOHYO_SERVER=http://localhost:5190 by default
  *
  * Prints and saves every transaction hash, and how long the house took to answer.
  */
+import "../packages/sdk/src/old-names.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
@@ -16,7 +17,7 @@ import {
 import { noteScriptAccount } from "./lib.ts";
 import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
-const SERVER = process.env.AGON_SERVER ?? "http://localhost:5190";
+const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:5190";
 const XLM = 10_000_000n;
 const now = () => Math.floor(Date.now() / 1000);
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));

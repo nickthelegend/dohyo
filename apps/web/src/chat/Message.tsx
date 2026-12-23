@@ -2,7 +2,7 @@
 import { ART } from "../art";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { PRODUCT, QUICK_REACTIONS, type SquadRole } from "@agon/sdk";
+import { PRODUCT, QUICK_REACTIONS, type SquadRole } from "@dohyo/sdk";
 import { social, type Shown } from "../lib/social";
 import { KindTag, TxLink } from "../components/common";
 import { Avatar } from "../components/ui";

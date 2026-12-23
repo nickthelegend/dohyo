@@ -1,10 +1,11 @@
 /** Probe: one passkey account end to end (create, deposit, session key). Prints the activity list. */
+import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 page.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 300)); });

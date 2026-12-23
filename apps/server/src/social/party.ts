@@ -3,7 +3,7 @@
  * The table lives in memory and moves by `tick`; the database keeps its last state, for the card in the channel.
  */
 import { randomInt } from "node:crypto";
-import { PARTY, PARTY_COINS, SOCIAL_LIMITS, type Party, type PartyCard, type PartyRound, type SocialActions } from "@agon/sdk";
+import { PARTY, PARTY_COINS, SOCIAL_LIMITS, type Party, type PartyCard, type PartyRound, type SocialActions } from "@dohyo/sdk";
 import type { Conn } from "./bus.ts";
 import { keep } from "./cards.ts";
 import { mayRead, mustRead, scopeOf } from "./chat.ts";

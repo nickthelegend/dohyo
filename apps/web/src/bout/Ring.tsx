@@ -3,7 +3,7 @@
  * stands there, where the fight is and how far ahead somebody is; it never works out who won.
  */
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react";
-import type { GoalLevel } from "@agon/sdk";
+import type { GoalLevel } from "@dohyo/sdk";
 import type { Wrestler } from "../fighters";
 import { feel, feelOn, setFeel } from "../lib/feel";
 import { emOf, fit } from "../lib/fit";

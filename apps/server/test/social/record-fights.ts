@@ -4,7 +4,7 @@
  * The candles are saved as Coinbase wrote them.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { coinbaseProduct } from "@agon/sdk";
+import { coinbaseProduct } from "@dohyo/sdk";
 import type { ClashFact } from "../../src/social/facts.ts";
 
 const FIGHTS = ["1", "3", "9", "11", "15", "50", "61", "62", "71", "76", "85"];

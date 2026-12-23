@@ -4,7 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { PULL, squadChannel, type Day } from "@agon/sdk";
+import { PULL, squadChannel, type Day } from "@dohyo/sdk";
 import type { ClashFact } from "../../src/social/facts.ts";
 import { coinbase } from "../../src/social/coinbase.ts";
 import { ADA, BO, MILON, SQUAD, World, quiet, recorded } from "./harness.ts";

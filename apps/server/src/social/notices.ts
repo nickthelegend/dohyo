@@ -1,5 +1,5 @@
 /** Notifications. Only for people who have signed in here, and never from somebody they blocked or muted. */
-import type { Notice, NoticeKind } from "@agon/sdk";
+import type { Notice, NoticeKind } from "@dohyo/sdk";
 import { blocks, mutes, person, type Context } from "./context.ts";
 
 interface NoticeRow {

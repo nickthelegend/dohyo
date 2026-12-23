@@ -1,7 +1,7 @@
 /** What a goal leaves on any page it is reached on: a star on the tab that leads to the card, and a little salt. */
 import { useEffect, useRef, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
-import type { GoalId, GoalLevel } from "@agon/sdk";
+import type { GoalId, GoalLevel } from "@dohyo/sdk";
 import { useGoals } from "../lib/goals";
 import { handful, saltOf } from "./salt";
 import "./goals.css";

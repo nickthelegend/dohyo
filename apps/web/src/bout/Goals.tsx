@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useInView, useReducedMotion } from "motion/react";
-import { GOAL_LEVELS, goalDay, goalLevel, goalsOf, type Clash, type GoalId, type GoalLevel } from "@agon/sdk";
+import { GOAL_LEVELS, goalDay, goalLevel, goalsOf, type Clash, type GoalId, type GoalLevel } from "@dohyo/sdk";
 import { pic } from "../art";
 import { useJoin } from "../components/join";
 import { Sheet } from "../components/sheet";

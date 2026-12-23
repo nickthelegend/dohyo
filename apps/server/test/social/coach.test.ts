@@ -9,7 +9,7 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { squadChannel } from "@agon/sdk";
+import { squadChannel } from "@dohyo/sdk";
 import { DAILY_MOST, USD, costOf, dailyLimit } from "../../src/coach.ts";
 import * as coach from "../../src/social/coach.ts";
 import { row } from "../../src/social/chat.ts";

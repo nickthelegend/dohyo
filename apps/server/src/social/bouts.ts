@@ -3,7 +3,7 @@
  * this brings them the minutes between the two bells from Coinbase, the size of the ring from Reflector's last day, and
  * the winner and the scores from the contract. It never decides who won and nothing is paid by it.
  */
-import { PULL, RESOLUTION, SEASON, cardOf, coinbaseProduct, fightPath, pullOf, technique, type Bout, type Day, type TechniqueId, type Tournament } from "@agon/sdk";
+import { PULL, RESOLUTION, SEASON, cardOf, coinbaseProduct, fightPath, pullOf, technique, type Bout, type Day, type TechniqueId, type Tournament } from "@dohyo/sdk";
 import type { Prices } from "./coinbase.ts";
 import type { Context } from "./context.ts";
 import type { ClashFact } from "./facts.ts";

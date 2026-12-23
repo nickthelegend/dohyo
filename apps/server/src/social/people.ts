@@ -2,7 +2,7 @@
 import {
   NOTICE_KINDS, SOCIAL_LIMITS, cleanName, dmChannel,
   type Dm, type FollowState, type NameNo, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
-} from "@agon/sdk";
+} from "@dohyo/sdk";
 import { brief, clashCard } from "./cards.ts";
 import { mayRead, parseChannel, writeChannel } from "./chat.ts";
 import { account, apart, art, blocks, count, follows, knows, mutes, nameOf, only, person, squadsOf, text, yes, type Commit, type Context } from "./context.ts";
@@ -202,7 +202,7 @@ export function report(x: Context, viewer: string, b: In<"report">): Commit<{ ok
     if (message && (!m || m.author !== who || !mayRead(x, m.channel, viewer))) refuse("NOT_FOUND", "That message isn't theirs.");
     if (post && x.db.get<{ author: string }>("SELECT author FROM posts WHERE id = ?", post)?.author !== who) refuse("NOT_FOUND", "That post isn't theirs.");
     x.db.run("INSERT INTO reports (by, who, why, message, post, at) VALUES (?, ?, ?, ?, ?, ?)", viewer, who, why, message, post, Date.now());
-    console.log("[social] a report came in: pnpm --filter @agon/server run reports");
+    console.log("[social] a report came in: pnpm --filter @dohyo/server run reports");
     return { ok: true };
   };
 }

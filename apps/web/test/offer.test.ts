@@ -1,7 +1,7 @@
 /** What the pickers offer, on the recorded day (packages/sdk/test/unit/still.test.ts has the rule itself). */
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { FIGHT_MARKETS, STILL_FOR, measure, type Day } from "@agon/sdk";
+import { FIGHT_MARKETS, STILL_FOR, measure, type Day } from "@dohyo/sdk";
 import { LENGTHS, notToday, offerOf } from "../src/lib/offer";
 
 const file = JSON.parse(readFileSync(new URL("../../../packages/sdk/test/fixtures/reflector-day.json", import.meta.url), "utf8")) as { from: number; step: number; prices: Record<string, (string | null)[]> };

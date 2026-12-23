@@ -6,7 +6,7 @@
  */
 import type { Cut, Look } from "./cut";
 import type { Pose } from "../fighters";
-import type { GoalLevel } from "@agon/sdk";
+import type { GoalLevel } from "@dohyo/sdk";
 import { handful, saltOf } from "./salt";
 
 const W = 1536;

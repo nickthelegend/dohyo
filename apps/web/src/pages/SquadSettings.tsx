@@ -2,7 +2,7 @@
 import { ART, BANNERS, CRESTS } from "../art";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { SOCIAL_LIMITS, type Channel, type SquadServer } from "@agon/sdk";
+import { SOCIAL_LIMITS, type Channel, type SquadServer } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { social, store } from "../lib/social";
 import { usePoll } from "../lib/hooks";

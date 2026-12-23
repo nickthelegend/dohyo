@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm --filter @agon/sdk run build && pnpm --filter @agon/web run build",
+  "buildCommand": "pnpm --filter @dohyo/sdk run build && pnpm --filter @dohyo/web run build",
   "outputDirectory": "apps/web/dist",
   "rewrites": [{ "source": "/((?!api/|assets/|art/).*)", "destination": "/index.html" }],
   "headers": [

@@ -9,8 +9,8 @@ cd "$(dirname "$0")/.."
 [ ! -e "$to" ] || { echo "$to exists already. Name a new one."; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "There are changes here that no commit has."; exit 1; }
 commit=$(git rev-parse HEAD)
-pnpm --filter @agon/sdk run build
-VITE_AGON_SERVER=$server pnpm --filter @agon/web run build
+pnpm --filter @dohyo/sdk run build
+VITE_DOHYO_SERVER=$server pnpm --filter @dohyo/web run build
 mkdir -p "$to"
 cp -R apps/web/dist/. "$to/"
 cp deploy/vercel.json "$to/vercel.json"

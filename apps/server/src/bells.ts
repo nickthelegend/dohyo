@@ -3,7 +3,7 @@
  * nobody may open, join, bet or pick once four of them are left (JOIN_LEAD).
  */
 import { Address, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { Agon, AgonError, JOIN_LEAD, currentSet, gameAt, roundSet, seasonSet, server } from "@agon/sdk";
+import { Agon, AgonError, JOIN_LEAD, currentSet, gameAt, roundSet, seasonSet, server } from "@dohyo/sdk";
 
 /** What a call goes into: its opening bell, or the number of the fight that has it. `forBot`: a new fight that a bot is to answer. */
 export type Entry = { bell: number; forBot?: boolean } | { kind: "clash" | "royale"; id: bigint };

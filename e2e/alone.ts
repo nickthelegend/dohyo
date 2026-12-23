@@ -6,6 +6,7 @@
  *   pnpm start                       (in another terminal)
  *   pnpm test:browser [--shots=dir] [--width=390]
  */
+import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
@@ -13,7 +14,7 @@ import { noteScriptAccount } from "../scripts/lib.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
-const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const arg = (k: string) => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3);
 const shots = arg("shots");
 const width = Number(arg("width") ?? 1440);

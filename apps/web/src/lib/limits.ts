@@ -1,5 +1,5 @@
 /** The limits a player sets for themselves, asked before the passkey prompt. The relay counts and asks again. */
-import { playRefusal } from "@agon/sdk";
+import { playRefusal } from "@dohyo/sdk";
 import { store } from "./social";
 import { social } from "./social-client";
 

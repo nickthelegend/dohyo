@@ -2,7 +2,7 @@
  * Coinbase's public prices, for the party game's points and for the name of how a fight was won (bouts.ts). No key. Who
  * wins a fight or a room and what it pays is decided by Reflector on chain, and nothing here comes near that.
  */
-import type { Minute } from "@agon/sdk";
+import type { Minute } from "@dohyo/sdk";
 
 export interface Prices {
   /** The last trade at or before a moment, as Coinbase writes it. Null if it didn't trade in the last hour before it. */

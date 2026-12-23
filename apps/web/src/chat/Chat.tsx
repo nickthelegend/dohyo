@@ -5,7 +5,7 @@
 import { pic } from "../art";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { QUICK_REACTIONS, type Person, type SquadMate } from "@agon/sdk";
+import { QUICK_REACTIONS, type Person, type SquadMate } from "@dohyo/sdk";
 import { social, store, useStore, useThread, useUnlock, type Shown } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "../components/common";

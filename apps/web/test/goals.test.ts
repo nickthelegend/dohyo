@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GOALS, goalDay, goalLevel, goalsOf, type GoalId, type Goals } from "@agon/sdk";
+import { GOALS, goalDay, goalLevel, goalsOf, type GoalId, type Goals } from "@dohyo/sdk";
 import { NO_DAY, after, untilNext } from "../src/lib/goal-day";
 import { SALT, handful, saltOf } from "../src/bout/salt";
 

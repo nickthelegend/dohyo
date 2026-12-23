@@ -1,6 +1,6 @@
 /** Opening a clash, the same way from Home, the lobby and a rematch. */
 import { useNavigate } from "react-router-dom";
-import { JOIN_LEAD, RESOLUTION, market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@agon/sdk";
+import { JOIN_LEAD, RESOLUTION, market, nextBoundary, resultOf, xlmToStroops, type Clash, type Side } from "@dohyo/sdk";
 import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";

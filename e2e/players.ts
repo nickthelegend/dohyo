@@ -1,4 +1,5 @@
 /** The players of a scripted run: passkey accounts in their own browsers, and what each of them does with the chat. */
+import "../packages/sdk/src/old-names.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { SocialClient, memorySessions } from "../packages/sdk/dist/index.js";
@@ -6,7 +7,7 @@ import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
-export const WEB = process.env.AGON_WEB ?? "http://localhost:5190";
+export const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 export const out = process.argv[2];
 if (!out || out.startsWith("--")) throw new Error(`usage: tsx ${process.argv[1]} <out-dir> [--keep=<file>]`);
 const keep = process.argv.find((a) => a.startsWith("--keep="))?.slice(7);
@@ -47,7 +48,7 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
     await page.getByRole("button", { name: "I already have a passkey" }).click();
     await waitText(page, "Room wallet", 90_000);
     say(name, `back as ${had.address}`);
-    const called = (await new SocialClient({ server: process.env.AGON_SERVER ?? `${WEB}/api`, sessions: memorySessions() }).profile(had.address).catch(() => null))?.name;
+    const called = (await new SocialClient({ server: process.env.DOHYO_SERVER ?? `${WEB}/api`, sessions: memorySessions() }).profile(had.address).catch(() => null))?.name;
     return { name: called || name, page, address: had.address, approvals };
   }
   const called = await freeName(WEB, name);

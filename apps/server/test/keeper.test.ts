@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEASON_ERRORS, SentError, WALLET_LIMIT, explain, plan } from "@agon/sdk";
+import { SEASON_ERRORS, SentError, WALLET_LIMIT, explain, plan } from "@dohyo/sdk";
 import { isFinal } from "../src/keeper.ts";
 
 const failure = (fn: () => unknown) => {

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { canAccept, closesAt, stroopsToXlm, type BetCard, type ClashCard, type Post } from "@agon/sdk";
+import { canAccept, closesAt, stroopsToXlm, type BetCard, type ClashCard, type Post } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { clock, useNow } from "../lib/hooks";

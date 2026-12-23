@@ -1,4 +1,4 @@
-import type { SocialErrorCode } from "@agon/sdk";
+import type { SocialErrorCode } from "@dohyo/sdk";
 
 const STATUS: Record<SocialErrorCode, number> = {
   SIGN_IN: 401, TOKEN_EXPIRED: 401, KEY_EXPIRED: 401, BAD_SIGNATURE: 401, REPLAYED: 409, CLOCK: 400, NOT_ALLOWED: 403, BLOCKED: 403, NOT_FOUND: 404,

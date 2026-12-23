@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Party, PartyRound } from "@agon/sdk";
+import type { Party, PartyRound } from "@dohyo/sdk";
 import { later } from "../src/lib/party";
 
 const seat = (address: string, ready = true) => ({ address, name: address, ready, here: true, points: 0 });

@@ -1,4 +1,4 @@
-import type { GoalLevel } from "@agon/sdk";
+import type { GoalLevel } from "@dohyo/sdk";
 
 /**
  * The salt somebody throws before the bell, by how many small goals they ever finished: white, pink, blue, then both at

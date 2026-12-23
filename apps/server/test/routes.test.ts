@@ -25,7 +25,7 @@ beforeAll(async () => {
     });
   });
   base = `http://127.0.0.1:${port}`;
-  const env = { ...process.env, AGON_SERVER_PORT: String(port), AGON_DATA: file, AGON_KEYS: join(dir, "keys.json"), AGON_HOUSE: "off", AGON_KEEPER: "off", AGON_COMMIT: "abc1234", AGON_ORIGINS: "https://play.example", AGON_PROXY: "on", AGON_WEB_DIST: "", ANTHROPIC_API_KEY: "", AGON_ANTHROPIC_ENV: "", COACH_DAILY_USD: "" };
+  const env = { ...process.env, DOHYO_SERVER_PORT: String(port), DOHYO_DATA: file, DOHYO_KEYS: join(dir, "keys.json"), DOHYO_HOUSE: "off", DOHYO_KEEPER: "off", DOHYO_COMMIT: "abc1234", DOHYO_ORIGINS: "https://play.example", DOHYO_PROXY: "on", DOHYO_WEB_DIST: "", ANTHROPIC_API_KEY: "", DOHYO_ANTHROPIC_ENV: "", COACH_DAILY_USD: "" };
   main = spawn(process.execPath, ["--import", "./test/no-network.mjs", "--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
   for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (log += d));
   for (const end = Date.now() + 20_000; !log.includes(`server on :${port}`); await new Promise((r) => setTimeout(r, 50))) if (Date.now() > end || main.exitCode !== null) throw new Error(`the server didn't start:\n${log}`);

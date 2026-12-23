@@ -3,7 +3,7 @@
  * to the button fits one screen; on a desk the chart takes two thirds and the rest stands beside it.
  */
 import type { ReactNode } from "react";
-import { FIGHT_MARKETS } from "@agon/sdk";
+import { FIGHT_MARKETS } from "@dohyo/sdk";
 import { clock, useNow } from "../lib/hooks";
 import { useNowPrices, useQuote, useOffer } from "../lib/prices";
 import { PriceChart, Quote, type Bet } from "./PriceChart";

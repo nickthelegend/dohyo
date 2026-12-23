@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { EACH, FIRST_FIGHT, MOST, STROOPS, VISITORS, WALLET_LIMIT, fightCost, fightsLeft, reserveOf, type Payer } from "@agon/sdk";
+import { EACH, FIRST_FIGHT, MOST, STROOPS, VISITORS, WALLET_LIMIT, fightCost, fightsLeft, reserveOf, type Payer } from "@dohyo/sdk";
 import { Reserve } from "../src/reserve.ts";
 
 const who: Record<Payer, string> = { relay: "R", keeper: "K", talos: "T" };

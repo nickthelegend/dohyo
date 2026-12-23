@@ -7,12 +7,13 @@
  *
  *   pnpm tsx scripts/probe-account.ts        (needs the server on :8787)
  */
+import "../packages/sdk/src/old-names.ts";
 import { Address, Keypair, Operation, TransactionBuilder, hash, rpc, xdr, scValToNative } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import { Agon, TESTNET, credentialAddress, ruleIdsFor, hostCall, relay, contractId, xlmToStroops } from "../packages/sdk/src/index.ts";
 import { identity, server, submit } from "./lib.ts";
 
-const RELAY = process.env.AGON_RELAY ?? "http://localhost:8787/relay";
+const RELAY = process.env.DOHYO_RELAY ?? "http://localhost:8787/relay";
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const deployer = identity("deployer");
 const owner = Keypair.random();
@@ -75,6 +76,6 @@ await viaRelay(account, (await agon.rooms.deposit(account, xlmToStroops("5"))).b
 // 4. bet 1 XLM, signed by the owner key under the default rule
 const now = Math.floor(Date.now() / 1000);
 const lock = now - (now % 300) + 300;
-const room = Number(process.env.AGON_ROOM ?? 1);
+const room = Number(process.env.DOHYO_ROOM ?? 1);
 await viaRelay(account, (await agon.rooms.bet(account, room, lock, true, xlmToStroops("1"))).built!, ownerSigner, 0, "bet (owner)");
 console.log("smart-account deposit + bet through the relay ok");

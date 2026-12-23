@@ -1,5 +1,5 @@
 /** One day's goals as they change. Pure, so the tests can walk through a day. */
-import type { GoalId, Goals } from "@agon/sdk";
+import type { GoalId, Goals } from "@dohyo/sdk";
 
 export interface Day {
   goals: Goals | null;

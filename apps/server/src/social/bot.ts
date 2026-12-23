@@ -2,8 +2,8 @@
  * The squad's bot, and the notifications that come from the chain. It says only what the contracts say, each thing
  * once, with the transaction where there is one. It never posts for the house's own fights.
  */
-import type { CardRef } from "@agon/sdk";
-import { exactXlm, gameAt, squadChannel } from "@agon/sdk";
+import type { CardRef } from "@dohyo/sdk";
+import { exactXlm, gameAt, squadChannel } from "@dohyo/sdk";
 import { keep } from "./cards.ts";
 import { scopeOf } from "./chat.ts";
 import { nameOf, type Context } from "./context.ts";

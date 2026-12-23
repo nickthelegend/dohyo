@@ -9,7 +9,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair } from "@stellar/stellar-sdk";
-import { SocialClient, memorySessions, signedBytes, type Signed, type SocialEvent } from "@agon/sdk";
+import { SocialClient, memorySessions, signedBytes, type Signed, type SocialEvent } from "@dohyo/sdk";
 import { Db } from "../../src/social/db.ts";
 import { Social, type SocialSetup } from "../../src/social/index.ts";
 import { KEY_LIFE } from "../../src/social/sign-in.ts";

@@ -7,7 +7,7 @@ import { xdr, type Keypair } from "@stellar/stellar-sdk";
 import { OUTDATED, outdated } from "./bells.ts";
 import type { RelayResult } from "./relay.ts";
 import { refuse } from "./social/errors.ts";
-import { botSpent } from "@agon/sdk";
+import { botSpent } from "@dohyo/sdk";
 import { THRESHOLD, WRONG, addedSignature, botFollows, rulesOf, signWithKey, stakeOf, tooBig, unsigned, voteKind, withSignature, type VaultSquad } from "./squads.ts";
 import type { Proposal, Store, Vote } from "./store.ts";
 

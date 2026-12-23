@@ -138,11 +138,11 @@ pnpm test:browser    # with pnpm start running: one person plays every mode alon
 
 | You want | Do this |
 |---|---|
-| A fixed port | `AGON_PORT=8080 pnpm start` |
+| A fixed port | `DOHYO_PORT=8080 pnpm start` |
 | The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day, at $4 at the latest |
-| No house bots | `AGON_HOUSE=off pnpm start` |
+| No house bots | `DOHYO_HOUSE=off pnpm start` |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
-| Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `AGON_SERVER_PORT=8797 pnpm run server` and `AGON_WEB_PORT=5191 VITE_AGON_SERVER=http://localhost:8797 pnpm dev` |
+| Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `DOHYO_SERVER_PORT=8797 pnpm run server` and `DOHYO_WEB_PORT=5191 VITE_DOHYO_SERVER=http://localhost:8797 pnpm dev` |
 | Three browsers playing each other | `pnpm demo`, with Dohyo running |
 | To rebuild or redeploy the contracts | Rust with the `wasm32v1-none` target and the Stellar CLI (30.1), then `pnpm build:contracts` and `pnpm deploy:testnet` |
 
@@ -152,8 +152,8 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 
 Nothing is hosted yet. Both halves are ready:
 
-- **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `AGON_PROXY=on`.
-- **Page and server apart:** `bash deploy/page.sh <new folder> <server address>` builds the page of the commit that is checked out, looks through it for keys, and says how to upload it. [deploy/docker-compose.yml](deploy/docker-compose.yml) runs the server alone, behind Traefik. The server has to know the page's address (`AGON_ORIGINS`), and passkeys belong to that address for good. `npx tsx e2e/as-online.ts <page folder> -- <test>` runs any browser test at that address before the page is there.
+- **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `DOHYO_PROXY=on`.
+- **Page and server apart:** `bash deploy/page.sh <new folder> <server address>` builds the page of the commit that is checked out, looks through it for keys, and says how to upload it. [deploy/docker-compose.yml](deploy/docker-compose.yml) runs the server alone, behind Traefik. The server has to know the page's address (`DOHYO_ORIGINS`), and passkeys belong to that address for good. `npx tsx e2e/as-online.ts <page folder> -- <test>` runs any browser test at that address before the page is there.
 
 ## Layout
 
@@ -163,7 +163,7 @@ contracts/rooms      Up/Down rounds, room wallet, leaderboard      13 tests
 contracts/royale     drand-dealt knockout                          13 tests
 contracts/season     weekly points, prize pot, payouts             21 tests
 contracts/squads     squad registry, invites, vault deployer       12 tests
-packages/sdk         @agon/sdk: typed reads and builders, oracle, drand, relay helpers, events
+packages/sdk         @dohyo/sdk: typed reads and builders, oracle, drand, relay helpers, events
 apps/server          serves the app; fee relay, keeper, house bots, squad votes and pairing, chat, cards, coach
 apps/web             React and Vite app
 scripts              start, deploy, proof, Horizon check, solo run, squad against squad, season close
@@ -248,7 +248,7 @@ Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63T
 
 ### Re-run, Dec 18 2026 (after the web motion commit)
 
-`AGON_WEB=http://localhost:5202 pnpm demo`, 04:52 to 05:10 UTC, against a production build of the web app. Players: Ada `CCOVCR7C…6UMZ`, Bo `CB5CS3DU…4CVHO`, Cy `CA5EL35B…LLFM4`. Every step passed; each hash below is `successful` on Horizon. An earlier attempt the same morning (04:42) stopped at the demo script's own check after the vault was funded: the check looked for "5.00 XLM" with a space, and the Clashy-layout vault card renders "5.00" and "XLM" in separate spans. The check now accepts both; the transactions of that attempt (clash #6, royale #3, a second vault) are real and are in `deployments/proof.json` too.
+`DOHYO_WEB=http://localhost:5202 pnpm demo`, 04:52 to 05:10 UTC, against a production build of the web app. Players: Ada `CCOVCR7C…6UMZ`, Bo `CB5CS3DU…4CVHO`, Cy `CA5EL35B…LLFM4`. Every step passed; each hash below is `successful` on Horizon. An earlier attempt the same morning (04:42) stopped at the demo script's own check after the vault was funded: the check looked for "5.00 XLM" with a space, and the Clashy-layout vault card renders "5.00" and "XLM" in separate spans. The check now accepts both; the transactions of that attempt (clash #6, royale #3, a second vault) are real and are in `deployments/proof.json` too.
 
 | # | What | Tx |
 |---|---|---|

@@ -1,5 +1,5 @@
 /** Cards: a sender names a thing, and the server says what the chain says about it. */
-import { canonical, squadLevel, type Card, type CardRef, type CardSide, type ClashCard, type SquadBrief } from "@agon/sdk";
+import { canonical, squadLevel, type Card, type CardRef, type CardSide, type ClashCard, type SquadBrief } from "@dohyo/sdk";
 import { account, chainId, count, nameOf, only, type Context } from "./context.ts";
 import type { BetFact, ClashFact, SideFact } from "./facts.ts";
 import { refuse } from "./errors.ts";

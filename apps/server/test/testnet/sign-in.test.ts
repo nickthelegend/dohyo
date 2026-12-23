@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair, xdr } from "@stellar/stellar-sdk";
 import { beforeAll, describe, expect, it } from "vitest";
-import { TESTNET, fund, openChallenge, readEntries, sealChallenge, server, stroopsToXlm, writeEntries } from "@agon/sdk";
+import { TESTNET, fund, openChallenge, readEntries, sealChallenge, server, stroopsToXlm, writeEntries } from "@dohyo/sdk";
 import { Db } from "../../src/social/db.ts";
 import { SignIn, allowedHomes } from "../../src/social/sign-in.ts";
 import { ScriptPasskey, makeAccount } from "./script-account.ts";

@@ -6,7 +6,7 @@
 import { ART, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@agon/sdk";
+import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { short, useNow, usePoll } from "../lib/hooks";
 import { agon, allClashes, rankPlayers } from "../lib/arena";

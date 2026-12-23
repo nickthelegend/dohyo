@@ -3,7 +3,7 @@
  * what it alone can see, and only while the chat is open: nobody is asked for a passkey because of a goal.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import { goalDay, type GoalId } from "@agon/sdk";
+import { goalDay, type GoalId } from "@dohyo/sdk";
 import { NO_DAY, after, untilNext, type Day } from "./goal-day";
 import { social, store } from "./social";
 import { onReturn } from "./wake";

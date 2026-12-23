@@ -1,4 +1,4 @@
-import type { Card, SocialMessage } from "@agon/sdk";
+import type { Card, SocialMessage } from "@dohyo/sdk";
 
 /** A page of a channel that has just been read, and behind it what came in meanwhile: the stream's later messages, and yours still on their way (ids below zero). */
 export function withNewer<M extends { id: number }>(page: M[], has: M[]): M[] {

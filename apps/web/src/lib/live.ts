@@ -7,7 +7,7 @@
  * on it, so those fights show Reflector's two prices and no line in between.
  */
 import { useEffect, useMemo, useState } from "react";
-import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@agon/sdk";
+import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@dohyo/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 import { onReturn } from "./wake";

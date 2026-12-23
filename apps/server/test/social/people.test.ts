@@ -1,6 +1,6 @@
 /** Friends, invites, follows, blocks and direct messages. */
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { dmChannel, type SocialEvent } from "@agon/sdk";
+import { dmChannel, type SocialEvent } from "@dohyo/sdk";
 import { ADA, BO, JUNI, MILON, NIA, World, quiet } from "./harness.ts";
 
 const GENERAL = "squad:1:general";

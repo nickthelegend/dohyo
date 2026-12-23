@@ -2,7 +2,7 @@
 import { CAST, RIVAL_BOT } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { RESOLUTION, nextBoundary } from "@agon/sdk";
+import { RESOLUTION, nextBoundary } from "@dohyo/sdk";
 import { useNow } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";
 import { LEAD, sideOf, useOpenClash } from "../lib/fight";

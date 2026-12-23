@@ -1,5 +1,5 @@
 /** XLM that stayed in the room wallet of an earlier Rooms contract, and the one way out: back to its player. */
-import { stroopsToXlm } from "@agon/sdk";
+import { stroopsToXlm } from "@dohyo/sdk";
 import { agon } from "../lib/arena";
 import { usePoll } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";

@@ -7,7 +7,7 @@
 import { ART, CAST, pic } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, recentEvents, stroopsToXlm, txUrl, type Clash } from "@agon/sdk";
+import { DEPLOYMENT, PRODUCT, TESTNET, contractUrl, formatUsd, recentEvents, stroopsToXlm, txUrl, type Clash } from "@dohyo/sdk";
 import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { useNowPrices } from "../lib/prices";

@@ -5,7 +5,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { useWidth } from "../lib/hooks";
 import { Link, useNavigate } from "react-router-dom";
-import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@agon/sdk";
+import { PRODUCT, TOO_DEAR, formatUsd, stroopsToXlm, txUrl } from "@dohyo/sdk";
 import { ART, CAST, faceOf } from "../art";
 import { usePicture } from "../lib/names";
 import { Pill, useCountUp } from "./motion";
