@@ -31,11 +31,11 @@ export default function QuickLobby() {
   const asked = q.get("coin") ?? "";
   const [coin, setCoin] = useState((QUICK_COINS as readonly string[]).includes(asked) ? asked : "XLM");
   const [stake, setStake] = useState(STAKES.find((s) => String(s) === q.get("stake")) ?? 2);
-  const [picked, setRival] = useState<"bot" | "friend" | null>(null);
-  const bots = !!house?.ready;
-  const rival = picked ?? (bots ? "bot" : "friend");
+  // Whoever comes first takes the open corner, and one of the house does after a few seconds. Without a house only a friend can.
+  const alone = !house?.ready;
   const short = w.balance !== null && w.balance < xlmToStroops(stake);
   const others = (list.data?.open ?? []).filter((b) => b.a !== w.address);
+  const fight = (friend: boolean) => act((who) => open({ coin, stake, friend }, who));
   const spin = w.busy ? <span className="spinner" /> : null;
   return (
     <div className="screen setup">
@@ -60,10 +60,10 @@ export default function QuickLobby() {
                   </span>
                 </button>
               ) : (
-                <button className="btn lg" disabled={!!w.busy} onClick={act((who) => open({ coin, stake, friend: rival === "friend" }, who))}>
+                <button className="btn lg" disabled={!!w.busy} onClick={fight(alone)}>
                   {spin}
                   <span className="two">
-                    {rival === "bot" ? "Fight a bot" : "Challenge a friend"}
+                    {alone ? "Challenge a friend" : "Fight"}
                     <i className="pays num">Winner gets {stake * 2} XLM</i>
                   </span>
                 </button>
@@ -71,9 +71,11 @@ export default function QuickLobby() {
             </div>
             <div className="quick-odds">
               <b>50:50. Pure luck.</b>
-              <button className="link" onClick={() => setRival(rival === "bot" ? "friend" : "bot")} disabled={!bots}>
-                {rival === "bot" ? "Invite a friend" : bots ? "Fight a bot" : ""}
-              </button>
+              {!alone && !short && (
+                <button className="btn ghost" disabled={!!w.busy} onClick={fight(true)}>
+                  Challenge a friend
+                </button>
+              )}
             </div>
           </>
         )}
