@@ -51,7 +51,7 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live figh
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 691 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
+Every row is on Stellar testnet. `pnpm verify` looks up all 770 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
 
 | Claim | On chain | Code |
 |---|---|---|
@@ -89,7 +89,7 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 691 recorded transac
 
 Until Dec 24, 02:10 UTC the game ran on the first Clash, Rooms, Royale and Season. Everything that began there ended and paid there, its history and links still open in the app, and XLM left in an old room wallet can be taken back on the Me page. Numbers on the new contracts start at 1000. The Squads contract stayed the same. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
 
-**Storage paid ahead, Dec 22 2026:** for one day testnet's storage was very dear. A new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to about 190, because testnet held more data than its target of 7 GB. At 18:40 UTC, [ledger 6388230](https://horizon-testnet.stellar.org/ledgers/6388230), testnet raised that target to 9 GB, and the price fell to 0.20 XLM. It can come back when testnet holds 9 GB; it held 7.26 that evening and was growing fast. So `pnpm extend:storage --send` paid the rent ahead from outside, as far as the network allows. These now live into June 2027: the five contracts, the rooms, the bots' records, the demo vaults and the accounts that hold their keys. A write tops Clash, Rooms and Royale up again from May 20 2027 at the earliest, Season and Squads from Apr 21, because those two keep 60 days instead of 30. The four contracts of Dec 24 were paid ahead the same way on that day, into June 2027 as well. All 102 transactions, the first 78 from the dear morning, are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost. A new player's own storage is paid when they play. If that gets dear again, the relay and the keeper get themselves more free testnet XLM when a call needs it, which is tested up to 4,000 XLM for 1 KB over 30 days, about 20 times the highest price of that day ([table](TESTING.md#when-testnet-storage-gets-dear)).
+**Storage paid ahead, Dec 22 2026:** for one day testnet's storage was very dear. A new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to about 190, because testnet held more data than its target of 7 GB. At 18:40 UTC, [ledger 6388230](https://horizon-testnet.stellar.org/ledgers/6388230), testnet raised that target to 9 GB, and the price fell to 0.20 XLM. It can come back when testnet holds 9 GB; it held 7.26 that evening and was growing fast. So `pnpm extend:storage --send` paid the rent ahead from outside, as far as the network allows. These now live into June 2027: the five contracts, the rooms, the bots' records, the demo vaults and the accounts that hold their keys. A write tops Clash, Rooms and Royale up again from May 20 2027 at the earliest, Season and Squads from Apr 23, because those two keep 60 days instead of 30. The four contracts of Dec 24 were paid ahead the same way on that day, and at 04:06 UTC everything named here again, until June 19 2027 or later. All 123 transactions, the first 78 from the dear morning, are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost. A new player's own storage is paid when they play. If that gets dear again, the relay and the keeper get themselves more free testnet XLM when a call needs it, which is tested up to 4,000 XLM for 1 KB over 30 days, about 20 times the highest price of that day ([table](TESTING.md#when-testnet-storage-gets-dear)).
 
 ## Screens
 
@@ -201,7 +201,7 @@ Only work from Dec 14 to 29 2026 should be scored. Dohyo was written in this win
 
 ## Every recorded transaction
 
-`deployments/proof.json` holds the full list. The two three-player demo runs from Dec 17 and 18 are below, step by step.
+`deployments/proof.json` holds the full list. The three-player demo runs from Dec 17, 18 and 24 are below, step by step.
 
 <details>
 <summary>The three-player demo runs, transaction by transaction</summary>
@@ -286,6 +286,39 @@ Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63T
 | 21 | Royale #4: last one standing, ended (keeper) | [`549d251a3d3c…`](https://stellar.expert/explorer/testnet/tx/549d251a3d3c5e7dd848527fa1010f917135f4426a18c1e4b4a3bcc20b578277) |
 
 After both Dec 18 runs, `pnpm proof` and `pnpm verify`: **73/73 successful** (6 deployment transactions, 65 contract-event transactions from the Dec 17 and Dec 18 runs, 2 squad vault deploys).
+
+### Again on Dec 24 2026, on the second set of contracts
+
+`pnpm start`, then `pnpm demo`, 03:46 to 04:15 UTC, in a fresh clone with no `.env`. Players: Ada `CAA7EPJ6…DWQ2V`, Bo `CDTXLU74…4XS2H`, Cy `CCEE4753…ZCMXH`. Every step passed. The public server was running too, so its keeper made some of the calls at the bells, and its bots sat down in the room and against the squad's vault.
+
+| # | What | Tx |
+|---|---|---|
+| 1 | Ada: OZ passkey account created | [`82f0adda5cc0…`](https://stellar.expert/explorer/testnet/tx/82f0adda5cc0990e6ffc9414e1099e88cf9fc199923206d8c294ccc2d9d4492e) |
+| 2 | Bo: OZ passkey account created | [`7e9a0a6acd00…`](https://stellar.expert/explorer/testnet/tx/7e9a0a6acd00b7b7de9fccd46c31639506658882360c8b2f7c88f2cab583a2a6) |
+| 3 | Cy: OZ passkey account created | [`e715af1ddea8…`](https://stellar.expert/explorer/testnet/tx/e715af1ddea86b46092b99533b65c0d4fd539b31c9b4ae5ac60377a44cfad445) |
+| 4 | Fight #1017 opened by Ada, XLM up, 2 XLM a corner | [`b563699f9b84…`](https://stellar.expert/explorer/testnet/tx/b563699f9b848fb8cb67309a210339641d9011621c2725011fbee4bc37cd2c24) |
+| 5 | Fight #1017 matched by Bo | [`56f4a94a3979…`](https://stellar.expert/explorer/testnet/tx/56f4a94a3979eb827ed21afb856f3de4dcdc12e641c176883adb228c878e8a31) |
+| 6 | Ada: 5 XLM into her room wallet | [`f3aa856cd90c…`](https://stellar.expert/explorer/testnet/tx/f3aa856cd90c0db753e1550c298ea181154921b6a5fbcd152cd57a3328e79bbc) |
+| 7 | Bo: 5 XLM into his room wallet | [`59cb2f264c39…`](https://stellar.expert/explorer/testnet/tx/59cb2f264c39fa7405909d6e569f024b3ca4878916882ba51672e88923ab64f0) |
+| 8 | Ada: Rooms session key added (context rule, Rooms only) | [`e14c0459d406…`](https://stellar.expert/explorer/testnet/tx/e14c0459d40657044f3ec32e2131ebeedd33b9529f30b22358df93500a96a326) |
+| 9 | Room #1: Ada 1 XLM Up with the session key (no passkey prompt) | [`9f62caa825d9…`](https://stellar.expert/explorer/testnet/tx/9f62caa825d993534b8d259b19a4086eb260c4320fbf3551c478f685feb5b2a1) |
+| 10 | Room #1: Bo 1 XLM Down with his passkey | [`fd5a6a890de9…`](https://stellar.expert/explorer/testnet/tx/fd5a6a890de97d783ccb7a1a0d143e5f71a89ae0428fbfbeb91b718829e7de5a) |
+| 11 | Royale #1002 opened by Ada, 1 XLM entry | [`6c8cf38deae1…`](https://stellar.expert/explorer/testnet/tx/6c8cf38deae1c570afdbebf8d755e336a273c0079f0e67e150492494e6246b87) |
+| 12 | Royale #1002: Bo enters | [`cdf250e87bfc…`](https://stellar.expert/explorer/testnet/tx/cdf250e87bfc8343e38845657f9009a801e73e9a98073a0d263faa7479bb9a89) |
+| 13 | Royale #1002: Cy enters | [`251cf32b30b2…`](https://stellar.expert/explorer/testnet/tx/251cf32b30b2a162c8e5ee637e4d87f3c4b3d23e80550d2ea5234b5ba49516fb) |
+| 14 | Squad Iron Lotus (#96) started by Ada | [`d9b125d2713d…`](https://stellar.expert/explorer/testnet/tx/d9b125d2713d6eda58ecff4dba11f7e94572b4ac04caaffd4ab1028a1fe836ce) |
+| 15 | Squad #96: Bo takes a seat with the invite link | [`b3951de1dd10…`](https://stellar.expert/explorer/testnet/tx/b3951de1dd10105cfbe2780fa3c6875ee4928b9faa29991b05bc8ccf84c3296c) |
+| 16 | Squad #96: Cy takes the third seat, and the contract deploys the 2-of-3 vault | [`2165908b73d6…`](https://stellar.expert/explorer/testnet/tx/2165908b73d61d76b69e3aa0c21419033c3176e295a888a29ebc264f30f8f7b6) |
+| 17 | Ada: 5 XLM into the squad vault | [`032ebd580b90…`](https://stellar.expert/explorer/testnet/tx/032ebd580b905c8cf080d66104e03c0a0784c129b4742b293df9cacd1a9ad68c) |
+| 18 | Fight #1018 opened from the vault, 2 XLM a corner (Ada's and Bo's passkeys, relay submits) | [`e30602e50569…`](https://stellar.expert/explorer/testnet/tx/e30602e5056997900ee1398bdae3c3ed9467808e9c1c8fe5f691a1a81120d645) |
+| 19 | Fight #1018 matched by our bot | [`51fc020bf701…`](https://stellar.expert/explorer/testnet/tx/51fc020bf701a763ca38289cb28ffa5af9003f8d8fd2cd9b3bf5dd8b7f34f632) |
+| 20 | Fight #1017 settled: knockout, 4 XLM to Ada (keeper) | [`b1d3de49e550…`](https://stellar.expert/explorer/testnet/tx/b1d3de49e550b64a485f57eed354099e825555b490f160fff056fca3af95a63a) |
+| 21 | Room #1 round settled, pool 3.00 XLM, 1 of it from our bot (keeper) | [`46380b5023fc…`](https://stellar.expert/explorer/testnet/tx/46380b5023fcf8e547dba03cdd6aa44f7248174c58592153f3b45f17ee255d90) |
+| 22 | Fight #1017 on the season's board: Ada +25, Bo +3 (keeper) | [`60362a5507c2…`](https://stellar.expert/explorer/testnet/tx/60362a5507c239c7ec76ac4185e71ff7b2bc57ea93cf5c3f8ebb62437061162f) |
+| 23 | Royale #1002 dealt by drand (keeper) | [`262a329494b4…`](https://stellar.expert/explorer/testnet/tx/262a329494b4ceb112a15504b1b950542581a6046a2f81125c95e66f477acb59) |
+| 24 | Fight #1018 settled (keeper) | [`4edd94eacbc5…`](https://stellar.expert/explorer/testnet/tx/4edd94eacbc52c840366bf90c32ac5ff71f11e0ebf58d84a96e13395edc188fa) |
+| 25 | Royale #1002: knockout (keeper) | [`5971822eebf9…`](https://stellar.expert/explorer/testnet/tx/5971822eebf959db022784f94528660c7321ce411af27a4e488c54d8ecdcbc59) |
+| 26 | Royale #1002: last one standing, ended (keeper) | [`6055d357db85…`](https://stellar.expert/explorer/testnet/tx/6055d357db85f516747ab67b72b143da4cbd01d8aea0259c254f44af66f018e8) |
 
 </details>
 

@@ -1,5 +1,5 @@
 {
- "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from throwaway Friendbot accounts: 78 transactions while the price was high, and 20 after testnet raised its storage target at 18:40 UTC. The last four, on Dec 24 2026, are for the second set of contracts. The network's own numbers: XLM charged per transaction.",
+ "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from throwaway Friendbot accounts: 78 transactions while the price was high, and 20 after testnet raised its storage target at 18:40 UTC. The last 25 are of Dec 24 2026: four for the second set of contracts before its first fight, and 21 two hours later, which took everything as far as the network allows. The network's own numbers: XLM charged per transaction.",
  "transactions": [
   {
    "name": "Iron Lotus vault",
@@ -918,6 +918,195 @@
    "xlm": 37.635394,
    "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
    "at": "2026-12-24T02:08:29Z"
+  },
+  {
+   "name": "Iron Lotus #1",
+   "hash": "319ecbd8b60bdd2881d3782a7d8b86fc88bd78fec9c3eaa15ced53fdddc1a509",
+   "ledger": 6412279,
+   "days": 1.3866319444444444,
+   "xlm": 0.506942899999558,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:14.594Z"
+  },
+  {
+   "name": "Iron Lotus #8",
+   "hash": "f9f0698c6f0bc41820999f5bbdb41061599bd5028949d403972e0304cadc9b6a",
+   "ledger": 6412280,
+   "days": 1.3866319444444444,
+   "xlm": 0.00745679999999993,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:19.656Z"
+  },
+  {
+   "name": "Ada (demo)",
+   "hash": "d16ea6dff73dcda507bb22015d25767f781b8ca40cf1cd662a3937dd9ca7234b",
+   "ledger": 6412281,
+   "days": 1.3866898148148148,
+   "xlm": 0.00272190000032424,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:24.936Z"
+  },
+  {
+   "name": "Bo (demo)",
+   "hash": "c198927fb0f27bdbb5f340d9bfad265abd2a11585c63d48fdcfe59b20f2129f2",
+   "ledger": 6412282,
+   "days": 1.3866898148148148,
+   "xlm": 0.00272190000032424,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:30.206Z"
+  },
+  {
+   "name": "Cy (demo)",
+   "hash": "93338be46f21737aa3fb9935fd06ae1e988dde97535d1fa7525e922b7187ea94",
+   "ledger": 6412283,
+   "days": 1.3866319444444444,
+   "xlm": 0.0027218999985052506,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:35.473Z"
+  },
+  {
+   "name": "Ada of #8",
+   "hash": "139c94f94a5db98d99f9f0d22021b7a16070a29f11dd71af097aa9be4bfce680",
+   "ledger": 6412285,
+   "days": 1.3824652777777777,
+   "xlm": 0.002913500000431668,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:45.681Z"
+  },
+  {
+   "name": "Bo of #8",
+   "hash": "f455be886a85b75c9c9cca206fca10d222d5dea105ccf299339d2bb4abef0b04",
+   "ledger": 6412287,
+   "days": 1.3824652777777777,
+   "xlm": 0.002715800001169555,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:54.672Z"
+  },
+  {
+   "name": "Cy of #8",
+   "hash": "8ccae485390d467db9f2bec4a4e78324f31c44772c348d9741ea5b5888647775",
+   "ledger": 6412288,
+   "days": 1.3824652777777777,
+   "xlm": 0.0027157999993505655,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:04:59.978Z"
+  },
+  {
+   "name": "Nia (script)",
+   "hash": "3ceb9f9132782c22062f9386185d9b9b7a4bea7eaba5458519b2ba7c3ec449e1",
+   "ledger": 6412289,
+   "days": 1.3867476851851852,
+   "xlm": 0.0027219999992667,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:05.216Z"
+  },
+  {
+   "name": "season, set one",
+   "hash": "e8a6aa0752958ed8573bf6631b8151a4e55e42aa0d1b1cda9f7d436917eed0ce",
+   "ledger": 6412291,
+   "days": 1.3867476851851852,
+   "xlm": 0.3057124000006297,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:15.174Z"
+  },
+  {
+   "name": "royale, set one",
+   "hash": "b6ef22ac930b6e22a6d43a25561d7b28d1b53fa6e248a1e73218e7a1ba6be420",
+   "ledger": 6412293,
+   "days": 148.71475694444445,
+   "xlm": 0.10616999999911059,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:25.065Z"
+  },
+  {
+   "name": "clash, set two",
+   "hash": "3d813735005907728437683c7f20f234c6b3f462ddb8dc78a40ed5aa0bbaffcd",
+   "ledger": 6412294,
+   "days": 147.64577546296297,
+   "xlm": 0.04620070000055421,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:30.083Z"
+  },
+  {
+   "name": "season, set two",
+   "hash": "3d2aeeff4f2120d2704e57c9d3894b450845469145e31b757245ef5ee04b925f",
+   "ledger": 6412295,
+   "days": 150.05283564814815,
+   "xlm": 0.0663488000009238,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:35.107Z"
+  },
+  {
+   "name": "rooms, set two",
+   "hash": "749a4da774aa8152956663bdafb8ce7508699f280203947e10ea3e3d07c8cd76",
+   "ledger": 6412296,
+   "days": 147.64774305555557,
+   "xlm": 0.046201299999665935,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:40.403Z"
+  },
+  {
+   "name": "royale, set two",
+   "hash": "fbee76765efa093f0b86280e2ae1a3361926338ae1309fcb643b8d47facfdb79",
+   "ledger": 6412298,
+   "days": 147.6472222222222,
+   "xlm": 0.046201199998904485,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:05:50.618Z"
+  },
+  {
+   "name": "squads",
+   "hash": "b2c552a552cb533f2a2d508277f6e52811bb017632b3edd17a0f1b6ab4d606ab",
+   "ledger": 6412300,
+   "days": 1.3868055555555556,
+   "xlm": 0.24848329999986163,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:00.624Z"
+  },
+  {
+   "name": "passkey verifier",
+   "hash": "6e91a52e01630ec7405a76f874a10e1eb2140910a9692103193325302c9d2064",
+   "ledger": 6412301,
+   "days": 1.3868634259259258,
+   "xlm": 0.18990190000113216,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:05.229Z"
+  },
+  {
+   "name": "plain verifier",
+   "hash": "c9f0a43bab736ccd210722f3a4197f9c7d44053720a549dd8257e4c93e2669a6",
+   "ledger": 6412302,
+   "days": 1.3868055555555556,
+   "xlm": 0.03190390000054322,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:09.862Z"
+  },
+  {
+   "name": "threshold policy",
+   "hash": "6750a571f1feb4c7eff8d9328a7142a0a8701c4cc56b2b1a8d47228ee4274d6a",
+   "ledger": 6412303,
+   "days": 1.3868055555555556,
+   "xlm": 0.13238599999931466,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:15.706Z"
+  },
+  {
+   "name": "chat sign-in",
+   "hash": "42fbb4853644fa70f325946d60c27f9a571acd24e4d318b41077d167618f78eb",
+   "ledger": 6412304,
+   "days": 1.375925925925926,
+   "xlm": 0.037082200000440935,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:20.276Z"
+  },
+  {
+   "name": "drand beacon",
+   "hash": "d92fe01af072cf494cde05bcd0e4fc7ec82f85cb598ff948bff0d96a04bfe097",
+   "ledger": 6412305,
+   "days": 1.3877893518518518,
+   "xlm": 0.17443859999912092,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T04:06:24.869Z"
   }
  ]
 }

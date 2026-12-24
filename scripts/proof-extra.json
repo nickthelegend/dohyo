@@ -6,5 +6,25 @@
   {
     "label": "Squad Iron Lotus (Dec 18 demo re-run): 2-of-3 passkey vault CBPQCD7UUDBY2HRQND4GQOADDVDCRAMQNULLTZKQ6VMQPTANKAJHLN3C deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
     "hash": "726d0093113b8186f9f7800c3948fe5b4b6b18cd74d47d92b877f6e817f45ee1"
+  },
+  {
+    "label": "Demo of Dec 24, Ada: OZ passkey account created",
+    "hash": "82f0adda5cc0990e6ffc9414e1099e88cf9fc199923206d8c294ccc2d9d4492e"
+  },
+  {
+    "label": "Demo of Dec 24, Bo: OZ passkey account created",
+    "hash": "7e9a0a6acd00b7b7de9fccd46c31639506658882360c8b2f7c88f2cab583a2a6"
+  },
+  {
+    "label": "Demo of Dec 24, Cy: OZ passkey account created",
+    "hash": "e715af1ddea86b46092b99533b65c0d4fd539b31c9b4ae5ac60377a44cfad445"
+  },
+  {
+    "label": "Demo of Dec 24, Ada: Rooms session key added (context rule, Rooms only)",
+    "hash": "e14c0459d40657044f3ec32e2131ebeedd33b9529f30b22358df93500a96a326"
+  },
+  {
+    "label": "Demo of Dec 24, Ada: 5 XLM into the squad vault",
+    "hash": "032ebd580b905c8cf080d66104e03c0a0784c129b4742b293df9cacd1a9ad68c"
   }
 ]
