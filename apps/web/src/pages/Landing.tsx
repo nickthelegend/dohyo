@@ -155,15 +155,15 @@ function PriceBand() {
 
 /* ---------- one real fight ---------- */
 
-/** Clash #4: the same payout transaction the proof list and deployments/proof.json point at. */
-const REAL = { id: 4n, tx: "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece" };
+/** A fight of two players of ours with names (`pnpm demo`, Dec 18), and the transaction that paid the winner. */
+const REAL = { id: 6n, tx: "e216aa968859ab1d1d60cdea79383ce5a10bbaebf205125e60d4e147e9626334" };
 
 function OneFight() {
   const now = useNow();
   const c = usePoll(() => agon.clash.get(REAL.id), [], 0);
   return (
     <section className="lx-one" id="fight" aria-labelledby="one-h">
-      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Fight #4 couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
+      {c.data ? <Replay c={c.data} now={now} /> : c.error ? <p className="lx-empty">Fight #{REAL.id} couldn't be read from testnet.</p> : <div className="skel" style={{ height: 480 }} />}
     </section>
   );
 }
@@ -178,7 +178,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
     <>
       <div className="lx-wrap lx-one-h">
         <h2 id="one-h">
-          {nameOf(names, c.winner)} took the <span className="lx-gold">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>
+          {nameOf(names, c.winner)} took the <span className="lx-gold">{`${stroopsToXlm(c.stake * 2n, 0)}\u00a0XLM\u00a0pot`}</span>
         </h2>
         {/* Both corners were our own accounts, so it says so, with the transaction behind it. */}
         {kindOfAll([c.creator, c.joiner]) && (
@@ -210,6 +210,12 @@ function Replay({ c, now }: { c: Clash; now: number }) {
         <a className="lx-link" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
           Payout ↗
         </a>
+        <Link className="btn ghost sm replay" to={`/clash/${REAL.id}?again`}>
+          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          Watch again
+        </Link>
       </div>
     </>
   );
