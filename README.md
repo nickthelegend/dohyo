@@ -31,7 +31,7 @@ Ctrl-C stops everything. The first start takes longer: it installs the packages,
 
 Reflector's price at a bell is not the last trade. It is the volume-weighted average of the five minutes before it ([its node's own code](https://github.com/reflector-network/reflector-node)). So the opening price starts to show before the bell rings, and someone who joins late can pick the side that is already ahead. Over a week of prices that wins about 70% of the time at the bell, 63% one minute before it, and 49% four minutes before it: a coin toss.
 
-So in Dohyo nobody opens, joins or bets later than **four minutes before the opening bell**, the house bots included. The app, the bots and the server that pays everybody's network fees keep this rule, and since Dec 24, 02:10 UTC the contracts do too: a later call is refused on chain with `BellTooClose`, whoever pays for it. Fights from before are on contracts without the rule, and they finished there. The chart shows the price that counts: Reflector's average, moving until the bell and locked there. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
+So in Dohyo nobody opens, joins or bets later than **four minutes before the opening bell**, the house bots included. The app, the bots and the server that pays everybody's network fees keep this rule, and since Dec 24, 02:10 UTC the contracts do too: a later call is refused on chain with `BellTooClose`, whoever pays for it ([one that we sent 3 min 46 s before its bell, past our server](https://stellar.expert/explorer/testnet/tx/4b0d8c94edd6524892089f8728b618e1249c0b07e208dcdd87c3c5e256f6b685)). Fights from before are on contracts without the rule, and they finished there. The chart shows the price that counts: Reflector's average, moving until the bell and locked there. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
 
 ## The modes
 
@@ -51,13 +51,13 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live figh
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 633 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too.
+Every row is on Stellar testnet. `pnpm verify` looks up all 691 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
 
 | Claim | On chain | Code |
 |---|---|---|
 | The contract reads the oracle itself; nobody submits a price | [`a315ca8c…`](https://stellar.expert/explorer/testnet/tx/a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece) settled fight #4 on two Reflector prices and paid the winner in the same transaction | [`contracts/clash/src/lib.rs:363`](contracts/clash/src/lib.rs#L363) |
 | One person can play alone: a house bot takes your fight | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:234`](apps/server/src/house.ts#L234) |
-| House bots say so on chain and can't score | [`5837abb1…`](https://stellar.expert/explorer/testnet/tx/5837abb163556a1905431043b8b633da676305356318581d669e90614864c7c0) A bot registered as Iwao on the Season of Dec 24 | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
+| House bots say so on chain and can't score | [`16107cee…`](https://stellar.expert/explorer/testnet/tx/16107ceea61c6e481860632bd752d31044f2c77a9c512416664df255a9c2e313) Iwao, whom you meet in the app, registered as a house bot on the Season of Dec 24 | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
 | The banzuke, the week's ranking, is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read fight #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
 | Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:489`](contracts/season/src/lib.rs#L489) |
 | A finished tournament (season) pays its own top three, 50/30/20 | [`b0e6bc84…`](https://stellar.expert/explorer/testnet/tx/b0e6bc842baf7bb2e3019e511fe96abd31976ab0809bd5b2a30dd7673f2105cd) Season one paid its top three on Dec 24: 59.00, 35.40 and 23.60 XLM. All three were our own demo script's accounts, marked Demo in the app. | [`contracts/season/src/lib.rs:518`](contracts/season/src/lib.rs#L518) |

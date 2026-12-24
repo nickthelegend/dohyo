@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-22T16:17:09.516Z",
+  "written": "2026-12-24T03:01:30.247Z",
   "network": "testnet",
   "transactions": [
     {
@@ -2995,6 +2995,354 @@
       "hash": "8922e1dd46fe2c3e200213a8489bbaf037f2475e5e3a769515a4fb5d96e3644d",
       "ledger": 6386498,
       "at": "2026-12-22T16:15:47Z"
+    },
+    {
+      "label": "Season closed: 118.00 XLM paid, 0.00 XLM rolled over",
+      "hash": "b0e6bc842baf7bb2e3019e511fe96abd31976ab0809bd5b2a30dd7673f2105cd",
+      "ledger": 6410795,
+      "at": "2026-12-24T02:00:34Z"
+    },
+    {
+      "label": "Room #1 opened",
+      "hash": "9e27a11ecc7172b827fb33a0a75618ab98f9fc5255d921f5019140b8e1636533",
+      "ledger": 6410858,
+      "at": "2026-12-24T02:05:49Z"
+    },
+    {
+      "label": "Room #2 opened",
+      "hash": "c057aa61e29c0e1268cffc7cf05c81126f01dec37fbf4cf99eb548557b6a462b",
+      "ledger": 6410859,
+      "at": "2026-12-24T02:05:54Z"
+    },
+    {
+      "label": "Room #3 opened",
+      "hash": "2bfacf34b20fcca6532541e7147bc5e6a46c448ff0dd851b494dbd463aa27b7e",
+      "ledger": 6410860,
+      "at": "2026-12-24T02:05:59Z"
+    },
+    {
+      "label": "Room #4 opened",
+      "hash": "2aba068522776615c2ff288378438d7740daf6b939b445f1aefda1df8df2b66f",
+      "ledger": 6410861,
+      "at": "2026-12-24T02:06:04Z"
+    },
+    {
+      "label": "Iwao registered as a house bot",
+      "hash": "5837abb163556a1905431043b8b633da676305356318581d669e90614864c7c0",
+      "ledger": 6410880,
+      "at": "2026-12-24T02:07:39Z"
+    },
+    {
+      "label": "Kashi registered as a house bot",
+      "hash": "0f8f75924f3ab71939ed5da29eeb6b0f90fa819daf40d5a2771ad20a21f147bb",
+      "ledger": 6410881,
+      "at": "2026-12-24T02:07:44Z"
+    },
+    {
+      "label": "Sugi registered as a house bot",
+      "hash": "6b5133379b9eecbc0e4485f9d0de09c725888e63fbd25b249ca48fb371c776d7",
+      "ledger": 6410882,
+      "at": "2026-12-24T02:07:49Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "1bb6c16ba82c312b0c59e2ca05a835628c1a1e9e19f4ef1a74f7767c16f5a4c2",
+      "ledger": 6411033,
+      "at": "2026-12-24T02:20:24Z"
+    },
+    {
+      "label": "Iwao registered as a house bot",
+      "hash": "16107ceea61c6e481860632bd752d31044f2c77a9c512416664df255a9c2e313",
+      "ledger": 6411115,
+      "at": "2026-12-24T02:27:14Z"
+    },
+    {
+      "label": "Kashi registered as a house bot",
+      "hash": "69b8e0a8a350352580503819b44744c4f2a34d12fa4f92092a1e778f7b2eb247",
+      "ledger": 6411115,
+      "at": "2026-12-24T02:27:14Z"
+    },
+    {
+      "label": "Sugi registered as a house bot",
+      "hash": "a30bf6f825285d989663b4b248fafe935efe51c32508a80735a5c98ebc774fc9",
+      "ledger": 6411115,
+      "at": "2026-12-24T02:27:14Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "d3952f7662c91ead1c6d46522145fc27c1b69a81487221269b3b1c2cd646a0a5",
+      "ledger": 6411116,
+      "at": "2026-12-24T02:27:19Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "dfc67ba3b37e98de5b9100447d6a671ec3ac37f6ecb7be893421916cdf38f2ad",
+      "ledger": 6411116,
+      "at": "2026-12-24T02:27:19Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "fc9aeaa36290c4276467f6b2ece12a659385c0a33515eeea081078b9420437f5",
+      "ledger": 6411116,
+      "at": "2026-12-24T02:27:19Z"
+    },
+    {
+      "label": "Royale #1000 opened, entry 0.50 XLM",
+      "hash": "fcf11eab40b4a28788f11f43c258657a0f7d5e1737dc42d97fdb2066c7af91f1",
+      "ledger": 6411124,
+      "at": "2026-12-24T02:27:59Z"
+    },
+    {
+      "label": "Royale #1000: fighter entered",
+      "hash": "171d98bc5fa240c6765a73a57f9fc2ba6585b79bb73da98ff2b5cb6b0708ceee",
+      "ledger": 6411125,
+      "at": "2026-12-24T02:28:04Z"
+    },
+    {
+      "label": "Royale #1000: fighter entered",
+      "hash": "4a03e56ad2104fc2365433951d4ae8dabab3dd0274a097f1827a652472024b8d",
+      "ledger": 6411127,
+      "at": "2026-12-24T02:28:14Z"
+    },
+    {
+      "label": "Room wallet withdrawal",
+      "hash": "31f8fc858587d9b79c31666f769d7fa13803592cc66d6ee1ce273f01a41e2603",
+      "ledger": 6411139,
+      "at": "2026-12-24T02:29:14Z"
+    },
+    {
+      "label": "Fight #1001 opened, 0.50 XLM a corner",
+      "hash": "066002e5dba67d24cd54b3d223e8b40427898c5464971ed634d5c67c950c537f",
+      "ledger": 6411177,
+      "at": "2026-12-24T02:32:24Z"
+    },
+    {
+      "label": "Fight #1001 matched",
+      "hash": "f88b91626e1406463dd616990809b9e23fffe8861fbd38f7359dda9fafb3a799",
+      "ledger": 6411179,
+      "at": "2026-12-24T02:32:34Z"
+    },
+    {
+      "label": "Fight #1002 opened, 2.00 XLM a corner",
+      "hash": "4a6eafc56f958bf637aa569afee4f9916a15126a2a9e75e3186e1c32ba919eed",
+      "ledger": 6411197,
+      "at": "2026-12-24T02:34:04Z"
+    },
+    {
+      "label": "Fight #1002 matched",
+      "hash": "a8bddeb6913936476c759004fbd64e4c3cb07c5b461f6ae9d7bb5121645e063e",
+      "ledger": 6411198,
+      "at": "2026-12-24T02:34:09Z"
+    },
+    {
+      "label": "Royale #1000 dealt by drand",
+      "hash": "83313b81bcc532a0faafd2e38ddf193e9ca55ce202f268b3365a7a119333a326",
+      "ledger": 6411213,
+      "at": "2026-12-24T02:35:24Z"
+    },
+    {
+      "label": "Royale #1000: knockout",
+      "hash": "8a7c0c5b533a69ccf7348ed0f3f58551f1028424141629c26ef85c19d8030f0e",
+      "ledger": 6411275,
+      "at": "2026-12-24T02:40:34Z"
+    },
+    {
+      "label": "Fight #1001 knockout",
+      "hash": "39d7a5cf912d26ddb007fca57e4c3dbb73cdf24f3cb0d11b8f05665d92e1a3cb",
+      "ledger": 6411335,
+      "at": "2026-12-24T02:45:34Z"
+    },
+    {
+      "label": "Fight #1002 knockout",
+      "hash": "51bb7daa9b5a6de3f268e08c43544965f82b1093169ae63c95130fdf6b807934",
+      "ledger": 6411335,
+      "at": "2026-12-24T02:45:34Z"
+    },
+    {
+      "label": "Royale #1000: knockout; Royale #1000: last one standing; Royale #1000 ended",
+      "hash": "5e1dee6d6328748ad6f44ce147c81738a3c64fbb143ac88a902fb22767ea2260",
+      "ledger": 6411336,
+      "at": "2026-12-24T02:45:39Z"
+    },
+    {
+      "label": "Season: +3 points, 3 in all; Fight #1002 recorded for the season",
+      "hash": "841e448de4e90978f00ade8b06eb455780542c6483bc3d043bb2bc1168789db7",
+      "ledger": 6411338,
+      "at": "2026-12-24T02:45:49Z"
+    },
+    {
+      "label": "Fight #1001 recorded for the season, no points",
+      "hash": "2325703b09a947c1eb778153003802c6ef45f2456a31cfcc037d233ea8a9e0c4",
+      "ledger": 6411339,
+      "at": "2026-12-24T02:45:54Z"
+    },
+    {
+      "label": "Royale #1000 recorded for the season, no points",
+      "hash": "7f7525c5aeeee6d5c7d57708eac50bef844536b550e05d37f773a393215892e4",
+      "ledger": 6411340,
+      "at": "2026-12-24T02:45:59Z"
+    },
+    {
+      "label": "Fight #1004 opened, 2.00 XLM a corner",
+      "hash": "fdffc369fe34de86417a123e4ff17f5047fa7153d805fe1eb5c5068030c1b8c5",
+      "ledger": 6411344,
+      "at": "2026-12-24T02:46:19Z"
+    },
+    {
+      "label": "Fight #1004 matched",
+      "hash": "c66d82befb1e3ca82f73848da561b5bd2e828cd5213373481f4557bcaf15846b",
+      "ledger": 6411345,
+      "at": "2026-12-24T02:46:24Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "18abbf557743a80b00f7b98fb393935ee1fb281461074631182b02492c40eb76",
+      "ledger": 6411347,
+      "at": "2026-12-24T02:46:34Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Up",
+      "hash": "7b68df1b1f92872d2dbc17dde2bbadaa2b9d51aaf9d9cf2150871acefc48e19e",
+      "ledger": 6411349,
+      "at": "2026-12-24T02:46:44Z"
+    },
+    {
+      "label": "Room #1: 1.00 XLM on Down",
+      "hash": "01f7e10d096f644498101acc13f908c6ad5e579eb32f9028ee150df32c020e99",
+      "ledger": 6411350,
+      "at": "2026-12-24T02:46:49Z"
+    },
+    {
+      "label": "Squad Night Owls started",
+      "hash": "53431f5dc41e727a7534e6fb68e764ede24ccfd1be1a6aa6ad3b2ee4cf6e132e",
+      "ledger": 6411352,
+      "at": "2026-12-24T02:46:59Z"
+    },
+    {
+      "label": "Squad #92: seat 2 of 3 taken",
+      "hash": "1deaec04cbea80640aacdefaa76f25458f5a8f36820fc33ab9f41e9a843a95ba",
+      "ledger": 6411353,
+      "at": "2026-12-24T02:47:04Z"
+    },
+    {
+      "label": "Squad #92: seat 3 of 3 taken; Squad #92: vault opened, 2 of 3 to move it",
+      "hash": "349ddcf02456dce7469d1341535200f4bda75519121a2cb707c23ada552e7180",
+      "ledger": 6411354,
+      "at": "2026-12-24T02:47:09Z"
+    },
+    {
+      "label": "Fight #1005 opened, 2.00 XLM a corner",
+      "hash": "c8ac0e45b822aad91bfd973fbe569e3de29a1170ae89121b595a29be7d9c944b",
+      "ledger": 6411359,
+      "at": "2026-12-24T02:47:34Z"
+    },
+    {
+      "label": "Fight #1005 matched",
+      "hash": "af4119c7ede3fbfee3631d892c0a4f69f81978ebfdb9a2d6ecbefbb8859bc96b",
+      "ledger": 6411360,
+      "at": "2026-12-24T02:47:39Z"
+    },
+    {
+      "label": "Season pot: 5.00 XLM added, now 5.00 XLM",
+      "hash": "950347c17e5cf6fee1f254d14a424a4342f5889a39dad1be5e06858818d73e68",
+      "ledger": 6411361,
+      "at": "2026-12-24T02:47:44Z"
+    },
+    {
+      "label": "Fight #1006 opened, 2.00 XLM a corner",
+      "hash": "94e9f1ff35becb045cd8ba97eea2c350aed35a50e07af44df72b74892b74b6ba",
+      "ledger": 6411429,
+      "at": "2026-12-24T02:53:24Z"
+    },
+    {
+      "label": "Fight #1007 opened, 1.00 XLM a corner",
+      "hash": "0f5009e3a2ab21b5e61d609200901b1776dacb7590f1e04d0a05ad5c9c975595",
+      "ledger": 6411430,
+      "at": "2026-12-24T02:53:29Z"
+    },
+    {
+      "label": "Fight #1006 matched",
+      "hash": "536b8be0487b7f40320a2e667b201d0b8e77f935728646d07302a8056b1acc57",
+      "ledger": 6411430,
+      "at": "2026-12-24T02:53:29Z"
+    },
+    {
+      "label": "Fight #1007 cancelled",
+      "hash": "e6e63082ba8a15827b99c233d8e2fb25b72760921748b156c4a1eab97e22890e",
+      "ledger": 6411432,
+      "at": "2026-12-24T02:53:39Z"
+    },
+    {
+      "label": "Squad Demo Chat Check started",
+      "hash": "77861bcd2f5e29ed39f6ce0c1d19daf5d3432f2398ce83a3185aa083cba0cab6",
+      "ledger": 6411435,
+      "at": "2026-12-24T02:53:54Z"
+    },
+    {
+      "label": "Squad #93: seat 2 of 3 taken",
+      "hash": "e1f06d5f0b979f3456b33819675901ab202de580b16ed60363be2bc779cfe145",
+      "ledger": 6411437,
+      "at": "2026-12-24T02:54:04Z"
+    },
+    {
+      "label": "Squad #93: seat 3 of 3 taken; Squad #93: vault opened, 2 of 3 to move it",
+      "hash": "80b89e9373e902328dd6c86ffa782e7f63f3edacb1e885298aa5f6e1ff5d718c",
+      "ledger": 6411438,
+      "at": "2026-12-24T02:54:09Z"
+    },
+    {
+      "label": "Fight #1008 opened, 1.00 XLM a corner",
+      "hash": "e1623a164e151480be7f03dd84624a9dca383f9ea994ed2e24b32ef3abdea32f",
+      "ledger": 6411447,
+      "at": "2026-12-24T02:54:54Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "b7fbc7fb1f488b316d97e1a7eec406e63c6491b5881750449c4623d45ac3490d",
+      "ledger": 6411479,
+      "at": "2026-12-24T02:57:34Z"
+    },
+    {
+      "label": "Room wallet deposit",
+      "hash": "6a9c7a2e57aae6551326f961781399519d17c2291ef54c27482b5b0b6e3dd1b3",
+      "ledger": 6411488,
+      "at": "2026-12-24T02:58:19Z"
+    },
+    {
+      "label": "Fight #1008 cancelled",
+      "hash": "186d09d30fe849bd8a5c488e0b822cb68e98e1efcc0e8f765f360ea1208a0201",
+      "ledger": 6411514,
+      "at": "2026-12-24T03:00:29Z"
+    },
+    {
+      "label": "Fight #1005 knockout",
+      "hash": "86d502141135fa62f638add3f47db32e85003ee4187325614c47a3c59d222b19",
+      "ledger": 6411515,
+      "at": "2026-12-24T03:00:34Z"
+    },
+    {
+      "label": "Fight #1004 knockout",
+      "hash": "f58396e6195d20f6615078aadec43de9f3c0e3fe3a64725e4d30f03f8604138b",
+      "ledger": 6411516,
+      "at": "2026-12-24T03:00:39Z"
+    },
+    {
+      "label": "Room #1 round settled, pool 2.00 XLM",
+      "hash": "ee259bdca7f42e163e0ec261cf63cbc36d718c4dffc5cef06cfc6d20e494eadb",
+      "ledger": 6411517,
+      "at": "2026-12-24T03:00:44Z"
+    },
+    {
+      "label": "Season: +3 points, 3 in all; Fight #1005 recorded for the season",
+      "hash": "2ecc972441ff2ecb1baf7bc614e969a49f9a13c67d9cf5cc21e1e748b1b206d2",
+      "ledger": 6411518,
+      "at": "2026-12-24T03:00:49Z"
+    },
+    {
+      "label": "Season: +3 points, 3 in all; Fight #1004 recorded for the season",
+      "hash": "8f8f913768e32351278a284c4f87e7e4dc50f96aa19cdcf5f478613d90fb485d",
+      "ledger": 6411519,
+      "at": "2026-12-24T03:00:54Z"
     },
     {
       "label": "Squad Iron Lotus: 2-of-3 passkey vault CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE deployed (OZ smart account, three WebAuthn signers, threshold policy 2)",
