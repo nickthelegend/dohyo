@@ -88,11 +88,12 @@ export const drumOf = (b: Pick<QuickBout, "day_end">) => ({ from: Number(b.day_e
 /** Where the drawn five minutes lie in it, 0 for the oldest piece. */
 export const pieceOf = (b: Pick<QuickBout, "day_end" | "start_ts">) => (Number(b.start_ts) - drumOf(b).from) / RESOLUTION;
 
-/** Which minutes were fought, as somebody in `zone` reads a clock: { day: "Thu, Dec 24", from: "09:35", to: "09:40" }. */
+/** Which minutes were fought, as somebody in `zone` reads a clock: { day: "Thu, Dec 24", date: "Dec 24", from: "09:35", to: "09:40" }. */
 export function foughtAt(b: Pick<QuickBout, "start_ts">, zone?: string) {
   const start = Number(b.start_ts);
   const { day, time } = sayer(zone);
-  return { day: day.format(start * 1000), from: time.format(start * 1000), to: time.format((start + RESOLUTION) * 1000) };
+  const said = day.format(start * 1000);
+  return { day: said, date: said.slice(said.indexOf(" ") + 1), from: time.format(start * 1000), to: time.format((start + RESOLUTION) * 1000) };
 }
 /** Kept, because the light over the drum asks a dozen times a second. */
 const sayers = new Map<string | undefined, { day: Intl.DateTimeFormat; time: Intl.DateTimeFormat }>();

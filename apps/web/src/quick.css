@@ -50,6 +50,8 @@
   .quick-page .off .dock > .btn.lg { flex: 1 1 auto; }
   .quick-page .off .dock > .btn.ghost { height: 56px; }
 }
+/* A short ring has no room for the sound button beside the words of the draw. */
+@media (max-width: 699px) and (max-height: 740px) { .stage.quick.is-draw .ring-sound { visibility: hidden; } }
 
 @media (min-width: 700px) {
   .reel { gap: 10px; margin-top: 14px; }

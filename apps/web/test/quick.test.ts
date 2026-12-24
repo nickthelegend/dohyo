@@ -104,7 +104,7 @@ describe("the quick bout", () => {
     expect(drumOf({ day_end })).toEqual({ from: START + 300 - 72_000, to: START + 300 });
   });
   it("names the day and the minutes on the reader's clock", () => {
-    expect(foughtAt({ start_ts: BigInt(START) }, "UTC")).toEqual({ day: "Thu, Dec 24", from: "09:35", to: "09:40" });
+    expect(foughtAt({ start_ts: BigInt(START) }, "UTC")).toEqual({ day: "Thu, Dec 24", date: "Dec 24", from: "09:35", to: "09:40" });
     expect(foughtAt({ start_ts: BigInt(START) }, "Asia/Kolkata")).toMatchObject({ from: "15:05", to: "15:10" });
   });
 });

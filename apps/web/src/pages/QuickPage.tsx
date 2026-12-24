@@ -150,7 +150,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
                           </button>
                         )}
                         <span className="replay-day num">
-                          {when!.day}
+                          {done ? when!.date : when!.day}
                         </span>
                       </div>
                       <Race
@@ -315,7 +315,7 @@ function Again({ b, you }: { b: QuickBout; you: string | null }) {
   if (!yours)
     return (
       <Link className="btn lg" to="/play/quick">
-        Quick fight
+        Fight
       </Link>
     );
   const [coin, rival] = you === b.a ? [b.a_coin, b.b] : [b.b_coin!, b.a];
