@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@dohyo/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
+import { settleLine } from "./settle";
 import { onReturn } from "./wake";
 
 /** Where the exchange trades a coin, or null. */
@@ -301,13 +302,6 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [side?.up, p, key, past.data, exact, start, end, live, tick, live && now]);
 }
-/** The line brought to the number that counts: the exchange's own average is a few hundredths of a percent off it. */
-export function settleLine(pts: Pt[], span: number, score: number): Pt[] {
-  const last = pts[pts.length - 1];
-  if (!last || last.t <= 0) return [{ t: 0, v: 0 }, { t: span, v: score }];
-  return [...pts.filter((p) => p.t < span).map((p) => ({ t: p.t, v: p.v + (score - last.v) * (p.t / span) })), { t: span, v: score }];
-}
-
 export interface Race {
   a: Pt[];
   b: Pt[];
@@ -353,4 +347,5 @@ export function useRace(c: Clash | undefined, now: number, fine = false): Race {
   };
 }
 
+export { settleLine };
 export { pct } from "./pct";
