@@ -80,6 +80,9 @@ export function halves(name: string): [string, string] | null {
   return at < 0 ? null : [name.slice(0, at), name.slice(at)];
 }
 
+/** A long name in a small line. */
+export const brief = (name: string) => (name.length > 12 ? `${[...name].slice(0, 11).join("").trimEnd()}…` : name);
+
 /** A name in a picture this wide. On a phone an address is only its last letters, everywhere: one form on one screen. */
 export const nameIn = (name: string, wide: number) => (wide < 480 && halves(name)?.[1]) || name;
 

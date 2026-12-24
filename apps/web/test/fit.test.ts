@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fit, halves, nameIn, type Room } from "../src/lib/fit";
+import { brief, fit, halves, nameIn, type Room } from "../src/lib/fit";
 
 /** Letters of three widths, as in a real alphabet: an i is narrow and a W nearly as wide as it is high. */
 const em = (s: string) => [...s].reduce((w, c) => w + (/[il.! ]/.test(c) ? 0.28 : /[MW]/.test(c) ? 1 : 0.6), 0);
@@ -53,4 +53,8 @@ describe("words that have to fit", () => {
     expect(fit("On the edge!", em, { w: 330, h: 99, most: 64, least: 20 }).lines).toHaveLength(1);
     expect(fit("Fight!", em, ROOMS["call at 375"])).toMatchObject({ lines: ["Fight!"], size: 60 });
   });
+});
+
+it("cuts a long name at its end, never in the middle like an address", () => {
+  expect(["Iwao", "Twelve chars", "Haruto the great", "Haruto and Ed B."].map(brief)).toEqual(["Iwao", "Twelve chars", "Haruto the…", "Haruto and…"]);
 });

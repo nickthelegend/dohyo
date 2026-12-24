@@ -7,8 +7,8 @@ import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
-import { nameIn } from "../lib/fit";
-import { clock, short, useWidth } from "../lib/hooks";
+import { brief, nameIn } from "../lib/fit";
+import { clock, useWidth } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
 import { houseName, kindOfAll } from "../lib/demo";
 import type { Race } from "../lib/live";
@@ -23,8 +23,6 @@ import { Keys } from "./war";
 import { Crest } from "../chat/crest";
 import { Fit, Name } from "./Fit";
 
-/** A long name in a small line, written like an address. */
-const brief = (name: string) => (name.length > 12 ? short(name) : name);
 const STATE: Partial<Record<Phase, string>> = { open: "until it closes", waiting: "to the bell", live: "Live" };
 const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
 

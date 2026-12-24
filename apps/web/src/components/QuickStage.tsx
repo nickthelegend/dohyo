@@ -7,8 +7,8 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { RESOLUTION, txUrl, type QuickBout, type TechniqueId } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
-import { nameIn } from "../lib/fit";
-import { short, useWidth } from "../lib/hooks";
+import { brief, nameIn } from "../lib/fit";
+import { useWidth } from "../lib/hooks";
 import { houseName } from "../lib/demo";
 import type { Race } from "../lib/live";
 import { LANDS, TURNS, foughtAt, type Scene } from "../lib/quick";
@@ -118,7 +118,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
             {scene === "live" ? (
               <span className="st-pot plain">{when!.day}</span>
             ) : winner || scene === "even" ? (
-              <Paid hash={paid}>{scene === "even" ? "Both stakes went back" : lost ? `${pot} to ${short6(called(b.winner))}` : `${pot} paid out`}</Paid>
+              <Paid hash={paid}>{scene === "even" ? "Both stakes went back" : lost ? `${pot} to ${brief(called(b.winner))}` : `${pot} paid out`}</Paid>
             ) : (
               <span className="st-pot num" role="status">
                 {missing ? "Asked again by itself" : scene === "open" ? `${pot} pot` : "pot"}
@@ -134,9 +134,6 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
     </section>
   );
 }
-/** A long name in a small line, written like an address. */
-const short6 = (name: string) => (name.length > 12 ? short(name) : name);
-
 /** The payment, as a link to it on the network. */
 function Paid({ hash, children }: { hash: string | null; children: string }) {
   return hash ? (
