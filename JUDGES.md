@@ -7,7 +7,7 @@ pnpm start
 ```
 A server of your own reads every fight from testnet once, on its first start: 25 of them take testnet about half a second, so the 2,000 or so there are at the end of December take some 45 seconds. Until then the chat and the number of fights on the front page wait; fighting doesn't.
 
-**The shortest way to see a fight from the stake to the payment:** press **Open app**, **Play**, **Quick**, then **Fight**. Pick a name and approve the passkey prompt. A house bot answers, a public random number draws five real minutes of the last day, and rise or fall, and the contract pays the winner, usually within a minute. It is luck, 50:50, and says so. The link under the result is the payment, and **Details** has the drand round and the prices.
+**The shortest way to see a fight from the stake to the payment:** press **Open app**, **Play**, **Quick**, then **Fight**. Pick a name and approve the two passkey prompts, one that makes the passkey and one that signs. A house bot answers, a public random number draws five real minutes of the last day, and rise or fall, and the contract pays the winner, usually within a minute. It is luck, 50:50, and says so. The link under the result is the payment, and **Details** has the drand round and the prices.
 
 **The real thing, on live prices:** press **Fight Iwao (bot)** on Home. Pick a name if you have none yet; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)
 

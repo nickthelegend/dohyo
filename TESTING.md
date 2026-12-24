@@ -21,6 +21,8 @@ Where GitHub Actions is available, CI ([ci.yml](.github/workflows/ci.yml)) runs 
 
 The two live suites ran on the second set of contracts too, on Dec 24 from 02:32 to 02:59 UTC, file by file: server 18 of 18, SDK 14 passed and 2 skipped, because those two need dear storage and it is cheap. `pnpm test:browser` ran at the public address up to the season's pot. We stopped it there, because the rest of it only waits for the bell; the end of a fight and the rematch were looked at on [#1002](#the-change-itself-dec-24).
 
+The last full run, on Dec 24 on a clean checkout: all six contract suites (102 of 102) ran on commit `5a3fb53`, 21:20 to 21:26 UTC. The commits after it up to the release change nothing under `contracts/`, so that run counts for them. The SDK, server and web tests, the typecheck and the web build ran again on the release commit itself.
+
 ## What a bell's price is
 
 `pnpm late-pick` (no key, about a minute) reads Reflector's published prices and Coinbase's public one-minute candles. Run on Dec 22, 19:10 UTC.
