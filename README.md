@@ -23,7 +23,7 @@ pnpm start
 3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
-A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute fight would have no price to settle on. **In a hurry?** The newest fight fills the Home screen and every settled fight stays open to read. If nobody is fighting, that is the last real result.
+A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute fight would have no price to settle on. **In a hurry?** Press **Play**, then **Quick**, and **Fight**. A house bot answers, a public random number draws five real minutes of the last day, and the winner is paid, usually within a minute of your press. It is pure luck, [50:50](#the-quick-bout-is-5050). Or watch: the newest fight fills the Home screen and every settled fight stays open to read. If nobody is fighting, that is the last real result.
 
 Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
 
@@ -48,6 +48,7 @@ A push never ends a bout early, and neither does the ring's edge: they show who 
 | Mode | What you do | What the contract does |
 |---|---|---|
 | **Fight** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
+| **Quick** | Pick a coin and a stake, against a house bot or a friend. Pure luck | A public random number draws five minutes of the last day, and rise or fall. The winner is paid in the same call, about half a minute after the rival came |
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each, dealt by drand | Checks the drand signature on chain, then knocks out the worst coin at every bell |
 | **Stables** (squads) | Three players share one vault and fight as one corner, against anyone or a rival squad the server finds | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
@@ -59,7 +60,7 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live figh
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 770 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
+Every row is on Stellar testnet. `pnpm verify` looks up all 772 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
 
 | Claim | On chain | Code |
 |---|---|---|

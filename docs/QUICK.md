@@ -62,6 +62,12 @@ Whoever calls `finish` chooses nothing: the number, the minutes, the prices and 
 - **drand, Reflector and the beacon** themselves, as in the battle royale.
 - **The coins can't change.** The contract is made with a list of coins and keeps it for its whole life. If Reflector stops quoting one of them, a bout with it ends with "no price" after an hour and both stakes go back. A longer list needs a new contract.
 
+## What happened on testnet, and what only tests have seen
+
+**On testnet, with real transactions:** the winner is paid, the open bout is taken back, and a bout is finished without a signature because its round is on the beacon already. Every refusal a player can run into was asked of testnet too, finishing before the number is out among them.
+
+**Only in tests, because testnet can't be made to do it at will:** both coins moved exactly alike, the price is late and is waited for, a price never comes, the number is late, the number never comes, and nobody finishes for a day. The contract's part of each runs in its own tests, on real prices of Reflector and real rounds of drand ([`contracts/quick/src/test.rs`](../contracts/quick/src/test.rs)). For the screens, a browser test changes the contract's answer on its way to the page ([`e2e/quick-ends.ts`](../e2e/quick-ends.ts)). It changes nothing on chain.
+
 ## An open bout that nobody joins
 
 It stays open until its owner takes it back. A player has one open bout at a time and it is always the player's last one, so it can't be forgotten in a list: `take_back(player)` needs no number. Its storage is paid for 30 days. After that the network archives it, which deletes nothing: taking it back is the same call and the same button, and its fee then includes bringing the entry back.

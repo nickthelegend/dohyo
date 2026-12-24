@@ -7,7 +7,9 @@ pnpm start
 ```
 A server of your own reads every fight from testnet once, on its first start: 25 of them take testnet about half a second, so the 2,000 or so there are at the end of December take some 45 seconds. Until then the chat and the number of fights on the front page wait; fighting doesn't.
 
-Press **Open app**, then **Fight Iwao (bot)**. Pick a name; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)
+**The shortest way to see a fight from the stake to the payment:** press **Open app**, **Play**, **Quick**, then **Fight**. Pick a name and approve the passkey prompt. A house bot answers, a public random number draws five real minutes of the last day, and rise or fall, and the contract pays the winner, usually within a minute. It is luck, 50:50, and says so. The link under the result is the payment, and **Details** has the drand round and the prices.
+
+**The real thing, on live prices:** press **Fight Iwao (bot)** on Home. Pick a name if you have none yet; one passkey prompt makes your testnet account, funds it, opens a fight and stakes 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)
 
 Your opening bell rings five to ten minutes after you press, and the fight takes five more, because Reflector publishes one price every five minutes. While you wait:
 - Home shows the newest fight. Further down, **All** lists the others, the finished ones too: open one, and **Details** has the prices that the contract stored. The house bots fight each other there around the clock while network fees are normal, and the number of fights on the first page leaves those out. When testnet storage is dear, as it was on Dec 22, they stop, and you see the last real result instead. Your own fights still work: the server gets itself more free testnet XLM when fees need it, and if they ever pass what it can hold, the app says so and shows a past fight.
@@ -21,7 +23,7 @@ Everything else the app does, where to find it and which test proves it: [docs/F
 ```bash
 pnpm verify
 ```
-It looks up all 770 transactions this repo claims on `horizon-testnet.stellar.org`, 158 of them from fights that house bots had among themselves. All must be `successful`.
+It looks up all 772 transactions this repo claims on `horizon-testnet.stellar.org`, 158 of them from fights that house bots had among themselves. All must be `successful`.
 
 ## 3. Read the chain yourself
 ```bash
@@ -39,6 +41,7 @@ Queries Dohyo's contract events, finds the fight #4 settle call to the Clash con
 
 ## 5. Where to look in the code
 - Settlement: `contracts/clash/src/lib.rs` (`settle`), `contracts/rooms/src/lib.rs` (`settle`), `contracts/royale/src/lib.rs` (`start`, `advance`)
+- Quick bout: `contracts/quick/src/lib.rs` (`join`, `finish`)
 - Seasons: `contracts/season/src/lib.rs` (`record_clash`, `close`)
 - Squads and vaults: `contracts/squads/src/lib.rs` (`join`, `deploy_vault`), `apps/server/src/inbox.ts` (`sign`)
 - House bots: `apps/server/src/house.ts`
