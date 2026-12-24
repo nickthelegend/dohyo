@@ -23,6 +23,7 @@ function world() {
     trouble: [] as Error[],
     reads: 0,
     finished: [] as { name: string; signed: boolean }[],
+    brought: [] as number[],
     put(b: QuickBout) {
       w.bouts.set(nameOf(b), b);
       w.events.push({ a: b.a, n: b.n, over: !["Open", "Matched"].includes(statusOf(b.status)) });
@@ -43,6 +44,7 @@ function world() {
       w.put(done);
       return { hash: "f".repeat(64), bout: done };
     },
+    bring: async (round) => (w.brought.push(round), "b".repeat(64)),
   };
   return { w, chain };
 }
@@ -152,6 +154,26 @@ describe("quick bouts on this server", () => {
     }
     expect(Math.max(...asked.slice(1).map((t, i) => t - asked[i]!))).toBeLessThanOrEqual(121_000);
     expect(asked.at(-1)! - comes).toBeLessThanOrEqual(121_000);
+    expect(w.finished).toEqual([{ name: "A:1", signed: true }]);
+  });
+
+  it("puts the number on the beacon once when a price is late, so that a loser who calls first can't get the stake back", async () => {
+    const { w, chain } = world();
+    const b = matched("A");
+    w.put(b);
+    const q = new QuickBouts(chain, { now: () => w.now });
+    await q.follow();
+    const bring = vi.spyOn(chain, "bring").mockRejectedValueOnce(new Error("testnet is busy"));
+    const late = () => new AgonError("PricePending", 11, "PricePending");
+    w.trouble = [new Error("testnet is busy"), late(), late(), late(), late()];
+    w.now += 13_000;
+    for (let i = 0; i < 100; i++, w.now += 1_000) {
+      q.finishDue();
+      await settle();
+    }
+    // Another trouble brings nothing. The first late price tries and fails, the second one does it, the rest needn't.
+    expect([bring.mock.calls.length, w.brought]).toEqual([2, [Number(b.draw_round)]]);
+    expect(q.log.filter((l) => l.what.includes("its number is on the beacon")).length).toBe(1);
     expect(w.finished).toEqual([{ name: "A:1", signed: true }]);
   });
 

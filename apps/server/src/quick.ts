@@ -5,9 +5,10 @@
  * drand has published its number. Anybody can do that, and the page does it by itself when this server is silent; the
  * account used here has no special rights. It isn't the keeper's: a payment shouldn't wait behind the keeper's other work.
  */
-import { rpc, scValToNative, type Keypair } from "@stellar/stellar-sdk";
+import { Contract, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr, type Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, AgonError, DEPLOYMENT, FIRST_DEPLOY_LEDGER, LOST_RACE, cursorLedger, fetchRound, numberAt, patient, sendWithKeypair, server, statusOf, toWire, uncompressG1,
+  Agon, AgonError, DEPLOYMENT, FIRST_DEPLOY_LEDGER, INCLUSION_FEE, LOST_RACE, TESTNET, cursorLedger, explain, fetchRound, numberAt, patient, pay, sendWithKeypair, server, statusOf, toWire,
+  uncompressG1,
   type QuickBout,
 } from "@dohyo/sdk";
 
@@ -23,6 +24,8 @@ export interface Chain {
   /** drand's signature for a round. Throws while there is none. */
   signature(round: number): Promise<Uint8Array>;
   finish(b: Name, signature?: Uint8Array): Promise<{ hash: string; bout: QuickBout }>;
+  /** Puts a round on the beacon by itself. */
+  bring(round: number, signature: Uint8Array): Promise<string>;
 }
 
 /** An hour without the number, and the contract gives both stakes back (NUMBER_LATE there). */
@@ -65,7 +68,7 @@ export class QuickBouts {
   private reading = false;
   private readAt = 0;
   private seenAt = 0;
-  private readonly tries = new Map<string, { failed: number; asked: number; at: number }>();
+  private readonly tries = new Map<string, { failed: number; asked: number; at: number; brought?: boolean }>();
   private readonly finishing = new Set<string>();
   private readonly now: () => number;
 
@@ -148,13 +151,13 @@ export class QuickBouts {
 
   private async finish(b: QuickBout) {
     const key = nameOf(b);
+    const late = this.now() >= (Number(b.joined_at) + NUMBER_LATE) * 1000;
+    // After an hour the contract also ends it without the number, if drand really gave none.
+    const signature = await this.chain.signature(Number(b.draw_round)).catch((e: Error) => e);
     try {
-      const late = this.now() >= (Number(b.joined_at) + NUMBER_LATE) * 1000;
-      // After an hour the contract also ends it without the number, if drand really gave none.
-      const signature = await this.chain.signature(Number(b.draw_round)).catch((e: Error) => e);
       if (signature instanceof Error && !late) {
         const asked = (this.tries.get(key)?.asked ?? 0) + 1;
-        this.tries.set(key, { failed: 0, asked, at: this.now() + ASK_AGAIN });
+        this.tries.set(key, { ...this.tries.get(key), failed: 0, asked, at: this.now() + ASK_AGAIN });
         if (asked === 10) this.note(b, `waits for drand: ${signature.message.slice(0, 160)}`);
         return;
       }
@@ -164,12 +167,30 @@ export class QuickBouts {
       this.note(b, `ended: ${statusOf(bout.status)}`, hash, Math.round(this.now() / 1000 - Number(b.joined_at)));
     } catch (e) {
       const failed = (this.tries.get(key)?.failed ?? 0) + 1;
-      this.tries.set(key, { failed, asked: 0, at: this.now() + Math.min(LONGEST, 1_000 * 2 ** failed) });
+      this.tries.set(key, { ...this.tries.get(key), failed, asked: 0, at: this.now() + Math.min(LONGEST, 1_000 * 2 ** failed) });
       const why = (e as Error).message;
       const lost = why.startsWith(LOST_RACE) || (e instanceof AgonError && e.name_ === "AlreadyOver");
       // Somebody else brought the number first, one of the two players for example.
       if (lost) await this.read(b).catch(() => undefined);
+      else if (e instanceof AgonError && e.name_ === "PricePending" && !(signature instanceof Error)) await this.bring(b, signature);
       else if (failed > 2) this.note(b, `isn't finished yet, try ${failed}: ${why.slice(0, 160)}`);
+    }
+  }
+
+  /**
+   * A price is late. The finish that found that out changed nothing, so the number it brought isn't on the beacon either.
+   * If the price then comes just before the hour is over, a loser could call first, without the number, and get the stake
+   * back. With the number there, that call pays the winner.
+   */
+  private async bring(b: QuickBout, signature: Uint8Array) {
+    const last = this.tries.get(nameOf(b));
+    if (!last || last.brought) return;
+    try {
+      const hash = await this.chain.bring(Number(b.draw_round), signature);
+      last.brought = true;
+      this.note(b, "waits for a late price, its number is on the beacon", hash);
+    } catch (e) {
+      this.note(b, `waits for a late price, and its number isn't on the beacon yet: ${(e as Error).message.slice(0, 160)}`);
     }
   }
 
@@ -199,6 +220,11 @@ export function onTestnet(kp: Keypair): Chain {
   const { quick } = new Agon(kp.publicKey());
   const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [DEPLOYMENT.quick!] }];
   let queue: Promise<unknown> = Promise.resolve();
+  const inLine = <T>(job: () => Promise<T>) => {
+    const run = queue.then(job);
+    queue = run.catch(() => undefined);
+    return run;
+  };
   const oldest = async () => {
     const [{ oldestLedger }, { sequence }] = await Promise.all([patient(() => server.getHealth()), patient(() => server.getLatestLedger())]);
     return server.getEvents({ startLedger: Math.min(Math.max(FIRST_DEPLOY_LEDGER, oldestLedger + 1), sequence), filters, limit: 200 });
@@ -222,13 +248,22 @@ export function onTestnet(kp: Keypair): Chain {
     },
     get: (b) => quick.get(b.a, b.n),
     signature: async (round) => uncompressG1((await fetchRound(round)).signature),
-    finish(b, signature) {
-      const run = queue.then(async () => {
+    finish: (b, signature) =>
+      inLine(async () => {
         const { hash, result } = await sendWithKeypair<QuickBout>(quick.h, await quick.finish(b.a, b.n, signature), kp);
         return { hash, bout: result };
-      });
-      queue = run.catch(() => undefined);
-      return run;
-    },
+      }),
+    bring: (round, signature) =>
+      inLine(async () => {
+        const call = new Contract(TESTNET.beacon).call("submit", nativeToScVal(round, { type: "u64" }), xdr.ScVal.scvBytes(Buffer.from(signature)));
+        const { hash, got } = await pay(server, kp, async () => {
+          const tx = new TransactionBuilder(await patient(() => server.getAccount(kp.publicKey())), { fee: String(INCLUSION_FEE), networkPassphrase: TESTNET.passphrase }).addOperation(call).setTimeout(120).build();
+          const sim = await patient(() => server.simulateTransaction(tx));
+          if (rpc.Api.isSimulationError(sim)) throw explain(sim.error, {});
+          return { tx, sim: sim as rpc.Api.SimulateTransactionSuccessResponse };
+        });
+        if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) throw new AgonError(`the beacon didn't take round ${round} (${got.status} ${hash})`);
+        return hash;
+      }),
   };
 }

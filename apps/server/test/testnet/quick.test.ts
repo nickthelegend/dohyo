@@ -3,9 +3,9 @@
  * Every account is new. How the contract draws and pays is checked by `pnpm drill:quick`. As long as the quick bout
  * isn't in deployments/testnet.json, this uses the contract of the drill of Dec 24 2026 (TESTING.md).
  */
-import { Keypair } from "@stellar/stellar-sdk";
+import { Account, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
-import { Agon, DEPLOYED, fromWire, sendWithKeypair, statusOf, xlmBalance } from "@dohyo/sdk";
+import { Agon, DEPLOYED, TESTNET, fetchRound, fromWire, roundAt, sendWithKeypair, server, statusOf, uncompressG1, xlmBalance } from "@dohyo/sdk";
 import { House } from "../../src/house.ts";
 import { ensureFunded } from "../../src/keys.ts";
 import { QuickBouts, onTestnet } from "../../src/quick.ts";
@@ -53,3 +53,24 @@ test("a player opens three quick bouts, and each is answered and paid without an
     stop();
   }
 }, 300_000);
+
+/** What the beacon knows about a round. */
+async function onBeacon(round: number): Promise<string | undefined> {
+  const call = new Contract(TESTNET.beacon).call("randomness", nativeToScVal(round, { type: "u64" }));
+  const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase }).addOperation(call).setTimeout(60).build();
+  const sim = await server.simulateTransaction(tx);
+  if (!rpc.Api.isSimulationSuccess(sim)) throw new Error(JSON.stringify(sim));
+  const v = scValToNative(sim.result!.retval) as Uint8Array | null;
+  return v ? Buffer.from(v).toString("hex") : undefined;
+}
+
+test("the server can put a round on the beacon by itself, as it does when a price is late", async () => {
+  const payer = Keypair.random();
+  await ensureFunded(payer);
+  const round = roundAt(Math.floor(Date.now() / 1000)) - 2;
+  const real = await fetchRound(round);
+  expect(await onBeacon(round)).toBeUndefined();
+  const hash = await onTestnet(payer).bring(round, uncompressG1(real.signature));
+  console.log(`round ${round} is on the beacon: ${hash}`);
+  expect(await onBeacon(round)).toBe(real.randomness);
+}, 90_000);
