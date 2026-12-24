@@ -30,7 +30,7 @@ The last row isn't a measurement, it follows from the rule: turning "rise" into 
 
 ### Are 10 to 12 seconds enough?
 
-Whoever knows the number while joining could pick the coin that wins. For that, the ledger's time would have to be more than 9 seconds behind the real time when the join goes in. A ledger's time is set by the validator that proposes it, together with the list of transactions in it, so a call can't slip into a ledger that was already proposed. On Dec 24 testnet's ledgers were there 0.6 to 1.1 seconds after their own time, and drand's rounds 0.2 to 0.4 seconds after theirs.
+Whoever knows the number while joining could pick the coin that wins. For that, the ledger's time would have to be more than 9 seconds behind the real time when the join goes in. A ledger's time is set by the validator that proposes it, together with the list of transactions in it, so a call can't slip into a ledger that was already proposed. On Dec 24, from 15:27 to 15:57 UTC, testnet's 360 ledgers were there 0.8 seconds after their own time in the median, 1.1 in 99 of 100 cases and 1.2 at the longest. drand's rounds were there 0.2 to 0.4 seconds after theirs, in a smaller sample.
 
 At the edge: with a ledger 10 seconds behind, one join in three could be made knowing the number, and from 12 seconds on every one. A test holds that margin. The contract can't see the real time, so it can't notice a slow clock by itself; that is why the margin is several times what testnet shows.
 
