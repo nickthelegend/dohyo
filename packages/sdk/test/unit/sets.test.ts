@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StrKey, hash } from "@stellar/stellar-sdk";
-import { DEPLOYED, DEPLOYMENT, SEASON, allSets, contractFor, currentSet, gameAt, roomsFor, seasonFor, setsBetween, type GameSet } from "../../src/index.js";
+import { DEPLOYED, DEPLOYMENT, SEASON, allSets, contractFor, currentSet, gameAt, nth, roomsFor, seasonFor, setsBetween, type GameSet } from "../../src/index.js";
 import { eventFilters } from "../../src/index.js";
 import { OUT, deploymentSource } from "../../../../scripts/write-deployment.ts";
 
@@ -35,6 +35,8 @@ describe("which contracts a call goes to", () => {
       expect(contractFor("royale", id), `#${id}`).toBe(at.royale);
     }
     expect(allSets()).toEqual([two, one]);
+    // #1000 is the second contract's first royale, not the thousandth.
+    expect([1, 17, 1000, 1001n].map((id) => nth("royale", id))).toEqual([1, 17, 1, 2]);
   });
 
   it("finds a round by its bell, and a week by its last second", () => {

@@ -41,12 +41,15 @@ export function allSets(): GameSet[] {
   return [today, ...[...new Set(DEPLOYED.timeline.map((t) => DEPLOYED.sets[t.set]))].reverse().filter((s) => s !== today)];
 }
 
+const firstOf = (kind: "clash" | "royale", s: GameSet) => (kind === "clash" ? s.firstClash : s.firstRoyale);
 /** Where a fight or a royale is, by its number. */
 export function fightSet(kind: "clash" | "royale", id: bigint | number): GameSet {
-  const first = (s: GameSet) => (kind === "clash" ? s.firstClash : s.firstRoyale);
+  const first = (s: GameSet) => firstOf(kind, s);
   const sets = allSets().sort((a, b) => first(b) - first(a));
   return sets.find((s) => first(s) <= Number(id)) ?? sets[sets.length - 1];
 }
+/** The how-manieth of its own contract a fight or a royale is. The numbers have no gaps, but a later contract begins at 1000. */
+export const nth = (kind: "clash" | "royale", id: bigint | number): number => Number(id) - firstOf(kind, fightSet(kind, id)) + 1;
 /** Where a room round is, by its opening bell. */
 export const roundSet = (lockTs: bigint | number): GameSet => setAt(Number(lockTs));
 /** Where a season is scored and paid: on the contracts in use in its last second. */

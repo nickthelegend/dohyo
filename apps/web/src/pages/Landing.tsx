@@ -221,13 +221,13 @@ function Live() {
   const now = useNow();
   const counts = usePoll(
     async () => {
-      const [rooms, royales, season] = await Promise.all([
+      const [rooms, royales, howMany, season] = await Promise.all([
         agon.rooms.rooms(0, 50),
         agon.royale.list(0n, 20),
+        agon.royale.count(),
         agon.season.season().then((n) => agon.season.summary(n)),
       ]);
-      const royaleMax = royales.reduce((mx, r) => (Number(r.id) > mx ? Number(r.id) : mx), 0);
-      return { rooms: rooms.length, royales: royaleMax, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
+      return { rooms: rooms.length, royales: howMany, tables: royales.map((r) => r.entries.map((e) => e.player)), pot: `${stroopsToXlm(season.pot, 0)} XLM` };
     },
     [],
     60_000,

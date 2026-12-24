@@ -6,7 +6,7 @@ import { AgonError } from "./errors.js";
 import { INCLUSION_FEE, growth, pay, plan, tooDear, type Make } from "./fees.js";
 import { fund } from "./top-up.js";
 import { TESTNET, RESOLUTION, STROOPS } from "./network.js";
-import { SEASON, allSets, currentSet, fightSet, roundSet, seasonSet, setsBetween, type Game, type GameSet } from "./sets.js";
+import { SEASON, allSets, currentSet, fightSet, nth, roundSet, seasonSet, setsBetween, type Game, type GameSet } from "./sets.js";
 import type {
   Bet, Clash, FighterStats, Market, PricePoint, Room, RoomStats, Round, Royale, RoyaleStats, SeasonStanding, SeasonSummary,
   Side, SquadOnChain, SquadRecord, Standing,
@@ -200,6 +200,11 @@ export class RoyaleApi extends Routed {
   async list(before = 0n, limit = 20): Promise<Royale[]> {
     if (before) return this.of(before).read<Royale[]>("list", { before, limit });
     return newest(await this.each((h) => h.read<Royale[]>("list", { before: 0n, limit })), (r) => r.start_ts).slice(0, limit);
+  }
+  /** How many there have been, on every contract. Royale doesn't say it, so it comes from each one's last number. */
+  async count() {
+    const last = (await this.each((h) => h.read<Royale[]>("list", { before: 0n, limit: 1 }))).flat();
+    return last.reduce((n, r) => n + nth("royale", r.id), 0);
   }
   async stats(who: string) {
     return added(await this.each((h) => h.read<RoyaleStats>("stats", { who })));
