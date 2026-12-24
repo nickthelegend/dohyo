@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { social } from "./social-client";
 
 const AGAIN = 5 * 60_000;
+const SOON = 10_000;
 const known = new Map<string, string>();
 /** The picture each of them chose, by its id in art.ts. Empty is their address's own. */
 const faces = new Map<string, string>();
@@ -46,7 +47,9 @@ async function ask() {
     asked.set(a, Date.now());
   }
   if (wanted.size) timer = setTimeout(() => void ask(), 50);
-  const people = await social.people(list).catch(() => []);
+  const people = await social.people(list).catch(() => null);
+  // No answer isn't "no name": the screens ask again in a few seconds, not in five minutes.
+  if (!people) return list.forEach((a) => asked.set(a, Date.now() - AGAIN + SOON));
   let news = false;
   for (const p of people) {
     if (p.name) known.set(p.address, p.name);
