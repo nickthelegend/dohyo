@@ -112,7 +112,8 @@ export function BalancePill() {
       ) : (
         <span>
           {stroopsToXlm(w.balance, 2).split(".")[0]}
-          <span className="pill-c">.{stroopsToXlm(w.balance, 2).split(".")[1] ?? "00"}</span> XLM
+          {/* A phone leaves the cents out, unless they are most of what is there. */}
+          <span className={w.balance < 100_000_000n ? "" : "pill-c"}>.{stroopsToXlm(w.balance, 2).split(".")[1] ?? "00"}</span> XLM
         </span>
       )}
     </Link>

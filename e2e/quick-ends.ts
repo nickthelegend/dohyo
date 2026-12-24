@@ -180,6 +180,7 @@ async function wallet(ctx: BrowserContext, size: string) {
   await more.waitFor({ timeout: 40_000 });
   await p.waitForTimeout(1_200);
   check(/You have 0\.40/.test(await more.innerText()) && !(await go.count()), `${size}: too little XLM: the button gets some, and says what is there`);
+  check(/^0\.40\s*XLM$/.test((await p.locator("a.pill").innerText()).trim()), `${size}: and the balance above doesn't round it to nothing`);
   await shot(p, size, "too-little");
   poor = false;
   await more.click();
