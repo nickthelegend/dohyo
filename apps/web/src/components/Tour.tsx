@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate, type NavigateFunction } from "react-router-dom";
 import { cubicBezier, useReducedMotion } from "motion/react";
+import { hasQuick } from "@dohyo/sdk";
 import { EASE_OUT } from "./motion";
 
 const STEPS: { at: string; on: string; says: string }[] = [
@@ -13,6 +14,7 @@ const STEPS: { at: string; on: string; says: string }[] = [
   { at: "/home", on: "go", says: "Put up free test XLM and fight." },
   { at: "/home", on: "strip", says: "Watch the fight that is on now." },
   { at: "/play", on: "clash", says: "Fight: you against one rival." },
+  ...(hasQuick() ? [{ at: "/play", on: "quick", says: "Quick: pure luck, paid in half a minute." }] : []),
   { at: "/play", on: "rooms", says: "Rooms: everyone bets on the same coin." },
   { at: "/play", on: "royale", says: "Royale: the last one standing takes the pot." },
   { at: "/play", on: "squads", says: "Stables: squads of three with one vault." },

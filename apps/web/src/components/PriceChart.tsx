@@ -49,7 +49,7 @@ export const BellMark = ({ x }: { x: number }) => (
   </g>
 );
 
-export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; bet?: Bet; /** For a sheet: its own price line, no controls. */ small?: boolean; /** A fixed height; without it the chart takes the room it is given. */ h?: number }) {
+export function PriceChart({ symbol, bet, small = false, h, first, decides = true }: { symbol: string; bet?: Bet; /** For a sheet: its own price line, no controls. */ small?: boolean; /** A fixed height; without it the chart takes the room it is given. */ h?: number; /** How far back it shows before anybody asks. */ first?: Range; /** False where the price of now decides nothing. */ decides?: boolean }) {
   const q = useQuote(symbol);
   const [box, W, H] = useSize();
   const [picked, setPicked] = useState<Range | null>(null);
@@ -57,7 +57,8 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
   const on = !!product(symbol) && !q.down;
   const wide = W >= NARROW;
   // Without a live line there are twelve prices an hour, so the day is the picture.
-  const range = picked && (on || picked !== "15m") ? picked : !on ? "1d" : wide ? "1h" : "15m";
+  const asked = picked ?? first ?? null;
+  const range = asked && (on || asked !== "15m") ? asked : !on ? "1d" : wide ? "1h" : "15m";
   const rows = useCandles(symbol, range);
   const live = !useNoCandles(symbol, range) && on;
   const decider = useDecider(symbol, range, bet?.start);
@@ -99,7 +100,7 @@ export function PriceChart({ symbol, bet, small = false, h }: { symbol: string; 
             )}
           </span>
         )}
-        <Decides from={live || !q.at ? undefined : q.at} down={q.down} />
+        {decides && <Decides from={live || !q.at ? undefined : q.at} down={q.down} />}
       </div>
     </section>
   );

@@ -1,12 +1,12 @@
 /**
- * Play: the four ways in, then the lobby of each: /play/clash, /play/rooms, /play/royale and /play/squads.
+ * Play: the ways in, then the lobby of each: /play/clash, /play/quick, /play/rooms, /play/royale and /play/squads.
  * A lobby is one scene with one row of controls. Everything rarer is in its "More" sheet. Every list reads the
  * contracts.
  */
 import { ART, CAST, RIVAL_BOT, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
+import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, hasQuick, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
@@ -22,6 +22,7 @@ import { Sheet } from "../components/sheet";
 import { Glyph } from "../games/glyphs";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
+import QuickLobby from "./QuickLobby";
 import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
 import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
@@ -29,20 +30,22 @@ import { useNowPrices, useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
 
-const TABS = ["clash", "rooms", "royale", "squads"] as const;
+const TABS = ["clash", "quick", "rooms", "royale", "squads"] as const;
 type TabName = (typeof TABS)[number];
 
 export default function Play() {
   const { tab } = useParams();
   if (!tab) return <Arena />;
   const t = (TABS as readonly string[]).includes(tab) ? (tab as TabName) : "clash";
-  if (t === "clash") return <ClashLobby />;
+  // Without its contract on testnet there is no quick bout, and nothing here speaks of one.
+  if (t === "quick" && hasQuick()) return <QuickLobby />;
+  if (t === "clash" || t === "quick") return <ClashLobby />;
   if (t === "rooms") return <RoomsLobby />;
   if (t === "royale") return <RoyaleHost />;
   return <Squads />;
 }
 
-/* ------------------------------ the four ways in ------------------------------ */
+/* ------------------------------ the ways in ------------------------------ */
 
 function Arena() {
   const w = useWallet();
@@ -58,8 +61,9 @@ function Arena() {
   const waiting = all.filter((c) => phaseOf(c, now) === "open" && hasPerson([c.creator])).length;
   const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts) && hasPerson(r.entries.map((e) => e.player))).length;
   const teams = peoplesSquads(squads.data ?? []).length;
-  const modes = [
+  const modes: { to: string; art: string; at: string; t: string; s: string; flip?: boolean; on?: boolean }[] = [
     { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
+    ...(hasQuick() ? [{ to: "/play/quick", art: ART.faceoff, at: "64% 50%", t: "Quick", s: "Half a minute" }] : []),
     { to: "/play/rooms", art: ART.bellStrike, at: "30% 50%", flip: true, t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
     { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Stables", s: teams > 1 ? `${teams} squads on chain` : "Build your squad" },
@@ -67,7 +71,7 @@ function Arena() {
   return (
     <div className="screen hub">
       <Bar title="Play" />
-      <nav className="slants" aria-label="Games">
+      <nav className={`slants of-${modes.length}`} aria-label="Games">
         {modes.map((x, i) => (
           <MLink key={x.to} to={x.to} data-tour={x.to.slice(6)} className={`slant ${x.flip ? "flip" : ""}`} {...reveal(i)}>
             <span className="slant-in">

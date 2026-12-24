@@ -1,5 +1,5 @@
 /** The Dohyo server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
-import { PRODUCT, type Clash } from "@dohyo/sdk";
+import { PRODUCT, type Clash, type QuickWire } from "@dohyo/sdk";
 
 /** Set VITE_DOHYO_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
 export const SERVER = (import.meta.env.VITE_DOHYO_SERVER || import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
@@ -73,6 +73,16 @@ export interface FightCopy {
   stale: boolean;
   settledAt: number;
 }
+/** The quick bouts as our server follows them. Without a contract on testnet there is nothing but `contract: null`. */
+export interface QuickList {
+  contract: string | null;
+  ready?: boolean;
+  open?: QuickWire[];
+  running?: QuickWire[];
+  over?: QuickWire[];
+  /** `bout` is "<opener>:<n>". */
+  log?: { at: string; bout: string; what: string; hash?: string; seconds?: number }[];
+}
 /** This browser at a clash: random, kept for the tab only. */
 const viewer = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
 
@@ -84,6 +94,9 @@ export const api = {
   fights: (who?: string) => j<FightCopy[]>(`/fights/list${who ? `?who=${who}` : ""}`),
   /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before it closes. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
+  quick: () => j<QuickList>("/quick"),
+  /** The same for a quick bout, which our bots would otherwise take at once. */
+  holdQuick: (opener: string, n: number) => j<{ ok: true }>(`/house/hold/quick/${opener}:${n}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
   waitingSquads: () => j<SquadWaiting[]>("/squads/waiting"),
   watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),

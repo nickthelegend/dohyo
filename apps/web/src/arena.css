@@ -155,7 +155,7 @@
   .off-sum { font-size: 92px; letter-spacing: -4px; }
 }
 
-/* ---------- play: four scenes on one slant ---------- */
+/* ---------- play: the scenes on one slant ---------- */
 .hub { overflow: hidden; }
 .slants { display: flex; gap: 10px; height: calc(100vh - 68px - 96px); min-height: 480px; margin: 0 -60px; }
 .slant { flex: 1 1 0; min-width: 0; overflow: hidden; transform: skewX(-9deg); transition: flex-grow 0.42s var(--ease); background: var(--s3); }
@@ -171,7 +171,7 @@
 .slant:first-child .slant-t { left: 178px; }
 .slant-t b { font-size: 46px; font-weight: 800; letter-spacing: -1.8px; line-height: 1.05; }
 .slant-t span { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-/* Beside an open sidebar there isn't room for four names in a row, so they stand two by two on the same slant. */
+/* Beside an open sidebar there isn't room for all names in a row, so they stand in two rows on the same slant. */
 @container (min-width: 700px) and (max-width: 979px) {
   .slants { --row: calc((max(100vh - 164px, 480px) - 10px) / 2); --lean: calc(var(--row) * 0.0792 + 1px); flex-wrap: wrap; }
   .slant { flex: 1 1 40%; height: var(--row); translate: var(--lean); }
@@ -180,6 +180,18 @@
   .slant-t { left: 122px; bottom: 24px; }
   .slant:first-child .slant-t { left: 148px; }
   .slant:nth-child(3) .slant-t { left: calc(148px + 2 * var(--lean)); }
+}
+@container (min-width: 1180px) { .of-5 .slant:not(:first-child) .slant-t { left: 92px; } }
+/* Five of them get tight a little earlier: two above, three below. */
+@container (min-width: 980px) and (max-width: 1179px) {
+  .slants.of-5 { --row: calc((max(100vh - 164px, 480px) - 10px) / 2); --lean: calc(var(--row) * 0.0792 + 1px); flex-wrap: wrap; }
+  .of-5 .slant { flex: 1 1 30%; height: var(--row); translate: calc(-1 * var(--lean)); }
+  .of-5 .slant:nth-child(-n + 2) { flex: 1 1 40%; translate: var(--lean); }
+  .of-5 .slant:nth-child(3) .slant-t { left: calc(148px + 2 * var(--lean)); }
+}
+@container (min-width: 700px) and (max-width: 979px) {
+  .of-5 .slant:nth-child(n + 3) { flex-basis: 28%; }
+  .of-5 .slant-t b { font-size: 38px; }
 }
 .pot-line { display: inline-flex; align-items: center; gap: 12px; margin: 24px var(--gutter) 0; font-size: 18px; min-height: 48px; }
 .pot-line b { font-size: 28px; font-weight: 700; letter-spacing: -0.8px; }

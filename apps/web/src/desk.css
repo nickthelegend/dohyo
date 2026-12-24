@@ -69,6 +69,8 @@
 .desk-go .seg-unit { padding: 0 10px 0 2px; font-size: 14px; line-height: 16px; width: min-content; text-align: center; }
 .desk-go .seg button { padding: 0 4px; }
 .desk-go .btn.lg { width: 100%; padding: 0 12px; }
+.quick-odds { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 0 4px; font-size: 16px; }
+.quick-odds .link { min-height: 44px; font-size: 16px; }
 .desk-more { justify-self: center; color: var(--muted); font-size: 15px; min-height: 44px; display: flex; align-items: center; }
 .desk-more:hover { color: var(--ink); }
 
