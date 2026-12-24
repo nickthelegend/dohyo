@@ -9,6 +9,7 @@ import { BELTS, HOUSE_DRAWN, PLAYABLE } from "@dohyo/sdk";
 import { canWrite, write } from "../src/letters.ts";
 import { Links } from "../src/links.ts";
 import { CRESTS, Pictures, WIDE, crestOf, draw, markOf, planFight, planRoom, planSquad, type Plan, type Who } from "../src/pictures.ts";
+import { scripted } from "../src/scripted.ts";
 import { GENERAL, linkOf, shared, smallPage, withTags, type Known } from "../src/share.ts";
 import type { ClashFact, RoomFact, SquadFact } from "../src/social/facts.ts";
 
@@ -41,6 +42,18 @@ describe("the words of a link", () => {
     expect(s.title).toBe("Mika beat Iwao (bot)");
     expect(s.words).toMatch(/\+\d\.\d{3}%.*−\d\.\d{3}%.*test XLM paid out by a Stellar contract/);
     expect(s.final).toBe(true);
+    names.clear();
+  });
+  it("says when nobody but our own scripts and bots was in it", async () => {
+    const own = "Played by our own test accounts.";
+    const words = async (a: Partial<Who>, b: Partial<Who>) => {
+      names.set(settled.creator, a).set(settled.joiner!, b);
+      return (await shared(known, "clash", settled.id))!.words;
+    };
+    expect(await words({ scripted: "Demo" }, { scripted: "Test" })).toContain(own);
+    expect(await words({ scripted: "Demo" }, { bot: "Iwao" })).toContain(own);
+    expect(await words({ scripted: "Demo" }, { name: "Mika" }), "a visitor was in it").not.toContain(own);
+    expect(await words({ name: "Mika" }, { bot: "Iwao" }), "a visitor against a bot").not.toContain(own);
     names.clear();
   });
   it("has something to say about every fight, squad and room there was", async () => {
@@ -96,6 +109,15 @@ describe("the pictures", () => {
     expect(await jpg(planSquad(squads[0], "", squads[0].members.map((m) => who(m.address))))).toEqual(["jpeg", 1200, 630]);
     for (const r of rooms) expect(await jpg(planRoom(r))).toEqual(["jpeg", 1200, 630]);
   }, 30_000);
+  it("marks our own scripts' players, by the list the app reads too, and nobody else", () => {
+    const list = JSON.parse(readFileSync(file("../../../deployments/script-accounts.json"), "utf8")) as Record<string, string>;
+    const by = (start: string) => Object.keys(list).find((a) => list[a].startsWith(start))!;
+    expect(scripted(by("pnpm demo"))).toBe("Demo");
+    expect(scripted(by("scripts/probe-account.ts"))).toBe("Test");
+    expect(scripted("CAQ3NOTONTHELIST")).toBeUndefined();
+    const plan = (x: Partial<Who>) => markOf(planFight(settled, who(settled.creator, { name: "Mika", ...x }), who(settled.joiner!)));
+    expect(new Set([plan({}), plan({ scripted: "Demo" }), plan({ scripted: "Test" })]).size, "each looks different").toBe(3);
+  });
   it("throws out the loser, whoever that is", () => {
     const [a, b] = [who(settled.creator, { picture: "f1" }), who(settled.joiner!, { picture: "f2" })];
     expect(planFight(settled, a, b).figures.map((f) => f.file)).toEqual(["hana-push", "goro-lost-white"]);

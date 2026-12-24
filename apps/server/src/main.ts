@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Agon, PRODUCT, server as testnet, xlmBalance } from "@dohyo/sdk";
+import { Agon, PRODUCT, botToday, server as testnet, xlmBalance } from "@dohyo/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
@@ -26,6 +26,7 @@ import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
 import { isLocal, mayWrite, pageSite } from "./origins.ts";
 import { Reserve } from "./reserve.ts";
+import { scripted } from "./scripted.ts";
 import { serveWeb } from "./web.ts";
 import { brief } from "./social/cards.ts";
 import { person } from "./social/context.ts";
@@ -138,8 +139,10 @@ const links = new Links({
     crest: (id) => ("x" in social ? brief(social.x, id).crest : ""),
     who: async (address) => {
       const p = "x" in social ? person(social.x, address, null) : { name: "", picture: "" };
-      const bot = house?.bots.find((b) => b.address === address)?.name ?? (await fights.bot(address)) ?? undefined;
-      return { address, name: bot ?? p.name, picture: p.picture, bot };
+      const bot = house?.bots.find((b) => b.address === address)?.name ?? botToday((await fights.bot(address)) ?? "");
+      // A squad's vault belongs to whoever started the squad.
+      const founder = "x" in social ? social.x.facts.squadOfVault(address)?.founder : undefined;
+      return { address, name: bot || p.name, picture: p.picture, bot: bot || undefined, scripted: scripted(founder ?? address) };
     },
   },
 });

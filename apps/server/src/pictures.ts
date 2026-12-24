@@ -26,10 +26,13 @@ export interface Who {
   picture?: string;
   /** A house bot's name. */
   bot?: string;
+  /** One of our own scripts plays it. */
+  scripted?: "Demo" | "Test";
 }
 export const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 /** As the picture can write it. A name in an alphabet it has no letters for is in the link's title. */
 const written = (w: Who) => (w.name && canWrite(w.name) ? w.name : short(w.address));
+const tagOf = (w: Who) => (w.bot ? "Bot" : w.scripted);
 export const castFor = (w: Who): Cast => castOf(w.address, w.picture, w.bot);
 
 const INK = "#eef9fa";
@@ -68,14 +71,15 @@ export interface Plan {
 
 const arrow = (x: number, y: number, up: boolean) => `<path fill="${up ? GREEN : RED}" d="${up ? `M${x} ${y}h24l-12-21z` : `M${x} ${y - 21}h24l-12 21z`}"/>`;
 /** One corner's words: the name, what they called and how it went. */
-function corner(right: boolean, name: string, bot: boolean, side: { symbol: string; up: boolean } | null, score: string | null, color: string): string {
+function corner(right: boolean, name: string, tag: string | undefined, side: { symbol: string; up: boolean } | null, score: string | null, color: string): string {
   const x = right ? WIDE - 52 : 52;
   const at = right ? "end" : "start";
-  const n = write(name, x, 82, { size: 40, fill: INK, at, most: bot ? 222 : 300 });
+  const n = write(name, x, 82, { size: 40, fill: INK, at, most: tag ? 206 : 300 });
   let out = n.svg;
-  if (bot) {
-    const from = right ? n.x - 80 : n.x + n.width + 14;
-    out += `<rect x="${from}" y="52" width="66" height="36" rx="11" fill="#12222a"/>${write("Bot", from + 33, 78, { size: 24, fill: MUTED, at: "middle" }).svg}`;
+  if (tag) {
+    const wide = write(tag, 0, 0, { size: 24, fill: MUTED }).width + 24;
+    const from = right ? n.x - 14 - wide : n.x + n.width + 14;
+    out += `<rect x="${from}" y="52" width="${wide}" height="36" rx="11" fill="#12222a"/>${write(tag, from + 12, 78, { size: 24, fill: MUTED }).svg}`;
   }
   if (side) {
     const word = side.up ? "up" : "down";
@@ -104,8 +108,8 @@ export function planFight(c: ClashFact, a: Who, b: Who | null): Plan {
   const [nameA, nameB] = [written(a), b && written(b)];
   const scored = is === "won" || is === "even";
   const words =
-    corner(false, nameA, !!a.bot, c.a, scored ? pct(c.a) : null, CYAN) +
-    corner(true, nameB ?? "Your corner", !!b?.bot, c.bOpen && !b ? null : c.b, scored ? pct(c.b) : null, CREAM);
+    corner(false, nameA, tagOf(a), c.a, scored ? pct(c.a) : null, CYAN) +
+    corner(true, nameB ?? "Your corner", b ? tagOf(b) : undefined, c.bOpen && !b ? null : c.b, scored ? pct(c.b) : null, CREAM);
   const under = (x: number, belt: Belt) => ({ x, ring: LINE[belt] });
   if (is === "won") {
     const first = c.winner === c.creator;

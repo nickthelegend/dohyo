@@ -38,6 +38,10 @@ const called = (w: Who) => `${w.name || short(w.address)}${w.bot ? " (bot)" : ""
 const pct = (score: string) => scorePct(BigInt(score)).replace("-", "−");
 const side = (s: { symbol: string; up: boolean }) => `${s.symbol} ${s.up ? "up" : "down"}`;
 
+/** Nobody but our own scripts and bots was in it. */
+const ours = (all: (Who | null)[]) => all.some((w) => w?.scripted) && all.every((w) => !w || w.bot || w.scripted);
+const TESTS = " Played by our own test accounts.";
+
 function fight(c: ClashFact, a: Who, b: Who | null): Pick<Shared, "title" | "words"> {
   const [one, two] = [called(a), b && called(b)];
   const scores = `${side(c.a)} ${pct(c.a.score)}, ${side(c.b)} ${pct(c.b.score)}.`;
@@ -65,14 +69,15 @@ export async function shared(k: Known, kind: Kind, id: string): Promise<Shared |
     const c = await k.clash(id);
     if (!c) return null;
     const [a, b] = await Promise.all([k.who(c.creator), c.joiner ? k.who(c.joiner) : null]);
-    return { path, ...fight(c, a, b), plan: planFight(c, a, b), final: ["Settled", "Refunded", "Cancelled"].includes(c.status) };
+    const said = fight(c, a, b);
+    return { path, title: said.title, words: said.words + (ours([a, b]) ? TESTS : ""), plan: planFight(c, a, b), final: ["Settled", "Refunded", "Cancelled"].includes(c.status) };
   }
   if (kind === "squads") {
     const s = await k.squad(id);
     if (!s) return null;
     const members = await Promise.all(s.members.slice(0, 5).map((m) => k.who(m.address)));
     const n = s.members.length;
-    return { path, title: `${s.name}, a squad on ${PRODUCT}`, words: `Squad of ${n}. ${s.vault ? "One pot on Stellar, moved only by its votes." : "They talk, vote and fight together."}`, plan: planSquad(s, k.crest(id), members), final: false };
+    return { path, title: `${s.name}, a squad on ${PRODUCT}`, words: `Squad of ${n}. ${s.vault ? "One pot on Stellar, moved only by its votes." : "They talk, vote and fight together."}${ours(members) ? " Made by our own test accounts." : ""}`, plan: planSquad(s, k.crest(id), members), final: false };
   }
   const r = k.room(id);
   return r && { path, title: `${r.symbol} up or down?`, words: `A new round every ${minutes(r)} minutes. Winners split the pool, in test XLM.`, plan: planRoom(r), final: false };

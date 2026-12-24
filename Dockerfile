@@ -21,6 +21,8 @@ FROM base AS server
 RUN pnpm install --frozen-lockfile --filter "@dohyo/server..."
 COPY packages packages
 COPY apps/server apps/server
+# Which players are our own scripts': the pictures of shared links say so.
+COPY deployments/script-accounts.json deployments/
 RUN pnpm --filter @dohyo/sdk run build
 USER node
 

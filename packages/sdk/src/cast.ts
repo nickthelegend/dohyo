@@ -16,6 +16,10 @@ export const PLAYABLE = [
 /** The house's own, by their names. */
 export const HOUSE_DRAWN = ["iwao", "kashi", "sugi"] as const;
 
+/** The first season keeps the names it was played with. They are the same three accounts, so the app says today's. */
+const TODAY: Record<string, string> = { Talos: "Iwao", Milon: "Kashi", Atalanta: "Sugi" };
+export const botToday = (name: string) => TODAY[name] ?? name;
+
 /** FNV-1a, mixed once more so the low digits spread evenly. */
 export const hash = (s: string) => {
   let h = [...s].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261);
