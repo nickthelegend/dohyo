@@ -109,5 +109,26 @@
       "deployTx": "40da88b9c903741c5926b0a6cbf9d0c8a03adc1b683cac881ea275d98e7293d1",
       "note": "first deploy; the script failed to decode its address and the run was repeated, so this instance is unused"
     }
-  ]
+  ],
+  "quick": {
+    "contract": "CCNE6RDO6H6MYX3X22GM7I3XLTL75T3754SV3GNPAJG2LZSMZL6FNPEP",
+    "wasmHash": "b3f71ac299ae66b2a81975b71604f1716ec92021aaf66d8c5ab12a950c34fb9b",
+    "uploadTx": "12f8355e21024fb8fc9bc00bc4f2d4c7988e826ac40191e3cdbcd2c8363fa9ad",
+    "deployTx": "067eccdd4229cb131f7ab8d8886b1a2be70ff551819d159cc715fe1091420db5",
+    "deployLedger": 6421131,
+    "deployedAt": "2026-12-24T16:21:55.699Z",
+    "coins": [
+      "BTC",
+      "ETH",
+      "XLM",
+      "SOL",
+      "XRP",
+      "ADA",
+      "AVAX",
+      "DOT",
+      "LINK",
+      "ATOM",
+      "UNI"
+    ]
+  }
 }
