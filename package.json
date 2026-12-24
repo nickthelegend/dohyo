@@ -32,6 +32,7 @@
     "extend:storage": "tsx scripts/extend-storage.ts",
     "late-pick": "tsx scripts/late-pick.ts",
     "quick-edge": "tsx scripts/quick-edge.ts",
+    "deploy:quick": "tsx scripts/deploy-quick.ts",
     "drill:quick": "tsx scripts/quick-drill.ts",
     "write:deployment": "tsx scripts/write-deployment.ts",
     "switch:contracts": "tsx scripts/switch-contracts.ts",
