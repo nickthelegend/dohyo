@@ -42,7 +42,7 @@ async function seen(ctx: BrowserContext, size: string, name: string, p: Pretence
   });
   await page.close();
 }
-const unfought = { winner: field.none(), start_ts: field.u64(0), day_end: field.u64(0) };
+const unfought = { winner: field.none(), start_ts: field.u64(0) };
 
 async function drawn(ctx: BrowserContext, size: string) {
   await seen(ctx, size, "dead-heat", { bout: () => ({ status: field.status("Even"), winner: field.none(), b_score: field.i128(real.a_score) }) }, async (p) => {
@@ -67,6 +67,13 @@ async function drawn(ctx: BrowserContext, size: string) {
   // The number is out for 40 seconds, and nobody has finished the bout: the page asks, and one price isn't there yet.
   const late = Math.floor(Date.now() / 1000) - 55;
   const matched = { ...unfought, status: field.status("Matched"), over_at: field.u64(0), joined_at: field.u64(late) };
+  // The reel turns through the day the real bout was drawn from, and both coins' lines of that day stand under it.
+  const turns = async (p: Page, what: string) => {
+    const rows = await p.waitForFunction("Number(document.querySelector('.drum')?.dataset.drum) > 100", undefined, { timeout: 15_000 }).then(() => true, () => false);
+    const day = await p.locator(".reel-day").innerText();
+    const days = [real.day_end - 72_000n, real.day_end].map((t) => new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(Number(t) * 1000));
+    check(rows && days.includes(day), `${size}: ${what}, the light goes on over the real day (${day})`);
+  };
   let price = true;
   await seen(ctx, size, "late-price", { bout: () => (price ? matched : null), finish: () => (price ? 11 : null) }, async (p) => {
     await p.getByText("Price is late").waitFor({ timeout: 40_000 });
@@ -74,19 +81,23 @@ async function drawn(ctx: BrowserContext, size: string) {
     const t = await main(p);
     check(/Asked again by itself/.test(t) && /No price by \d\d:\d\d\? Both stakes go back/.test(t), `${size}: a late price is asked again, and it says until when`);
     check(!/error|failed|wrong|sorry/i.test(t) && !(await p.locator(".toast, .err").count()), `${size}: waiting for a price isn't shown as a mistake`);
+    await turns(p, "while the price is late");
     await shot(p, size, "late-price");
     price = false;
     await p.locator(".reel[data-reel=whole]").waitFor({ timeout: 20_000 });
     check(true, `${size}: when the price is there, the draw goes on by itself`);
   });
   let asked = 0;
+  const since = { ...matched, joined_at: field.u64(Math.floor(Date.now() / 1000) - 55) };
   const drand = `**/${QUICKNET.chainHash}/public/**`;
   await ctx.route(drand, (r) => (asked++, r.abort()));
-  await seen(ctx, size, "late-number", { bout: () => ({ ...matched, joined_at: field.u64(Math.floor(Date.now() / 1000) - 55) }) }, async (p) => {
+  await seen(ctx, size, "late-number", { bout: () => since }, async (p) => {
     await p.getByText("Number is late").waitFor({ timeout: 40_000 });
+    // One look goes through drand's addresses one after another.
     const before = asked;
     await p.waitForTimeout(12_000);
-    check(asked > before, `${size}: a late number is asked for again by itself (${before}, then ${asked})`);
+    check(asked > before && asked - before <= 2 * before, `${size}: a late number is asked for again by itself, and not in a rush (${before} requests, then ${asked})`);
+    await turns(p, "while the number is late");
     check(/No number by \d\d:\d\d\? Both stakes go back/.test(await main(p)), `${size}: and it says until when`);
     await shot(p, size, "late-number");
   });

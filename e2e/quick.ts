@@ -122,7 +122,7 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
     check(head === (st === "Even" ? "Dead heat" : drawn.winner === w.address ? "You win" : "You lose"), `${w.size}: ${head}`);
     if (st === "Won") {
       const why = await w.page.locator(".stage .st-way").innerText();
-      const [won, out] = await Promise.all([".race-end.won", ".race-end.out"].map((x) => w.page.locator(x).boundingBox()));
+      const [won, out] = await Promise.all([".race-end.took", ".race-end.lost"].map((x) => w.page.locator(x).boundingBox()));
       check(why.includes(drawn.rise ? "Upper line won" : "Lower line won") && !!won && !!out && (drawn.rise ? won.y < out.y : won.y > out.y), `${w.size}: "${why}", and the line marked as the winner's is the ${drawn.rise ? "upper" : "lower"} one`);
     }
     const link = (await w.page.locator("a.st-paid").getAttribute("href", { timeout: 20_000 }).catch(() => null)) ?? "";
@@ -157,7 +157,7 @@ async function botBout(w: Wallet, coinOf: string, k: string) {
   await snap(w, `${k}2-waits`);
   await stage(w, "drawing").waitFor({ timeout: 90_000 });
   await w.page.waitForTimeout(1_500);
-  await w.page.locator(".stage .chip-tag.house").first().waitFor({ timeout: 40_000 }).catch(() => undefined);
+  await w.page.locator(".stage .chip-tag.house").first().waitFor({ timeout: 6_000 }).catch(() => undefined);
   const tagged = async (when: string) => check(/\bBot\b/.test(await w.page.locator(".stage").innerText()), `${w.size}: the rival is marked "Bot" ${when}`);
   await tagged("while the light runs");
   await snap(w, `${k}3-draws`);
