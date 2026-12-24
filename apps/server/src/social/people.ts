@@ -1,12 +1,12 @@
 /** Profiles, follows, blocks, mutes, reports, and who may write to whom. */
 import {
   NOTICE_KINDS, SOCIAL_LIMITS, cleanName, dmChannel,
-  type Dm, type FollowState, type NameNo, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
+  type Dm, type FollowState, type NameNo, type Named, type NoticeKind, type Person, type Profile, type Settings, type SocialActions,
 } from "@dohyo/sdk";
 import { brief, clashCard } from "./cards.ts";
 import { mayRead, parseChannel, writeChannel } from "./chat.ts";
 import { account, apart, art, blocks, count, follows, knows, mutes, nameOf, only, person, squadsOf, text, yes, type Commit, type Context } from "./context.ts";
-import { nameKey } from "./db.ts";
+import { PROVEN, nameKey } from "./db.ts";
 import { Refused, refuse } from "./errors.ts";
 import { captainLike, imitates, oneAlphabet } from "./names.ts";
 import { notify } from "./notices.ts";
@@ -24,7 +24,7 @@ interface Row {
   joined_at: number;
 }
 export const rowOf = (x: Context, address: string) => x.db.get<Row>("SELECT * FROM people WHERE address = ?", address);
-/** Somebody's first sign-in makes them a profile. */
+/** Somebody's first sign-in, or the first name they signed for, makes them a profile. */
 export function meet(x: Context, address: string) {
   x.db.run("INSERT INTO people (address, joined_at) VALUES (?, ?) ON CONFLICT DO NOTHING", address, Date.now());
 }
@@ -59,13 +59,31 @@ function aName(name: unknown): string {
   if (!oneAlphabet(name)) refuse("BAD_INPUT", "Keep to one alphabet in a name. Letters of two look alike, and somebody could pass for somebody else.");
   return name;
 }
-// Names from before sign-in were never proven, so they give way to somebody who signs for one.
-const PROVEN = "EXISTS (SELECT 1 FROM keys WHERE account = people.address)";
 /** Refuses a name that is somebody else's or looks like it. `viewer` is null for somebody who has no account yet. */
 function mustBeFree(x: Context, name: string, viewer: string | null) {
   const like = imitates(x, name) ?? (viewer && name === nameOf(x, viewer) ? null : captainLike(x, name, viewer ?? "")); // what they're called already stays theirs
   if (like) refuse("BAD_INPUT", like);
   if (x.db.get(`SELECT 1 FROM people WHERE name_key = ? AND address != ? AND ${PROVEN}`, nameKey(name), viewer ?? "")) refuse("BAD_INPUT", "That name is taken.");
+}
+/** The name is this account's to take now. One from before sign-in was never proven, so it gives way. */
+function makeFree(x: Context, name: string, viewer: string) {
+  mustBeFree(x, name, viewer);
+  x.db.run(`UPDATE people SET name = '', name_key = '' WHERE name_key = ? AND address != ? AND NOT ${PROVEN}`, nameKey(name), viewer);
+}
+/**
+ * The name somebody picked with a new account. It came with a transaction that their passkey signed for this very name
+ * (named.ts in the SDK), so it is theirs without a sign-in, by the same rules as one from the chat. It fills an empty
+ * place only: whoever has a name changes it in the profile.
+ */
+export function named(x: Context, address: string, n: Named, hash: string) {
+  if (x.db.get(`SELECT 1 FROM people WHERE address = ? AND name != '' AND ${PROVEN}`, address)) return;
+  if (x.house().has(address) || x.facts.squadOfVault(address)) refuse("NOT_ALLOWED", "Only a player's own account can pick a name.");
+  const name = aName(n.name);
+  makeFree(x, name, address);
+  meet(x, address);
+  x.db.run("UPDATE people SET name = ?, name_key = ? WHERE address = ?", name, nameKey(name), address);
+  x.db.run("INSERT INTO named (address, name, salt, hash, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (address) DO UPDATE SET name = excluded.name, salt = excluded.salt, hash = excluded.hash, at = excluded.at", address, name, n.salt, hash, Date.now());
+  for (const s of squadsOf(x, address)) x.bus.publish(`squad:${s}`, { type: "squad_changed", squad: s });
 }
 /** Why a name can't be yours, asked before there is an account to give it to, and one like it that can. */
 export function whyNot(x: Context, name: unknown, viewer: string | null): NameNo | { why: null } {
@@ -94,10 +112,7 @@ export async function editProfile(x: Context, viewer: string, b: In<"profile.edi
   if (b.picture !== undefined) set.push(["picture", art(b.picture, "That picture")]);
   const now = await profile(x, viewer, viewer);
   return () => {
-    if (b.name !== undefined) {
-      mustBeFree(x, b.name, viewer);
-      x.db.run(`UPDATE people SET name = '', name_key = '' WHERE name_key = ? AND address != ? AND NOT ${PROVEN}`, nameKey(b.name), viewer);
-    }
+    if (b.name !== undefined) makeFree(x, b.name, viewer);
     for (const [k, v] of set) x.db.run(`UPDATE people SET ${k} = ? WHERE address = ?`, v, viewer);
     for (const s of squadsOf(x, viewer)) x.bus.publish(`squad:${s}`, { type: "squad_changed", squad: s });
     return { ...now, ...person(x, viewer, viewer), bio: rowOf(x, viewer)!.bio };

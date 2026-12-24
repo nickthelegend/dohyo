@@ -9,7 +9,7 @@ import "../../../../packages/sdk/src/old-names.ts";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHmac, randomBytes } from "node:crypto";
 import type { xdr } from "@stellar/stellar-sdk";
-import type { ActionName, CardRef, Day, Me, Presence, Signed, SocialActions, SocialEvent } from "@dohyo/sdk";
+import type { ActionName, CardRef, Day, Me, Named, Presence, Signed, SocialActions, SocialEvent } from "@dohyo/sdk";
 import { coachOff } from "../coach.ts";
 import { ensureFunded } from "../keys.ts";
 import { isLocal } from "../origins.ts";
@@ -578,6 +578,17 @@ export class Social {
     return this.x.play.start(func, auth);
   }
 
+  /** Told by the relay about a name that a passkey signed for together with a transaction, once testnet took it. */
+  named(address: string, n: Named, hash: string) {
+    try {
+      this.change(() => people.named(this.x, address, n, hash));
+    } catch (e) {
+      // The transaction is through and paid for, so this mustn't make it look failed. The page asks what the account is called now.
+      if (e instanceof Refused) console.log(`[social] ${address} stays without a name: ${e.message}`);
+      else console.error(`[social] the name of ${address} couldn't be kept:`, e);
+    }
+  }
+
   /** Runs a change that isn't a signed action, and tells its readers. */
   private change<T>(fn: () => T): T {
     const out = this.x.db.tx(fn);
@@ -619,6 +630,8 @@ class Closed {
   plays(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Answer {
     return this.play.start(func, auth);
   }
+  /** There is nowhere to keep it. The page offers it again with the next signature. */
+  named() {}
   /** What it spends couldn't be counted. */
   coachOff(): string {
     return "Setup required: the server can't open the data where the coach's spending is counted.";

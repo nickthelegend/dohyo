@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect } from "vitest";
 import { Address, Keypair, StrKey, xdr, nativeToScVal, hash } from "@stellar/stellar-sdk";
-import { DEPLOYED, DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@dohyo/sdk";
+import { DEPLOYED, DEPLOYMENT, TESTNET, WALLET_LIMIT, withName } from "@dohyo/sdk";
 import { Allowance, FASTER, Relay, refusal, visitorOf, type RelayResult } from "../src/relay.ts";
 
 const invoke = (contract: string, fn = "bet") =>
@@ -64,6 +64,34 @@ describe("a call that somebody else was faster with", () => {
     const dear = { ...failed, resent: true };
     expect(await tries(dear)).toEqual({ r: failed.result, sent: 1 });
     expect(await tries(failed, dear)).toEqual({ r: failed.result, sent: 2 });
+  });
+});
+
+describe("a name that comes with a call", () => {
+  const who = randomContract();
+  const haru = { name: "Haru", salt: "00112233445566778899aabbccddeeff" };
+  const pay = invoke(TESTNET.xlm, "transfer");
+  /** What the relay answers, and the names it passed on, when testnet says this about the call. */
+  const send = async (named: unknown, said: RelayResult = { success: true, data: { hash: "abc", status: "SUCCESS" } }) => {
+    const relay = new Relay(Keypair.random(), undefined, { now: async () => 0, start: async () => null });
+    const told: unknown[] = [];
+    let sent = 0;
+    relay.named = (...x) => told.push(x);
+    Object.assign(relay, { submit: async () => (sent++, { result: said, resent: true }) });
+    const auth = [withName(addressAuth(who, pay), who, haru)!.toXDR("base64")];
+    return { r: await relay.handle({ func: pay.toXDR("base64"), auth, ...(named === undefined ? {} : { named }) }, "1.1.1.1"), told, sent };
+  };
+  it("is passed on with the account that signed for it, once the call is through", async () => {
+    expect(await send(haru)).toMatchObject({ r: { success: true }, told: [[who, haru, "abc"]], sent: 1 });
+    expect(await send(undefined)).toMatchObject({ r: { success: true }, told: [], sent: 1 });
+  });
+  it("isn't when testnet refused the call, or nobody knows yet: then nobody has checked the signature", async () => {
+    expect(await send(haru, { success: false, code: "ONCHAIN_FAILED", data: { hash: "abc", status: "FAILED" } })).toMatchObject({ r: { success: false }, told: [] });
+    expect(await send(haru, { success: false, code: "UNCONFIRMED", data: { hash: "abc", status: "UNKNOWN" } })).toMatchObject({ r: { success: false }, told: [] });
+  });
+  it("is refused before anything is sent when the signature was made for another one", async () => {
+    for (const other of [{ ...haru, name: "Emi" }, { ...haru, salt: "ff".repeat(16) }, { name: "Haru" }, "Haru", null])
+      expect(await send(other)).toMatchObject({ r: { success: false, code: "INVALID_PARAMS", error: "That isn't the name this was signed for. Nothing was sent." }, told: [], sent: 0 });
   });
 });
 

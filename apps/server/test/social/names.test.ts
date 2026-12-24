@@ -1,9 +1,13 @@
 /** Names that pass for somebody else's: letters of another alphabet, digits for letters, dots and spaces between them. */
+import { randomBytes } from "node:crypto";
+import { StrKey } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { captainLike, imitates, looks, oneAlphabet } from "../../src/social/names.ts";
 import { ADA, BO, CY, MILON, NIA, SQUAD, World } from "./harness.ts";
 
 let w: World;
+/** An account made a moment ago, that nobody has heard of. */
+const fresh = () => StrKey.encodeContract(randomBytes(32));
 beforeEach(async () => void (w = await new World().start()));
 afterEach(() => w.stop());
 
@@ -52,6 +56,47 @@ test("a name can be asked for before there is an account", async () => {
   await (await w.enter(CY)).client.act("profile.edit", { name: "Oskar 2" });
   expect(await guest.whyNot("Oskar")).toMatchObject({ free: "Oskar 3" });
   expect(await bo.client.whyNot("Oskar")).toBeNull(); // their own
+});
+
+test("a name signed for together with a transaction is as good as one from the chat, by the same rules", async () => {
+  const seen = async (a: string) => (await w.visitor().people([a]))[0]!.name;
+  const sign = (a: string, name: string) => w.social.named(a, { name, salt: "00".repeat(16) }, "abc");
+  const [kai, rio] = [fresh(), fresh()];
+  expect(await seen(kai)).toBe("");
+  sign(kai, "Haru");
+  expect(await seen(kai)).toBe("Haru");
+  // It is taken now, whichever way somebody else asks for it.
+  expect(await w.visitor().whyNot("haru")).toEqual({ why: "That name is taken.", free: "haru 2" });
+  const bo = await w.enter(BO);
+  await expect(bo.client.act("profile.edit", { name: "HARU" })).rejects.toThrow("That name is taken.");
+  await bo.client.act("profile.edit", { name: "Oskar" });
+  for (const name of ["Haru", "oskar", "Mi1on", "Coach", "Нina", "J@ne", "", "A name that is far too long here"]) {
+    sign(rio, name);
+    expect([name, await seen(rio)]).toEqual([name, ""]);
+  }
+  sign(rio, "Rin");
+  expect(await seen(rio)).toBe("Rin");
+  // It only fills an empty place. The profile changes it, and then the old one is free again.
+  sign(kai, "Somebody");
+  expect(await seen(kai)).toBe("Haru");
+  const later = await w.enter(kai);
+  expect((await later.client.me()).profile.name).toBe("Haru");
+  await later.client.act("profile.edit", { name: "Emi" });
+  expect(await seen(kai)).toBe("Emi");
+  expect(await w.visitor().whyNot("Haru")).toBeNull();
+});
+
+test("a name from before sign-in gives way to a signed one, and bots and vaults don't get any", async () => {
+  const [old, now] = [fresh(), fresh()];
+  w.db.run("INSERT INTO people (address, name, name_key, joined_at) VALUES (?, 'Haru', 'haru', 0)", old);
+  w.social.named(now, { name: "Haru", salt: "00".repeat(16) }, "abc");
+  expect([w.social.nameOf(now), w.social.nameOf(old)]).toEqual(["Haru", ""]);
+  const vault = [...w.social.x.facts.squads.values()].find((s) => s.vault)!;
+  const called = w.social.nameOf(vault.vault!);
+  w.social.named(vault.vault!, { name: "Not a squad", salt: "00".repeat(16) }, "abc");
+  w.social.named(MILON, { name: "Somebody", salt: "00".repeat(16) }, "abc");
+  expect([w.social.nameOf(vault.vault!), w.social.nameOf(MILON)]).toEqual([called, "Milon"]);
+  expect(w.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM named")!.n).toBe(1);
 });
 
 test("a seat signed for on the contract as a house bot isn't shown as one", () => {

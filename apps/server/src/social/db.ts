@@ -103,6 +103,8 @@ CREATE TABLE IF NOT EXISTS bouts (clash TEXT PRIMARY KEY, pull REAL, winner TEXT
 CREATE INDEX IF NOT EXISTS bouts_winner ON bouts (winner) WHERE winner IS NOT NULL;
 -- which of a day's three goals somebody did
 CREATE TABLE IF NOT EXISTS goals (who TEXT NOT NULL, day INTEGER NOT NULL, goal TEXT NOT NULL, PRIMARY KEY (who, day, goal)) WITHOUT ROWID;
+-- the name an account signed for together with a transaction, before it ever signed in here. With the salt anybody can check it against the nonce on chain
+CREATE TABLE IF NOT EXISTS named (address TEXT PRIMARY KEY, name TEXT NOT NULL, salt TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
 `;
 
 export class Db {
@@ -165,6 +167,9 @@ export class Db {
     this.raw.close();
   }
 }
+
+/** Whoever signed for their name: in the chat, or together with a transaction. Names from before sign-in were never proven. */
+export const PROVEN = "(EXISTS (SELECT 1 FROM keys WHERE account = people.address) OR EXISTS (SELECT 1 FROM named WHERE address = people.address))";
 
 /** Two names that look the same are the same: case, width and spacing don't count. */
 export const nameKey = (name: string) => name.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();

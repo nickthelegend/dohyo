@@ -81,6 +81,7 @@ const social = openSocial({
   days: () => still.days,
 });
 relay.plays = (func, auth) => social.plays(func, auth);
+relay.named = (address, named, hash) => social.named(address, named, hash);
 const fights = new Fights(() => ("x" in social ? social.x.facts.clashes.values() : []), (who) => new Agon().season.houseNames(who));
 
 /** The squads' votes. */

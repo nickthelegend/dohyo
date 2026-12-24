@@ -10,7 +10,7 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, patient, pay, xlmBalance, xlmToStroops } from "@dohyo/sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, xlmToStroops, type Named } from "@dohyo/sdk";
 import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
 import type { Answer } from "./social/play.ts";
 
@@ -96,6 +96,8 @@ export class Relay {
   onPlayer?: (address: string) => void;
   /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
   plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
+  /** Told the name that an account signed for together with a call, once testnet has accepted that call. */
+  named?: (address: string, named: Named, hash: string) => void;
   /** Why this visitor has sent, or made accounts, too often for now. */
   often?: (what: "send" | "account", visitor: string) => string | null;
   /** Why a fight on this coin would only tie, or null (still.ts). It may ask testnet, and throws when that doesn't answer. */
@@ -116,7 +118,7 @@ export class Relay {
   }
 
   /** `visitor` is whose allowance pays: an IP address. */
-  async handle(body: { func?: string; auth?: string[]; xdr?: string }, visitor: string): Promise<RelayResult> {
+  async handle(body: { func?: string; auth?: string[]; xdr?: string; named?: unknown }, visitor: string): Promise<RelayResult> {
     if (body.xdr) return { success: false, error: "this relay takes { func, auth } only", code: "INVALID_PARAMS" };
     if (!body.func || !Array.isArray(body.auth)) return { success: false, error: "missing func or auth", code: "INVALID_PARAMS" };
     let func: xdr.HostFunction;
@@ -129,6 +131,9 @@ export class Relay {
     }
     const why = refusal(func, auth);
     if (why) return { success: false, error: why, code: "UNAUTHORIZED" };
+    const named = body.named === undefined ? null : isNamed(body.named) ? body.named : undefined;
+    const whose = named && namedBy(auth, named);
+    if (named === undefined || (named && !whose)) return { success: false, error: "That isn't the name this was signed for. Nothing was sent.", code: "INVALID_PARAMS" };
     // Before it is sent: the house may see the new fight on chain sooner than this call returns.
     for (const a of auth) {
       const who = credentialAddress(a);
@@ -156,6 +161,8 @@ export class Relay {
     const r = await this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
     if (r.code === "UNCONFIRMED") play?.unsure(r.data!.hash);
     else if (!r.success) play?.undo();
+    // Only now is it known that the account signed: testnet checked it, and nobody can use that signature again.
+    else if (named && whose) this.named?.(whose, named, r.data!.hash);
     return r;
   }
 

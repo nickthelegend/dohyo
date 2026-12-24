@@ -4,6 +4,7 @@
  */
 import { PRODUCT } from "@dohyo/sdk";
 import type { Context } from "./context.ts";
+import { PROVEN } from "./db.ts";
 
 /** The writing systems of living languages (Unicode's recommended list). Others are mostly good for imitating letters. */
 const SCRIPTS = [
@@ -67,7 +68,7 @@ export function captainLike(x: Context, name: string, viewer: string): string | 
   for (const s of x.facts.squads.values()) {
     if (s.founder === viewer) continue;
     // The name they signed for, here or with their seat. Names from before sign-in give way.
-    const theirs = x.db.get<{ name: string }>("SELECT name FROM people WHERE address = ? AND EXISTS (SELECT 1 FROM keys WHERE account = people.address)", s.founder)?.name || s.members.find((m) => m.address === s.founder)?.name;
+    const theirs = x.db.get<{ name: string }>(`SELECT name FROM people WHERE address = ? AND ${PROVEN}`, s.founder)?.name || s.members.find((m) => m.address === s.founder)?.name;
     if (theirs && alike(name, theirs)) return `That name looks like ${theirs}, the captain of ${s.name}. Pick another one.`;
   }
   return null;
