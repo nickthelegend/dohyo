@@ -390,6 +390,35 @@ fn a_loser_who_is_quicker_than_the_oracle_gets_nothing_back() {
     assert_eq!(t.money(&a, &b), if a_wins { (11 * XLM, 9 * XLM, 0) } else { (9 * XLM, 11 * XLM, 0) });
 }
 
+#[test]
+fn with_the_number_on_the_beacon_a_price_in_the_last_second_still_pays_the_winner_when_a_loser_calls_first() {
+    let play = |number_on_the_beacon: bool| {
+        let mut d = day();
+        let last = d.prices.pop().unwrap();
+        let t = setup_with(d, None);
+        let (a, b) = drawing(&t, 0, 0);
+        let draw = &t.d.draws[0];
+        t.k.at(draw.at + 12);
+        assert_eq!(t.c.try_finish(&a, &1, &t.sig(0)), Err(Ok(Error::PricePending)));
+        if number_on_the_beacon {
+            // What our keeper does then: the finish that failed has left no number behind.
+            t.beacon.submit(&draw.round, &BytesN::from_array(&t.k.env, &draw.sig));
+        }
+        t.k.at(draw.at + STALE_GRACE - 1);
+        assert_eq!(t.c.try_finish(&a, &1, &t.sig(0)), Err(Ok(Error::PricePending)));
+        t.k.push_at(&t.k.crypto, t.d.end, &last.map(Some));
+        // The loser calls first, and keeps quiet about the number.
+        t.k.at(draw.at + STALE_GRACE);
+        let r = t.c.finish(&a, &1, &None);
+        let won = r.winner == Some(a.clone());
+        (r.status, t.money(&a, &b), won)
+    };
+    let (status, money, a_won) = play(true);
+    assert_eq!((status, money), (Status::Won, if a_won { (11 * XLM, 9 * XLM, 0) } else { (9 * XLM, 11 * XLM, 0) }));
+    // Without it the contract can't tell this from a drand that stopped.
+    assert_eq!(play(false), (Status::NoNumber, (10 * XLM, 10 * XLM, 0), false));
+}
+
 /// Reflector goes on for `wait` seconds after a join, bell by bell. How does the oldest piece end that long after it?
 fn oldest_piece_after(wait: u64) -> Status {
     let t = setup();
