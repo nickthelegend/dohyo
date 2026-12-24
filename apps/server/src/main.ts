@@ -16,16 +16,19 @@ import { Keeper } from "./keeper.ts";
 import { Matches } from "./matches.ts";
 import { Stillness } from "./still.ts";
 import { Store } from "./store.ts";
-import { clashCard } from "./cards.ts";
+import { Links } from "./links.ts";
+import { Pictures } from "./pictures.ts";
 import { chainAccepts, findSquad } from "./squads.ts";
 import { Inbox } from "./inbox.ts";
 import { Fights } from "./count.ts";
 import { alwaysUntil, House } from "./house.ts";
 import { Crowd } from "./crowd.ts";
 import { ensureFunded, loadKeys } from "./keys.ts";
-import { isLocal, mayWrite } from "./origins.ts";
+import { isLocal, mayWrite, pageSite } from "./origins.ts";
 import { Reserve } from "./reserve.ts";
 import { serveWeb } from "./web.ts";
+import { brief } from "./social/cards.ts";
+import { person } from "./social/context.ts";
 import { Refused } from "./social/errors.ts";
 import { Limits } from "./social/limits.ts";
 import { openSocial } from "./social/index.ts";
@@ -121,6 +124,26 @@ const reserve = new Reserve({ relay: relayKp.publicKey(), keeper: keeperKp.publi
 const visitor = (req: IncomingMessage) =>
   visitorOf((process.env.DOHYO_PROXY === "on" && String(req.headers["x-forwarded-for"] ?? "").split(",").pop()?.trim()) || (req.socket.remoteAddress ?? ""));
 
+/** Pictures and titles of shared links. A fight made a moment ago may not be on the list yet: only the next few numbers are looked up. */
+const next = (id: string, newest: Iterable<string>) => Number(id) <= Math.max(0, ...[...newest].map(Number)) + 5;
+const links = new Links({
+  page: pageSite(),
+  pictures: new Pictures(join(dirname(store.file), "pictures")),
+  ready: () => "x" in social && !!social.x.feed?.ready,
+  often: (req, what) => !isLocal(visitor(req)) && limits.take(what === "draw" ? "chain" : "read", visitor(req)),
+  known: {
+    clash: async (id) => ("x" in social ? (social.x.facts.clashes.get(id) ?? (next(id, social.x.facts.clashes.keys()) ? ((await social.x.feed?.clash(id)) ?? null) : null)) : null),
+    squad: async (id) => ("x" in social ? (social.x.facts.squads.get(id) ?? (next(id, social.x.facts.squads.keys()) ? ((await social.x.feed?.squad(id)) ?? null) : null)) : null),
+    room: (id) => ("x" in social ? (social.x.facts.rooms.get(Number(id)) ?? null) : null),
+    crest: (id) => ("x" in social ? brief(social.x, id).crest : ""),
+    who: async (address) => {
+      const p = "x" in social ? person(social.x, address, null) : { name: "", picture: "" };
+      const bot = house?.bots.find((b) => b.address === address)?.name ?? (await fights.bot(address)) ?? undefined;
+      return { address, name: bot ?? p.name, picture: p.picture, bot };
+    },
+  },
+});
+
 /** Why the server isn't ready to pay for or play anything yet, in words the app can show. */
 let starting: string | null = "Funding the server's testnet accounts";
 let tried = () => {};
@@ -191,9 +214,10 @@ const clean = (s: unknown, max: number) => String(s ?? "").replace(/[\u0000-\u00
 
 const server = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
-  if (webDist && serveWeb(webDist, url.pathname, req, res)) return;
   const p = url.pathname.replace(/^\/api(?=\/)/, "");
   try {
+    if (await links.handle(req, res, p)) return;
+    if (webDist && ((await links.inPage(req, res, url.pathname, webDist)) || serveWeb(webDist, url.pathname, req, res))) return;
     if (!mayWrite(req, visitor(req))) return void res.writeHead(403, { "Content-Type": "application/json" }).end(JSON.stringify({ error: `This server only takes writes from ${PRODUCT}'s own page.`, code: "NOT_ALLOWED" }));
     if (await social.handle(req, res, p, url)) return;
     if (req.method === "OPTIONS") return send(res, 204, null);
@@ -312,14 +336,9 @@ const server = createServer(async (req, res) => {
     // --- coach (optional, Claude Haiku with visible tool calls): only for players who signed in, see social/coach.ts ---
     if (p === "/coach" && req.method === "POST") return void (await social.handle(req, res, "/social/coach", url));
 
-    // --- share cards (SVG built from on-chain data) ---
-    const card = /^\/card\/clash\/(\d+)\.svg$/.exec(p);
-    if (card) {
-      limits.take("chain", visitor(req));
-      const svg = await clashCard(BigInt(card[1]), (a) => social.nameOf(a));
-      res.writeHead(200, { "Content-Type": "image/svg+xml", "Access-Control-Allow-Origin": "*", "Cache-Control": "max-age=30" });
-      return res.end(svg);
-    }
+    // --- the old address of a fight's picture ---
+    const card = /^\/card\/clash\/(\d{1,12})\.svg$/.exec(p);
+    if (card) return void res.writeHead(302, { Location: `${url.pathname.startsWith("/api/") ? "/api" : ""}/picture/clash/${card[1]}.jpg`, "Access-Control-Allow-Origin": "*" }).end();
 
     return send(res, 404, { error: "not found" });
   } catch (e) {

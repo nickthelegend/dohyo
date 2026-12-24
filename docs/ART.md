@@ -48,6 +48,10 @@ The full drawings are not in the repo. Two scripts make the app's files from the
 | `tab-*`, `rank-*`, `tile-*` and other things | the same, by name | The tab icons, the six belts of the ranks, objects. They keep the file names of the first set |
 | `ring-*`, `push-*`, `nose-to-nose`, `bell-strike`, `pot-night`, `squad-house`, `royale-ring`, `royale-floor`, `royale-floor-tall`, `tunnel`, `winner`, `training` | the same | The scenes, edge to edge, under 400 KB each |
 
+The server draws the picture of each shared fight, squad and room itself. [`scripts/picture-art.py`](../scripts/picture-art.py)
+makes small copies for that from the files above, and the letters as outlines, in `apps/server/art/`. Run it again when one of
+them is drawn anew.
+
 [`apps/web/src/art.ts`](../apps/web/src/art.ts) lists every place a picture can stand and the file that stands there.
 No other file in the app names a picture, except the page's head ([`head.ts`](../apps/web/src/head.ts)).
 

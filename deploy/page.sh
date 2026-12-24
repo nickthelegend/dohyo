@@ -18,7 +18,8 @@ cp -R apps/web/dist/. "$to/"
 sed "s|\(property=\"og:image\" content=\"\)/|\1$page/|" apps/web/dist/index.html > "$to/index.html"
 picture=$(sed -n "s|.*property=\"og:image\" content=\"$page/\([^\"]*\)\".*|\1|p" "$to/index.html")
 [ -n "$picture" ] && [ -f "$to/$picture" ] || { echo "The share picture isn't there, or not at its full address."; exit 1; }
-cp deploy/vercel.json "$to/vercel.json"
+# Chats that read a shared link get its title and picture from the server.
+sed "s|https://dohyo-api.201-18-198-162.sslip.io/|$server/|" deploy/vercel.json > "$to/vercel.json"
 echo "$commit" > "$to/commit.txt"
 grep -rq "$server" "$to/assets" || { echo "The page doesn't know its server."; exit 1; }
 if grep -rlE 'sk-ant-|PRIVATE KEY|(^|[^A-Z2-7])S[A-Z2-7]{55}([^A-Z2-7]|$)|/Users/|/Volumes/' "$to"; then echo "Look at the files above first."; exit 1; fi

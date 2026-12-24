@@ -21,7 +21,8 @@ const AT_ONCE = 40;
 export const MOST = 400;
 
 export class Fights {
-  private readonly isBot = new Map<string, boolean>();
+  /** What the register calls an account, null for whoever isn't a bot. */
+  private readonly bots = new Map<string, string | null>();
   private last: { at: number; is: Promise<{ others: ClashFact[]; bots: number }> } | undefined;
   constructor(
     private readonly all: () => Iterable<ClashFact>,
@@ -32,13 +33,19 @@ export class Fights {
 
   async counts(): Promise<FightCounts> {
     const { others, bots } = await this.sorted();
-    return { others: others.length, bots, newest: others.slice(0, 20).map((c) => [c.creator, c.joiner ?? ""].filter((a) => a && !this.isBot.get(a))) };
+    return { others: others.length, bots, newest: others.slice(0, 20).map((c) => [c.creator, c.joiner ?? ""].filter((a) => a && !this.bots.get(a))) };
   }
 
   /** The fights of one account, a bot's too. Without one, everybody's but the bots' own. Newest first. */
   async list(who?: string): Promise<ClashFact[]> {
     const list = who ? newestFirst([...this.all()].filter((c) => c.creator === who || c.joiner === who)) : (await this.sorted()).others;
     return list.slice(0, MOST);
+  }
+
+  /** The bot's name if a fighter is one, on this server or another. It has to have fought or opened a fight. */
+  async bot(address: string): Promise<string | null> {
+    if (address.startsWith("G") && !this.bots.has(address)) await this.sorted();
+    return this.bots.get(address) ?? null;
   }
 
   /** Done at most every ten seconds, however many ask. It fails when the register can't be read: a guess would mix the two. */
@@ -52,12 +59,12 @@ export class Fights {
   private async sort() {
     const all = newestFirst([...this.all()]);
     // A bot has a plain key. A passkey account or a squad's vault is a contract, so nobody has to ask.
-    const asks = [...new Set(all.flatMap((c) => [c.creator, c.joiner ?? ""]))].filter((a) => a.startsWith("G") && !this.isBot.has(a));
+    const asks = [...new Set(all.flatMap((c) => [c.creator, c.joiner ?? ""]))].filter((a) => a.startsWith("G") && !this.bots.has(a));
     for (let i = 0; i < asks.length; i += AT_ONCE) {
       const part = asks.slice(i, i + AT_ONCE);
-      (await this.names(part)).forEach((name, n) => this.isBot.set(part[n], !!name));
+      (await this.names(part)).forEach((name, n) => this.bots.set(part[n], name || null));
     }
-    const bot = (a: string | null) => !a || !!this.isBot.get(a);
+    const bot = (a: string | null) => !a || !!this.bots.get(a);
     const others = all.filter((c) => !bot(c.creator) || !bot(c.joiner));
     return { others, bots: all.length - others.length };
   }

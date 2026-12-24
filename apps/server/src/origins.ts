@@ -11,6 +11,9 @@ const named = (env = "") => new Set(env.split(",").map((o) => o.trim()).filter(B
 /** This computer's own address, as `visitorOf` writes it. The limits for strangers aren't meant for it. */
 export const isLocal = (visitor: string) => /^(127\.|0:0:0:0$)/.test(visitor);
 
+/** Where the page is when another machine serves it: the first of DOHYO_ORIGINS. */
+export const pageSite = (env = process.env.DOHYO_ORIGINS): string | undefined => [...named(env)][0];
+
 export function mayWrite(req: Pick<IncomingMessage, "method" | "headers">, visitor: string, env = process.env.DOHYO_ORIGINS): boolean {
   const writes = req.method === "OPTIONS" ? req.headers["access-control-request-method"] : req.method;
   const from = req.headers.origin;
