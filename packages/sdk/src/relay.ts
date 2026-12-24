@@ -11,6 +11,8 @@ import { AgonError } from "./errors.js";
 export interface HostCall {
   func: string;
   auth: string[];
+  /** The name that one of these entries was signed for (named.ts). */
+  named?: { name: string; salt: string };
 }
 
 export interface RelayResponse {

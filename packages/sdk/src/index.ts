@@ -15,6 +15,7 @@ export * from "./drand.js";
 export { DEPLOYED } from "./deployment.js";
 export * from "./sets.js";
 export * from "./relay.js";
+export * from "./named.js";
 export * from "./birth.js";
 export * from "./events.js";
 export * from "./social.js";
