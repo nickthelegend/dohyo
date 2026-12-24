@@ -111,7 +111,7 @@ function usePassing(to: Places | null, frame: string) {
   return { a, b };
 }
 
-export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
+export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; /** The prices as they went: in a bout of falls the lines go down, and the lower one leads. */ falls?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
   const [box, W, H] = useSize();
   const { a, b, span, final } = race;
   const narrow = W < 560;
@@ -120,7 +120,8 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   const R = narrow ? 112 : 168;
   const top = head ? 62 : 30;
   const bot = H - 28;
-  const vs = [...a, ...b].map((p) => p.v);
+  const turn = falls ? -1 : 1;
+  const vs = [...a, ...b].map((p) => p.v * turn);
   let hi = Math.max(0.012, ...vs);
   let lo = Math.min(-0.012, ...vs);
   // Air for the faces over and under the lines, so neither the first stands on the bell nor the last on the hours. On a low screen that is more.
@@ -129,7 +130,9 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   hi += pad;
   lo -= pad;
   const x = (t: number) => (Math.min(t, span) / span) * Math.max(0, W - R);
-  const y = (v: number) => bot - ((v - lo) / (hi - lo)) * (bot - top);
+  /** Where a move of the price stands, and where a score does. They are the same unless the bout was one of falls. */
+  const at = (v: number) => bot - ((v - lo) / (hi - lo)) * (bot - top);
+  const y = (v: number) => at(v * turn);
   const line = (pts: Pt[]) => pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.v).toFixed(1)}`).join("");
   const la = a[a.length - 1];
   const lb = b[b.length - 1];
@@ -140,7 +143,7 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   let yb = lb ? y(lb.v) : 0;
   if (la && lb && Math.abs(ya - yb) < room) {
     const mid = (ya + yb) / 2;
-    const s = la.v >= lb.v ? -1 : 1;
+    const s = (la.v >= lb.v ? -1 : 1) * turn;
     ya = mid + (s * room) / 2;
     yb = mid - (s * room) / 2;
   }
@@ -163,7 +166,7 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
       <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         <span className="race-says" style={{ marginLeft: step(p.t) }}>
-          <b className="num">{pct(p.v)}</b>
+          <b className="num">{pct(p.v * turn)}</b>
           <Name as="i" name={nameIn(bare(c.name), W)} />
         </span>
       </span>
@@ -171,13 +174,13 @@ export function Race({ race, start, live, head, a: ca, b: cb, h }: { race: RaceD
   return (
     <div ref={box} className="race" style={h ? { height: h } : undefined} data-race={a.length + b.length}>
       {W > 0 && H > 0 && (
-        <svg width={W} height={H} role="img" aria-label={la && lb ? `${ca.name} ${pct(la.v)}, ${cb.name} ${pct(lb.v)}${final ? ", final" : ""}` : "The race starts at the bell"}>
+        <svg width={W} height={H} role="img" aria-label={la && lb ? `${ca.name} ${pct(la.v * turn)}, ${cb.name} ${pct(lb.v * turn)}${final ? ", final" : ""}` : "The race starts at the bell"}>
           {levels(lo, hi, 5).map((v) => (
             <g key={v}>
-              <line x1="0" x2={x(span)} y1={y(v)} y2={y(v)} stroke={Math.abs(v) < 1e-9 ? "rgba(238,249,250,0.42)" : "var(--line)"} strokeWidth={Math.abs(v) < 1e-9 ? 1.5 : 1} />
+              <line x1="0" x2={x(span)} y1={at(v)} y2={at(v)} stroke={Math.abs(v) < 1e-9 ? "rgba(238,249,250,0.42)" : "var(--line)"} strokeWidth={Math.abs(v) < 1e-9 ? 1.5 : 1} />
               {/* The scale stands right of the bell, and makes way when the faces get there. */}
-              {y(v) > top && y(v) < bot - 6 && !(close && Math.min(Math.abs(y(v) - ya), Math.abs(y(v) - yb)) < face / 2 + 10) && (
-                <text className="pc-t" x={x(span) + (close ? face / 2 + 12 : 10)} y={y(v) + 4.5}>
+              {at(v) > top && at(v) < bot - 6 && !(close && Math.min(Math.abs(at(v) - ya), Math.abs(at(v) - yb)) < face / 2 + 10) && (
+                <text className="pc-t" x={x(span) + (close ? face / 2 + 12 : 10)} y={at(v) + 4.5}>
                   {Math.abs(v) < 1e-9 ? "0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}%`}
                 </text>
               )}
