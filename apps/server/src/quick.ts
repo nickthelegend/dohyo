@@ -25,7 +25,7 @@ export interface Chain {
   finish(b: Name, signature?: Uint8Array): Promise<{ hash: string; bout: QuickBout }>;
 }
 
-/** An hour without a number, and the contract gives both stakes back (NUMBER_LATE there). */
+/** An hour without the number, and the contract gives both stakes back (NUMBER_LATE there). */
 const NUMBER_LATE = 3_600;
 /** drand's rounds are there 0.2 to 0.4 seconds after their time (docs/QUICK.md). */
 const DRAND_TAKES = 500;
@@ -38,8 +38,11 @@ const GONE = 60_000;
 const KEPT = 30;
 /** A number that isn't there yet is asked for again after so many milliseconds. */
 const ASK_AGAIN = 3_000;
-/** Payments that fail are repeated after 2 seconds, then 4, 8 and so on up to this. */
-const LONGEST = 600_000;
+/**
+ * Payments that fail are repeated after 2 seconds, then 4, 8 and so on up to this. A late price can still come in the
+ * last minutes of the hour the contract waits for it (PricePending), and after that hour both stakes go back.
+ */
+const LONGEST = 120_000;
 
 export const nameOf = (b: Name) => `${b.a}:${b.n}`;
 

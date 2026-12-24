@@ -131,6 +131,30 @@ describe("quick bouts on this server", () => {
     expect(at).toEqual([13, 15, 19, 27]);
   });
 
+  it("asks for a late price at least every two minutes, so one that comes in the last minutes is still paid", async () => {
+    const { w, chain } = world();
+    w.put(matched("A"));
+    const q = new QuickBouts(chain, { now: () => w.now });
+    await q.follow();
+    const asked: number[] = [];
+    const comes = w.now + 3_500_000;
+    const { finish } = chain;
+    chain.finish = async (...x) => {
+      asked.push(w.now);
+      if (w.now < comes) throw new AgonError("PricePending", 11, "PricePending");
+      return finish(...x);
+    };
+    for (; !w.finished.length && w.now < T * 1000 + 3_700_000; w.now += 1_000) {
+      const n = asked.length;
+      q.finishDue();
+      await Promise.resolve();
+      if (w.now % 10_000 === 0 || asked.length > n) await settle();
+    }
+    expect(Math.max(...asked.slice(1).map((t, i) => t - asked[i]!))).toBeLessThanOrEqual(121_000);
+    expect(asked.at(-1)! - comes).toBeLessThanOrEqual(121_000);
+    expect(w.finished).toEqual([{ name: "A:1", signed: true }]);
+  });
+
   it("asks drand again every three seconds when it is late, however long that takes", async () => {
     const { w, chain } = world();
     w.put(matched("A"));
