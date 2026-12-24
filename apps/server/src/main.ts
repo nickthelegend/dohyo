@@ -10,9 +10,10 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Agon, PRODUCT, botToday, server as testnet, xlmBalance } from "@dohyo/sdk";
+import { Agon, DEPLOYMENT, PRODUCT, botToday, hasQuick, server as testnet, xlmBalance } from "@dohyo/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
+import { QuickBouts, onTestnet } from "./quick.ts";
 import { Matches } from "./matches.ts";
 import { Stillness } from "./still.ts";
 import { Store } from "./store.ts";
@@ -66,6 +67,8 @@ const still = new Stillness();
 relay.still = (func) => still.refusal(func);
 if (house) house.moves = (a, b, rounds) => !still.why(a, b, rounds);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
+/** Null until the quick bout's contract is on testnet. */
+const quick = hasQuick() ? new QuickBouts(onTestnet(keys.QUICK), { answer: (b, joined) => house?.quick(b, joined), finishes: process.env.DOHYO_KEEPER !== "off" }) : null;
 
 /** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
 const social = openSocial({
@@ -171,6 +174,10 @@ async function boot() {
     }
   }
   if (keeperOn) keeper.start();
+  if (quick) {
+    if (keeperOn) await ensureFunded(keys.QUICK).catch((e) => console.error("[quick] the account that finishes has no test XLM yet:", (e as Error).message.slice(0, 160)));
+    quick.start();
+  }
   for (let attempt = 1; house && !house.ready; attempt++) {
     try {
       await house.start();
@@ -191,6 +198,7 @@ still.start();
 social.start();
 setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
 setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
+if (quick && keeperOn) setInterval(() => void ensureFunded(keys.QUICK).catch((e) => console.error("[quick] top-up failed:", (e as Error).message)), 10 * 60_000);
 
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
@@ -264,6 +272,9 @@ const server = createServer(async (req, res) => {
 
     if (p === "/keeper") return send(res, 200, { keeper: keeperKey, log: keeper.log });
 
+    // --- quick bouts (docs/QUICK.md). Without a contract on testnet the page doesn't offer any. ---
+    if (p === "/quick" && !post) return send(res, 200, quick ? { contract: DEPLOYMENT.quick, ...quick.list() } : { contract: null });
+
     // --- fights, without those of bots among themselves ---
     if (p === "/fights" || p === "/fights/list") {
       if (!("x" in social) || !social.x.feed?.ready) return send(res, 503, { error: "This server is still reading the fights.", code: "STARTING" });
@@ -275,9 +286,9 @@ const server = createServer(async (req, res) => {
 
     // --- house bots ---
     if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
-    const hold = /^\/house\/hold\/(clash|royale)\/(\d{1,12})$/.exec(p);
+    const hold = /^\/house\/hold\/(?:(clash|royale)\/(\d{1,12})|(quick)\/([CG][A-Z2-7]{55}:\d{1,9}))$/.exec(p);
     if (hold && req.method === "POST") {
-      if (house && !house.hold(hold[1] as "clash" | "royale", hold[2], visitor(req))) return send(res, 429, { error: "You're keeping a lot of fights for friends already. Try again later." });
+      if (house && !house.hold((hold[1] ?? hold[3]) as "clash" | "royale" | "quick", hold[2] ?? hold[4], visitor(req))) return send(res, 429, { error: "You're keeping a lot of fights for friends already. Try again later." });
       return send(res, 200, { ok: true });
     }
     if (p === "/house/meet" && req.method === "POST") {

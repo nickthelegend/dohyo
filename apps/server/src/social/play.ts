@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { SOCIAL_LIMITS, TESTNET, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@dohyo/sdk";
+import { DEPLOYMENT, SOCIAL_LIMITS, TESTNET, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@dohyo/sdk";
 import { only, type Commit } from "./context.ts";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
@@ -38,7 +38,10 @@ const STARTS: Record<string, { who: number; stake?: number }> = {
   "royale create": { who: 0 },
   "royale join": { who: 1 },
   "rooms bet": { who: 0, stake: 4 },
+  "quick open": { who: 0, stake: 2 },
+  "quick join": { who: 2 },
 };
+const gameOf = (contract: string) => (contract === DEPLOYMENT.quick ? "quick" : gameAt(contract)?.game);
 
 function call(c: xdr.InvokeContractArgs): Call[] {
   const read = (v: xdr.ScVal): unknown => {
@@ -65,13 +68,13 @@ export function playsOf(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEn
   const paid = (who: string) => signed.filter((c) => c.contract === TESTNET.xlm && c.fn === "transfer" && c.args[0] === who && typeof c.args[2] === "bigint").reduce((n, c) => n + (c.args[2] as bigint), 0n);
   const out = new Map<string, Play>();
   for (const c of [...call(func.invokeContract), ...signed]) {
-    const start = STARTS[`${gameAt(c.contract)?.game} ${c.fn}`];
+    const start = STARTS[`${gameOf(c.contract)} ${c.fn}`];
     const who = start && c.args[start.who];
     if (typeof who !== "string") continue;
     const said = start.stake === undefined ? 0n : c.args[start.stake];
     const stake = typeof said === "bigint" && said > paid(who) ? said : paid(who);
     // A royale's maker who picks no coin pays nothing and isn't in it.
-    if (!(gameAt(c.contract)?.game === "royale" && c.fn === "create" && stake === 0n)) out.set(who, { who, stake });
+    if (!(gameOf(c.contract) === "royale" && c.fn === "create" && stake === 0n)) out.set(who, { who, stake });
   }
   return [...out.values()];
 }

@@ -7,6 +7,8 @@
  * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
  *   it alone until just before it closes.
  * - Like everybody, they never open, join or bet later than four minutes before an opening bell (JOIN_LEAD).
+ * - They take a quick bout opened through this server at once, unless it is kept for a friend. Any coin is as good as any
+ *   other there. One opened somewhere else they leave alone.
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
  * - With nobody fighting, Iwao and Kashi put on an exhibition each round, unless testnet storage has become so
  *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open. They stop once nobody has looked for
@@ -19,8 +21,8 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, JOIN_LEAD, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
-  type Clash, type Handle, type Royale, type Side, type Tx,
+  Agon, FIGHT_MARKETS, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
+  type Clash, type Handle, type QuickBout, type Royale, type Side, type Tx,
 } from "@dohyo/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
 
@@ -80,6 +82,15 @@ export function wants(c: Clash, bots: Set<string>, now: number, held: boolean): 
   if (left < JOIN_MARGIN) return false;
   if (c.invited) return bots.has(c.invited);
   return !held || left <= HOLD_UNTIL;
+}
+
+/** Whether a bot should take this quick bout now. */
+export const wantsQuick = (q: Pick<QuickBout, "a" | "status" | "stake">, bots: Set<string>, held: boolean) =>
+  statusOf(q.status) === "Open" && !bots.has(q.a) && q.stake <= HOUSE_MAX_STAKE && !held;
+/** Any coin but the opener's. The number draws rise or fall as well, so none is better than another. */
+export function quickCoin(theirs: string, rand: (n: number) => number = randomInt): string {
+  const free = QUICK_COINS.filter((c) => c !== theirs);
+  return free[rand(free.length)];
 }
 
 /** The setting's day, as the first moment after it (UTC). Undefined without the setting. */
@@ -170,7 +181,7 @@ export class House {
   private tooDear = false;
 
   /** Until when the bots fight each other with nobody here, in milliseconds. */
-  constructor(keys: Keys, private readonly until?: number) {
+  constructor(keys: Pick<Keys, (typeof BOTS)[number][1]>, private readonly until?: number) {
     this.bots = BOTS.map(([name, role]) => new Bot(name, keys[role]));
     this.addresses = new Set(this.bots.map((b) => b.address));
   }
@@ -211,7 +222,7 @@ export class House {
    * Keeps a fight for a friend until shortly before it closes. Nobody has to sign for it, so one visitor can keep only
    * MOST_HELD of them, each for an hour from the first time it was asked. False if that is used up.
    */
-  hold(kind: "clash" | "royale", id: string, visitor: string, now = Date.now()): boolean {
+  hold(kind: "clash" | "royale" | "quick", id: string, visitor: string, now = Date.now()): boolean {
     for (const [k, h] of this.held) if (now - h.at >= HELD_FOR) this.held.delete(k);
     const key = `${kind}:${id}`;
     if (this.held.has(key)) return true;
@@ -225,7 +236,7 @@ export class House {
     this.known.add(address);
   }
   /** Whether a fight is left for a friend until just before it closes. */
-  waits(kind: "clash" | "royale", id: bigint, creator: string) {
+  waits(kind: "clash" | "royale" | "quick", id: bigint | string, creator: string) {
     const h = this.held.get(`${kind}:${id}`);
     return (!!h && Date.now() - h.at < HELD_FOR) || !this.known.has(creator);
   }
@@ -324,6 +335,19 @@ export class House {
       });
     }
     await this.exhibition(list, now);
+  }
+
+  /** Answers a quick bout. `joined` is called once the bot's stake is in. */
+  quick(q: QuickBout, joined: () => void) {
+    const name = `${q.a}:${q.n}`;
+    if (!this.ready || !wantsQuick(q, this.addresses, this.waits("quick", name, q.a))) return;
+    const b = this.bots[randomInt(this.bots.length)];
+    const coin = quickCoin(q.a_coin);
+    this.once(`quick:${name}`, b, `took ${q.a.slice(0, 4)}…${q.a.slice(-4)}'s quick bout ${q.n} with ${coin}`, async () => {
+      const { hash } = await b.send(b.agon.quick.h, () => b.agon.quick.join(q.a, q.n, b.address, coin));
+      joined();
+      return { hash, seconds: this.now() - Number(q.opened_at) };
+    });
   }
 
   /** An exhibition for the next bell, if no fight is booked for it and someone is watching, or the setting keeps them going. */

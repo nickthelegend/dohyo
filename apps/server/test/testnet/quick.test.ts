@@ -1,0 +1,55 @@
+/**
+ * This server's part in a quick bout, on testnet: a player opens one, a house bot answers, and the server finishes it.
+ * Every account is new. How the contract draws and pays is checked by `pnpm drill:quick`. As long as the quick bout
+ * isn't in deployments/testnet.json, this uses the contract of the drill of Dec 24 2026 (TESTING.md).
+ */
+import { Keypair } from "@stellar/stellar-sdk";
+import { expect, test } from "vitest";
+import { Agon, DEPLOYED, fromWire, sendWithKeypair, statusOf, xlmBalance } from "@dohyo/sdk";
+import { House } from "../../src/house.ts";
+import { ensureFunded } from "../../src/keys.ts";
+import { QuickBouts, onTestnet } from "../../src/quick.ts";
+
+DEPLOYED.quick ??= "CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2";
+const STAKE = 10_000_000n;
+const until = async (what: string, is: () => boolean, seconds: number) => {
+  for (let i = 0; i < seconds * 5; i++) {
+    if (is()) return;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`${what} didn't happen within ${seconds} seconds`);
+};
+
+test("a player opens three quick bouts, and each is answered and paid without another click", async () => {
+  const [me, finisher, ...bots] = Array.from({ length: 5 }, () => Keypair.random());
+  await Promise.all([me!, finisher!, ...bots].map((k) => ensureFunded(k)));
+  const house = new House({ TALOS: bots[0]!, MILON: bots[1]!, ATALANTA: bots[2]! });
+  house.ready = true; // the other modes stay off
+  const quick = new QuickBouts(onTestnet(finisher!), { answer: (b, joined) => house.quick(b, joined) });
+  const stop = quick.start();
+  const player = new Agon(me!.publicKey());
+  try {
+    await until("Reading testnet's week", () => quick.ready, 60);
+    house.meet(me!.publicKey());
+    for (const coin of ["BTC", "XLM", "UNI"]) {
+      const t0 = Date.now();
+      const { result: n } = await sendWithKeypair<number>(player.quick.h, await player.quick.open(me!.publicKey(), coin, STAKE), me!);
+      const mine = () => quick.list().over.find((b) => b.a === me!.publicKey() && b.n === n);
+      const opened = Date.now();
+      await until(`Bout ${n}`, () => !!mine(), 60);
+      const all = Date.now() - t0;
+      const b = fromWire(mine()!);
+      console.log(`bout ${n}: ${coin} against ${b.b_coin}, ${b.rise ? "rise" : "fall"} on ${new Date(Number(b.start_ts) * 1000).toISOString()}: ${statusOf(b.status)}. Opened after ${(opened - t0) / 1000} s, paid after ${all / 1000} s`);
+      expect(house.has(b.b!)).toBe(true);
+      // The server's answer is what the chain says.
+      const chain = await player.quick.get(me!.publicKey(), n);
+      expect({ ...chain, status: statusOf(chain.status), number: Buffer.from(chain.number).toString("hex") }).toEqual({ ...b, number: Buffer.from(b.number).toString("hex") });
+      expect(statusOf(b.status) === "Won" ? b.winner : undefined).toBe(b.a_score === b.b_score ? undefined : b.a_score > b.b_score ? b.a : b.b);
+    }
+    expect((await xlmBalance(me!.publicKey())) > 0n).toBe(true);
+    console.log(quick.log.map((l) => `${l.what}${l.seconds === undefined ? "" : `, ${l.seconds} s after the join`}`).join("\n"));
+    console.log(house.log.map((l) => `${l.bot} ${l.action}, ${l.seconds} s after it opened`).join("\n"));
+  } finally {
+    stop();
+  }
+}, 300_000);

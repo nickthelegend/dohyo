@@ -1,5 +1,5 @@
 /**
- * The server's testnet accounts: relay, keeper and the three house bots.
+ * The server's testnet accounts: relay, keeper, the one that finishes quick bouts, and the three house bots.
  *
  * Each one comes from its env var if set. Otherwise the server makes its own on first start, funds it from
  * friendbot and keeps it in apps/server/data/keys.json (gitignored, owner-readable only). So a fresh clone
@@ -11,7 +11,7 @@ import { dirname } from "node:path";
 import { Keypair } from "@stellar/stellar-sdk";
 import { STROOPS, TESTNET, fund, server, spendable, topUp } from "@dohyo/sdk";
 
-export const ROLES = ["RELAYER", "KEEPER", "TALOS", "MILON", "ATALANTA"] as const;
+export const ROLES = ["RELAYER", "KEEPER", "QUICK", "TALOS", "MILON", "ATALANTA"] as const;
 export type Role = (typeof ROLES)[number];
 export type Keys = Record<Role, Keypair>;
 

@@ -22,7 +22,7 @@ export interface RelayResult {
 }
 
 export function allowedTargets(): Set<string> {
-  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, TESTNET.xlm]);
+  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, ...(DEPLOYMENT.quick ? [DEPLOYMENT.quick] : []), TESTNET.xlm]);
 }
 
 interface Bells {
@@ -201,7 +201,9 @@ export class Relay {
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
       // A call that failed over its rent has had its second try already, inside `pay`.
-      return (first.result.data?.status === "FAILED" && !first.resent ? await this.submit(op, visitor, entry) : first).result;
+      if (first.result.data?.status !== "FAILED" || first.resent) return first.result;
+      const second = await this.submit(op, visitor, entry);
+      return second.result.data?.status === "FAILED" && !second.resent ? { ...second.result, error: FASTER } : second.result;
     }).finally(gone);
   }
 
@@ -232,6 +234,8 @@ export class Relay {
   }
 }
 
+/** The relay paid for both tries, and a call that fails on chain moves nobody's stake. */
+export const FASTER = "Somebody else was faster, twice. Nothing of yours was spent. Try again.";
 /** Starts like TOO_DEAR, so the app answers it the same way. */
 const SPENT = `${TOO_DEAR}: you have used today's free fees on this server. Nothing was sent.`;
 const CODES: Record<string, string> = { SimulationFailed: "SIMULATION_FAILED", FeeTooHigh: "FEE_LIMIT_EXCEEDED", VisitorLimit: "VISITOR_LIMIT", BellTooClose: "BELL_TOO_CLOSE" };

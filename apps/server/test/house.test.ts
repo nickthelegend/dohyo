@@ -57,7 +57,7 @@ describe("coins that hardly move today", () => {
 
 describe("fights that may be meant for a friend", () => {
   const key = () => Keypair.random();
-  const house = new House({ RELAYER: key(), KEEPER: key(), TALOS: key(), MILON: key(), ATALANTA: key() });
+  const house = new House({ TALOS: key(), MILON: key(), ATALANTA: key() });
   const local = key().publicKey();
   const elsewhere = key().publicKey();
   house.meet(local);
@@ -75,7 +75,7 @@ describe("fights that may be meant for a friend", () => {
     expect(house.waits("royale", 3n, local)).toBe(false);
   });
   it("lets one visitor hold it back only so often and so long", () => {
-    const h = new House({ RELAYER: key(), KEEPER: key(), TALOS: key(), MILON: key(), ATALANTA: key() });
+    const h = new House({ TALOS: key(), MILON: key(), ATALANTA: key() });
     h.meet(local);
     const t = Date.now();
     const holds = Array.from({ length: 1_000 }, (_, i) => h.hold("clash", String(i + 1), "6.6.6.6", t - 3_600_000 + i));

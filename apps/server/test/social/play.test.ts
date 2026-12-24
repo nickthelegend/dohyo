@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Address, Keypair, StrKey, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { DEPLOYMENT, TESTNET, playRefusal, type PlayLimits } from "@dohyo/sdk";
+import { DEPLOYED, DEPLOYMENT, TESTNET, playRefusal, type PlayLimits } from "@dohyo/sdk";
 import { Relay } from "../../src/relay.ts";
 import { openSocial } from "../../src/social/index.ts";
 import { playsOf } from "../../src/social/play.ts";
@@ -75,6 +75,21 @@ test("a clash, a royale and a bet in a room count, and taking money out never do
   expect(plays([func(inside), [signedBy(ADA, inv(inside))]])).toEqual([[ADA, 5n * XLM]]);
   const join = call(clash, "join", [num(9), who(ADA), xdr.ScVal.scvVoid()]);
   expect(plays([func(join), [signedBy(ADA, inv(join)), signedBy(ADA, pays(ADA, clash, 7n * XLM))]])).toEqual([[ADA, 7n * XLM]]);
+});
+
+test("a quick bout counts like a fight, and taking it back or finishing it doesn't", () => {
+  const id = "CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2";
+  const n = nativeToScVal(3, { type: "u32" });
+  const coin = xdr.ScVal.scvSymbol("BTC");
+  const calls = () => [plain(id, "open", [who(ADA), coin, amount(3n * XLM)], ADA, 3n * XLM), plain(id, "join", [who(BO), n, who(ADA), coin], ADA, 2n * XLM), plain(id, "take_back", [who(ADA)], ADA), plain(id, "finish", [who(BO), n], ADA)]
+    .map((s) => playsOf(...s).map((p) => [p.who, p.stake]));
+  const had = DEPLOYED.quick;
+  try {
+    DEPLOYED.quick = id;
+    expect(calls()).toEqual([[[ADA, 3n * XLM]], [[ADA, 2n * XLM]], [], []]);
+  } finally {
+    DEPLOYED.quick = had;
+  }
 });
 
 test("above the most fights or test XLM a day the relay won't start one, in any browser of the account", async () => {

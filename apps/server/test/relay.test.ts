@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { Address, Keypair, StrKey, xdr, nativeToScVal, hash } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@dohyo/sdk";
-import { Allowance, refusal, visitorOf } from "../src/relay.ts";
+import { DEPLOYED, DEPLOYMENT, TESTNET, WALLET_LIMIT } from "@dohyo/sdk";
+import { Allowance, FASTER, Relay, refusal, visitorOf, type RelayResult } from "../src/relay.ts";
 
 const invoke = (contract: string, fn = "bet") =>
   xdr.HostFunction.hostFunctionTypeInvokeContract(
@@ -33,6 +33,39 @@ const addressAuth = (who: string, fn: xdr.HostFunction) =>
   });
 
 const randomContract = () => StrKey.encodeContract(hash(Buffer.from(Keypair.random().publicKey())));
+
+describe("the quick bout", () => {
+  const had = DEPLOYED.quick;
+  afterEach(() => void (DEPLOYED.quick = had));
+  it("is paid for only on its own contract, and only when there is one", () => {
+    const id = randomContract();
+    expect(refusal(invoke(id, "open"), [])).toMatch(/does not sponsor calls to/);
+    DEPLOYED.quick = id;
+    for (const fn of ["open", "join", "take_back", "finish"]) expect(refusal(invoke(id, fn), [])).toBeNull();
+    expect(refusal(invoke(randomContract(), "open"), [])).toMatch(/does not sponsor calls to/);
+  });
+});
+
+describe("a call that somebody else was faster with", () => {
+  type Try = { result: RelayResult; resent?: boolean };
+  const failed: Try = { result: { success: false, error: "transaction FAILED: abc", code: "ONCHAIN_FAILED", data: { hash: "abc", status: "FAILED" } } };
+  const fine: Try = { result: { success: true, data: { hash: "def", status: "SUCCESS" } } };
+  const tries = async (...answers: Try[]) => {
+    const relay = new Relay(Keypair.random());
+    let sent = 0;
+    Object.assign(relay, { submit: async () => answers[sent++] });
+    return { r: await relay.sponsor(null as never, "1.1.1.1"), sent };
+  };
+  it("is tried a second time, and after that the player hears that nothing was spent", async () => {
+    expect(await tries(failed, fine)).toEqual({ r: fine.result, sent: 2 });
+    expect(await tries(failed, failed)).toEqual({ r: { ...failed.result, error: FASTER }, sent: 2 });
+  });
+  it("isn't said of one that failed for another reason", async () => {
+    const dear = { ...failed, resent: true };
+    expect(await tries(dear)).toEqual({ r: failed.result, sent: 1 });
+    expect(await tries(failed, dear)).toEqual({ r: failed.result, sent: 2 });
+  });
+});
 
 describe("relay allowlist", () => {
   it("sponsors calls to every Agon contract and the XLM SAC", () => {

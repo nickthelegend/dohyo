@@ -7,7 +7,8 @@
  */
 import { Handle, contractId } from "./chain.js";
 import { DEPLOYMENT } from "./sets.js";
-import { roundTime } from "./drand.js";
+import { bytesToHex, hexToBytes, roundTime } from "./drand.js";
+import { statusOf } from "./agon.js";
 
 /** What can be picked. The contract was made with this list and keeps it: the coins whose minutes an exchange shows. */
 export const QUICK_COINS = ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "DOT", "LINK", "ATOM", "UNI"] as const;
@@ -48,6 +49,17 @@ export interface QuickBout {
   winner?: string;
   over_at: bigint;
   owed: string[];
+}
+
+/** A bout as JSON carries it: every i128 and u64 as text, the number in hex. */
+export type QuickWire = { [K in keyof QuickBout]: QuickBout[K] extends bigint ? string : K extends "number" ? string : K extends "status" ? QuickStatus : QuickBout[K] };
+const BIG = ["stake", "opened_at", "joined_at", "day_end", "draw_round", "start_ts", "a_start", "a_end", "b_start", "b_end", "a_score", "b_score", "over_at"] as const;
+export function toWire(b: QuickBout): QuickWire {
+  const big = Object.fromEntries(BIG.map((k) => [k, String(b[k])]));
+  return { ...b, ...big, status: statusOf(b.status), number: bytesToHex(b.number) } as unknown as QuickWire;
+}
+export function fromWire(w: QuickWire): QuickBout {
+  return { ...w, ...Object.fromEntries(BIG.map((k) => [k, BigInt(w[k])])), number: hexToBytes(w.number) } as unknown as QuickBout;
 }
 
 /** Whether there is a quick bout on testnet at all. */
