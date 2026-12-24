@@ -20,3 +20,4 @@ export * from "./social.js";
 export * from "./votes.js";
 export * from "./bout.js";
 export * from "./goals.js";
+export * from "./cast.js";
