@@ -22,6 +22,8 @@ export const kept: Kept = keep && existsSync(keep) ? (JSON.parse(readFileSync(ke
 export const save = () => keep && writeFileSync(keep, JSON.stringify(kept), { mode: 0o600 });
 const t0 = Date.now();
 export const say = (who: string, what: string) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s [${who}] ${what}`);
+/** Where a test speaks when it only tries the chat: at a fight that was over long ago. A room is where visitors read. */
+export const QUIET = { path: "/clash/1", channel: "clash:1" };
 export const DESK = { width: 1440, height: 900 };
 
 export interface Player {

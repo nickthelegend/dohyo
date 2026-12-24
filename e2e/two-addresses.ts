@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Browser, type Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
-import { WEB, open, out, say, type, type Player } from "./players.ts";
+import { QUIET, WEB, open, out, say, type, type Player } from "./players.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { pageOf, proxyTo } from "./page-server.ts";
@@ -89,7 +89,7 @@ try {
   });
   const bo = await newcomer(safari, "Bo", async (p) => (await softPasskey(p)).approvals);
   for (const p of [ada, bo]) {
-    await p.page.goto(`${WEB}/rooms/1`);
+    await p.page.goto(WEB + QUIET.path);
     await open(p);
   }
   const mark = Date.now() % 100_000;

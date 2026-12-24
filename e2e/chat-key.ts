@@ -9,7 +9,7 @@ import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { SocialClient, memorySessions, verifyProof } from "../packages/sdk/dist/index.js";
-import { DESK, WEB, open, out, player, say, type } from "./players.ts";
+import { DESK, QUIET, WEB, open, out, player, say, type } from "./players.ts";
 import { shut } from "./shut.ts";
 
 function check(ok: unknown, what: string): asserts ok {
@@ -45,7 +45,7 @@ async function main() {
     const p = await player(await browser.newContext({ viewport: DESK }), "Kai");
     noteScriptAccount(p.address, "e2e/chat-key.ts");
     const before = p.approvals();
-    await p.page.goto(`${WEB}/rooms/1`);
+    await p.page.goto(WEB + QUIET.path);
     await open(p);
     check(p.approvals() === before + 1, "one passkey approval opens the chat");
     const first = `hello from Chrome ${Date.now() % 100_000}`;
@@ -58,7 +58,7 @@ async function main() {
 
     // Somebody else, with no session, checks who wrote it.
     const reader = new SocialClient({ server: process.env.DOHYO_SERVER ?? `${WEB}/api`, sessions: memorySessions() });
-    const m = (await reader.messages("room:1")).messages.findLast((x) => x.text === first);
+    const m = (await reader.messages(QUIET.channel)).messages.findLast((x) => x.text === first);
     check(m?.signed && m.author === p.address, "the server has the message as signed by this account");
     const proof = await verifyProof(await reader.proof(m.id), m);
     check(proof.steps.every((s) => s.ok), `anybody can check that: ${proof.steps.length} of ${proof.steps.length} steps hold`);
