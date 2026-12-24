@@ -218,6 +218,8 @@ export class QuickBouts {
 /** Testnet and drand. `kp` pays for the finishes, one at a time so that its sequence numbers never collide. */
 export function onTestnet(kp: Keypair): Chain {
   const { quick } = new Agon(kp.publicKey());
+  // Reading goes over the account every page reads with. `kp` may not exist yet, and never does where the keeper is off.
+  const reads = new Agon().quick;
   const filters: rpc.Api.EventFilter[] = [{ type: "contract", contractIds: [DEPLOYMENT.quick!] }];
   let queue: Promise<unknown> = Promise.resolve();
   const inLine = <T>(job: () => Promise<T>) => {
@@ -246,7 +248,7 @@ export function onTestnet(kp: Keypair): Chain {
         page = await patient(() => server.getEvents({ cursor: at, filters, limit: 200 }));
       }
     },
-    get: (b) => quick.get(b.a, b.n),
+    get: (b) => reads.get(b.a, b.n),
     signature: async (round) => uncompressG1((await fetchRound(round)).signature),
     finish: (b, signature) =>
       inLine(async () => {

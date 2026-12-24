@@ -63,6 +63,14 @@ async function onBeacon(round: number): Promise<string | undefined> {
   return v ? Buffer.from(v).toString("hex") : undefined;
 }
 
+test("a server that doesn't finish anything, and whose account doesn't exist, still shows the bouts", async () => {
+  const quick = new QuickBouts(onTestnet(Keypair.random()), { finishes: false });
+  await quick.follow();
+  const l = quick.list();
+  expect(l.ready).toBe(true);
+  expect(l.open.length + l.running.length + l.over.length).toBeGreaterThan(0);
+}, 90_000);
+
 test("the server can put a round on the beacon by itself, as it does when a price is late", async () => {
   const payer = Keypair.random();
   await ensureFunded(payer);
