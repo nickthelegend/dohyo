@@ -103,13 +103,15 @@ Until Dec 24, 02:10 UTC the game ran on the first Clash, Rooms, Royale and Seaso
 
 ## Screens
 
-Taken on Dec 23 and 24. Every fight, squad and royale in them is on Stellar testnet. "Demo" and "Test" mark our own accounts, "Bot" a house bot.
+Taken on Dec 23 and 24. Every fight, quick bout, squad and royale in them is on Stellar testnet. "Demo" and "Test" mark our own accounts, "Bot" a house bot.
 
 | Landing | Home |
 |---|---|
 | ![Landing page with the live fight in the hero](docs/screens/landing.jpg) | ![Home: the coin's live chart above Up and Down, and the fight that is on](docs/screens/home.jpg) |
 | **How a bout ends** (the prices the contract stored) | **A stable (squad) and its vault** |
 | ![A decided fight: the winner in the ring, the other one thrown out, and both coins' moves](docs/screens/clash-result.jpg) | ![A squad's vault: 10 XLM, three key holders, any two of them move it](docs/screens/squad.jpg) |
+| **A quick bout, half way through the drawn minutes** | **The same bout, paid** |
+| ![A quick bout: ETH against AVAX over five real minutes of Dec 24, the upper line wins](docs/screens/quick.jpg) | ![The quick bout's end: You win, 2 XLM paid out, the upper line won](docs/screens/quick-result.jpg) |
 | **Squad against squad** | **Royale** |
 | ![A war between two squads, 4 XLM paid out to the winner's vault](docs/screens/war.jpg) | ![A royale of four: the last one standing took 4 XLM, the others sit on their stands](docs/screens/royale.jpg) |
 | **Play** | **A room** |
@@ -119,9 +121,9 @@ Taken on Dec 23 and 24. Every fight, squad and royale in them is on Stellar test
 
 On a phone:
 
-| Home | A live fight | How it ends | Squad | Royale | Play | Rooms |
-|---|---|---|---|---|---|---|
-| ![Home on a phone](docs/screens/home-phone.jpg) | ![A live fight on a phone](docs/screens/clash-live-phone.jpg) | ![A decided fight on a phone](docs/screens/clash-result-phone.jpg) | ![A squad's vault on a phone](docs/screens/squad-phone.jpg) | ![A decided royale on a phone](docs/screens/royale-phone.jpg) | ![Play on a phone](docs/screens/play-phone.jpg) | ![The rooms on a phone](docs/screens/rooms-phone.jpg) |
+| Home | A live fight | How it ends | A quick bout, paid | Squad | Royale | Play | Rooms |
+|---|---|---|---|---|---|---|---|
+| ![Home on a phone](docs/screens/home-phone.jpg) | ![A live fight on a phone](docs/screens/clash-live-phone.jpg) | ![A decided fight on a phone](docs/screens/clash-result-phone.jpg) | ![A quick bout's end on a phone: You win, 2 XLM paid out](docs/screens/quick-result-phone.jpg) | ![A squad's vault on a phone](docs/screens/squad-phone.jpg) | ![A decided royale on a phone](docs/screens/royale-phone.jpg) | ![Play on a phone](docs/screens/play-phone.jpg) | ![The rooms on a phone](docs/screens/rooms-phone.jpg) |
 
 The landing page, the colours (black, electric cyan `#19E6F5`, rice white for the rival, straw gold for winners) and the art are Dohyo's own, with the young wrestler Kaji as mascot ([docs/ART.md](docs/ART.md)).
 
