@@ -44,6 +44,43 @@
         "deployLedger": 6374216,
         "deployedAt": "2026-12-21T23:12:17.941Z"
       }
+    },
+    "two": {
+      "firstClash": 1000,
+      "firstRoyale": 1000,
+      "firstSeason": 2973,
+      "clash": {
+        "contract": "CAVIEZYJ6XE44MIRV4MRI6VYCIG63RLTEQZ6QRM2I26UWJFF2VG46RFR",
+        "wasmHash": "005a6697036b909069780c0d8af81548bc443bfe24e08b9c21e52791e442a402",
+        "uploadTx": "a76db1c81377b6a96eefd959ca964c4d1d3dc788a9b49bb3acdb8e6dd55c2828",
+        "deployTx": "91cd9446cb15249b0875952422a46179a71370f146a7aa329b24b873407adb70",
+        "deployLedger": 6410854,
+        "deployedAt": "2026-12-24T02:05:29.727Z"
+      },
+      "rooms": {
+        "contract": "CCUR674IMBW4SCWJBSIECTTBJ2QDKIJ43BXLBZFGRU4KPNHG2HNO5QXW",
+        "wasmHash": "0d64763898abb54cfe76dca0d960f963bfeb0b6e43f1362dfd949d4f323e575e",
+        "uploadTx": "c33856d5c22b73c339a17641776e7aef9016bcd33eb21f868ebb10c69374d151",
+        "deployTx": "b1313f8bd17fc2c48080ff8018297f842855e7707006b687e866756cf7f7743e",
+        "deployLedger": 6410855,
+        "deployedAt": "2026-12-24T02:05:34.905Z"
+      },
+      "royale": {
+        "contract": "CDCWPOGGWMPKMEGJ3TVDQ43BTPN7QLTNIVU6ZDP73GDT7PPDRZ36KFKL",
+        "wasmHash": "46a4d32543d7a6a846672722e525441f6a78f3f938a0d382e582dfb3dd147b70",
+        "uploadTx": "1e211e7baa75cface7a30ddfab1ed5d57888a1832cd2b7e498d794c02dafbada",
+        "deployTx": "1ef92524ce12cc4b77002459c6764895d7412eab7082af4646419c63c071962d",
+        "deployLedger": 6410856,
+        "deployedAt": "2026-12-24T02:05:40.097Z"
+      },
+      "season": {
+        "contract": "CC7QCHO4JBSLOM2OILALKHYQTW66X2QKBLX7WFS4JQCB7RVYRIQW4RWV",
+        "wasmHash": "4a2a84fd8d14239f7f2b1a87e491becc7a3765eab5a5212127a0bbf27126e924",
+        "uploadTx": "6b7e51d03e4f121f3d168fab11b2ca36ed58d4f359c5c5863432bb85848f3483",
+        "deployTx": "4cc2c85cef2bb4a66d81612bc8184fa7f56e4fd458c1d026ee5358971c096e9b",
+        "deployLedger": 6410857,
+        "deployedAt": "2026-12-24T02:05:45.278Z"
+      }
     }
   },
   "timeline": [
