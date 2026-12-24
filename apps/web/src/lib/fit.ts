@@ -80,6 +80,9 @@ export function halves(name: string): [string, string] | null {
   return at < 0 ? null : [name.slice(0, at), name.slice(at)];
 }
 
+/** A name in a picture this wide. On a phone an address is only its last letters, everywhere: one form on one screen. */
+export const nameIn = (name: string, wide: number) => (wide < 480 && halves(name)?.[1]) || name;
+
 let pen: CanvasRenderingContext2D | null = null;
 /** How wide words are in the big letters, in em, with the letters this much closer together. */
 export function emOf(weight: number, spacing: number): (s: string) => number {

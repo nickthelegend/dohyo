@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fit, halves, type Room } from "../src/lib/fit";
+import { fit, halves, nameIn, type Room } from "../src/lib/fit";
 
 /** Letters of three widths, as in a real alphabet: an i is narrow and a W nearly as wide as it is high. */
 const em = (s: string) => [...s].reduce((w, c) => w + (/[il.! ]/.test(c) ? 0.28 : /[MW]/.test(c) ? 1 : 0.6), 0);
@@ -13,6 +13,10 @@ const ROOMS: Record<string, Room> = {
 const NAMES = ["Io", "GDDB…X3PN", "Thunderstruck", "the_quick_brown_fox_2026", "W".repeat(24), "The Iron Lotus Society of Osaka!", "W".repeat(32), "W W W W W W W W W W W W W W W W"];
 
 describe("an address without the room for all of it", () => {
+  it("is written one way on a phone and another on a computer, and a name is always whole", () => {
+    expect([nameIn("CAQ3…TT7M", 390), nameIn("CAQ3…TT7M", 700)]).toEqual(["…TT7M", "CAQ3…TT7M"]);
+    expect([nameIn("Iwao", 390), nameIn("You", 390), nameIn("", 390)]).toEqual(["Iwao", "You", ""]);
+  });
   it("has two halves, and the last one tells players apart whose first letters are the same", () => {
     const [a, b] = ["GCHF…H3HE", "GCHF…Q4MY"].map(halves);
     expect(a).toEqual(["GCHF", "…H3HE"]);

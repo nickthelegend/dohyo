@@ -7,6 +7,7 @@ import { Link } from "react-router-dom";
 import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
+import { nameIn } from "../lib/fit";
 import { clock, short, useWidth } from "../lib/hooks";
 import { clashEnd, phaseOf, type Phase } from "../lib/arena";
 import { houseName, kindOfAll } from "../lib/demo";
@@ -27,8 +28,7 @@ const brief = (name: string) => (name.length > 12 ? short(name) : name);
 const STATE: Partial<Record<Phase, string>> = { open: "until it closes", waiting: "to the bell", live: "Live" };
 const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
 
-function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBrief; side?: Side; who?: string | null; corner: "a" | "b"; out: boolean; you: boolean; tag: boolean }) {
-  const names = useNames();
+function Fighter({ side, who, name, corner, out, tag, squad }: { squad?: SquadBrief; side?: Side; who?: string | null; name: string; corner: "a" | "b"; out: boolean; tag: boolean }) {
   return (
     <div className={`st-fighter ${corner} ${out ? "beaten" : ""}`}>
       {squad && (
@@ -38,7 +38,7 @@ function Fighter({ side, who, corner, out, you, tag, squad }: { squad?: SquadBri
       )}
       <span className="st-id">
         <span className="st-who">
-          {squad || who ? <Name name={squad ? squad.name : you ? "You" : bare(nameOf(names, who))} /> : <b className="lines-1">Open<span className="on-desk"> corner</span></b>}
+          {squad || who ? <Name name={squad ? squad.name : name} /> : <b className="lines-1">Open<span className="on-desk"> corner</span></b>}
           {tag && <KindTag a={who} />}
         </span>
         {side && (
@@ -88,11 +88,12 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
   const playing = !!you && (you === c.creator || you === c.joiner);
   const lost = playing && !!winner && winner !== you;
   const kind = kindOfAll([c.creator, c.joiner]);
-  const nameA = c.creator === you ? "You" : bare(nameOf(names, c.creator));
-  const nameB = c.joiner === you ? "You" : c.joiner ? bare(nameOf(names, c.joiner)) : "";
-  const way = decided && facts.technique ? techniqueBy(facts.technique) : undefined;
   const [hud, W] = useWidth(390);
   const wide = W >= 700;
+  const called = (who?: string | null) => nameIn(bare(nameOf(names, who)), W);
+  const nameA = c.creator === you ? "You" : called(c.creator);
+  const nameB = c.joiner === you ? "You" : c.joiner ? called(c.joiner) : "";
+  const way = decided && facts.technique ? techniqueBy(facts.technique) : undefined;
 
   /* ---- the two in the ring ---- */
   const lead = ph === "live" || ph === "settling" ? leadIn(a, b, facts.pull) : 0;
@@ -143,7 +144,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
         label={`${nameA} against ${nameB || "an open corner"}`}
       >
         <div ref={hud} className="fight-hud">
-          <Fighter squad={war?.a} side={c.a} who={c.creator} corner="a" out={decided && ahead === "b"} you={!!you && you === c.creator} tag={!kind} />
+          <Fighter squad={war?.a} side={c.a} who={c.creator} name={nameA} corner="a" out={decided && ahead === "b"} tag={!kind} />
           <div className="st-mid">
             {left > 0 ? (
               <b className={`st-clock num ${ph === "live" && left <= 10 ? "hot" : ""}`} role="timer" aria-label={`${ph === "live" ? "Final bell" : ph === "open" ? "Closes" : "Bell"} in ${clock(left)}`}>
@@ -151,7 +152,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
               </b>
             ) : winner ? (
               <m.b key="won" className={`st-clock word ${lost ? "" : "won"}`} initial={{ opacity: 0, scale: still ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
-                {playing ? winner === you ? "You win" : "You lose" : <Fit text={`${bare(nameOf(names, winner))} wins`} w={W * (wide ? 0.4 : 0.43)} h={wide ? 44 : 38} most={wide ? 38 : 21} least={wide ? 20 : 15} />}
+                {playing ? winner === you ? "You win" : "You lose" : <Fit text={`${called(winner)} wins`} w={W * (wide ? 0.4 : 0.43)} h={wide ? 44 : 38} most={wide ? 38 : 21} least={wide ? 20 : 15} />}
               </m.b>
             ) : (
               <b className="st-clock word">{WORD[ph]}</b>
@@ -162,12 +163,12 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
                   {again ? "Replay" : <>{ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : STATE[ph]}</>}
                 </i>
               )}
-              {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(bare(nameOf(names, winner)))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+              {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(called(winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
               {kind && <span className="chip-tag">{kind}</span>}
             </span>
             {way && <b className="st-way">{way.en}</b>}
           </div>
-          <Fighter squad={war?.b} side={c.b_open && !c.joiner ? undefined : c.b} who={c.joiner} corner="b" out={decided && ahead === "a"} you={!!you && you === c.joiner} tag={!kind} />
+          <Fighter squad={war?.b} side={c.b_open && !c.joiner ? undefined : c.b} who={c.joiner} name={nameB} corner="b" out={decided && ahead === "a"} tag={!kind} />
           {ph === "live" && <Tug lead={lead} label={`How far ahead ${nameA} ${nameA === "You" ? "are" : "is"}`} />}
         </div>
       </Ring>
