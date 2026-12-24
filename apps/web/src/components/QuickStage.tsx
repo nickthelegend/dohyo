@@ -4,7 +4,7 @@
  * way, and whether the rise or the fall wins them.
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { RESOLUTION, techniqueBy, txUrl, type QuickBout, type TechniqueId } from "@dohyo/sdk";
+import { RESOLUTION, txUrl, type QuickBout, type TechniqueId } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
 import { nameIn } from "../lib/fit";
@@ -56,7 +56,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   const when = b.start_ts > 0n ? foughtAt(b) : null;
   const clock = foughtAt({ start_ts: BigInt(Math.floor(at)) }).from;
   // Both can rise in a bout of falls, and then the smaller rise wins: "biggest fall" would be wrong there.
-  const rule = b.rise ? "▲ Upper line wins" : "▼ Lower line wins";
+  const rule = `${b.rise ? "▲ Upper" : "▼ Lower"} line ${winner ? "won" : "wins"}`;
 
   const left = Number(b.start_ts) + RESOLUTION - at;
   const lead = scene === "live" && race ? leadIn(race.aNow, race.bNow, pull) : 0;
@@ -126,8 +126,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
                 {kind && <span className="chip-tag">{kind}</span>}
               </span>
             )}
-            {scene === "live" && <b className={`st-way ${b.rise ? "up" : "down"}`}>{rule}</b>}
-            {winner && way && <b className="st-way">{techniqueBy(way)?.en}</b>}
+            {(scene === "live" || winner) && <b className={`st-way ${b.rise ? "up" : "down"}`}>{rule}</b>}
           </div>
           <Fighter coin={b.b_coin} who={b.b} name={nameB} corner="b" out={winner === "a"} tag={!kind} />
           {drawing && <Reel b={b} landed={landed} />}

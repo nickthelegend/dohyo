@@ -149,7 +149,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
                           </button>
                         )}
                         <span className="replay-day num">
-                          {when!.day} {done && <b className={b.rise ? "up" : "down"}>{b.rise ? "▲ Rise" : "▼ Fall"}</b>}
+                          {when!.day}
                         </span>
                       </div>
                       <Race
@@ -158,6 +158,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
                         live={!!view?.live}
                         head
                         falls={!b.rise}
+                        mark
                         a={{ who: b.a, name: label(b.a), face: pair.a.face }}
                         b={{ who: b.b, name: label(b.b), face: pair.b?.face }}
                       />

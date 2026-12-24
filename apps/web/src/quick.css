@@ -22,6 +22,14 @@
 .st-way.down { color: var(--down); }
 .stage.quick .st-pot.plain { font-weight: 600; }
 
+/* Where the drawn minutes end: the winning line says so, and the other one steps back. */
+.race-end.won { z-index: 2; }
+.race-end.won > :first-child { scale: 1.18; }
+.race-end .race-won { position: absolute; left: 22px; top: calc(50% + 15px); transform: translateX(-50%); z-index: 1; padding: 0 8px; border-radius: 9px; background: #ffd75a; color: #201500; font-style: normal; font-size: 13px; line-height: 18px; font-weight: 700; }
+.race-end.won b { color: #ffd75a !important; }
+.race-end.out > :first-child { filter: grayscale(1) brightness(0.62); }
+.race-end.out b { color: var(--muted); }
+
 .drum { position: relative; flex: 1; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
 .drum svg { position: absolute; inset: 0; display: block; }
 .drum-coin { position: absolute; right: 7px; transform: translateY(-50%); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); line-height: 0; }
@@ -30,13 +38,10 @@
 .drum-glow { opacity: 0.22; }
 .drum-light[data-light="stands"] .drum-glow { opacity: 0.55; }
 .track > .cchips { margin: 0 calc(var(--gutter) * -1); padding: 4px var(--gutter) 6px; min-height: 58px; }
-.quick-page .replay-day b { margin-left: 4px; }
 .quick-page .dock-note { color: var(--ink); font-size: 18px; }
 /* Where a coin is picked, its chart gets more of a phone than the empty corner does. */
 @media (max-width: 699px) {
   .quick-page .track:has(> .cchips) { flex-basis: clamp(280px, 100dvh - 428px, 400px); }
-  .quick-page .replay-day { display: grid; line-height: 18px; }
-  .quick-page .replay-day b { margin: 0; }
 }
 
 @media (min-width: 700px) {
@@ -47,6 +52,7 @@
   .reel-way { width: 164px; font-size: 38px; letter-spacing: -1.2px; }
   .reel-roll { grid-auto-rows: 78px; animation-name: reel-roll-wide; }
   .drum { margin: 0; }
+  .race-end .race-won { left: 29px; top: calc(50% + 21px); padding: 0 10px; border-radius: 11px; font-size: 15px; line-height: 22px; }
 }
 @keyframes reel-roll-wide { to { transform: translateY(-156px); } }
 @media (prefers-reduced-motion: reduce) { .reel-roll { animation: none; visibility: hidden; } }

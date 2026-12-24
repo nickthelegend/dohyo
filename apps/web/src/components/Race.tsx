@@ -111,7 +111,7 @@ function usePassing(to: Places | null, frame: string) {
   return { a, b };
 }
 
-export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; /** The prices as they went: in a bout of falls the lines go down, and the lower one leads. */ falls?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
+export function Race({ race, start, live, head, falls, mark, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; /** The prices as they went: in a bout of falls the lines go down, and the lower one leads. */ falls?: boolean; /** Once it is over: says at the winning line that it won, and lets the other one step back. */ mark?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
   const [box, W, H] = useSize();
   const { a, b, span, final } = race;
   const narrow = W < 560;
@@ -137,8 +137,10 @@ export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race
   const la = a[a.length - 1];
   const lb = b[b.length - 1];
   const ahead = la && lb && la.v !== lb.v ? (la.v > lb.v ? "a" : "b") : null;
-  // Two faces never cover each other when the lines finish close together.
-  const room = face + 8;
+  const won = mark && final ? ahead : null;
+  // Two faces never cover each other when the lines finish close together. Under the winner's there is a word more.
+  const under = won ? 14 : 0;
+  const room = face + 8 + under;
   let ya = la ? y(la.v) : 0;
   let yb = lb ? y(lb.v) : 0;
   if (la && lb && Math.abs(ya - yb) < room) {
@@ -149,7 +151,7 @@ export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race
   }
   const low = Math.max(ya, yb);
   const high = Math.min(ya, yb);
-  const shift = low > bot - face / 2 ? bot - face / 2 - low : high < top + face / 2 ? top + face / 2 - high : 0;
+  const shift = low > bot - face / 2 - under ? bot - face / 2 - under - low : high < top + face / 2 ? top + face / 2 - high : 0;
   ya += shift;
   yb += shift;
   const close = !!la && x(la.t) + R > x(span);
@@ -163,8 +165,9 @@ export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race
   const ends = usePassing(la && lb ? { ax: at0(la.t), ay: ya, bx: at0(lb.t), by: yb, room, least: face / 2 + 4 } : null, `${W}x${H}`);
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
-      <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
+      <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""} ${won ? (won === k ? "won" : "out") : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
+        {won === k && <em className="race-won">Won</em>}
         <span className="race-says" style={{ marginLeft: step(p.t) }}>
           <b className="num">{pct(p.v * turn)}</b>
           <Name as="i" name={nameIn(bare(c.name), W)} />
@@ -204,7 +207,7 @@ export function Race({ race, start, live, head, falls, a: ca, b: cb, h }: { race
             const ly = k === "a" ? ya : yb;
             return (
               <g key={k}>
-                {pts.length > 1 && <path d={line(pts)} fill="none" stroke={COLOR[k]} strokeWidth={ahead === k ? 4 : 3} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={race.line ? undefined : "2 8"} />}
+                {pts.length > 1 && <path d={line(pts)} fill="none" stroke={COLOR[k]} strokeWidth={won === k ? 6 : ahead === k ? 4 : 3} opacity={won && won !== k ? 0.5 : undefined} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={race.line ? undefined : "2 8"} />}
                 {live && !final && <circle className="race-pulse" cx={x(p.t)} cy={y(p.v)} r="7" fill={COLOR[k]} />}
                 {/* From the line's end to a face that had to step aside. */}
                 {Math.abs(ly - y(p.v)) > 3 && <line x1={x(p.t)} x2={x(p.t)} y1={y(p.v)} y2={ly} stroke={COLOR[k]} strokeWidth="2" />}
