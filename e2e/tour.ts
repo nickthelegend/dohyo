@@ -42,7 +42,7 @@ try {
       const over = Math.min(hole.r, card.r) - Math.max(hole.x, card.x) > 0 && Math.min(hole.b, card.b) - Math.max(hole.y, card.y) > 1;
       const inside = card.x >= 0 && card.y >= 0 && card.r <= w && card.b <= h && hole.b > 0 && hole.y < h && hole.r > 0 && hole.x < w;
       const [at, of] = got.n.split("/").map(Number);
-      const mine = names.find((n) => got.says.toLowerCase().startsWith(n.t === "clash" ? "fight:" : `${n.t}:`));
+      const mine = names.find((n) => got.says.toLowerCase().startsWith(`${{ clash: "fight", squads: "stables" }[n.t] ?? n.t}:`));
       const spill = names.filter((n) => (n === mine ? n.lit < 4 : n.lit > 0)).map((n) => n.t);
       const ok = inside && !over && at === i && (!names.length || !mine || !spill.length);
       if (mine) tiles.add(mine.t);
