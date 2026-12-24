@@ -8,7 +8,7 @@ Pick a coin and Up or Down. Your wrestler pushes while your call beats your riva
 
 Dohyo was called Agon until Dec 22; its contracts still carry the old name.
 
-![A live bout: the two wrestlers push while their coins move, one line each, with the time to the bell](docs/screens/clash-live.jpg)
+![A live bout four seconds before the bell: our demo player Kai led for four minutes, and the bot Iwao has just passed. One line each, and the time to the bell](docs/screens/clash-live.jpg)
 
 ## Try it in 60 seconds
 
@@ -93,7 +93,7 @@ Until Dec 24, 02:10 UTC the game ran on the first Clash, Rooms, Royale and Seaso
 
 ## Screens
 
-Taken on Dec 23. Every fight, squad and royale in them is on Stellar testnet. "Demo" and "Test" mark our own accounts, "Bot" a house bot.
+Taken on Dec 23 and 24. Every fight, squad and royale in them is on Stellar testnet. "Demo" and "Test" mark our own accounts, "Bot" a house bot.
 
 | Landing | Home |
 |---|---|
@@ -104,8 +104,8 @@ Taken on Dec 23. Every fight, squad and royale in them is on Stellar testnet. "D
 | ![A war between two squads, 4 XLM paid out to the winner's vault](docs/screens/war.jpg) | ![A royale of four: the last one standing took 4 XLM, the others sit on their stands](docs/screens/royale.jpg) |
 | **Play** | **A room** |
 | ![Play: fight, rooms, royale and squads side by side](docs/screens/play.jpg) | ![A room for XLM: the live chart, how much is in on Up and on Down, and the chat](docs/screens/room.jpg) |
-| **The banzuke, this week's ranking** | |
-| ![The banzuke with the week's pot](docs/screens/season.jpg) | |
+| **The banzuke (ranks): a week that closed and paid** | **The squad's own chat** |
+| ![The banzuke of Dec 17 to 24: a pot of 118 XLM, paid as 59.00, 35.40 and 23.60 to the first three, all three our own demo accounts](docs/screens/season.jpg) | ![A squad's channel: demo players talk, answer each other and share a decided fight as a card](docs/screens/squad-chat.jpg) |
 
 On a phone:
 
