@@ -233,7 +233,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
         <div className="pair">
           <CopyLink label="Copy link" main={!done} again={done && begun} />
           {done && (
-            <a className="btn ghost" href={api.cardUrl(c.id)} target="_blank" rel="noreferrer" download={`${PRODUCT.toLowerCase()}-clash-${c.id}.svg`}>
+            <a className="btn ghost" href={api.pictureUrl(c.id)} target="_blank" rel="noreferrer">
               Open card
             </a>
           )}
@@ -767,7 +767,7 @@ function JoinPick({ c, onDone }: { c: Clash; onDone: () => void }) {
 function Card({ c }: { c: Clash }) {
   const [failed, setFailed] = useState(false);
   if (failed) return <ErrorBox error={`The card needs the ${PRODUCT} server. Try again soon.`} />;
-  return <img className="share-card" src={api.cardUrl(c.id)} alt={`Fight #${c.id}, the result card`} onError={() => setFailed(true)} width={1200} height={630} />;
+  return <img className="share-card" src={api.pictureUrl(c.id)} alt={`Fight #${c.id}, as a chat shows it`} onError={() => setFailed(true)} width={1200} height={630} />;
 }
 
 function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {

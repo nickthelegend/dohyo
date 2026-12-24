@@ -91,6 +91,7 @@ export const api = {
   /** Test XLM from the relay, for a new account that Friendbot couldn't fill. */
   welcome: (address: string) => j<{ data: { hash: string } }>("/relay/welcome", { method: "POST", body: JSON.stringify({ address }) }),
   keeper: () => j<{ keeper: string | null; log: { at: string; action: string; hash?: string; note?: string }[] }>("/keeper"),
-  cardUrl: (id: bigint | number) => `${SERVER}/card/clash/${id}.svg`,
+  /** The picture a chat shows for a link to this fight. */
+  pictureUrl: (id: bigint | number) => `${SERVER}/picture/clash/${id}.jpg`,
   get: <T,>(path: string) => j<T>(path),
 };

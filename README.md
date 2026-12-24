@@ -47,7 +47,7 @@ A push never ends a bout early, and neither does the ring's edge: they show who 
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
-Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer, share cards, room chat, and an optional AI coach that explains a fight or a price but never signs or picks a side.
+Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer or a finished one again, with its own picture in chats, room chat, and an optional AI coach that explains a fight or a price but never signs or picks a side.
 
 ## Proof
 
