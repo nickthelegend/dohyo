@@ -52,6 +52,16 @@ So `JOIN_LEAD` is four minutes, for players and house bots alike. The unit tests
 
 The contract's tests run on 20 real hours of Reflector's prices and eight real drand rounds (`contracts/fixtures/quick-day.json`, `pnpm fixtures:quick`), against the code of the deployed oracle and the deployed beacon.
 
+To see whether the tests would notice a mistake, 21 were put into a copy of the contract, one at a time: a round that comes too soon, the lower score wins, a refund a second early, no contract or no count in the number, joining unsigned, and so on. At least one test failed for each of the 21.
+
+`pnpm drill:quick <wasm>` does it on testnet, with a contract and 12 players made for that one run. On Dec 24, 15:34 UTC, all 31 checks passed ([the contract](https://stellar.expert/explorer/testnet/contract/CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2)):
+
+- **From the press to the payment: 22 to 26 seconds** in four bouts, with a rival who answers at once: opening 3 to 6, joining 5 to 6, waiting for the number 9 to 11, payment 5 to 6. A passkey prompt comes on top.
+- **Network fees:** 0.04 to 0.05 XLM to open, 0.004 to join, 0.015 to finish.
+- **Many at once:** five bouts opened with calls prepared at the same moment, all in one ledger. Five joins in two ledgers, five payments in one.
+- **Every winner was worked out a second time** from drand's and Reflector's own answers, and was the same in all 10 bouts.
+- **Every refusal** a player can run into, taking a bout back, and a bout that ends without a signature because the round is on the beacon already. At the end the contract held nothing.
+
 ## When testnet storage gets dear
 
 Most of a call's fee is rent for the storage it writes, and on Dec 22 testnet's price for a new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to 121 at 15:17 and about 190 by the evening. At 18:40 testnet raised its storage target from 7 to 9 GB and the price fell to 0.20. It can come back when testnet holds more than 9 GB. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.

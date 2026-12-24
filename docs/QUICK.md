@@ -47,13 +47,19 @@ A bout holds its two stakes and nothing else. There is no fee, no owner, no func
 | Nobody finished the bout for a day | Both get their own stake back | Anybody, with `finish` |
 | Nobody has joined | The owner gets the stake back, at any time | Only the owner, with `take_back` |
 
-Whoever calls `finish` chooses nothing: the number, the minutes, the prices and the receivers are all fixed. If an account can't receive (it was closed, for example), the other player still gets the stake back, and `finish` can be called again later for the rest.
+Whoever calls `finish` chooses nothing: the number, the minutes, the prices and the receivers are all fixed.
+
+**If an account can't receive** (it was closed, for example):
+
+- When both stakes go back, the other player still gets theirs, and `finish` can be called again later for the rest.
+- When it is the winner who can't receive, `finish` fails for everybody until the winner can again. The loser can't be paid in the winner's place. After a day the bout ends like any other that nobody finished: both stakes go back, the loser's too, and the winner's waits until that account can receive.
 
 ## What is left to trust, and what a loser can try
 
 - **Waiting for the refund.** After an hour without a number both stakes go back. If the beacon knows the round, `finish` settles normally even without a signature. If it only knows a later round, drand did run, and `finish` asks for the number instead of paying back. So a loser gets the stake back only if the winner, the keeper and everybody else leave the bout alone for an hour, and nobody brings a later round to the beacon either.
-- **Waiting for the prices to go.** Reflector keeps a day of prices. The oldest piece is 20 hours old at the join, so it can be read for more than three hours after it. A bout left alone for longer than that can end with "no price" and both stakes go back.
+- **Waiting for the prices to go.** Reflector keeps a day of prices. The oldest piece is 20 hours old at the join, so it can be read for more than three hours after it. A bout left alone for longer than that can end with "no price" and both stakes go back. Normally nobody gets that far: on testnet a bout was finished and paid 14 to 15 seconds after the join, and our keeper, both players' pages and anybody else can do it.
 - **drand, Reflector and the beacon** themselves, as in the battle royale.
+- **The coins can't change.** The contract is made with a list of coins and keeps it for its whole life. If Reflector stops quoting one of them, a bout with it ends with "no price" and both stakes go back. A longer list needs a new contract.
 
 ## An open bout that nobody joins
 
