@@ -8,7 +8,7 @@ export const TESTNET = {
   explorer: "https://stellar.expert/explorer/testnet",
   /** Native XLM Stellar Asset Contract. */
   xlm: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
-  /** Reflector v7 feeds, base USD, 14 decimals, 300 s resolution, 24 h history. */
+  /** Reflector v7 feeds, base USD, 14 decimals, 300 s resolution. They keep their last 256 prices: 21 h 20 min. */
   feeds: {
     crypto: "CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63",
     fx: "CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W",

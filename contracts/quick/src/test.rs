@@ -347,8 +347,82 @@ fn a_bout_nobody_finished_for_a_day_goes_back_to_both() {
     assert_eq!(t.money(&a, &b), (10 * XLM, 10 * XLM, 0));
 }
 
+/// A bout of BTC and ETH joined at the moment of draw `i` whose number draws this piece.
+fn drawing(t: &T, i: usize, piece: u64) -> (Address, Address) {
+    let env = &t.k.env;
+    loop {
+        let a = t.k.player(10);
+        let mut pre = Bytes::from_slice(env, b"dohyo-quick");
+        pre.append(&t.id.clone().to_xdr(env));
+        pre.append(&a.clone().to_xdr(env));
+        pre.extend_from_array(&[0, 0, 0, 1]);
+        pre.extend_from_array(&t.d.draws[i].randomness);
+        if drawn(&env.crypto().sha256(&pre).to_bytes()).0 == piece {
+            let b = t.k.player(10);
+            t.c.open(&a, &t.coin(0), &XLM);
+            t.c.join(&a, &1, &b, &t.coin(1));
+            return (a, b);
+        }
+    }
+}
+
 #[test]
-fn a_missing_price_pays_both_back_whoever_calls() {
+fn a_loser_who_is_quicker_than_the_oracle_gets_nothing_back() {
+    // The bell that ends the newest piece isn't on the oracle yet, more than five minutes after it.
+    let mut d = day();
+    let last = d.prices.pop().unwrap();
+    let t = setup_with(d, None);
+    let (a, b) = drawing(&t, 0, 0);
+    let before = t.c.get(&a, &1);
+    assert_eq!(before.day_end, t.d.end);
+    for after in [12, 600, STALE_GRACE - 1] {
+        t.k.at(t.d.draws[0].at + after);
+        assert_eq!(t.c.try_finish(&a, &1, &t.sig(0)), Err(Ok(Error::PricePending)));
+    }
+    // Nothing has changed, and the round isn't on the beacon either.
+    assert_eq!((t.c.get(&a, &1), t.money(&a, &b)), (before, (9 * XLM, 9 * XLM, 2 * XLM)));
+    assert_eq!(t.beacon.latest(), 0);
+    // The price comes, even in the last second of that hour, and the bout is won.
+    t.k.push_at(&t.k.crypto, t.d.end, &last.map(Some));
+    let r = t.c.finish(&a, &1, &t.sig(0));
+    assert_eq!((r.status, r.a_end, r.b_end), (Status::Won, last[0], last[1]));
+    let a_wins = r.winner == Some(a.clone());
+    assert_eq!(t.money(&a, &b), if a_wins { (11 * XLM, 9 * XLM, 0) } else { (9 * XLM, 11 * XLM, 0) });
+}
+
+/// Reflector goes on for `wait` seconds after a join, bell by bell. How does the oldest piece end that long after it?
+fn oldest_piece_after(wait: u64) -> Status {
+    let t = setup();
+    let (draw, last) = (&t.d.draws[7], t.d.prices[PIECES as usize].map(Some));
+    // Ledgers go on with the time, as Reflector's entries live by them.
+    let go = |ts: u64| {
+        t.k.env.ledger().with_mut(|l| {
+            l.sequence_number += (ts.saturating_sub(l.timestamp) / 5) as u32;
+            l.timestamp = ts;
+        })
+    };
+    t.k.push_at(&t.k.crypto, t.d.end + RESOLUTION, &last);
+    go(draw.at);
+    let (a, _) = drawing(&t, 7, PIECES - 1);
+    assert_eq!(t.c.get(&a, &1).day_end, t.d.end);
+    let mut bell = t.d.end + 2 * RESOLUTION;
+    while bell + 5 <= draw.at + wait {
+        go(bell + 5);
+        t.k.push_at(&t.k.crypto, bell, &last);
+        bell += RESOLUTION;
+    }
+    go(draw.at + wait);
+    t.c.finish(&a, &1, &t.sig(7)).status
+}
+
+#[test]
+fn the_oldest_piece_can_be_read_for_seventy_minutes_and_is_gone_after_seventy_six() {
+    assert_eq!(oldest_piece_after(70 * 60 - 1), Status::Won);
+    assert_eq!(oldest_piece_after(76 * 60), Status::NoPrice);
+}
+
+#[test]
+fn a_price_that_never_comes_pays_both_back_after_an_hour_whoever_calls() {
     let drawn = {
         let t = setup();
         let (a, _) = t.matched(1, (0, 1), 1);
@@ -360,6 +434,11 @@ fn a_missing_price_pays_both_back_whoever_calls() {
         let t = setup_with(day(), Some(hole));
         let (a, b) = t.matched(1, (0, 1), 1);
         t.k.at(t.d.draws[1].at + 12);
+        assert_eq!(t.c.try_finish(&a, &1, &t.sig(1)), Err(Ok(Error::PricePending)));
+        t.k.at(t.d.draws[1].at + STALE_GRACE - 1);
+        assert_eq!(t.c.try_finish(&a, &1, &t.sig(1)), Err(Ok(Error::PricePending)));
+        assert_eq!(t.money(&a, &b), (9 * XLM, 9 * XLM, 2 * XLM));
+        t.k.at(t.d.draws[1].at + STALE_GRACE);
         let r = t.c.finish(&a, &1, &t.sig(1));
         assert_eq!((r.status, r.winner, r.start_ts), (Status::NoPrice, None, drawn));
         assert_eq!(t.money(&a, &b), (10 * XLM, 10 * XLM, 0));

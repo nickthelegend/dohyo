@@ -27,8 +27,9 @@ include!("../../shared/oracle.rs");
 
 /// 0.1 XLM, as in the fights.
 pub const MIN_STAKE: i128 = 1_000_000;
-/// How many pieces of five minutes the drum holds: 20 hours. Reflector keeps a day of prices, so even the oldest piece
-/// can still be read more than three hours after the join.
+/// How many pieces of five minutes the drum holds: 20 hours. Reflector keeps its last 256 bells, 21 hours and 20 minutes,
+/// so the oldest piece can be read for 70 to 75 minutes after the join. That is more than STALE_GRACE, the hour in which
+/// a missing price is waited for.
 pub const PIECES: u64 = 240;
 /// drand quicknet (Lathra's beacon pins the same chain).
 pub const DRAND_GENESIS: u64 = 1_692_803_367;
@@ -39,8 +40,8 @@ pub const DRAND_PERIOD: u64 = 3;
 pub const LEAD_ROUNDS: u64 = 4;
 /// So long the number may take. After that both get their stake back, unless the beacon shows that drand went on.
 pub const NUMBER_LATE: u64 = 3_600;
-/// A bout that nobody finished within a day goes back to both. The oracle is dropping its prices by then, and this way
-/// no stake can ever hang on the oracle or the beacon.
+/// A bout that nobody finished within a day goes back to both. The oracle has dropped all of its prices by then, and this
+/// way no stake can ever hang on the oracle or the beacon.
 pub const TOO_LATE: u64 = 86_400;
 
 const DAY_LEDGERS: u32 = 17_280;
@@ -67,6 +68,8 @@ pub enum Error {
     AlreadyOver = 9,
     /// The beacon doesn't know the drawn number yet: pass drand's signature of `draw_round`.
     NumberPending = 10,
+    /// The oracle has no price yet for one end of the drawn minutes. For an hour after the join that is no reason to end.
+    PricePending = 11,
 }
 
 #[contracttype]
@@ -80,9 +83,9 @@ pub enum Status {
     Won,
     /// Over, both have their stake back: both coins moved exactly alike.
     Even,
-    /// Over, both have their stake back: the oracle has no price for one end of the drawn minutes.
+    /// Over, both have their stake back: an hour after the join the oracle has no price for one end of the drawn minutes.
     NoPrice,
-    /// Over, both have their stake back: drand gave no number for an hour.
+    /// Over, both have their stake back: nobody brought the number for an hour, and the beacon knows no round that late.
     NoNumber,
     /// Over, both have their stake back: nobody finished it for a day.
     TooLate,
@@ -385,7 +388,7 @@ impl QuickContract {
 
     /// Finishes a bout: draws the minutes and the direction from the number, reads the four prices and pays, all in
     /// this call. Anybody may call it, and nobody can choose anything with it. `signature`: drand's for `draw_round`,
-    /// if the beacon doesn't have it yet.
+    /// if the beacon doesn't have it yet. The beacon then keeps the round in an entry of its own, for everybody.
     pub fn finish(env: Env, opener: Address, n: u32, signature: Option<BytesN<96>>) -> Result<Bout, Error> {
         let mut b = load(&env, &opener, n)?;
         match b.status {
@@ -417,6 +420,10 @@ impl QuickContract {
         let (piece, rise) = drawn(&number);
         b.number = number;
         let status = fight(&env, &mut b, piece, rise);
+        // A bell can be late on the oracle. Ending the bout now would let a loser who is quick turn it into a refund.
+        if status == Status::NoPrice && now < b.joined_at + STALE_GRACE {
+            return Err(Error::PricePending);
+        }
         if status != Status::Won {
             return Ok(pay_back(&env, b, status));
         }

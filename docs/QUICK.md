@@ -42,8 +42,8 @@ A bout holds its two stakes and nothing else. There is no fee, no owner, no func
 |---|---|---|
 | The number is there and one coin went further | The winner gets both stakes | Anybody, with `finish` |
 | Both coins moved exactly alike | Both get their own stake back | Anybody, with `finish` |
-| Reflector has no price for one end of the drawn minutes | Both get their own stake back | Anybody, with `finish` |
-| No number an hour after the join, and the beacon knows no round as late as ours | Both get their own stake back | Anybody, with `finish` |
+| An hour after the join Reflector still has no price for one end of the drawn minutes. Until then `finish` says that the price is late and changes nothing | Both get their own stake back | Anybody, with `finish` |
+| Nobody brought the number for an hour after the join, and the beacon knows no round as late as ours | Both get their own stake back | Anybody, with `finish` |
 | Nobody finished the bout for a day | Both get their own stake back | Anybody, with `finish` |
 | Nobody has joined | The owner gets the stake back, at any time | Only the owner, with `take_back` |
 
@@ -57,9 +57,10 @@ Whoever calls `finish` chooses nothing: the number, the minutes, the prices and 
 ## What is left to trust, and what a loser can try
 
 - **Waiting for the refund.** After an hour without a number both stakes go back. If the beacon knows the round, `finish` settles normally even without a signature. If it only knows a later round, drand did run, and `finish` asks for the number instead of paying back. So a loser gets the stake back only if the winner, the keeper and everybody else leave the bout alone for an hour, and nobody brings a later round to the beacon either.
-- **Waiting for the prices to go.** Reflector keeps a day of prices. The oldest piece is 20 hours old at the join, so it can be read for more than three hours after it. A bout left alone for longer than that can end with "no price" and both stakes go back. Normally nobody gets that far: on testnet a bout was finished and paid 14 to 15 seconds after the join, and our keeper, both players' pages and anybody else can do it.
+- **Waiting for the prices to go.** Reflector keeps its last 256 prices, which is 21 hours and 20 minutes. The oldest piece is 20 hours old at the join, so it can be read for 70 to 75 minutes after it, and every newer piece longer. So a bout that nobody finishes for over an hour can end with "no price", and both stakes go back, the loser's too. Normally nobody gets that far: on testnet a bout was finished and paid 14 to 15 seconds after the join, and our keeper, both players' pages and anybody else can do it.
+- **Being quicker than Reflector.** If one of the prices isn't there yet, nobody can end the bout with that. It waits for the price for up to an hour, and then the one who won is paid.
 - **drand, Reflector and the beacon** themselves, as in the battle royale.
-- **The coins can't change.** The contract is made with a list of coins and keeps it for its whole life. If Reflector stops quoting one of them, a bout with it ends with "no price" and both stakes go back. A longer list needs a new contract.
+- **The coins can't change.** The contract is made with a list of coins and keeps it for its whole life. If Reflector stops quoting one of them, a bout with it ends with "no price" after an hour and both stakes go back. A longer list needs a new contract.
 
 ## An open bout that nobody joins
 
@@ -67,4 +68,4 @@ It stays open until its owner takes it back. A player has one open bout at a tim
 
 ## Many at the same moment
 
-A Stellar transaction says beforehand which entries it writes, and fails if it turns out to write another one. A running number shared by all players would let only one new bout into each ledger. So a bout is named by who opened it and that player's own count, `(opener, n)`, and nothing is written that two bouts share, except the contract's own XLM balance, which every call names anyway. There is no list of all bouts on chain: the events say who opened one, and `bouts_of(player)` gives a player's own.
+A Stellar transaction says beforehand which entries it writes, and fails if it turns out to write another one. A running number shared by all players would let only one new bout into each ledger. So a bout is named by who opened it and that player's own count, `(opener, n)`, and the contract writes nothing that two bouts share, except its own XLM balance, which every call names anyway. A `finish` that brings a new round also writes to the beacon: the round, and the beacon's note of the latest one. That note is there already, so two bouts can end in the same ledger. There is no list of all bouts on chain: the events say who opened one, and `bouts_of(player)` gives a player's own.
