@@ -3,12 +3,13 @@
  * from the pick to the payment. In the second one the opener closes the page in the middle and comes back. Every number
  * the pages show is held against the contract. Needs a page (DOHYO_WEB) and a server (DOHYO_SERVER); that server may be
  * one that finishes nothing, because the pages do it then.
- *   tsx e2e/quick.ts <folder for pictures> [--second=webkit] [--keep=<file>]
+ *   tsx e2e/quick.ts <folder for pictures> [--webkit=phone | --webkit=desk] [--keep=<file>]
+ * With --webkit that one of the two is WebKit with a new account, and the other stays Chrome.
  *
  * With --bot it is one bout against a house bot instead, on a phone and on a desk. --bot=guest is for a server without
  * bots while a bot of its own waits for this player on testnet: only then the test tells the page that one is ready.
  */
-import { chromium, webkit, type Browser, type Page } from "@playwright/test";
+import { chromium, webkit, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { Agon, hasQuick, numberAt, server, statusOf, xlmBalance, type QuickBout } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { clearCorner, goButton, together } from "./quick-parts.ts";
@@ -19,7 +20,7 @@ import { softPasskey } from "./soft-passkey.ts";
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const bot = process.argv.find((a) => a.startsWith("--bot"));
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
-const second = process.argv.includes("--second=webkit") ? "WebKit" : "Chrome";
+const safari = process.argv.find((a) => a.startsWith("--webkit="))?.slice(9);
 if (!hasQuick()) throw new Error("There is no quick bout on testnet yet.");
 const agon = new Agon();
 
@@ -178,8 +179,8 @@ async function botBout(w: Wallet, coinOf: string, k: string) {
 }
 
 /** A new account through the app's own sheet, with a passkey kept by the test: WebKit has no authenticator of its own for tests. */
-async function newcomer(browser: Browser, name: string): Promise<Omit<Wallet, "size">> {
-  const page = await (await browser.newContext({ viewport: DESK })).newPage();
+async function newcomer(context: BrowserContext, name: string): Promise<Omit<Wallet, "size">> {
+  const page = await context.newPage();
   page.on("pageerror", (e) => say(name, `pageerror ${e.message}`));
   await softPasskey(page);
   const called = await freeName(WEB, name);
@@ -200,19 +201,12 @@ try {
   const chrome = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
   browsers.push(chrome);
   const quiet = "try{localStorage.setItem('dohyo:tour','1')}catch{}";
-  const phone = await chrome.newContext(PHONE);
-  await phone.addInitScript(quiet);
-  const mio = await player(phone, "Mio");
-  all.push({ ...mio, size: "phone" });
-  if (second === "WebKit") {
-    const safari = await webkit.launch();
-    browsers.push(safari);
-    all.push({ ...(await newcomer(safari, "Toma")), size: "desk" });
-    await all[1].page.addInitScript(quiet);
-  } else {
-    const desk = await chrome.newContext({ viewport: DESK });
-    await desk.addInitScript(quiet);
-    all.push({ ...(await player(desk, "Toma")), size: "desk" });
+  for (const [size, name, how] of [["phone", "Mio", PHONE], ["desk", "Toma", { viewport: DESK }]] as const) {
+    let on = chrome;
+    if (safari === size) browsers.push((on = await webkit.launch()));
+    const context = await on.newContext(how);
+    await context.addInitScript(quiet);
+    all.push({ ...(await (safari === size ? newcomer(context, name) : player(context, name))), size });
   }
   // Marked before anybody sees them.
   for (const w of all) noteScriptAccount(w.address, "pnpm demo");
@@ -236,5 +230,5 @@ try {
 } finally {
   await Promise.all(browsers.map((b) => b.close().catch(() => undefined)));
 }
-console.log(failed || bad ? `FAILED (${bad} bad)` : bot ? "all of it holds, against a bot" : `all of it holds, Chrome and ${second}`);
+console.log(failed || bad ? `FAILED (${bad} bad)` : bot ? "all of it holds, against a bot" : `all of it holds, ${safari ? `Chrome and WebKit on a ${safari}` : "Chrome twice"}`);
 process.exit(failed || bad ? 1 : 0);
