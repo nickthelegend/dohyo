@@ -8,6 +8,7 @@
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { Agon, QUICKNET, hasQuick, statusOf, xlmBalance } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { clearCorner } from "./corner.ts";
 import { DESK, WEB, out, player, say } from "./players.ts";
 import { field, pretend, type Pretence } from "./pretend.ts";
 
@@ -103,6 +104,7 @@ async function wallet(ctx: BrowserContext, size: string) {
   noteScriptAccount(w.address, "pnpm demo");
   const p = w.page;
   const go = p.getByRole("button", { name: /Fight a bot|Challenge a friend/ });
+  await clearCorner(p, w.address);
   // A person who declines gets exactly this error from the browser.
   await p.goto(`${WEB}/play/quick`);
   await p.getByRole("button", { name: "SOL", exact: true }).click();
@@ -110,7 +112,8 @@ async function wallet(ctx: BrowserContext, size: string) {
   await p.evaluate("(window.kept = navigator.credentials.get, navigator.credentials.get = () => Promise.reject(new DOMException('The operation either timed out or was not allowed.', 'NotAllowedError')))");
   const before = await xlmBalance(w.address);
   await go.click();
-  await p.locator(".toast").waitFor({ timeout: 60_000 });
+  // The network's fee is shown there first.
+  await p.locator(".toast", { hasText: "cancelled" }).waitFor({ timeout: 60_000 });
   await p.waitForTimeout(500);
   check(/cancelled/.test(await p.locator(".toast").innerText()), `${size}: a refused approval says so: "${(await p.locator(".toast").innerText()).replace(/\s+/g, " ")}"`);
   check((await go.isEnabled()) && p.url().endsWith("/play/quick") && (await xlmBalance(w.address)) === before, `${size}: nothing was paid, and the same button is there again`);

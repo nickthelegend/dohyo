@@ -4,15 +4,21 @@
  * the pages show is held against the contract. Needs a page (DOHYO_WEB) and a server (DOHYO_SERVER); that server may be
  * one that finishes nothing, because the pages do it then.
  *   tsx e2e/quick.ts <folder for pictures> [--second=webkit] [--keep=<file>]
+ *
+ * With --bot it is one bout against a house bot instead, on a phone and on a desk. --bot=guest is for a server without
+ * bots while a bot of its own waits for this player on testnet: only then the test tells the page that one is ready.
  */
 import { chromium, webkit, type Browser, type Page } from "@playwright/test";
 import { Agon, hasQuick, numberAt, server, statusOf, xlmBalance, type QuickBout } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
+import { clearCorner } from "./corner.ts";
 import { DESK, WEB, out, player, say } from "./players.ts";
 import { freeName } from "./names.ts";
 import { softPasskey } from "./soft-passkey.ts";
 
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const bot = process.argv.find((a) => a.startsWith("--bot"));
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
 const second = process.argv.includes("--second=webkit") ? "WebKit" : "Chrome";
 if (!hasQuick()) throw new Error("There is no quick bout on testnet yet.");
 const agon = new Agon();
@@ -110,6 +116,8 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
     check(true, "and only once: after that the page opens with the result");
   }
   for (const w of [a, b]) {
+    // After a reload your account comes back a moment after the page does.
+    await w.page.locator(".st-clock", { hasText: /^(You |Dead)/ }).waitFor({ timeout: 15_000 }).catch(() => undefined);
     const head = await w.page.locator(".st-clock").innerText();
     check(head === (st === "Even" ? "Dead heat" : drawn.winner === w.address ? "You win" : "You lose"), `${w.size}: ${head}`);
     const link = (await w.page.locator("a.st-paid").getAttribute("href", { timeout: 20_000 }).catch(() => null)) ?? "";
@@ -121,6 +129,37 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
   const due = st === "Even" ? [0, 0] : drawn.winner === a.address ? [1, -1] : [-1, 1];
   check(won.join() === due.join(), `the money moved: ${a.name} ${won[0]} XLM, ${b.name} ${won[1]} XLM`);
   return drawn;
+}
+
+/** One bout against a house bot, which nobody asks for: it comes by itself. */
+async function botBout(w: Wallet, coinOf: string, k: string) {
+  const before = await xlmBalance(w.address);
+  await w.page.goto(`${WEB}/play/quick`);
+  await coin(w, coinOf).click();
+  await w.page.getByRole("button", { name: "1 XLM each", exact: true }).click();
+  const go = w.page.getByRole("button", { name: /Fight a bot/ });
+  await go.waitFor({ timeout: 40_000 });
+  await w.page.waitForFunction(`document.querySelector('[data-chart="${coinOf}"]')?.dataset.points > 20`, undefined, { timeout: 30_000 });
+  await w.page.evaluate("scrollTo(0, 0)");
+  await w.page.waitForTimeout(1_200);
+  await snap(w, `${k}1-pick`);
+  await go.click();
+  await w.page.waitForURL(/\/quick\/C[A-Z2-7]{55}\/\d+$/, { timeout: 90_000 });
+  const n = Number(new URL(w.page.url()).pathname.split("/")[3]);
+  await stage(w, "open", "drawing").waitFor({ timeout: 40_000 });
+  await snap(w, `${k}2-waits`);
+  await stage(w, "drawing").waitFor({ timeout: 90_000 });
+  await w.page.waitForTimeout(1_500);
+  await w.page.locator(".stage .chip-tag.house").first().waitFor({ timeout: 40_000 }).catch(() => undefined);
+  check(/\bBot\b/.test(await w.page.locator(".stage").innerText()), `${w.size}: the rival is marked "Bot"`);
+  await snap(w, `${k}3-draws`);
+  await stage(w, "won", "even").waitFor({ timeout: 120_000 });
+  await w.page.waitForTimeout(3_600);
+  await snap(w, `${k}4-paid`);
+  const b = await agon.quick.get(w.address, n);
+  const st = statusOf(b.status);
+  const got = Number((await xlmBalance(w.address)) - before) / 1e7;
+  check(got === (st === "Even" ? 0 : b.winner === w.address ? 1 : -1), `${w.size}: ${st}, ${got} XLM, paid ${Number(b.over_at) - Number(b.joined_at)} s after the bot joined`);
 }
 
 /** A new account through the app's own sheet, with a passkey kept by the test: WebKit has no authenticator of its own for tests. */
@@ -162,8 +201,19 @@ try {
   }
   // Marked before anybody sees them.
   for (const w of all) noteScriptAccount(w.address, "pnpm demo");
-  await bout(all[0], all[1], ["SOL", "BTC"], 1, false);
-  await bout(all[1], all[0], ["XLM", "ETH"], 2, true);
+  for (const w of all) await clearCorner(w.page, w.address);
+  if (bot) {
+    if (bot === "--bot=guest")
+      for (const w of all)
+        await w.page.route(/\/house$/, async (r) => {
+          const got = await r.fetch();
+          await r.fulfill({ response: got, json: { ...(await got.json()), ready: true } });
+        });
+    for (const [i, w] of all.entries()) if (!only || only === w.size) await botBout(w, i ? "ETH" : "SOL", `bot-${i + 1}`);
+  } else {
+    await bout(all[0], all[1], ["SOL", "BTC"], 1, false);
+    await bout(all[1], all[0], ["XLM", "ETH"], 2, true);
+  }
 } catch (e) {
   failed = e;
   console.error((e as Error).message.slice(0, 1500));
@@ -171,5 +221,5 @@ try {
 } finally {
   await Promise.all(browsers.map((b) => b.close().catch(() => undefined)));
 }
-console.log(failed || bad ? `FAILED (${bad} bad)` : `all of it holds, Chrome and ${second}`);
+console.log(failed || bad ? `FAILED (${bad} bad)` : `all of it holds, Chrome and ${second}${bot ? ", against a bot" : ""}`);
 process.exit(failed || bad ? 1 : 0);
