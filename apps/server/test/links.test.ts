@@ -56,6 +56,14 @@ describe("the words of a link", () => {
     expect(await words({ name: "Mika" }, { bot: "Iwao" }), "a visitor against a bot").not.toContain(own);
     names.clear();
   });
+  it("says of a squad when one of our own scripts made it, whoever sits in it", async () => {
+    const words = async () => (await shared(known, "squads", squads[0].id))!.words;
+    names.set(squads[0].founder, { scripted: "Test" });
+    expect(await words()).toContain("Made by our own test accounts.");
+    names.set(squads[0].founder, { name: "Mika" });
+    expect(await words(), "a visitor made it").not.toContain("test accounts");
+    names.clear();
+  });
   it("has something to say about every fight, squad and room there was", async () => {
     for (const [kind, list] of [["clash", fights], ["squads", squads], ["rooms", rooms]] as const) {
       expect(list.length, kind).toBeGreaterThan(0);
