@@ -52,7 +52,7 @@ So `JOIN_LEAD` is four minutes, for players and house bots alike. The unit tests
 
 The contract's tests run on 20 real hours of Reflector's prices and eight real drand rounds (`contracts/fixtures/quick-day.json`, `pnpm fixtures:quick`), against the code of the deployed oracle and the deployed beacon.
 
-To see whether the tests would notice a mistake, 21 were put into a copy of the contract, one at a time: a round that comes too soon, the lower score wins, a refund a second early, no contract or no count in the number, joining unsigned, and so on. At least one test failed for each of the 21.
+To see whether the tests would notice a mistake, 23 were put into a copy of the contract, one at a time: a round that comes too soon, the lower score wins, a refund a second early, a late price that ends the bout, no contract or no count in the number, joining unsigned, and so on. At least one test failed for each of the 23.
 
 `pnpm drill:quick <wasm>` does it on testnet, with a contract and 12 players made for that one run. On Dec 24, 16:03 UTC, all 31 checks passed ([the contract](https://stellar.expert/explorer/testnet/contract/CACKGTM3ONV7ZCE5RTDQY5DUXNNQK5G3T5SQ2JZCFTXJCJQWFKDK4YDN), program `b3f71ac2…`). So did the run at 15:34 UTC with the program before it, which didn't wait for a late price yet ([its contract](https://stellar.expert/explorer/testnet/contract/CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2)):
 
@@ -61,6 +61,8 @@ To see whether the tests would notice a mistake, 21 were put into a copy of the 
 - **Many at once:** five bouts opened with calls prepared at the same moment, all in one ledger. Five joins in two ledgers, five payments in one.
 - **Every winner was worked out a second time** from drand's and Reflector's own answers, and was the same in all 10 bouts, in both runs.
 - **Every refusal** a player can run into, taking a bout back, and a bout that ends without a signature because the round is on the beacon already. At the end the contract held nothing.
+
+The contract itself is [CCNE6RDO…NPEP](https://stellar.expert/explorer/testnet/contract/CCNE6RDO6H6MYX3X22GM7I3XLTL75T3754SV3GNPAJG2LZSMZL6FNPEP), on testnet since Dec 24, 16:21 UTC. Its code was read back from testnet and is the program of the drill, and a clean checkout builds the same one. The first bout on it, with half an XLM each: XLM against SOL, answered by a house bot of the test, a rise from 12:20 to 12:25 UTC. SOL rose 0.030%, XLM 0.005%, so the bot got both stakes, 1 XLM, 29 seconds after the player's call ([opened](https://stellar.expert/explorer/testnet/tx/b85adf5c38e14f580b87c9533f14898fe66cba181025cf31a47e1e52cd12a341), [joined](https://stellar.expert/explorer/testnet/tx/7c2534b1f251ee2e9fc8c99ded0c85dbc3c86fd72297d8fa49278ccf5b20ee2f), [paid](https://stellar.expert/explorer/testnet/tx/75c5b5b5f9fa6491f473f0263fc213ce30c33a96525ff9173b1249c8749e0773)).
 
 ## When testnet storage gets dear
 
