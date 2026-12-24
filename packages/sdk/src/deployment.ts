@@ -10,12 +10,24 @@ export const DEPLOYED: Deployed = {
       "season": "CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP",
       "firstClash": 1,
       "firstRoyale": 1
+    },
+    "two": {
+      "clash": "CAVIEZYJ6XE44MIRV4MRI6VYCIG63RLTEQZ6QRM2I26UWJFF2VG46RFR",
+      "rooms": "CCUR674IMBW4SCWJBSIECTTBJ2QDKIJ43BXLBZFGRU4KPNHG2HNO5QXW",
+      "royale": "CDCWPOGGWMPKMEGJ3TVDQ43BTPN7QLTNIVU6ZDP73GDT7PPDRZ36KFKL",
+      "season": "CC7QCHO4JBSLOM2OILALKHYQTW66X2QKBLX7WFS4JQCB7RVYRIQW4RWV",
+      "firstClash": 1000,
+      "firstRoyale": 1000
     }
   },
   "timeline": [
     {
       "from": 0,
       "set": "one"
+    },
+    {
+      "from": 1798078200,
+      "set": "two"
     }
   ],
   "squads": "CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2",

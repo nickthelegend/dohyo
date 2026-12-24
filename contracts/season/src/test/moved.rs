@@ -188,3 +188,32 @@ fn weeks_before_the_move_stay_with_the_old_season_which_still_pays() {
     assert_eq!(o.season.summary(&(t.now + 1)).pot, 20 * XLM);
     assert_eq!(t.s.before().unwrap().first_season, t.now + 1);
 }
+
+#[test]
+fn three_fights_a_week_between_two_players_are_counted_across_both_sets() {
+    let k = Kit::new();
+    let e = k.env.clone();
+    let beacon = e.register(lathra::WASM, ());
+    let o = old(&k, &beacon);
+    let (a, b) = (k.player(100), k.player(100));
+    let side = |yes: bool| clash_v1::Side { market: clash_v1::Market { feed: 0, symbol: Symbol::new(&e, "XLM") }, up: yes };
+    let before = [(); 2].map(|_| {
+        let id = o.clash.open(&a, &side(true), &None, &XLM, &START, &1, &None);
+        o.clash.join(&id, &b, &side(false));
+        id
+    });
+    let (t, _) = moved(k, &o, &beacon, T0 / WEEK);
+    let after = [t.open(&a, &b, XLM, START), t.open(&a, &b, XLM, START)];
+    t.bell(START, true);
+    for id in before {
+        o.clash.settle(&id);
+        assert!(t.s.record_clash(&id));
+    }
+    for id in after {
+        t.clash.settle(&id);
+    }
+    assert!(t.s.record_clash(&after[0]));
+    assert!(!t.s.record_clash(&after[1])); // the fourth, though only the second on these contracts
+    let (won, lost) = (t.s.score(&t.now, &a), t.s.score(&t.now, &b));
+    assert_eq!((won.fights, won.points, lost.fights, lost.points), (PAIR_CAP, 3 * WIN, PAIR_CAP, 3 * FOUGHT));
+}

@@ -23,8 +23,8 @@ One person can try all of it. House bots, labelled as bots on chain and in the a
 
 ## Proof
 - Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
-- `pnpm verify` looks up 621 recorded transactions on Horizon: the deploys, the storage payments, three three-player runs, one-person runs against the house, 158 from fights that house bots had among themselves, and a season that closed and paid its top three.
-- 541 tests: 77 contract tests against the real Reflector and beacon WASMs, 100 SDK unit, 215 server, 115 web unit, 34 live testnet. These numbers are from full local runs on Dec 22 and 23; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
+- `pnpm verify` looks up 633 recorded transactions on Horizon: the deploys, the storage payments, three three-player runs, one-person runs against the house, 158 from fights that house bots had among themselves, and a season that closed and paid its top three.
+- 542 tests: 78 contract tests against the real Reflector and beacon WASMs, 100 SDK unit, 215 server, 115 web unit, 34 live testnet. These numbers are from local runs on Dec 22 to 24; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
 
 ## Reuse disclosure
 The app's screens began as a port of an earlier project of ours, and a prepared emoji list and a few small functions for odds were copied from it; the README's disclosure names it and every part. No contracts, server code or art come from it: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. Everything else was written since Dec 17 2026.

@@ -1,5 +1,5 @@
 {
- "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from throwaway Friendbot accounts: 78 transactions while the price was high, and 20 after testnet raised its storage target at 18:40 UTC. The network's own numbers: XLM charged per transaction.",
+ "note": "Storage rent paid ahead by scripts/extend-storage.ts on Dec 22 2026, from throwaway Friendbot accounts: 78 transactions while the price was high, and 20 after testnet raised its storage target at 18:40 UTC. The last four, on Dec 24 2026, are for the second set of contracts. The network's own numbers: XLM charged per transaction.",
  "transactions": [
   {
    "name": "Iron Lotus vault",
@@ -882,6 +882,42 @@
    "xlm": 0.2060652999989543,
    "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
    "at": "2026-12-22T19:02:49.005Z"
+  },
+  {
+   "name": "clash, set two",
+   "hash": "d289087506c7553637a450ac4fa08c6e19ab6df756b0137f56b16f4ae0475402",
+   "ledger": 6410886,
+   "days": 147.66,
+   "xlm": 31.3956525,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T02:08:09Z"
+  },
+  {
+   "name": "season, set two",
+   "hash": "433061f36bef939f1dc3e499d511b6a0896906cb9e57c07371c1b5d6815e55b4",
+   "ledger": 6410888,
+   "days": 120.0,
+   "xlm": 27.8325395,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T02:08:19Z"
+  },
+  {
+   "name": "rooms, set two",
+   "hash": "e7026825f1b58a56d294bc62fbe17486d9319fa52a9695a26e8033ede3116c39",
+   "ledger": 6410889,
+   "days": 147.66,
+   "xlm": 35.3981929,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T02:08:24Z"
+  },
+  {
+   "name": "royale, set two",
+   "hash": "2ed8fffe68067678519d59c425047809de6e441dc20b2acecfe6c44ba60ab330",
+   "ledger": 6410890,
+   "days": 147.66,
+   "xlm": 37.635394,
+   "payer": "GAXTGW65TEYQQERBU6RLAP4RQIYZ64G5MGRR3VH4JHHC74KY6D7YCAC7",
+   "at": "2026-12-24T02:08:29Z"
   }
  ]
 }
