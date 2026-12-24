@@ -58,7 +58,8 @@ function Loads({ opener, n }: { opener: string; n: number }) {
   // Your own account needs a moment to come back after a reload. Until then an ending you haven't seen stays unseen.
   const whose = restoring && !!b.data && b.data.over_at > 0n && !hasSeen(b.data);
   if (b.data && !whose) return <Bout b={b.data} reload={b.reload} />;
-  if (b.error) return <Nobody error={/NotFound|no such bout/i.test(b.error) ? "There is no such bout." : b.error} onRetry={b.reload} />;
+  // Trying again brings no bout that was never opened.
+  if (b.error) return /NoSuchBout/.test(b.error) ? <Nobody error="There is no such bout." /> : <Nobody error={b.error} onRetry={b.reload} />;
   return <Loading label="Loading the bout" />;
 }
 
