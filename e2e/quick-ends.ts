@@ -48,7 +48,7 @@ async function drawn(ctx: BrowserContext, size: string) {
     await p.locator(".stage.quick.is-even").waitFor({ timeout: 40_000 });
     await p.waitForTimeout(3_000);
     const t = await main(p);
-    check(/Dead heat/.test(t) && !/ wins\b(?!!)/.test(t.replace(/Biggest (rise|fall) wins/g, "")), `${size}: a dead heat has no winner`);
+    check(/Dead heat/.test(t) && !/ wins\b(?!!)/.test(t.replace(/(Upper|Lower) line wins/g, "")), `${size}: a dead heat has no winner`);
     await shot(p, size, "dead-heat");
   });
   for (const [status, why] of [
@@ -106,7 +106,7 @@ async function wallet(ctx: BrowserContext, size: string) {
   // A person who declines gets exactly this error from the browser.
   await p.goto(`${WEB}/play/quick`);
   await p.getByRole("button", { name: "SOL", exact: true }).click();
-  await p.getByRole("button", { name: "2", exact: true }).click();
+  await p.getByRole("button", { name: "2 XLM each", exact: true }).click();
   await p.evaluate("(window.kept = navigator.credentials.get, navigator.credentials.get = () => Promise.reject(new DOMException('The operation either timed out or was not allowed.', 'NotAllowedError')))");
   const before = await xlmBalance(w.address);
   await go.click();

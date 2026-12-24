@@ -54,7 +54,10 @@ const Nobody = ({ error, onRetry }: { error: string; onRetry?: () => void }) => 
 );
 function Loads({ opener, n }: { opener: string; n: number }) {
   const b = useQuickBout(opener, n);
-  if (b.data) return <Bout b={b.data} reload={b.reload} />;
+  const { restoring } = useWallet();
+  // Your own account needs a moment to come back after a reload. Until then an ending you haven't seen stays unseen.
+  const whose = restoring && !!b.data && b.data.over_at > 0n && !hasSeen(b.data);
+  if (b.data && !whose) return <Bout b={b.data} reload={b.reload} />;
   if (b.error) return <Nobody error={/NotFound|no such bout/i.test(b.error) ? "There is no such bout." : b.error} onRetry={b.reload} />;
   return <Loading label="Loading the bout" />;
 }

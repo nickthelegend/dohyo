@@ -55,7 +55,8 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   const pot = `${xlmOf(b.stake * 2n)} XLM`;
   const when = b.start_ts > 0n ? foughtAt(b) : null;
   const clock = foughtAt({ start_ts: BigInt(Math.floor(at)) }).from;
-  const rule = b.rise ? "▲ Biggest rise wins" : "▼ Biggest fall wins";
+  // Both can rise in a bout of falls, and then the smaller rise wins: "biggest fall" would be wrong there.
+  const rule = b.rise ? "▲ Upper line wins" : "▼ Lower line wins";
 
   const left = Number(b.start_ts) + RESOLUTION - at;
   const lead = scene === "live" && race ? leadIn(race.aNow, race.bNow, pull) : 0;
@@ -82,7 +83,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   useEffect(() => {
     if (scene !== "draw" || landed === null) return;
     const wait = (s: number, f: () => void) => setTimeout(f, Math.max(0, landed + s * 1000 - performance.now()));
-    const all = [wait(LANDS, () => feel("clap")), wait(TURNS, () => (feel("pop"), ring.current?.shout(b.rise ? "Biggest rise wins!" : "Biggest fall wins!", b.rise ? "teal" : "red")))];
+    const all = [wait(LANDS, () => feel("clap")), wait(TURNS, () => (feel("pop"), ring.current?.shout(b.rise ? "Upper line wins!" : "Lower line wins!", b.rise ? "teal" : "red")))];
     return () => all.forEach(clearTimeout);
   }, [ring, scene, landed, b.rise]);
 

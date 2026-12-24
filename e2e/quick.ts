@@ -42,7 +42,7 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
   const before = await Promise.all([a, b].map((w) => xlmBalance(w.address)));
   await a.page.goto(`${WEB}/play/quick`);
   await coin(a, coins[0]).click();
-  await a.page.getByRole("button", { name: "1", exact: true }).click();
+  await a.page.getByRole("button", { name: "1 XLM each", exact: true }).click();
   // Without our bots on this server a friend is the only rival there is.
   const invite = a.page.getByRole("button", { name: "Invite a friend" });
   if (await invite.isEnabled({ timeout: 4_000 }).catch(() => false)) await invite.click();
@@ -85,10 +85,10 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
   for (const w of here) await snap(w, `${k}5-drawn`);
   // Nobody reads who won before the ring has shown it.
   const early = (await b.page.evaluate("document.querySelector('main').innerText")) as string;
-  check(!/ wins\b|You win|You lose|paid out/.test(early.replace(/Biggest (rise|fall) wins!?/g, "")), "the draw doesn't give the winner away");
+  check(!/ wins\b|You win|You lose|paid out/.test(early.replace(/(Upper|Lower) line wins!?/g, "")), "the draw doesn't give the winner away");
   const reel = (await b.page.locator(".reel").getAttribute("aria-label")) ?? "";
   const day = (await b.page.evaluate(`new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(${Number(drawn.start_ts) * 1000})`)) as string;
-  check(reel.includes(day) && reel.includes(drawn.rise ? "rise" : "fall"), `the reel says what the contract drew: ${reel}`);
+  check(reel.includes(day) && reel.includes(drawn.rise ? "Rise" : "Fall"), `the reel says what the contract drew: ${reel}`);
   await Promise.all(here.map((w) => stage(w, "live").waitFor({ timeout: 15_000 })));
   await b.page.waitForTimeout(5_000);
   for (const w of here) await snap(w, `${k}6-minutes`);

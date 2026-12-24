@@ -51,7 +51,7 @@ export function Reel({ b, landed }: { b: QuickBout; landed: Landed }) {
   });
   const at = b.start_ts > 0n ? foughtAt(b) : null;
   return (
-    <div ref={box} className={`reel ${b.rise ? "rise" : "fall"}`} data-reel="runs" role="status" aria-label={landed !== null && at ? `${at.day}, ${at.from} to ${at.to}. ${b.rise ? "The biggest rise wins" : "The biggest fall wins"}` : "Drawing five minutes of the last day"}>
+    <div ref={box} className={`reel ${b.rise ? "rise" : "fall"}`} data-reel="runs" role="status" aria-label={landed !== null && at ? `${at.day}, ${at.from} to ${at.to}. ${b.rise ? "Rise: the upper line wins" : "Fall: the lower line wins"}` : "Drawing five minutes of the last day"}>
       <span className="reel-when" aria-hidden="true">
         <span ref={day} className="reel-day">Last day</span>
         <b ref={time} className="reel-time num">00:00</b>
