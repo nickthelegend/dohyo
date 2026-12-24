@@ -9,7 +9,7 @@ import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
 import { nameIn } from "../lib/fit";
 import { short, useWidth } from "../lib/hooks";
-import { houseName, kindOfAll } from "../lib/demo";
+import { houseName } from "../lib/demo";
 import type { Race } from "../lib/live";
 import { LANDS, TURNS, foughtAt, type Scene } from "../lib/quick";
 import { xlmOf, type Missing } from "../lib/useQuick";
@@ -51,7 +51,6 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   const winner = scene === "won" ? (b.winner === b.a ? "a" : "b") : null;
   const playing = !!you && (you === b.a || you === b.b);
   const lost = playing && !!winner && b.winner !== you;
-  const kind = kindOfAll([b.a, b.b]);
   const pot = `${xlmOf(b.stake * 2n)} XLM`;
   const when = b.start_ts > 0n ? foughtAt(b) : null;
   const clock = foughtAt({ start_ts: BigInt(Math.floor(at)) }).from;
@@ -103,7 +102,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
         label={`${nameA} against ${nameB || "an open corner"}`}
       >
         <div ref={hud} className="fight-hud">
-          <Fighter coin={b.a_coin} who={b.a} name={nameA} corner="a" out={winner === "b"} tag={!kind} />
+          <Fighter coin={b.a_coin} who={b.a} name={nameA} corner="a" out={winner === "b"} tag />
           <div className="st-mid">
             {scene === "live" ? (
               <b className="st-clock num" role="timer" aria-label={`${when!.day}, ${clock}`}>
@@ -123,12 +122,11 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
             ) : (
               <span className="st-pot num" role="status">
                 {missing ? "Asked again by itself" : scene === "open" ? `${pot} pot` : "pot"}
-                {kind && <span className="chip-tag">{kind}</span>}
               </span>
             )}
             {(scene === "live" || winner) && <b className={`st-way ${b.rise ? "up" : "down"}`}>{rule}</b>}
           </div>
-          <Fighter coin={b.b_coin} who={b.b} name={nameB} corner="b" out={winner === "a"} tag={!kind} />
+          <Fighter coin={b.b_coin} who={b.b} name={nameB} corner="b" out={winner === "a"} tag />
           {drawing && <Reel b={b} landed={landed} />}
           {scene === "live" && <Tug lead={lead} label={`How far ahead ${nameA} ${nameA === "You" ? "are" : "is"}`} />}
         </div>

@@ -165,7 +165,7 @@ export function Race({ race, start, live, head, falls, mark, a: ca, b: cb, h }: 
   const ends = usePassing(la && lb ? { ax: at0(la.t), ay: ya, bx: at0(lb.t), by: yb, room, least: face / 2 + 4 } : null, `${W}x${H}`);
   const end = (k: "a" | "b", p: Pt | undefined, ly: number, c: Corner) =>
     p && (
-      <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""} ${won ? (won === k ? "won" : "out") : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
+      <span ref={ends[k]} className={`race-end ${k} ${ahead === k ? "lead" : ""} ${won ? (won === k ? "took" : "lost") : ""}`} style={la && lb ? undefined : { left: at0(p.t), top: ly }}>
         {c.squad ? <Crest s={c.squad} size={face} /> : <RingFace who={c.who} src={c.face} corner={k} size={face} ring={final && ahead === k ? "gold" : k === "a" ? "you" : "opp"} />}
         {won === k && <em className="race-won">Won</em>}
         <span className="race-says" style={{ marginLeft: step(p.t) }}>
