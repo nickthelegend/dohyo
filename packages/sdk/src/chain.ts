@@ -8,10 +8,10 @@ import { Account, contract, rpc, scValToNative, Keypair, Operation, StrKey, Tran
 import { SPECS } from "./specs.js";
 import { DEPLOYMENT } from "./sets.js";
 import { TESTNET } from "./network.js";
-import { AgonError, NOT_ENOUGH, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, explain } from "./errors.js";
+import { AgonError, NOT_ENOUGH, CLASH_ERRORS, ROOMS_ERRORS, ROYALE_ERRORS, SEASON_ERRORS, SQUADS_ERRORS, QUICK_ERRORS, explain } from "./errors.js";
 import { INCLUSION_FEE, pay, roomy } from "./fees.js";
 
-export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "reflector";
+export type ContractName = "clash" | "rooms" | "royale" | "season" | "squads" | "quick" | "reflector";
 export type Tx<T = unknown> = contract.AssembledTransaction<T>;
 
 const ERRORS: Record<ContractName, Record<number, string>> = {
@@ -20,6 +20,7 @@ const ERRORS: Record<ContractName, Record<number, string>> = {
   royale: ROYALE_ERRORS,
   season: SEASON_ERRORS,
   squads: SQUADS_ERRORS,
+  quick: QUICK_ERRORS,
   reflector: { 5: "InvalidTimestamp" },
 };
 

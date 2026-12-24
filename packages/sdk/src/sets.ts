@@ -23,6 +23,8 @@ export interface Deployed {
   /** Which set is in use, from which second on, oldest first. */
   timeline: { from: number; set: string }[];
   squads: string;
+  /** The quick bout's contract. Without it the server and the page don't offer one. */
+  quick?: string;
   deployer: string;
 }
 
@@ -90,6 +92,9 @@ export const DEPLOYMENT = {
   },
   get squads() {
     return DEPLOYED.squads;
+  },
+  get quick() {
+    return DEPLOYED.quick;
   },
   get deployer() {
     return DEPLOYED.deployer;

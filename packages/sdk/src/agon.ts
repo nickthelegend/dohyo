@@ -2,6 +2,7 @@
 import { Buffer } from "buffer";
 import { Account, Address, Contract, Keypair, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Handle, contractId, patient, server, type Tx } from "./chain.js";
+import { QuickApi } from "./quick.js";
 import { AgonError } from "./errors.js";
 import { INCLUSION_FEE, growth, pay, plan, tooDear, type Make } from "./fees.js";
 import { fund } from "./top-up.js";
@@ -448,6 +449,11 @@ export class Agon {
     this.royale = new RoyaleApi(source, only);
     this.season = new SeasonApi(source, only);
     this.squads = new SquadsApi(source);
+  }
+  private quickApi?: QuickApi;
+  /** The quick bout. Ask `hasQuick()` first: without a contract this throws. */
+  get quick(): QuickApi {
+    return (this.quickApi ??= new QuickApi(this.source));
   }
   /** One for every set of contracts, today's first. */
   each(): Agon[] {
