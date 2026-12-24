@@ -16,10 +16,11 @@ import {
   createEd25519Signer,
   signAuthEntryWithSigners,
   type ContextRule,
+  type RelayerResponse,
 } from "smart-account-kit";
 import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@dohyo/sdk";
 import { SERVER, api } from "./server";
-import { nameNo, pick, useMyName } from "./names";
+import { arrived, carriedBy, carry, nameNo, pick, unsigned, useMyName } from "./names";
 
 export interface Activity {
   label: string;
@@ -101,6 +102,13 @@ function makeKit() {
     const { sequence } = await rpcServer.getLatestLedger();
     const born = await birthOf(credential, kit.deployerPublicKey, async (id) => (await indexer.getContractDetails(id))?.summary.first_seen_ledger);
     return { schema: 2, complete: true, indexedThroughLedger: sequence, candidates: born ? [{ ...born, currentWasmHash: born.birthWasmHash, derivedAddress: true, collision: false }] : [] };
+  };
+  // A name that travels with a signature goes to the relay beside it. The kit's own call has no place for one.
+  const relayer = kit.relayer as unknown as { send(func: string, auth: string[], o?: object): Promise<RelayerResponse>; submit(body: string, o?: object): Promise<RelayerResponse> };
+  const plain = relayer.send.bind(relayer);
+  relayer.send = (func, auth, o) => {
+    const named = carriedBy(auth);
+    return named ? relayer.submit(JSON.stringify({ func, auth, named }), o) : plain(func, auth, o);
   };
   return kit;
 }
@@ -274,17 +282,30 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   /** Shows what a call will cost before anything is signed. Only the relay may refuse it, on the price of the signed call. */
   const price = useCallback((tx: Tx<unknown>) => setFee(stroopsToXlm(networkFee(tx))), []);
 
+  /** One passkey prompt. A name that isn't public yet goes along with it. */
+  const sign = useCallback(
+    async (tx: Tx<unknown>) => {
+      const who = addrRef.current;
+      const named = !!who && !!unsigned(who);
+      if (named) carry(tx, who);
+      const r = await kit.signAndSubmit(tx);
+      if (!r.success) throw r.error;
+      if (named) void arrived(who).then((no) => no && setError(no));
+      return r;
+    },
+    [kit],
+  );
+
   const send = useCallback(
     (tx: Tx<unknown>, label: string) =>
       guard(label, async () => {
         price(tx);
-        const r = await kit.signAndSubmit(tx);
-        if (!r.success) throw r.error;
+        const r = await sign(tx);
         record({ label, hash: r.hash, at: Date.now(), via: "passkey" });
         refresh();
         return r.hash;
       }),
-    [kit, guard, price, record, refresh],
+    [sign, guard, price, record, refresh],
   );
 
   const sendNew = useCallback(
@@ -292,8 +313,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const expected = String(resultOf<bigint>(tx));
       return guard(label(expected), async () => {
         price(tx);
-        const r = await kit.signAndSubmit(tx);
-        if (!r.success) throw r.error;
+        const r = await sign(tx);
         // Somebody else's may have landed first and taken the expected number.
         const id = String(await returnOf<bigint>(r.hash).catch(() => expected));
         record({ label: label(id), hash: r.hash, at: Date.now(), via: "passkey" });
@@ -301,7 +321,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         return id;
       });
     },
-    [kit, guard, price, record, refresh],
+    [sign, guard, price, record, refresh],
   );
 
   const transfer = useCallback(
