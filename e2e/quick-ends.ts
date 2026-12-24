@@ -168,6 +168,9 @@ async function wallet(ctx: BrowserContext, size: string) {
   await p.waitForTimeout(1_500);
   const b = await agon.quick.get(w.address, n);
   check(statusOf(b.status) === "TakenBack" && (await xlmBalance(w.address)) === before, `${size}: no rival came, and the whole stake is back`);
+  // The way back in and the way to another coin stand in one row.
+  const [again, change] = await Promise.all([p.getByRole("button", { name: "Again" }), p.getByRole("link", { name: "Change" })].map((x) => x.boundingBox()));
+  check(!!again && !!change && Math.abs(again.y + again.height / 2 - change.y - change.height / 2) < 4, `${size}: "Again" and "Change" side by side`);
   await shot(p, size, "taken-back");
 
   let poor = true;

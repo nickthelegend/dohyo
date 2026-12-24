@@ -12,7 +12,7 @@ export async function together(page: Page): Promise<{ ok: boolean; says: string 
   await page.evaluate("scrollTo(0, 0)");
   await page.waitForTimeout(300);
   const got = (await page.evaluate(`(() => {
-    const parts = { coins: ".desk .cchips > button", price: ".desk .px > b", chart: ".desk [data-chart]", stake: ".desk-go .seg", button: ".desk-go .btn.lg", odds: ".quick-odds" };
+    const parts = { coins: ".desk .cchips", price: ".desk .px > b", chart: ".desk [data-chart]", stake: ".desk-go .seg", button: ".desk-go .btn.lg", odds: ".quick-odds" };
     return Object.entries(parts).map(([name, at]) => {
       const e = document.querySelector(at);
       if (!e) return { name, no: "missing" };

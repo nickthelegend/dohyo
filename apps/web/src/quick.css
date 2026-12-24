@@ -20,6 +20,8 @@
 .st-paid:hover { text-decoration: underline; text-underline-offset: 4px; }
 .st-way.up { color: var(--up); }
 .st-way.down { color: var(--down); }
+/* Coins fly behind the words that say why. */
+.stage.quick.decided .st-way, .stage.quick.decided .st-paid { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #000; }
 .stage.quick .st-pot.plain { font-weight: 600; }
 
 /* Where the drawn minutes end: the winning line says so, and the other one steps back. */
@@ -42,6 +44,11 @@
 /* Where a coin is picked, its chart gets more of a phone than the empty corner does. */
 @media (max-width: 699px) {
   .quick-page .track:has(> .cchips) { flex-basis: clamp(280px, 100dvh - 428px, 400px); }
+  /* Two things to say or do stand in one row. */
+  .quick-page .dock:has(> .btn.ghost) { flex-wrap: nowrap; }
+  .quick-page .clash-main > .dock > .dock-note:has(+ .btn) { order: 0; flex: 1 1 auto; text-align: left; }
+  .quick-page .off .dock > .btn.lg { flex: 1 1 auto; }
+  .quick-page .off .dock > .btn.ghost { height: 56px; }
 }
 
 @media (min-width: 700px) {

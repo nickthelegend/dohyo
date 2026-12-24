@@ -236,5 +236,5 @@ try {
 } finally {
   await Promise.all(browsers.map((b) => b.close().catch(() => undefined)));
 }
-console.log(failed || bad ? `FAILED (${bad} bad)` : `all of it holds, Chrome and ${second}${bot ? ", against a bot" : ""}`);
+console.log(failed || bad ? `FAILED (${bad} bad)` : bot ? "all of it holds, against a bot" : `all of it holds, Chrome and ${second}`);
 process.exit(failed || bad ? 1 : 0);
