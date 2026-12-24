@@ -11,7 +11,7 @@
 import { chromium, webkit, type Browser, type Page } from "@playwright/test";
 import { Agon, hasQuick, numberAt, server, statusOf, xlmBalance, type QuickBout } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
-import { clearCorner } from "./corner.ts";
+import { clearCorner, goButton, together } from "./quick-parts.ts";
 import { DESK, WEB, out, player, say } from "./players.ts";
 import { freeName } from "./names.ts";
 import { softPasskey } from "./soft-passkey.ts";
@@ -49,12 +49,12 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
   await a.page.goto(`${WEB}/play/quick`);
   await coin(a, coins[0]).click();
   await a.page.getByRole("button", { name: "1 XLM each", exact: true }).click();
-  // Without our bots on this server a friend is the only rival there is.
-  const invite = a.page.getByRole("button", { name: "Invite a friend" });
-  if (await invite.isEnabled({ timeout: 4_000 }).catch(() => false)) await invite.click();
   await a.page.waitForFunction("Number(document.querySelector('[data-chart]')?.dataset.points) > 20", undefined, { timeout: 30_000 });
   await a.page.waitForTimeout(1_200);
+  const seen = await together(a.page);
+  check(seen.ok, `${a.size}: everything to pick with is on one screen: ${seen.says}`);
   await snap(a, `${k}1-pick`);
+  // Kept for a friend: the quiet button where our bots are ready, and the big one where there are none.
   await a.page.getByRole("button", { name: /Challenge a friend/ }).click();
   await a.page.waitForURL(/\/quick\/C[A-Z2-7]{55}\/\d+/, { timeout: 90_000 });
   const path = new URL(a.page.url()).pathname;
@@ -120,6 +120,11 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
     await w.page.locator(".st-clock", { hasText: /^(You |Dead)/ }).waitFor({ timeout: 15_000 }).catch(() => undefined);
     const head = await w.page.locator(".st-clock").innerText();
     check(head === (st === "Even" ? "Dead heat" : drawn.winner === w.address ? "You win" : "You lose"), `${w.size}: ${head}`);
+    if (st === "Won") {
+      const why = await w.page.locator(".stage .st-way").innerText();
+      const [won, out] = await Promise.all([".race-end.won", ".race-end.out"].map((x) => w.page.locator(x).boundingBox()));
+      check(why.includes(drawn.rise ? "Upper line won" : "Lower line won") && !!won && !!out && (drawn.rise ? won.y < out.y : won.y > out.y), `${w.size}: "${why}", and the line marked as the winner's is the ${drawn.rise ? "upper" : "lower"} one`);
+    }
     const link = (await w.page.locator("a.st-paid").getAttribute("href", { timeout: 20_000 }).catch(() => null)) ?? "";
     const tx = await server.getTransaction(link.split("/").at(-1) ?? "").catch(() => null);
     check(tx?.status === "SUCCESS", `${w.size}: the payment's link leads to a transaction that went through, ${link.split("/").at(-1)?.slice(0, 8)}…`);
@@ -137,11 +142,13 @@ async function botBout(w: Wallet, coinOf: string, k: string) {
   await w.page.goto(`${WEB}/play/quick`);
   await coin(w, coinOf).click();
   await w.page.getByRole("button", { name: "1 XLM each", exact: true }).click();
-  const go = w.page.getByRole("button", { name: /Fight a bot/ });
-  await go.waitFor({ timeout: 40_000 });
+  const go = goButton(w.page);
+  await go.filter({ hasText: /^\s*Fight/ }).waitFor({ timeout: 40_000 });
+  check(await w.page.getByRole("button", { name: "Challenge a friend" }).isVisible(), `${w.size}: one button fights at once, the quieter one is for a friend`);
   await w.page.waitForFunction(`document.querySelector('[data-chart="${coinOf}"]')?.dataset.points > 20`, undefined, { timeout: 30_000 });
-  await w.page.evaluate("scrollTo(0, 0)");
   await w.page.waitForTimeout(1_200);
+  const seen = await together(w.page);
+  check(seen.ok, `${w.size}: everything to pick with is on one screen: ${seen.says}`);
   await snap(w, `${k}1-pick`);
   await go.click();
   await w.page.waitForURL(/\/quick\/C[A-Z2-7]{55}\/\d+$/, { timeout: 90_000 });
@@ -151,11 +158,19 @@ async function botBout(w: Wallet, coinOf: string, k: string) {
   await stage(w, "drawing").waitFor({ timeout: 90_000 });
   await w.page.waitForTimeout(1_500);
   await w.page.locator(".stage .chip-tag.house").first().waitFor({ timeout: 40_000 }).catch(() => undefined);
-  check(/\bBot\b/.test(await w.page.locator(".stage").innerText()), `${w.size}: the rival is marked "Bot"`);
+  const tagged = async (when: string) => check(/\bBot\b/.test(await w.page.locator(".stage").innerText()), `${w.size}: the rival is marked "Bot" ${when}`);
+  await tagged("while the light runs");
   await snap(w, `${k}3-draws`);
+  await w.page.locator(".reel[data-reel=whole]").waitFor({ timeout: 90_000 });
+  await tagged("at the draw");
+  await stage(w, "live").waitFor({ timeout: 15_000 });
+  await w.page.waitForTimeout(4_000);
+  await tagged("while the minutes run");
+  await snap(w, `${k}4-minutes`);
   await stage(w, "won", "even").waitFor({ timeout: 120_000 });
   await w.page.waitForTimeout(3_600);
-  await snap(w, `${k}4-paid`);
+  await tagged("at the end");
+  await snap(w, `${k}5-paid`);
   const b = await agon.quick.get(w.address, n);
   const st = statusOf(b.status);
   const got = Number((await xlmBalance(w.address)) - before) / 1e7;

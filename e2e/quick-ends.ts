@@ -8,7 +8,7 @@
 import { chromium, type BrowserContext, type Page } from "@playwright/test";
 import { Agon, QUICKNET, hasQuick, statusOf, xlmBalance } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
-import { clearCorner } from "./corner.ts";
+import { clearCorner, goButton, together } from "./quick-parts.ts";
 import { DESK, WEB, out, player, say } from "./players.ts";
 import { field, pretend, type Pretence } from "./pretend.ts";
 
@@ -98,12 +98,32 @@ async function drawn(ctx: BrowserContext, size: string) {
   await none.close();
 }
 
+/** The pick screen as everybody gets it where our bots are ready: on this phone, and on a low one. */
+async function pick(ctx: BrowserContext, size: string) {
+  const p = await ctx.newPage();
+  await p.route(/\/house$/, async (r) => {
+    const got = await r.fetch();
+    await r.fulfill({ response: got, json: { ...(await got.json()), ready: true } });
+  });
+  for (const [w, h] of size === "phone" ? [[390, 844], [375, 667]] : [[1440, 900]]) {
+    await p.setViewportSize({ width: w, height: h });
+    await p.goto(`${WEB}/play/quick`);
+    await goButton(p).filter({ hasText: /^\s*Fight/ }).waitFor({ timeout: 40_000 });
+    await p.waitForFunction("Number(document.querySelector('[data-chart]')?.dataset.points) > 20", undefined, { timeout: 30_000 });
+    await p.waitForTimeout(1_000);
+    const seen = await together(p);
+    check(seen.ok, `${w}x${h}: everything to pick with is on one screen: ${seen.says}`);
+    await shot(p, `${w}x${h}`, "pick");
+  }
+  await p.close();
+}
+
 /** With a wallet that really pays. */
 async function wallet(ctx: BrowserContext, size: string) {
   const w = await player(ctx, "Mio");
   noteScriptAccount(w.address, "pnpm demo");
   const p = w.page;
-  const go = p.getByRole("button", { name: /Fight a bot|Challenge a friend/ });
+  const go = goButton(p);
   await clearCorner(p, w.address);
   // A person who declines gets exactly this error from the browser.
   await p.goto(`${WEB}/play/quick`);
@@ -162,6 +182,7 @@ try {
     if (only && only !== size) continue;
     const ctx = await chrome.newContext(how);
     await ctx.addInitScript("try{localStorage.setItem('dohyo:tour','1')}catch{}");
+    await pick(ctx, size);
     await wallet(ctx, size);
     await drawn(ctx, size);
     await ctx.close();
