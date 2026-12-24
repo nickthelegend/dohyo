@@ -173,7 +173,16 @@ The proof ends with “Stopped: NotOpen”. By then everything above had been ch
 
 **The move once more on the code that goes online**, on Dec 23 with the game's own checkout and the rehearsal's second set of contracts: switch over, unit tests, a server on the new set, the live tests of SDK and server, back again, unit tests, every file as before. It took three full runs. The first two failed only in the server's live tests, around 22:00 and 22:48 UTC: Coinbase and testnet's faucet didn't answer our computer in time. The same tests passed alone in between. The third run, from 23:20 to 23:57 UTC, passed whole, with a fight played to its payout on the new set ([`e4994b03…`](https://stellar.expert/explorer/testnet/tx/e4994b03c22fea928566263bc592107cb84229081a5026bb3d4fcf334c37784a)).
 
-Not rehearsed: the end of a week, which can't be hurried on testnet. [`contracts/season/src/test/moved.rs`](contracts/season/src/test/moved.rs) moves the clock instead: a week with fights of both sets is closed and paid once. After going back, a fight that ends on the new contracts still pays, but the old Season doesn't score it.
+**The end of the week, on Dec 24:** both rehearsal seasons had 10 test XLM in the pot. Who should get what was written down on Dec 22, before the close.
+
+| Season | Expected | Paid |
+|---|---|---|
+| Old set | 5, 3 and 2 XLM to Ada, Bo and the Ada of an earlier run | 5.00, 3.00 and 2.00 XLM, to the same three [`6e18d73b…`](https://stellar.expert/explorer/testnet/tx/6e18d73b12bdf12255f2ef87afb6a1f4b4a3965fdba06c1dc30b0963337fe051) |
+| New set | 5, 3 and 2 XLM to Ada, Bo and the Ada of an earlier run. Fight #1002 wasn't scored yet and moves Ada past Bo, so it had to be scored first | 5.00, 3.00 and 2.00 XLM to Bo, Ada and the Ada of an earlier run, **not as expected** [`28165f7d…`](https://stellar.expert/explorer/testnet/tx/28165f7d83ced3ea8a6a5d59bb18dc9ba2b0366a1d7a649acec78b9c4afb39ba) |
+
+The expectation was wrong, not the contract. The same two players score three times a week, and Ada and Bo had used that up: #9 and #11 on the old contracts, #1000 on the new ones. So #1002 was their fourth and brought no points ([`e0534350…`](https://stellar.expert/explorer/testnet/tx/e05343503c4b2a02b5e5571baa6cd6ef729994895ef0d3e5ce27ee8c97251bbe)): Bo stayed at 59 points, Ada at 41. It also shows that the limit counts old and new contracts together.
+
+Then season one itself was closed by the public server's keeper, with the same open call as `pnpm close:season`: 59.00, 35.40 and 23.60 XLM [`b0e6bc84…`](https://stellar.expert/explorer/testnet/tx/b0e6bc842baf7bb2e3019e511fe96abd31976ab0809bd5b2a30dd7673f2105cd). All three were our own demo script's accounts, marked Demo in the app. After going back, a fight that ends on the new contracts still pays, but the old Season doesn't score it.
 
 ## The bout
 
