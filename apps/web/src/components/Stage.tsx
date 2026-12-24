@@ -28,7 +28,7 @@ const brief = (name: string) => (name.length > 12 ? short(name) : name);
 const STATE: Partial<Record<Phase, string>> = { open: "until it closes", waiting: "to the bell", live: "Live" };
 const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
 
-function Fighter({ side, who, name, corner, out, tag, squad }: { squad?: SquadBrief; side?: Side; who?: string | null; name: string; corner: "a" | "b"; out: boolean; tag: boolean }) {
+export function Fighter({ side, coin, who, name, corner, out, tag, squad }: { squad?: SquadBrief; side?: Side; /** A coin nobody calls up or down. */ coin?: string; who?: string | null; name: string; corner: "a" | "b"; out: boolean; tag: boolean }) {
   return (
     <div className={`st-fighter ${corner} ${out ? "beaten" : ""}`}>
       {squad && (
@@ -44,6 +44,11 @@ function Fighter({ side, who, name, corner, out, tag, squad }: { squad?: SquadBr
         {side && (
           <span className="st-call">
             <CoinToken sym={side.market.symbol} size={20} /> <SideText s={side} />
+          </span>
+        )}
+        {coin && (
+          <span className="st-call">
+            <CoinToken sym={coin} size={20} /> {coin}
           </span>
         )}
         {/* On a phone the ring starts right under the clock, so each label stands under its own fighter. */}

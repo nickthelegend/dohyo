@@ -13,6 +13,7 @@ import "./desk.css";
 import "./calls.css";
 import "./games.css";
 import "./people.css";
+import "./quick.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

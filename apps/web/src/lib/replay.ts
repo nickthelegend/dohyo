@@ -9,9 +9,9 @@ export const RITUAL = 4;
 export const LONG = 16;
 
 /** What the fight's own clock said, `s` seconds into the replay. A little after the final bell it stays there. */
-export function clockAt(s: number, start: number, span: number): number {
+export function clockAt(s: number, start: number, span: number, long = LONG): number {
   if (s < RITUAL) return start - RITUAL + Math.max(0, s);
-  return start + Math.min(1, (s - RITUAL) / LONG) * span;
+  return start + Math.min(1, (s - RITUAL) / long) * span;
 }
 
 /** A line's value at any moment between two of its points. */

@@ -4,17 +4,26 @@
  * The contract knows only the prices at both ends, because Reflector has one price every five minutes. The way between
  * them comes from the exchange's one-minute candles, for watching only, and is brought to the contract's two scores.
  */
-import { RESOLUTION, fightPath, numberAt, statusOf, technique, trailing, type Clash, type Minute, type QuickBout, type TechniqueId } from "@dohyo/sdk";
+import { RESOLUTION, fightPath, statusOf, technique, trailing, type Clash, type Minute, type QuickBout, type TechniqueId } from "@dohyo/sdk";
 import type { Pt, Race } from "./live";
+import { RITUAL } from "./replay";
 import { settleLine } from "./settle";
 
-export type QuickPhase = "open" | "drawing" | "finishing" | "won" | "back";
-/** `drawing`: nobody can know the number yet. `finishing`: it is out, and the contract hasn't used it yet. */
-export function quickPhase(b: QuickBout, now: number): QuickPhase {
+/**
+ * What the ring shows. `drawing`: the light runs, because nobody can know the number, or because the contract hasn't
+ * used it yet. `draw`: it stops, and the two get ready. `live`: the drawn minutes run. `back`: nobody won, and no
+ * minutes were fought.
+ */
+export type Scene = "open" | "drawing" | "draw" | "live" | "won" | "even" | "back";
+/** `shown`: the second of the drawn minutes that the replay is at; before their first bell the draw. Null: it isn't on. */
+export function sceneOf(b: QuickBout, shown: number | null): Scene {
   const st = statusOf(b.status);
   if (st === "Open") return "open";
-  if (st === "Matched") return now < numberAt(b) ? "drawing" : "finishing";
-  return st === "Won" ? "won" : "back";
+  if (st === "Matched") return "drawing";
+  if (st !== "Won" && st !== "Even") return "back";
+  if (shown === null) return st === "Won" ? "won" : "even";
+  const start = Number(b.start_ts);
+  return shown < start - RITUAL ? "drawing" : shown < start ? "draw" : "live";
 }
 
 /** SCORE_SCALE is 1e9 for 100%. */
@@ -82,7 +91,48 @@ export const pieceOf = (b: Pick<QuickBout, "day_end" | "start_ts">) => (Number(b
 /** Which minutes were fought, as somebody in `zone` reads a clock: { day: "Thu, Dec 24", from: "09:35", to: "09:40" }. */
 export function foughtAt(b: Pick<QuickBout, "start_ts">, zone?: string) {
   const start = Number(b.start_ts);
-  const say = (s: number, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: zone, ...o }).format(new Date(s * 1000));
-  const time = (s: number) => say(s, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  return { day: say(start, { weekday: "short", month: "short", day: "numeric" }), from: time(start), to: time(start + RESOLUTION) };
+  const { day, time } = sayer(zone);
+  return { day: day.format(start * 1000), from: time.format(start * 1000), to: time.format((start + RESOLUTION) * 1000) };
+}
+/** Kept, because the light over the drum asks a dozen times a second. */
+const sayers = new Map<string | undefined, { day: Intl.DateTimeFormat; time: Intl.DateTimeFormat }>();
+function sayer(zone?: string) {
+  const had = sayers.get(zone);
+  if (had) return had;
+  const of = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { timeZone: zone, ...o });
+  const made = { day: of({ weekday: "short", month: "short", day: "numeric" }), time: of({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) };
+  sayers.set(zone, made);
+  return made;
+}
+
+/* ---- the light that runs over the drum until the number is there ---- */
+
+/** Pieces it passes in a second, and seconds from the number to the piece it stops at. */
+const SPEED = 85;
+export const LANDS = 1.8;
+/** Then the other half of the number: rise or fall. */
+export const TURNS = LANDS + 0.5;
+/** Where the light stands at `s` seconds of any clock. `stop`: since when on that clock it is known where it ends. */
+export function lightAt(s: number, stop?: { since: number; piece: number }): number {
+  const runs = (t: number) => (((t * SPEED) % PIECES) + PIECES) % PIECES;
+  if (!stop || s <= stop.since) return runs(s);
+  const from = runs(stop.since);
+  const rest = (stop.piece - from + PIECES) % PIECES;
+  // Never a short hop: at least as far as it would have come by itself.
+  const way = rest + (rest < 60 ? PIECES : 0);
+  const k = Math.min(1, (s - stop.since) / LANDS);
+  return k === 1 ? stop.piece : (from + way * (1 - (1 - k) ** 3)) % PIECES;
+}
+
+/**
+ * The gap in % that is three quarters of the way to the rope: what five minutes as lively as the hour before would end
+ * with, half of the time. Null without the exchange's minutes.
+ */
+export function quickPull(b: QuickBout, a: readonly Minute[], other: readonly Minute[]): number | null {
+  const start = Number(b.start_ts);
+  const steps = (rows: readonly Minute[]) => new Map(rows.filter((r) => r.t < start && r.t >= start - 3_600).map((r) => [r.t, (r.c / r.o - 1) * 100]));
+  const [x, y] = [steps(a), steps(other)];
+  const both = [...x].flatMap(([t, v]) => (y.has(t) ? [(v - y.get(t)!) ** 2] : []));
+  if (both.length < 20) return null;
+  return Math.max(0.02, 0.6745 * Math.sqrt((both.reduce((n, v) => n + v, 0) / both.length) * 5));
 }

@@ -1,8 +1,8 @@
 /** The quick bout's arithmetic: when the number comes, which way the lines point, and that they end where the contract says. */
 import { describe, expect, it } from "vitest";
 import { numberAt, type Minute, type QuickBout } from "@dohyo/sdk";
-import { PIECES, asFight, drumOf, foughtAt, pieceOf, quickPhase, quickRace, quickWay } from "../src/lib/quick";
-import { canWatchAgain, raceAt } from "../src/lib/replay";
+import { LANDS, PIECES, asFight, drumOf, foughtAt, lightAt, pieceOf, quickPull, quickRace, quickWay, sceneOf } from "../src/lib/quick";
+import { RITUAL, canWatchAgain, clockAt, raceAt } from "../src/lib/replay";
 
 const START = 1_798_104_900;
 const minutes = (price: (i: number) => number): Minute[] =>
@@ -23,9 +23,39 @@ describe("the quick bout", () => {
       const wait = numberAt({ draw_round: BigInt(draw_round) }) - joined;
       expect(wait).toBeGreaterThanOrEqual(10);
       expect(wait).toBeLessThanOrEqual(12);
-      const b = bout({ status: "Matched", joined_at: BigInt(joined), draw_round: BigInt(draw_round) });
-      expect([quickPhase(b, joined + wait - 1), quickPhase(b, joined + wait)]).toEqual(["drawing", "finishing"]);
     }
+  });
+  it("goes from the open corner to the payment, and shows the draw before the winner", () => {
+    const seen = ([["Open", null], ["Matched", null], ["Won", START - RITUAL - 2], ["Won", START - RITUAL], ["Won", START - 0.1], ["Won", START], ["Won", START + 299.9], ["Won", null]] as const).map(([status, at]) => sceneOf(bout({ status }), at));
+    expect(seen).toEqual(["open", "drawing", "drawing", "draw", "draw", "live", "live", "won"]);
+    expect([sceneOf(bout({ status: "Even", winner: undefined }), START + 9), sceneOf(bout({ status: "Even", winner: undefined }), null)]).toEqual(["live", "even"]);
+  });
+  it("throws nobody where nobody won", () => {
+    for (const status of ["NoPrice", "NoNumber", "TooLate", "TakenBack"] as const) expect(sceneOf(bout({ status, winner: undefined }), null)).toBe("back");
+  });
+  it("lets the light stop on the drawn piece, and nowhere before", () => {
+    for (const piece of [0, 1, 119, 239])
+      for (const since of [0, 1.234, 77.7]) {
+        const stop = { since, piece };
+        expect(lightAt(since, stop)).toBeCloseTo(lightAt(since), 9);
+        expect(lightAt(since + LANDS, stop)).toBe(piece);
+        expect(lightAt(since + 60, stop)).toBe(piece);
+        for (let k = 0; k <= 1; k += 0.05) expect(lightAt(since + k * LANDS, stop)).toBeGreaterThanOrEqual(0), expect(lightAt(since + k * LANDS, stop)).toBeLessThan(PIECES);
+      }
+  });
+  it("runs over all 240 pieces while nobody knows the number", () => {
+    const seen = new Set(Array.from({ length: 4_000 }, (_, i) => Math.floor(lightAt(i * 0.0061))));
+    expect([seen.size, Math.min(...seen), Math.max(...seen)]).toEqual([PIECES, 0, PIECES - 1]);
+  });
+  it("measures how far apart five minutes usually end by the hour before, and never by the drawn ones", () => {
+    const hour = (last: number): [Minute[], Minute[]] => {
+      const row = (i: number, by: number): Minute => ({ t: START + i * 60, o: 100, h: 100, l: 100, c: 100 * (1 + by / 100) });
+      const at = Array.from({ length: 65 }, (_, i) => i - 60);
+      return [at.map((i) => row(i, i < 0 ? (i % 2 ? 0.04 : -0.04) : last)), at.map((i) => row(i, 0))];
+    };
+    expect(quickPull(bout(), ...hour(0))).toBeCloseTo(0.6745 * 0.04 * Math.sqrt(5), 6);
+    expect(quickPull(bout(), ...hour(9))).toBeCloseTo(0.6745 * 0.04 * Math.sqrt(5), 6);
+    expect(quickPull(bout(), [], [])).toBeNull();
   });
   it("ends on the contract's scores to the digit, whatever the exchange says", () => {
     const r = quickRace(bout(), up, down)!;
@@ -47,6 +77,7 @@ describe("the quick bout", () => {
     expect(raceAt(r, -1).a).toEqual([]);
     expect(raceAt(r, 150).a.at(-1)!.t).toBe(150);
     expect(raceAt(r, 300).aNow).toBe(0.49);
+    expect([clockAt(RITUAL + 5, START, 300, 10), clockAt(RITUAL + 10, START, 300, 10)]).toEqual([START + 150, START + 300]);
   });
   it("says so when the exchange has no prices for those minutes, and still ends right", () => {
     const r = quickRace(bout(), [], down)!;
@@ -55,7 +86,6 @@ describe("the quick bout", () => {
   });
   it("shows no race where none was fought", () => {
     for (const status of ["Open", "Matched", "NoPrice", "NoNumber", "TooLate", "TakenBack"] as const) expect(quickRace(bout({ status }), up, down), status).toBeNull();
-    expect(quickPhase(bout({ status: "NoPrice" }), START)).toBe("back");
   });
   it("goes into the ring as a fight of those five minutes, both corners in the drawn direction", () => {
     const f = asFight(bout({ rise: false, winner: "B" }));

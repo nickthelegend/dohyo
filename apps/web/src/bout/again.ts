@@ -22,8 +22,11 @@ export interface Again {
   play(): void;
   stop(): void;
 }
-/** `auto`: the link asked for it, so the result waits behind the ring until the replay begins. */
-export function useAgain(c: Clash, race: Race, auto: boolean): Again {
+/**
+ * `auto`: the link asked for it, so the result waits behind the ring until the replay begins. `long`: how many seconds
+ * the fight itself takes. `ready`: false while the contract hasn't decided, for a bout that is only ever seen this way.
+ */
+export function useAgain(c: Clash, race: Race, auto: boolean, { long = LONG, ready = true }: { long?: number; ready?: boolean } = {}): Again {
   const can = canWatchAgain(race);
   const [n, setN] = useState(0);
   /** Seconds into the replay; null when none is on. */
@@ -53,20 +56,20 @@ export function useAgain(c: Clash, race: Race, auto: boolean): Again {
       const clap = Math.max(0, Math.min(3, Math.floor(s - RITUAL + 4)));
       if (clap > claps && s < RITUAL) feel("clap");
       claps = clap;
-      if (s >= RITUAL + LONG) return setAt(null);
+      if (s >= RITUAL + long) return setAt(null);
       // Twenty-five times a second is as smooth as a line gets; the ring itself moves with every frame.
       if (s - drawn > 0.04) setAt((drawn = s));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [on, n]);
+  }, [on, n, long]);
 
   // A link that asks for the replay gets it once the lines are there. Without them it shows the result after a moment.
   const began = useRef(false);
   const lines = can && race.a.length > 2;
   useEffect(() => {
-    if (!waits || began.current) return;
+    if (!waits || !ready || began.current) return;
     const go = () => {
       began.current = true;
       if (can) play();
@@ -74,9 +77,9 @@ export function useAgain(c: Clash, race: Race, auto: boolean): Again {
     };
     const t = setTimeout(go, lines ? 700 : 6_000);
     return () => clearTimeout(t);
-  }, [waits, lines, can, play, stop]);
+  }, [waits, ready, lines, can, play, stop]);
 
   if (!on && !waits) return { view: null, n, can, play, stop };
-  const now = on ? clockAt(at, start, span) : start - RITUAL - 2;
+  const now = on ? clockAt(at, start, span, long) : start - RITUAL - 2;
   return { view: { c: undecided(c), now: now < start ? now : Math.min(now, start + span - 0.001), race: raceAt(race, now - start), live: on && now >= start }, n, can, play, stop };
 }

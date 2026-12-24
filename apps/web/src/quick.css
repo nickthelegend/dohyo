@@ -1,0 +1,52 @@
+/* The quick bout: the reel between the two, the drum of the last day under them. */
+.reel { grid-column: 1 / -1; justify-self: center; display: flex; align-items: stretch; gap: 6px; margin-top: 10px; font-family: var(--display); font-weight: 600; white-space: nowrap; }
+.reel > span { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; padding: 0 14px; border-radius: 14px; background: rgba(0, 5, 7, 0.86); box-shadow: 0 0 0 2px var(--s4); }
+.reel-day { font-family: var(--font); font-size: 15px; line-height: 18px; color: var(--muted); min-width: 78px; text-align: right; }
+.reel-time { font-size: 34px; line-height: 38px; letter-spacing: -1.2px; min-width: 92px; text-align: left; }
+.reel-way { position: relative; width: 104px; overflow: hidden; font-size: 24px; letter-spacing: -0.7px; }
+.reel-roll { position: absolute; inset: 0; display: grid; grid-auto-rows: 54px; place-items: center; animation: reel-roll 0.8s linear infinite; }
+@keyframes reel-roll { to { transform: translateY(-108px); } }
+.reel-won { display: none; }
+.reel[data-reel="time"] .reel-when, .reel[data-reel="whole"] .reel-when { box-shadow: 0 0 0 3px #ffd75a; animation: reel-lands 0.42s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.reel[data-reel="time"] .reel-day, .reel[data-reel="whole"] .reel-day { color: var(--ink); }
+.reel[data-reel="whole"] .reel-roll { display: none; }
+.reel[data-reel="whole"] .reel-won { display: block; }
+.reel[data-reel="whole"] .reel-way { color: #03140a; background: var(--up); box-shadow: none; animation: reel-lands 0.42s cubic-bezier(0.2, 1.7, 0.4, 1); }
+.reel[data-reel="whole"].fall .reel-way { background: #f03a2f; }
+.reel[data-reel="whole"] .reel-way .reel-won { color: #03140a; }
+.reel[data-reel="whole"].fall .reel-way .reel-won { color: #fff; }
+@keyframes reel-lands { from { transform: scale(1.16); } }
+.st-paid { text-decoration: none; min-height: 28px; }
+.st-paid:hover { text-decoration: underline; text-underline-offset: 4px; }
+.st-way.up { color: var(--up); }
+.st-way.down { color: var(--down); }
+.stage.quick .st-pot.plain { font-weight: 600; }
+
+.drum { position: relative; flex: 1; min-height: 0; margin: 0 calc(var(--gutter) * -1); }
+.drum svg { position: absolute; inset: 0; display: block; }
+.drum-coin { position: absolute; right: 7px; transform: translateY(-50%); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); line-height: 0; }
+.drum-coin.a { outline: 3px solid var(--brand); }
+.drum-coin.b { outline: 3px solid var(--opp); }
+.drum-glow { opacity: 0.22; }
+.drum-light[data-light="stands"] .drum-glow { opacity: 0.55; }
+.track > .cchips { margin: 0 calc(var(--gutter) * -1); padding: 4px var(--gutter) 6px; min-height: 58px; }
+.quick-page .replay-day b { margin-left: 4px; }
+.quick-page .dock-note { color: var(--ink); font-size: 18px; }
+/* Where a coin is picked, its chart gets more of a phone than the empty corner does. */
+@media (max-width: 699px) {
+  .quick-page .track:has(> .cchips) { flex-basis: clamp(280px, 100dvh - 428px, 400px); }
+  .quick-page .replay-day { display: grid; line-height: 18px; }
+  .quick-page .replay-day b { margin: 0; }
+}
+
+@media (min-width: 700px) {
+  .reel { gap: 10px; margin-top: 14px; }
+  .reel > span { height: 78px; padding: 0 24px; gap: 18px; border-radius: 18px; }
+  .reel-day { font-size: 22px; line-height: 26px; min-width: 116px; }
+  .reel-time { font-size: 56px; line-height: 60px; letter-spacing: -2.2px; min-width: 152px; }
+  .reel-way { width: 164px; font-size: 38px; letter-spacing: -1.2px; }
+  .reel-roll { grid-auto-rows: 78px; animation-name: reel-roll-wide; }
+  .drum { margin: 0; }
+}
+@keyframes reel-roll-wide { to { transform: translateY(-156px); } }
+@media (prefers-reduced-motion: reduce) { .reel-roll { animation: none; visibility: hidden; } }

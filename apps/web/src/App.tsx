@@ -1,4 +1,5 @@
 import { pic } from "./art";
+import { hasQuick } from "@dohyo/sdk";
 import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useOutlet } from "react-router-dom";
 import { useEffect } from "react";
 import { WalletProvider, useWallet } from "./lib/wallet";
@@ -11,6 +12,7 @@ import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
 import ClashPage from "./pages/ClashPage";
+import QuickPage from "./pages/QuickPage";
 import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
 import SquadServer, { SquadsHome } from "./pages/SquadServer";
@@ -117,6 +119,7 @@ export default function App() {
               <Route path="/play/squads" element={<SquadsHome />} />
               <Route path="/play/:tab" element={<Play />} />
               <Route path="/clash/:id" element={<ClashPage />} />
+              {hasQuick() && <Route path="/quick/:opener/:n" element={<QuickPage />} />}
               <Route path="/rooms/:id" element={<RoomPage />} />
               <Route path="/royale/:id" element={<RoyalePage />} />
               <Route path="/squads/:id" element={<SquadServer />} />

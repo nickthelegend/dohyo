@@ -451,7 +451,7 @@ function Watching({ c, live, names, war, faces, yours, onCheer }: { c: Clash; li
 
 const usd = (n: number | null) => (n === null ? "–" : `$${formatUsd(n, 1)}`);
 /** The only numbers the contract reads: one Reflector price per corner at each bell. */
-function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: Side; bells: Bells; start: number; end: number; am: number | null; bm: number | null; names: Record<string, string> }) {
+export function BellPrices({ c, b, bells, start, end, times, am, bm, names }: { c: Clash; b?: Side; bells: Bells; start: number; end: number; /** What the two bells are called, where the page speaks of the viewer's own clock. */ times?: [string, string] | null; am: number | null; bm: number | null; names: Record<string, string> }) {
   const rows = [
     { who: nameOf(names, c.creator), s: c.a, p: bells.a, mv: am },
     ...(b ? [{ who: c.joiner ? nameOf(names, c.joiner) : "Open corner", s: b, p: bells.b, mv: bm }] : []),
@@ -462,8 +462,8 @@ function BellPrices({ c, b, bells, start, end, am, bm, names }: { c: Clash; b?: 
       <div className="bells" role="table" aria-label="Reflector prices at both bells">
         <div role="row" className="bh">
           <span role="columnheader">Corner</span>
-          <span role="columnheader">{utc(start).slice(0, 5)}</span>
-          <span role="columnheader">{utc(end).slice(0, 5)}</span>
+          <span role="columnheader">{times?.[0] ?? utc(start).slice(0, 5)}</span>
+          <span role="columnheader">{times?.[1] ?? utc(end).slice(0, 5)}</span>
           <span role="columnheader">Score</span>
         </div>
         {rows.map((r, i) => (
@@ -644,7 +644,7 @@ function Listen({ channel }: { channel: string }) {
 }
 
 /** A second action: its word on a desk, its picture on a phone. */
-const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
+export const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
   <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>
     <Icon d={d} size={22} />
     <span>{label}</span>
@@ -685,7 +685,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
 }
 
 /** `again`: whoever opens it sees the fight before the result. */
-function CopyLink({ label, main, again }: { label: ReactNode; main?: boolean; again?: boolean }) {
+export function CopyLink({ label, main, again }: { label: ReactNode; main?: boolean; again?: boolean }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   useEffect(() => {
     if (!copied) return;
