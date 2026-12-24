@@ -32,6 +32,16 @@ Every action is signed by the chat key over the network, the site, the account, 
 
 What a proof can't show: the time is the one the author's app wrote down, and that it was right within two minutes is the server's word. A passkey its owner has taken off the account no longer counts. Deleted messages, the bot's, the coach's, and those from before sign-in existed have no proof.
 
+## A new player's first name
+
+A new player picks a name and fights, without opening the chat, so there is no sign-in yet. Their name still needs their signature, and it gets it without another prompt:
+
+1. The passkey signs the first transaction's authorization entry, and with it the entry's nonce, a number that may be freely chosen. The page takes the first eight bytes of a hash of the network, the account, a random salt and the name (`nameNonce` in [`named.ts`](../packages/sdk/src/named.ts)).
+2. The page sends the name and the salt along with the call. If they don't make that nonce, our relay sends nothing.
+3. Testnet checks the signature. Only when it has accepted the call does the server keep the name, by the same rules as in the chat, and only for an account that hasn't signed for one yet.
+
+No contract knows about it. If somebody else has the name by then, the player keeps none and the page says so.
+
 ## What the server can see
 
 **Everything written here is stored as text in one database, and whoever runs the server can read it. That includes direct messages and squad channels.** They are not end-to-end encrypted. The app says so where a DM starts (`DM_NOTE`).

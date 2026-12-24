@@ -37,6 +37,7 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 | Notifications | `/notices` | `e2e/people.ts`; `apps/web/test/people.test.ts` |
 | Search for players, squads, coins and live fights | `/search` | `e2e/people.ts`; `bot.test.ts`: "search finds players, squads, coins and fights that are on" |
 | A taken name says why, with a free one like it | "Pick your name" | `names.test.ts`: "nor is a captain's, for anybody else" |
+| Everybody reads a new player's name from the first bout on, without a further prompt | "Pick your name", then **Fight** | `e2e/named.ts`: two players and a stranger; `named.test.ts` |
 
 ## Calls and wars
 
