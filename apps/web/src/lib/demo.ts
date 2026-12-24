@@ -43,7 +43,7 @@ export function scriptedKind(address?: string | null): Scripted | null {
 export const SCRIPTED: Record<Scripted, { tag: string; what: string }> = {
   house: { tag: "Bot", what: `${PRODUCT}'s own bot, playing with its own testnet XLM. Registered as a bot on the Season contract.` },
   demo: { tag: "Demo", what: "A browser player driven by pnpm demo: a real passkey account on testnet, not another person." },
-  probe: { tag: "Test", what: `An account made by one of ${PRODUCT}'s test scripts.` },
+  probe: { tag: "Test", what: `An account we made ourselves to test ${PRODUCT}.` },
 };
 /** Somebody in it isn't marked as a bot, a demo player or a test: a person, as far as this app knows. */
 export const hasPerson = (addresses: (string | null | undefined)[]) => addresses.some((a) => a && scriptedKind(a) === null);
