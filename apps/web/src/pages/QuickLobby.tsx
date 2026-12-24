@@ -2,10 +2,13 @@
  * The way into a quick bout: a coin with its chart, a stake, one button. There is no up or down to pick: the number
  * that draws the minutes draws that as well (docs/QUICK.md).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { QUICK_COINS, xlmToStroops, stroopsToXlm } from "@dohyo/sdk";
+import { warmUp } from "../bout/cut";
+import { pairOf } from "../fighters";
 import { useNow } from "../lib/hooks";
+import { usePicture } from "../lib/names";
 import { useMyQuick, useOpenQuick, useQuickList, quickPath } from "../lib/useQuick";
 import { useWallet } from "../lib/wallet";
 import { useHouse } from "../components/common";
@@ -35,6 +38,8 @@ export default function QuickLobby() {
   const alone = !house?.ready;
   const short = w.balance !== null && w.balance < xlmToStroops(stake);
   const others = (list.data?.open ?? []).filter((b) => b.a !== w.address);
+  const picture = usePicture(w.address);
+  useEffect(() => warmUp(w.address ? pairOf(w.address, null, { a: picture }).a : undefined), [w.address, picture]);
   const fight = (friend: boolean) => act((who) => open({ coin, stake, friend }, who));
   const spin = w.busy ? <span className="spinner" /> : null;
   return (

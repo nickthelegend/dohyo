@@ -9,7 +9,7 @@ import { feel, feelOn, setFeel } from "../lib/feel";
 import { emOf, fit } from "../lib/fit";
 import { useMedia } from "../lib/hooks";
 import { createBout, type Bout, type Phase, type Side } from "./engine";
-import { firstLook, lastLook, picture, type Look } from "./cut";
+import { RING, firstLook, lastLook, picture, type Look } from "./cut";
 import { Hall } from "./sound";
 import "./bout.css";
 
@@ -47,7 +47,6 @@ export interface RingProps {
   children?: ReactNode;
 }
 
-const RING = "/art/ring-night.webp";
 type Shout = { n: number; lines: string[]; tone: Tone; top: number; size: number; pop: number; call?: boolean; left?: string };
 /** The outline, and how far a line reaches sideways while it stands askew: 7 degrees as it lands (bout.css), then 3. */
 const [OUTLINE, LANDING, STANDING] = [0.17, 0.122, 0.053];
@@ -134,9 +133,9 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
   // The camera keeps heads below the names, whatever stands there.
   useEffect(() => {
     const el = over.current;
-    if (!bout || !el) return;
+    if (!el) return;
     const tell = () => {
-      bout.under(el.offsetHeight);
+      bout?.under(el.offsetHeight);
       box.current?.style.setProperty("--names", `${el.offsetHeight || 60}px`);
     };
     const watch = new ResizeObserver(tell);
