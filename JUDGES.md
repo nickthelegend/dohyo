@@ -23,7 +23,7 @@ Everything else the app does, where to find it and which test proves it: [docs/F
 ```bash
 pnpm verify
 ```
-It looks up all 772 transactions this repo claims on `horizon-testnet.stellar.org`, 158 of them from fights that house bots had among themselves. All must be `successful`.
+It looks up all 772 transactions recorded in `deployments/` on `horizon-testnet.stellar.org`, 158 of them from fights that house bots had among themselves. All must be `successful`.
 
 ## 3. Read the chain yourself
 ```bash
