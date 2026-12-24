@@ -1,0 +1,174 @@
+/**
+ * The other ends of a quick bout, on a phone and on a desk. With a real passkey wallet on testnet: the stake taken back
+ * after the page was closed, an approval refused, and too little XLM. And what testnet can't be made to give at will, on
+ * a real bout with single fields changed in this browser (e2e/pretend.ts): a dead heat, a late price, a late number, and
+ * the three ways both stakes go back.
+ *   tsx e2e/quick-ends.ts <folder for pictures> [--only=phone|desk] [--keep=<file>]
+ */
+import { chromium, type BrowserContext, type Page } from "@playwright/test";
+import { Agon, QUICKNET, hasQuick, statusOf, xlmBalance } from "../packages/sdk/dist/index.js";
+import { noteScriptAccount } from "../scripts/lib.ts";
+import { DESK, WEB, out, player, say } from "./players.ts";
+import { field, pretend, type Pretence } from "./pretend.ts";
+
+/** Fought and paid on testnet on Dec 24: XLM against SOL, for half an XLM each. */
+const REAL = { opener: "GDWIWMI6BXVVOVBL6673OTNH34GR5ZHGFSUYDKQQND5VUK4A3OBBGQBE", n: 1 };
+const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7);
+if (!hasQuick()) throw new Error("There is no quick bout on testnet yet.");
+const agon = new Agon();
+const real = await agon.quick.get(REAL.opener, REAL.n);
+
+let bad = 0;
+const check = (ok: boolean, what: string) => {
+  if (!ok) bad++;
+  say(ok ? "ok" : "BAD", what);
+};
+const main = async (p: Page) => (await p.evaluate("document.querySelector('main').innerText")) as string;
+async function shot(p: Page, size: string, name: string) {
+  await p.screenshot({ path: `${out}/${name}-${size}.png` });
+  const wide = (await p.evaluate("document.documentElement.scrollWidth - innerWidth")) as number;
+  if (wide > 0) check(false, `${name}-${size} is ${wide}px too wide`);
+}
+/** One page at a time, on the real bout, with what is changed about it. */
+async function seen(ctx: BrowserContext, size: string, name: string, p: Pretence, f: (page: Page) => Promise<void>) {
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => check(false, `${name}-${size}: ${e.message}`));
+  await pretend(page, p);
+  await page.goto(`${WEB}/quick/${REAL.opener}/${REAL.n}`);
+  await f(page).catch(async (e) => {
+    check(false, `${name}-${size}: ${(e as Error).message.slice(0, 300)}`);
+    await page.screenshot({ path: `${out}/failed-${name}-${size}.png` });
+  });
+  await page.close();
+}
+const unfought = { winner: field.none(), start_ts: field.u64(0), day_end: field.u64(0) };
+
+async function drawn(ctx: BrowserContext, size: string) {
+  await seen(ctx, size, "dead-heat", { bout: () => ({ status: field.status("Even"), winner: field.none(), b_score: field.i128(real.a_score) }) }, async (p) => {
+    await p.locator(".stage.quick.is-even").waitFor({ timeout: 40_000 });
+    await p.waitForTimeout(3_000);
+    const t = await main(p);
+    check(/Dead heat/.test(t) && !/ wins\b(?!!)/.test(t.replace(/Biggest (rise|fall) wins/g, "")), `${size}: a dead heat has no winner`);
+    await shot(p, size, "dead-heat");
+  });
+  for (const [status, why] of [
+    ["NoPrice", "One price never came"],
+    ["NoNumber", "The number never came"],
+    ["TooLate", "Nobody finished it in time"],
+  ] as const)
+    await seen(ctx, size, status, { bout: () => ({ ...unfought, status: field.status(status) }) }, async (p) => {
+      await p.getByRole("heading", { name: "Both stakes returned" }).waitFor({ timeout: 40_000 });
+      await p.waitForTimeout(2_500);
+      check((await main(p)).includes(why), `${size}: ${status} says "${why}"`);
+      await shot(p, size, `back-${status}`);
+    });
+
+  // The number is out for 40 seconds, and nobody has finished the bout: the page asks, and one price isn't there yet.
+  const late = Math.floor(Date.now() / 1000) - 55;
+  const matched = { ...unfought, status: field.status("Matched"), over_at: field.u64(0), joined_at: field.u64(late) };
+  let price = true;
+  await seen(ctx, size, "late-price", { bout: () => (price ? matched : null), finish: () => (price ? 11 : null) }, async (p) => {
+    await p.getByText("Price is late").waitFor({ timeout: 40_000 });
+    await p.waitForTimeout(1_500);
+    const t = await main(p);
+    check(/Asked again by itself/.test(t) && /No price by \d\d:\d\d\? Both stakes go back/.test(t), `${size}: a late price is asked again, and it says until when`);
+    check(!/error|failed|wrong|sorry/i.test(t) && !(await p.locator(".toast, .err").count()), `${size}: waiting for a price isn't shown as a mistake`);
+    await shot(p, size, "late-price");
+    price = false;
+    await p.locator(".reel[data-reel=whole]").waitFor({ timeout: 20_000 });
+    check(true, `${size}: when the price is there, the draw goes on by itself`);
+  });
+  let asked = 0;
+  const drand = `**/${QUICKNET.chainHash}/public/**`;
+  await ctx.route(drand, (r) => (asked++, r.abort()));
+  await seen(ctx, size, "late-number", { bout: () => ({ ...matched, joined_at: field.u64(Math.floor(Date.now() / 1000) - 55) }) }, async (p) => {
+    await p.getByText("Number is late").waitFor({ timeout: 40_000 });
+    const before = asked;
+    await p.waitForTimeout(12_000);
+    check(asked > before, `${size}: a late number is asked for again by itself (${before}, then ${asked})`);
+    check(/No number by \d\d:\d\d\? Both stakes go back/.test(await main(p)), `${size}: and it says until when`);
+    await shot(p, size, "late-number");
+  });
+  await ctx.unroute(drand);
+  const none = await ctx.newPage();
+  await none.goto(`${WEB}/quick/${REAL.opener}/999`);
+  await none.getByText("There is no such bout.").waitFor({ timeout: 40_000 });
+  await shot(none, size, "no-such-bout");
+  await none.close();
+}
+
+/** With a wallet that really pays. */
+async function wallet(ctx: BrowserContext, size: string) {
+  const w = await player(ctx, "Mio");
+  noteScriptAccount(w.address, "pnpm demo");
+  const p = w.page;
+  const go = p.getByRole("button", { name: /Fight a bot|Challenge a friend/ });
+  // A person who declines gets exactly this error from the browser.
+  await p.goto(`${WEB}/play/quick`);
+  await p.getByRole("button", { name: "SOL", exact: true }).click();
+  await p.getByRole("button", { name: "2", exact: true }).click();
+  await p.evaluate("(window.kept = navigator.credentials.get, navigator.credentials.get = () => Promise.reject(new DOMException('The operation either timed out or was not allowed.', 'NotAllowedError')))");
+  const before = await xlmBalance(w.address);
+  await go.click();
+  await p.locator(".toast").waitFor({ timeout: 60_000 });
+  await p.waitForTimeout(500);
+  check(/cancelled/.test(await p.locator(".toast").innerText()), `${size}: a refused approval says so: "${(await p.locator(".toast").innerText()).replace(/\s+/g, " ")}"`);
+  check((await go.isEnabled()) && p.url().endsWith("/play/quick") && (await xlmBalance(w.address)) === before, `${size}: nothing was paid, and the same button is there again`);
+  await shot(p, size, "refused");
+  await p.evaluate("(navigator.credentials.get = window.kept, 0)");
+  await go.click();
+  await p.waitForURL(/\/quick\/C/, { timeout: 90_000 });
+  const n = Number(new URL(p.url()).pathname.split("/")[3]);
+  const held = await xlmBalance(w.address);
+  check(before - held === 20_000_000n, `${size}: the second try pays the stake of 2 XLM`);
+
+  // Closed and opened again: the pick screen has the way back.
+  await p.goto("about:blank");
+  await p.goto(`${WEB}/play/quick`);
+  await p.getByRole("link", { name: "Back to your bout" }).waitFor({ timeout: 40_000 });
+  await p.waitForTimeout(1_500);
+  await shot(p, size, "yours-is-open");
+  await p.getByRole("link", { name: "Back to your bout" }).click();
+  await p.getByRole("button", { name: "Take it back" }).click({ timeout: 40_000 });
+  await p.getByRole("heading", { name: "Stake returned" }).waitFor({ timeout: 60_000 });
+  await p.waitForTimeout(1_500);
+  const b = await agon.quick.get(w.address, n);
+  check(statusOf(b.status) === "TakenBack" && (await xlmBalance(w.address)) === before, `${size}: no rival came, and the whole stake is back`);
+  await shot(p, size, "taken-back");
+
+  let poor = true;
+  await pretend(p, { balance: () => (poor ? 4_000_000n : null) });
+  await p.goto(`${WEB}/play/quick`);
+  const more = p.getByRole("button", { name: /Get test XLM/ });
+  await more.waitFor({ timeout: 40_000 });
+  await p.waitForTimeout(1_200);
+  check(/You have 0\.40/.test(await more.innerText()) && !(await go.count()), `${size}: too little XLM: the button gets some, and says what is there`);
+  await shot(p, size, "too-little");
+  poor = false;
+  await more.click();
+  await go.waitFor({ timeout: 90_000 });
+  check((await xlmBalance(w.address)) > before, `${size}: and then the stake is there`);
+}
+
+const chrome = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
+try {
+  for (const [size, how] of [
+    ["phone", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
+    ["desk", { viewport: DESK }],
+  ] as const) {
+    if (only && only !== size) continue;
+    const ctx = await chrome.newContext(how);
+    await ctx.addInitScript("try{localStorage.setItem('dohyo:tour','1')}catch{}");
+    await wallet(ctx, size);
+    await drawn(ctx, size);
+    await ctx.close();
+  }
+} catch (e) {
+  bad++;
+  console.error((e as Error).message.slice(0, 1500));
+  for (const c of chrome.contexts()) for (const [i, p] of c.pages().entries()) await p.screenshot({ path: `${out}/failed-${i}.png` }).catch(() => undefined);
+} finally {
+  await chrome.close();
+}
+console.log(bad ? `FAILED (${bad} bad)` : "all of it holds");
+process.exit(bad ? 1 : 0);

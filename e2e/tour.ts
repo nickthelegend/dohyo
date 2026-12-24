@@ -7,6 +7,7 @@
 import "../packages/sdk/src/old-names.ts";
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { hasQuick } from "../packages/sdk/dist/index.js";
 import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
@@ -53,7 +54,8 @@ try {
       if (at !== i) i = at;
     }
     await page.locator(".tour").waitFor({ state: "detached", timeout: 5_000 });
-    if (tiles.size !== 4) (bad++, console.log("BAD", w, `only ${tiles.size} of Play's four tiles were lit`));
+    const has = hasQuick() ? 5 : 4;
+    if (tiles.size !== has) (bad++, console.log("BAD", w, `${tiles.size} of Play's ${has} tiles were lit`));
     // It came once. It doesn't come again by itself.
     await page.goto(`${WEB}/home`);
     await page.waitForTimeout(2_500);
