@@ -33,6 +33,14 @@ Reflector's price at a bell is not the last trade. It is the volume-weighted ave
 
 So in Dohyo nobody opens, joins or bets later than **four minutes before the opening bell**, the house bots included. The app, the bots and the server that pays everybody's network fees keep this rule, and since Dec 24, 02:10 UTC the contracts do too: a later call is refused on chain with `BellTooClose`, whoever pays for it ([one that we sent 3 min 46 s before its bell, past our server](https://stellar.expert/explorer/testnet/tx/4b0d8c94edd6524892089f8728b618e1249c0b07e208dcdd87c3c5e256f6b685)). Fights from before are on contracts without the rule, and they finished there. The chart shows the price that counts: Reflector's average, moving until the bell and locked there. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
 
+## The quick bout is 50:50
+
+A quick bout is fought over five real minutes of the last day, and yesterday's prices are public. So a pick could be better than another: with Reflector's prices of the week from Dec 17, the best one would have won up to 62% (`pnpm quick-edge`). Dohyo closes that gap with one rule. You pick only a coin, and after both picks a public random number draws the five minutes **and** whether the bigger rise or the bigger fall wins them. Every pick then wins exactly as often as the other, whatever anybody knows. It is luck, says so, and counts for no rank.
+
+**Nobody can know the number when they join.** The contract takes the drand round from the ledger's own time, never from the caller: the fourth round after the current one, which drand publishes 10 to 12 seconds later. A player could only know it if a ledger's time were more than 9 seconds behind the real time. On Dec 24 testnet's ledgers were there 0.6 to 1.1 seconds after their own time. At the edge: were it 10 seconds behind, one join in three could be made knowing the number, and from 12 seconds on every one. Then whoever joins could pick the coin that wins, so the contract would have to wait longer.
+
+Who can call what, and every way the stakes can leave the contract: [docs/QUICK.md](docs/QUICK.md).
+
 ## The modes
 
 A push never ends a bout early, and neither does the ring's edge: they show who is ahead. The bell ends it, and the prices at both bells decide it.

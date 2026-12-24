@@ -1,0 +1,64 @@
+# The quick bout
+
+Pick a coin. Somebody else, or a house bot, puts in the same stake on another coin. Only then does a public random number draw five real minutes of the last day, and whether the bigger **rise** or the bigger **fall** wins them. Both coins' prices come from Reflector, and the winner is paid in the same call.
+
+It is luck, 50:50. It counts for no season, no rank and no streak. The contract is [`contracts/quick`](../contracts/quick/src/lib.rs).
+
+## Why you pick only a coin
+
+The past day is public. If only the minutes were drawn, whoever studies yesterday's prices would pick better than whoever doesn't. `pnpm quick-edge` measures that with Reflector's own prices, no key needed. On Dec 24 2026 it read 2,015 bells in a row, Dec 17 to 24, for eight coins, and asked once an hour how often the best pick would have won if the five minutes came from the 20 hours before:
+
+| Rule | Best pick wins, median | At worst |
+|---|---|---|
+| One coin, up against down | 55.0% | 61.3% |
+| Two coins, both up | 56.7% | 61.3% |
+| Any two sides | 57.5% | 62.5% |
+| Any two sides, best of three pieces | 61.2% | 68.4% |
+| Any two sides, best of five pieces | 63.9% | 72.5% |
+| Picks hidden, against a random one | 53.3% | 56.1% |
+| **Coin against coin, the number draws rise or fall as well** | **50%** | **50%** |
+
+The last row isn't a measurement, it follows from the rule: turning "rise" into "fall" turns the sign of both scores, so the same five minutes are won once by each player. Knowing the prices doesn't help. A test runs all 240 pieces of a real day in both directions, for every pair of four coins, and each player wins each piece exactly once.
+
+## Which number, and which bits of it
+
+- `join` fixes the drand round, from the ledger's own time and never from the caller: the fourth after the current one, which drand publishes 10 to 12 seconds later. `join` also fixes the day: the 240 pieces of five minutes up to the bell before the last one.
+- The round goes through [Lathra's beacon](https://stellar.expert/explorer/testnet/contract/CDZBPWVZRELKP7FWRLJAD7G7XQXWTVUVPYEFRIFI4RSJWWXUSOOU3ZD7), which checks drand's signature on chain and keeps the result. A round that is there already is used as it is.
+- The bout's number is `sha256("dohyo-quick" ‖ this contract ‖ who opened it ‖ that player's count ‖ the round's randomness)`, so two bouts on the same round are drawn differently.
+- Bytes 0 to 7 choose the piece (modulo 240). The lowest bit of byte 31 chooses rise or fall. They share no bit.
+- 2^64 isn't a multiple of 240, so each of the 16 newest pieces has one number more than each of the others, one in 7 · 10^16. That can't favour a player, because in every single piece the direction decides between the two.
+
+### Are 10 to 12 seconds enough?
+
+Whoever knows the number while joining could pick the coin that wins. For that, the ledger's time would have to be more than 9 seconds behind the real time when the join goes in. A ledger's time is set by the validator that proposes it, together with the list of transactions in it, so a call can't slip into a ledger that was already proposed. On Dec 24 testnet's ledgers were there 0.6 to 1.1 seconds after their own time, and drand's rounds 0.2 to 0.4 seconds after theirs.
+
+At the edge: with a ledger 10 seconds behind, one join in three could be made knowing the number, and from 12 seconds on every one. A test holds that margin. The contract can't see the real time, so it can't notice a slow clock by itself; that is why the margin is several times what testnet shows.
+
+## Every way money can leave the contract
+
+A bout holds its two stakes and nothing else. There is no fee, no owner, no function that changes the code, and the token, the price feed, the beacon and the list of coins are fixed when the contract is made.
+
+| When | Who gets what | Who can call it |
+|---|---|---|
+| The number is there and one coin went further | The winner gets both stakes | Anybody, with `finish` |
+| Both coins moved exactly alike | Both get their own stake back | Anybody, with `finish` |
+| Reflector has no price for one end of the drawn minutes | Both get their own stake back | Anybody, with `finish` |
+| No number an hour after the join, and the beacon knows no round as late as ours | Both get their own stake back | Anybody, with `finish` |
+| Nobody finished the bout for a day | Both get their own stake back | Anybody, with `finish` |
+| Nobody has joined | The owner gets the stake back, at any time | Only the owner, with `take_back` |
+
+Whoever calls `finish` chooses nothing: the number, the minutes, the prices and the receivers are all fixed. If an account can't receive (it was closed, for example), the other player still gets the stake back, and `finish` can be called again later for the rest.
+
+## What is left to trust, and what a loser can try
+
+- **Waiting for the refund.** After an hour without a number both stakes go back. If the beacon knows the round, `finish` settles normally even without a signature. If it only knows a later round, drand did run, and `finish` asks for the number instead of paying back. So a loser gets the stake back only if the winner, the keeper and everybody else leave the bout alone for an hour, and nobody brings a later round to the beacon either.
+- **Waiting for the prices to go.** Reflector keeps a day of prices. The oldest piece is 20 hours old at the join, so it can be read for more than three hours after it. A bout left alone for longer than that can end with "no price" and both stakes go back.
+- **drand, Reflector and the beacon** themselves, as in the battle royale.
+
+## An open bout that nobody joins
+
+It stays open until its owner takes it back. A player has one open bout at a time and it is always the player's last one, so it can't be forgotten in a list: `take_back(player)` needs no number. Its storage is paid for 30 days. After that the network archives it, which deletes nothing: taking it back is the same call and the same button, and its fee then includes bringing the entry back.
+
+## Many at the same moment
+
+A Stellar transaction says beforehand which entries it writes, and fails if it turns out to write another one. A running number shared by all players would let only one new bout into each ledger. So a bout is named by who opened it and that player's own count, `(opener, n)`, and nothing is written that two bouts share, except the contract's own XLM balance, which every call names anyway. There is no list of all bouts on chain: the events say who opened one, and `bouts_of(player)` gives a player's own.

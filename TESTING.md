@@ -46,6 +46,12 @@ The two live suites ran on the second set of contracts too, on Dec 24 from 02:32
 
 So `JOIN_LEAD` is four minutes, for players and house bots alike. The unit tests check that a house bot never answers later than that, not even a fight meant for it, and that the server's relay pays for nobody who comes later. Since Dec 24, 02:10 UTC the contracts enforce it as well.
 
+## Is the quick bout a fair bet?
+
+`pnpm quick-edge` (no key, about 15 seconds) reads a week of Reflector's prices from testnet's events and measures how much a good pick is worth if only the minutes are drawn: up to 62.5%. That is why the number draws rise or fall as well, which makes it 50:50 for every pick. The table and the reasons are in [docs/QUICK.md](docs/QUICK.md).
+
+The contract's tests run on 20 real hours of Reflector's prices and eight real drand rounds (`contracts/fixtures/quick-day.json`, `pnpm fixtures:quick`), against the code of the deployed oracle and the deployed beacon.
+
 ## When testnet storage gets dear
 
 Most of a call's fee is rent for the storage it writes, and on Dec 22 testnet's price for a new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to 121 at 15:17 and about 190 by the evening. At 18:40 testnet raised its storage target from 7 to 9 GB and the price fell to 0.20. It can come back when testnet holds more than 9 GB. This is what each step costs at higher prices, in XLM. How much each step stores is measured from a real transaction ([`steps.json`](packages/sdk/test/fixtures/steps.json)); only the price is made up. `pnpm test` works the table out.
