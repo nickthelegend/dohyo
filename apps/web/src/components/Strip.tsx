@@ -42,7 +42,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
     );
   };
   return (
-    <Link ref={box} className="strip" data-tour="strip" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
+    <Link ref={box} className="strip" data-tour="strip" to={`/clash/${c.id}${ph === "won" ? "?again" : ""}`} aria-label={`Watch fight ${c.id}`}>
       <img className="strip-bg" {...pic("arena")} />
       {man("a")}
       {man("b")}

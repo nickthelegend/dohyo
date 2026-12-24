@@ -6,7 +6,7 @@
  */
 import { CAST, RIVAL_BOT, TAUNTS, large } from "../art";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
@@ -16,7 +16,7 @@ import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
-import { pct, settleLine, useRace } from "../lib/live";
+import { pct, settleLine, useRace, type Race as RaceData } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { did } from "../lib/goals";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
@@ -25,11 +25,12 @@ import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Late } from "../components/Late";
 import { NewCall } from "./Calls";
-import { Race } from "../components/Race";
+import { Race, type Corner } from "../components/Race";
 import { Sheet } from "../components/sheet";
-import { Stage } from "../components/Stage";
+import { Stage, type StageProps } from "../components/Stage";
 import { Ring, type RingHandle } from "../bout/Ring";
 import { useBout } from "../bout/useBout";
+import { useAgain } from "../bout/again";
 import { TournamentCard, useCard } from "../bout/Card";
 import { pairOf } from "../fighters";
 import { usePicture } from "../lib/names";
@@ -106,10 +107,6 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const oracle = ph === "settling" && !race.final && am !== null && bm !== null;
   const shown = oracle ? { ...race, final: true, a: settleLine(race.a, race.span, am), b: settleLine(race.b, race.span, bm), aNow: am, bNow: bm } : race;
   const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
-  const running = ph === "live" || ph === "settling";
-  // While it runs: the fight itself, or one corner's coin. Every bell brings the fight back.
-  const [view, setView] = useState<"a" | "b" | null>(null);
-  useEffect(() => setView(null), [ph]);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
   // On a desk the stickers have room between the buttons, and the lines get their row.
@@ -172,25 +169,30 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       ) : (
         <>
           <div className="fight-pic">
-            <Stage c={c} now={now} race={shown} feed={race.line && !blocked} you={w.address} sure={oracle} war={sides} pair={pair} facts={facts} ring={ring} />
-            <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
-              {begun && !(running && view) && (shown.a.length > 0 || (race.line && !blocked)) ? (
-                <>
-                  {running && (
-                    <div className="track-coin over">
-                      <Which c={c} value={view} onChange={setView} fight />
-                    </div>
-                  )}
-                  <Race race={shown} start={start} live={ph === "live"} head={running} a={{ who: c.creator, name: label(c.creator, "Corner A"), face: pair.a.face, squad: sides?.a }} b={{ who: c.joiner, name: label(c.joiner, "Corner B"), face: pair.b?.face, squad: sides?.b }} />
-                  <div className="track-foot">
-                    <Decides lines />
-                    <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />
-                  </div>
-                </>
-              ) : (
-                <Coin c={c} now={now} you={w.address} view={view} onView={setView} fight={running && race.line && !blocked} />
-              )}
-            </section>
+            <Picture
+              c={c}
+              now={now}
+              ph={ph}
+              race={shown}
+              feed={race.line && !blocked}
+              begun={begun}
+              sure={oracle}
+              you={w.address}
+              war={sides}
+              pair={pair}
+              facts={facts}
+              ring={ring}
+              corners={[
+                { who: c.creator, name: label(c.creator, "Corner A"), face: pair.a.face, squad: sides?.a },
+                { who: c.joiner, name: label(c.joiner, "Corner B"), face: pair.b?.face, squad: sides?.b },
+              ]}
+              foot={
+                <div className="track-foot">
+                  <Decides lines />
+                  <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />
+                </div>
+              }
+            />
             <Taunts list={s.taunts} />
           </div>
           {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : ph === "settling" ? <Late due={end} now={now} yours={yours} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
@@ -229,7 +231,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       <Sheet open={sheet === "share"} onClose={() => setSheet(null)} title={done ? "Share the result" : "Share the fight"}>
         {done && <Card c={c} />}
         <div className="pair">
-          <CopyLink label="Copy link" main={!done} />
+          <CopyLink label="Copy link" main={!done} again={done && begun} />
           {done && (
             <a className="btn ghost" href={api.cardUrl(c.id)} target="_blank" rel="noreferrer" download={`${PRODUCT.toLowerCase()}-clash-${c.id}.svg`}>
               Open card
@@ -251,6 +253,53 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
     </div>
   );
 }
+
+/** The ring and the two lines under it: now, or once more from the opening bell. */
+function Picture({ c, now, ph, race, feed, begun, sure, corners, foot, ...stage }: {
+  c: Clash; now: number; ph: Phase; race: RaceData; feed: boolean; begun: boolean; sure: boolean; corners: [Corner, Corner]; foot: ReactNode;
+} & Pick<StageProps, "you" | "war" | "pair" | "facts" | "ring">) {
+  // A link to a finished fight can ask for the replay. Whoever wants less movement gets the result.
+  const [asked] = useSearchParams();
+  const still = useMedia("(prefers-reduced-motion: reduce)");
+  const again = useAgain(c, race, asked.has("again") && !still);
+  const { view: past } = again;
+  const running = ph === "live" || ph === "settling";
+  // While it runs: the fight itself, or one corner's coin. Every bell brings the fight back.
+  const [view, setView] = useState<"a" | "b" | null>(null);
+  useEffect(() => setView(null), [ph]);
+  const lines = past?.race ?? race;
+  return (
+    <>
+      <Stage key={again.n} {...stage} c={past?.c ?? c} now={past?.now ?? now} race={lines} feed={past ? true : feed} sure={!past && sure} again={again.n > 0 || !!past} />
+      <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
+        {begun && !(running && view) && (race.a.length > 0 || feed) ? (
+          <>
+            {running ? (
+              <div className="track-coin over">
+                <Which c={c} value={view} onChange={setView} fight />
+              </div>
+            ) : (
+              again.can && (
+                <div className="track-coin over">
+                  <button className="btn ghost sm replay" onClick={past ? again.stop : again.play}>
+                    <Icon d={past ? "M7 5v14l9-7zM18.5 5v14" : "M8 5v14l11-7z"} size={18} /> {past ? "Skip" : "Watch again"}
+                  </button>
+                  {past && <span className="replay-day num">{dayOf(Number(c.start_ts))}</span>}
+                </div>
+              )
+            )}
+            <Race race={lines} start={Number(c.start_ts)} live={past ? past.live : ph === "live"} head={running || again.can} a={corners[0]} b={corners[1]} />
+            {foot}
+          </>
+        ) : (
+          <Coin c={c} now={now} you={stage.you} view={view} onView={setView} fight={running && feed} />
+        )}
+      </section>
+    </>
+  );
+}
+/** On the viewer's own clock, like every other time in the app. */
+const dayOf = (t: number) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** The coins of a fight, and while it runs the fight itself. */
 function Which({ c, value, onChange, fight }: { c: Clash; value: "a" | "b" | null; onChange: (v: "a" | "b" | null) => void; fight?: boolean }) {
@@ -635,7 +684,8 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   );
 }
 
-function CopyLink({ label, main }: { label: ReactNode; main?: boolean }) {
+/** `again`: whoever opens it sees the fight before the result. */
+function CopyLink({ label, main, again }: { label: ReactNode; main?: boolean; again?: boolean }) {
   const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   useEffect(() => {
     if (!copied) return;
@@ -643,7 +693,7 @@ function CopyLink({ label, main }: { label: ReactNode; main?: boolean }) {
     return () => clearTimeout(t);
   }, [copied]);
   return (
-    <button className={`btn ${main ? "lg" : "ghost"}`} onClick={() => navigator.clipboard.writeText(location.href).then(() => setCopied("yes"), () => setCopied("no"))}>
+    <button className={`btn ${main ? "lg" : "ghost"}`} onClick={() => navigator.clipboard.writeText(`${location.origin}${location.pathname}${again ? "?again" : ""}`).then(() => setCopied("yes"), () => setCopied("no"))}>
       {copied === "yes" ? "Link copied" : copied === "no" ? "Copy the address bar" : label}
     </button>
   );

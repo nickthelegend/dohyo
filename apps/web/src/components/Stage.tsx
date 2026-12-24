@@ -70,9 +70,11 @@ export interface StageProps {
   pair: ReturnType<typeof pairOf>;
   facts: BoutFacts;
   ring: RefObject<RingHandle | null>;
+  /** A finished fight that is watched again, in seconds instead of minutes. */
+  again?: boolean;
 }
 
-export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }: StageProps) {
+export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, again }: StageProps) {
   const names = useNames();
   const still = useReducedMotion();
   const ph = phaseOf(c, now);
@@ -116,11 +118,12 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
     seen.current = { ph, decided, left, way: way?.id };
     if (was.ph === "waiting" && ph === "live") feel("bell"), ring.current?.shout("Fight!", "teal");
     if (was.ph === "live" && ph !== "live") feel("bell"), decided || ring.current?.shout("Bell!");
-    if (ph === "live" && left <= 10 && left > 0 && left !== was.left) feel("clap");
+    // In a replay these ten seconds take half a second.
+    if (ph === "live" && left <= 10 && left > 0 && left !== was.left && !again) feel("clap");
     if (decided && !was.decided && was.ph !== "won") (there.current = true), ring.current?.call(lost ? "Out!" : winner === you ? "You win!" : `${ahead === "a" ? nameA : nameB} wins!`, lost ? "red" : "gold");
     else if (way && !was.way && was.decided && there.current) ring.current?.call(way.en, "gold");
     if (ph === "draw" && was.ph !== "draw") ring.current?.call("Dead heat");
-  }, [ring, ph, decided, left, way, lost, winner, you, ahead, nameA, nameB]);
+  }, [ring, ph, decided, left, way, lost, winner, you, ahead, nameA, nameB, again]);
 
   return (
     <section className={`stage is-${ph} ${decided ? "decided" : ""}`} aria-label={`Fight ${c.id}`} data-technique={way?.id}>
@@ -133,7 +136,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
         cast={cast}
         at={stance === "ready" ? Math.max(0, 5 - left) : 0}
         winner={decided ? ahead : null}
-        pace={0.22}
+        pace={again ? 1 : 0.22}
         coins
         salts={facts.looks}
         leads={{ a: nameA === "You" ? "You lead!" : `${nameA} leads!`, b: nameB === "You" ? "You lead!" : `${nameB} leads!` }}
@@ -156,7 +159,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring }:
             <span className={`st-pot num ${winner || left > 0 ? "" : "plain"}`} role="status">
               {left > 0 && (
                 <i>
-                  {ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : STATE[ph]}
+                  {again ? "Replay" : <>{ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : STATE[ph]}</>}
                 </i>
               )}
               {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(bare(nameOf(names, winner)))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}

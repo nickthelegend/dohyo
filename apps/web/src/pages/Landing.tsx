@@ -99,7 +99,7 @@ function Hero() {
         <p className="lx-hero-err">Testnet isn't answering right now.</p>
       ) : (
         c && (
-          <Link className="lx-bout" to={`/clash/${c.id}`} aria-label={`Watch fight ${c.id}`}>
+          <Link className="lx-bout" to={`/clash/${c.id}${ph === "won" ? "?again" : ""}`} aria-label={`Watch fight ${c.id}`}>
             <span className="lx-state">
               {left > 0 ? (
                 <>

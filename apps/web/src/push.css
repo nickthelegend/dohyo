@@ -49,6 +49,9 @@
 .track > .pc .pc-foot { padding: 0 var(--gutter); }
 .track-coin { display: flex; align-items: center; gap: 12px; min-height: 58px; }
 .track-coin.over { position: absolute; z-index: 2; left: var(--gutter); top: 0; }
+.replay { gap: 6px; padding: 0 16px 0 12px; }
+.replay svg { fill: currentColor; }
+.replay-day { font-size: 15px; color: var(--muted); }
 .track-coin .px { flex: 1; }
 .track-coin .px > b { grid-row: 1; font-size: 28px; line-height: 34px; letter-spacing: -1px; }
 .eyes { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
