@@ -21,6 +21,9 @@ One person can try all of it. House bots, labelled as bots on chain and in the a
 - drand quicknet randomness verified with BLS12-381 on chain (Lathra's beacon).
 - Native XLM SAC for every stake.
 
+## Next to similar projects
+Two other new projects on Stellar testnet pay for right forecasts too. We read both READMEs on Dec 24. [Banter Markets](https://github.com/Haikeysgit/banter-markets) turns football arguments in a group chat into YES and NO markets, and its demo pays out in about a minute, without an account. [Guarded Markets](https://github.com/Ivylegend/guarded-markets) sells YES and NO on a coin's price at a date and settles on the median of two oracles. **What Dohyo has and they don't: you meet one rival with the same stake, and the live price pushes one of you out of the ring.** What Guarded Markets has and Dohyo doesn't: a second oracle. Dohyo trusts Reflector alone, and gives both stakes back when a price is missing.
+
 ## Proof
 - Five contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
 - `pnpm verify` looks up 770 recorded transactions on Horizon: the deploys, the storage payments, four three-player runs, one-person runs against the house, 158 from fights that house bots had among themselves, and a season that closed and paid its top three.
