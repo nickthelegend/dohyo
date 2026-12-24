@@ -97,10 +97,11 @@ async function errorShown(p: Player): Promise<string | null> {
 }
 
 async function clickAndWait(p: Player, name: string | RegExp, until: string | RegExp, ms = 150_000, root = "body") {
-  await p.page.getByRole("button", { name }).first().click();
   try {
+    await p.page.getByRole("button", { name }).first().click();
     return await waitText(p.page, until, ms, root);
   } catch (e) {
+    await p.page.screenshot({ path: outFile.replace(".json", ".jpg"), type: "jpeg", quality: 85 }).catch(() => undefined);
     throw new Error(`[${p.name}] after "${name}": ${(await errorShown(p)) ?? (e as Error).message.slice(0, 800)}`);
   }
 }
@@ -232,6 +233,8 @@ async function main() {
     await clickAndWait(ada, "Sign with my passkey", /1\/2 signed/, 120_000);
     log("Ada", "signed the proposal (1 of 2)");
     await bo.page.goto(`${WEB}${squadPath}`);
+    // A squad with a vault opens in its chat. What is waiting for a signature is marked on the vault beside it.
+    await bo.page.getByRole("link", { name: /^Vault.*to sign/ }).click({ timeout: 60_000 });
     await clickAndWait(bo, "Sign with my passkey", /\bsent\b/i, 180_000, ".a-top");
     log("Bo", "signed the proposal (2 of 2); relay submitted");
     const props = (await bo.page.evaluate(`fetch(${JSON.stringify(SERVER + squadPath + "/proposals")}).then(r => r.json())`)) as { hash?: string; status: string }[];
@@ -241,13 +244,13 @@ async function main() {
   // ---------------- Outcomes ----------------
   if (clashPath) {
     await ada.page.goto(`${WEB}${clashPath}`);
-    await waitText(ada.page, /\bpaid\b|Dead heat|No price/, 15 * 60_000, ".stage");
+    await waitText(ada.page, /paid out|pot to \w|Dead heat|No price/, 15 * 60_000, ".stage");
     log("Ada", "clash settled", (await ada.page.locator(".stage").innerText()).replace(/\s+/g, " ").slice(0, 200));
   }
   if (only.has("room")) {
     await ada.page.goto(`${WEB}/rooms/1`);
     await ada.page.getByRole("button", { name: "Recent rounds" }).click({ timeout: 60_000 });
-    await waitText(ada.page, /Up won|Down won|refunded/, 15 * 60_000);
+    await waitText(ada.page, /Up won|Down won|Refunded/, 15 * 60_000);
     log("Ada", "room round settled");
   }
   if (royalePath) {
