@@ -21,7 +21,7 @@ Where GitHub Actions is available, CI ([ci.yml](.github/workflows/ci.yml)) runs 
 
 The two live suites ran on the second set of contracts too, on Dec 24 from 02:32 to 02:59 UTC, file by file: server 18 of 18, SDK 14 passed and 2 skipped, because those two need dear storage and it is cheap. `pnpm test:browser` ran at the public address up to the season's pot. We stopped it there, because the rest of it only waits for the bell; the end of a fight and the rematch were looked at on [#1002](#the-change-itself-dec-24).
 
-The last full run, on Dec 24 on a clean checkout: all six contract suites (102 of 102) ran on commit `5a3fb53`, 21:20 to 21:26 UTC. The commits after it up to the release change nothing under `contracts/`, so that run counts for them. The SDK, server and web tests, the typecheck and the web build ran again on the release commit itself.
+The last full run, on Dec 24 on a clean checkout: all six contract suites (102 of 102) ran on commit `5a3fb53`, 21:20 to 21:26 UTC. The commits after it, up to the one online, change nothing under `contracts/`, so that run counts for them. The SDK, server and web tests, the typecheck and the web build ran again on the release commit itself.
 
 ## What a bell's price is
 
@@ -279,6 +279,18 @@ Dec 24 2026, 20:39 to 21:18 UTC, on testnet and with real passkey accounts, at 3
 The test makes a player wait for the rival's page, so the last two say nothing about how fast a real rival comes.
 
 Then one ordinary fight, to see that nothing old broke: #1230, Mio's BTC up against Iwao's ETH up, half an XLM each, which no season counts. Opened on a phone [`d38b78ca…`](https://stellar.expert/explorer/testnet/tx/d38b78ca0cd68a5a141f90a54f220cf313fd9b2d904fc903b3b464359d2fcd6f), Iwao in 5 s later [`0ecc3bfe…`](https://stellar.expert/explorer/testnet/tx/0ecc3bfe9694a79d34f2699066e3cd790637019431336579b477ad2746088e1d), bells at 21:50 and 21:55 UTC. BTC rose 0.0291%, ETH 0.0357%, so Iwao got the 1 XLM, 34 s after the last bell [`9b327599…`](https://stellar.expert/explorer/testnet/tx/9b3275995c446a3900ad31eac372f3037ba5d90812fa73b68f0efdc56d4a4770). Both sizes say so. The running season's points and pot were the same before and after.
+
+**A judge's first visit**, Dec 24, 22:07 to 22:11 UTC, page and server on commit ba7507e: a fresh Chrome profile, no account, Chrome's own virtual authenticator for the passkey, once at 1440 and once at 390. **Open app**, **Skip** the look around that a new visitor gets (looked at on the phone; the page keeps it from browsers that a script drives, and the walk at 1440 was one), **Play**, **Quick**, **Fight**, a name, 2 XLM.
+
+| From **Fight** to | at 1440 | at 390 |
+|---|---|---|
+| the bout is open on testnet, the new account made and funded | 27 s, [`185e1721…`](https://stellar.expert/explorer/testnet/tx/185e172197621f557a3c14ac4b20e0f36693c4818efaf484b8d8c2a226a1b813) | 30 s, [`2bb742a6…`](https://stellar.expert/explorer/testnet/tx/2bb742a6d157de704a0770eed940a65cb7293a4aa4bbfa9fbd109075fb3ff8d3) |
+| a house bot is in | 32 s, [`eb91e4fe…`](https://stellar.expert/explorer/testnet/tx/eb91e4fe31180038be99e68d941d164cab2255e2cdd7cc53c1da7bedf89f8514) | 35 s, [`28a0fa49…`](https://stellar.expert/explorer/testnet/tx/28a0fa4940cea3414ef812dd6bf14c261f5da5756b3c037ccddd65fd00f4b0c1) |
+| the 4 XLM are paid | 47 s, to the visitor [`a2c55eac…`](https://stellar.expert/explorer/testnet/tx/a2c55eaccfcba967ae9cec7e0e4c2dc5f1958f9090d6c5fbcc264af322c821da) | 50 s, to the bot [`2d94cf1f…`](https://stellar.expert/explorer/testnet/tx/2d94cf1fa4c19f20123f67a82e21f51eeecc78e7e03bfe979c336c9b8a6e587d) |
+| the ring has shown it, result on screen | 63 s | 66 s |
+| passkey prompts | 2: one makes the passkey, one signs | the same |
+
+A script types a name in half a second and approves at once, so a person needs a little longer. Both winners were worked out a second time.
 
 ### Three goals a day
 

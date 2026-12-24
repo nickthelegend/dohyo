@@ -19,7 +19,7 @@ pnpm start
 ```
 
 1. Open the address it prints (`http://localhost:5190`, or the next free port).
-2. Press **Open app**, then **Fight Iwao (bot)**. Pick a name and approve the passkey prompt. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
+2. Press **Open app**. A short look around starts; **Skip** closes it. Press **Fight Iwao (bot)**, pick a name and approve the passkey prompts. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
 3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
