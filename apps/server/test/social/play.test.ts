@@ -77,6 +77,31 @@ test("a clash, a royale and a bet in a room count, and taking money out never do
   expect(plays([func(join), [signedBy(ADA, inv(join)), signedBy(ADA, pays(ADA, clash, 7n * XLM))]])).toEqual([[ADA, 7n * XLM]]);
 });
 
+test("only the fight a call starts itself counts, not what lies beside it for somebody else", async () => {
+  const theirs = call(DEPLOYMENT.clash!, "open", [who(BO), xdr.ScVal.scvVoid(), xdr.ScVal.scvVoid(), amount(9n * XLM), num(1), num(1), xdr.ScVal.scvVoid()]);
+  // Testnet ignores an entry that the call doesn't need, so anybody can add one that Bo never signed.
+  const beside = signedBy(BO, inv(theirs, [pays(BO, DEPLOYMENT.clash!, 9n * XLM), pays(ADA, DEPLOYMENT.clash!, 9n * XLM)]));
+  const [f, auth] = open(ADA);
+  const send = plain(TESTNET.xlm, "transfer", [who(ADA), who(BO), amount(XLM)], ADA);
+  expect(playsOf(f, [beside, ...auth])).toEqual([{ who: ADA, stake: 2n * XLM }]);
+  expect(playsOf(send[0], [beside, ...send[1]])).toEqual([]);
+  const join = plain(DEPLOYMENT.clash!, "join", [num(9), who(ADA), xdr.ScVal.scvVoid()], ADA, 3n * XLM);
+  expect(playsOf(join[0], [beside, ...join[1]])).toEqual([{ who: ADA, stake: 3n * XLM }]);
+
+  const bo = await w.enter(BO);
+  await bo.client.act("play.limits", { fights: 1 });
+  for (let i = 0; i < 3; i++) expect(no([f, [beside, ...auth]])).toBeNull();
+  expect((await bo.client.limits()).fights.today).toBe(0);
+  expect(no(open(BO))).toBeNull(); // Bo's one fight is still there
+
+  // Nor does the house take Bo for a player: it is told only whose fight the call is.
+  const relay = new Relay(Keypair.random(), new rpc.Server("http://127.0.0.1:9", { allowHttp: true }), { now: async () => -1_000, start: async () => 1 });
+  const met: string[] = [];
+  relay.onPlayer = (a) => met.push(a);
+  for (const [g, entries] of [[f, auth], send] as Sent[]) await relay.handle({ func: g.toXDR("base64"), auth: [beside, ...entries].map((e) => e.toXDR("base64")) }, "1.1.1.1");
+  expect(met).toEqual([ADA]);
+}, 60_000);
+
 test("a quick bout counts like a fight, and taking it back or finishing it doesn't", () => {
   const id = "CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2";
   const n = nativeToScVal(3, { type: "u32" });

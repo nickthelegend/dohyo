@@ -151,10 +151,11 @@ only, so nobody has a reason to stake for them.
 
 ## Play limits
 
-A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.
+A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash or a quick bout, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.
 
 - A stricter limit counts at once. A looser one, or the end of a break, counts 24 hours after it was asked for.
 - The limits belong to the account, so a second browser meets the same ones. They outlast a restart.
+- What counts is the fight that the call itself starts, for the player it names. An entry for somebody else lying beside it counts for nobody.
 - The relay counts first and sends then, in one step of the database, so two requests at the same moment can't both be the last. It takes the count back only if the call surely failed. If nobody knows, it asks Stellar for the transaction, and the count stays until there is an answer.
 - If the database can't be read, whoever set a limit or a break is refused, and everybody else plays on. Who that is stands in `play-limits.json` next to the database, addresses only. Without that file too, nobody is refused and the log says `PLAY LIMITS ARE OFF`.
 - It isn't a lock on the account. See [SECURITY.md](../SECURITY.md).

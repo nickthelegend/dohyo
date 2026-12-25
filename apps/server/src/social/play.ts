@@ -9,7 +9,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Address, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { DEPLOYMENT, SOCIAL_LIMITS, TESTNET, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@dohyo/sdk";
+import { DEPLOYMENT, SOCIAL_LIMITS, TESTNET, credentialAddress, gameAt, playRefusal, type PlayLimits, type SocialActions } from "@dohyo/sdk";
 import { only, type Commit } from "./context.ts";
 import type { Db } from "./db.ts";
 import { refuse } from "./errors.ts";
@@ -57,26 +57,35 @@ function call(c: xdr.InvokeContractArgs): Call[] {
   return one.fn === "execute" && typeof contract === "string" && Array.isArray(args) ? [one, { contract, fn: String(fn), args }] : [one];
 }
 
-/** What a call would start, from what is signed: the call itself and everything under it. */
-export function playsOf(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Play[] {
+/**
+ * The fights that a call opens or joins, and whose they are. Only the call itself says so, not the entries that came
+ * with it: testnet ignores an entry the call doesn't need, so there can be one for somebody who never signed anything.
+ * No contract of ours starts a fight from inside another call.
+ */
+function startsOf(func: xdr.HostFunction) {
   if (func.type !== "hostFunctionTypeInvokeContract") return [];
+  return call(func.invokeContract).flatMap((c) => {
+    const start = STARTS[`${gameOf(c.contract)} ${c.fn}`];
+    const who = start && c.args[start.who];
+    return typeof who === "string" ? [{ c, start, who }] : [];
+  });
+}
+export const playersOf = (func: xdr.HostFunction) => startsOf(func).map((s) => s.who);
+
+/** What a call would start, and the most that its player's own entries let it take. */
+export function playsOf(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]): Play[] {
   const under = (i: xdr.SorobanAuthorizedInvocation): Call[] => [
     ...(i.function.type === "sorobanAuthorizedFunctionTypeContractFn" ? call(i.function.contractFn) : []),
     ...i.subInvocations.flatMap(under),
   ];
-  const signed = auth.flatMap((a) => under(a.rootInvocation));
-  const paid = (who: string) => signed.filter((c) => c.contract === TESTNET.xlm && c.fn === "transfer" && c.args[0] === who && typeof c.args[2] === "bigint").reduce((n, c) => n + (c.args[2] as bigint), 0n);
-  const out = new Map<string, Play>();
-  for (const c of [...call(func.invokeContract), ...signed]) {
-    const start = STARTS[`${gameOf(c.contract)} ${c.fn}`];
-    const who = start && c.args[start.who];
-    if (typeof who !== "string") continue;
+  return startsOf(func).flatMap(({ c, start, who }) => {
+    const signed = auth.filter((a) => credentialAddress(a) === who).flatMap((a) => under(a.rootInvocation));
+    const paid = signed.filter((s) => s.contract === TESTNET.xlm && s.fn === "transfer" && s.args[0] === who && typeof s.args[2] === "bigint").reduce((n, s) => n + (s.args[2] as bigint), 0n);
     const said = start.stake === undefined ? 0n : c.args[start.stake];
-    const stake = typeof said === "bigint" && said > paid(who) ? said : paid(who);
+    const stake = typeof said === "bigint" && said > paid ? said : paid;
     // A royale's maker who picks no coin pays nothing and isn't in it.
-    if (!(gameOf(c.contract) === "royale" && c.fn === "create" && stake === 0n)) out.set(who, { who, stake });
-  }
-  return [...out.values()];
+    return gameOf(c.contract) === "royale" && c.fn === "create" && stake === 0n ? [] : [{ who, stake }];
+  });
 }
 
 /* ------------------------------------------------ the limits */

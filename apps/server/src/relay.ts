@@ -12,7 +12,7 @@
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
 import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, xlmToStroops, type Named } from "@dohyo/sdk";
 import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
-import type { Answer } from "./social/play.ts";
+import { playersOf, type Answer } from "./social/play.ts";
 
 export interface RelayResult {
   success: boolean;
@@ -92,7 +92,7 @@ export class Relay {
   private readonly welcomed = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
   private readonly waiting = new Map<string, number>();
-  /** Told about every account whose call passes through here. */
+  /** Told about every account whose fight a call from here opens or joins. */
   onPlayer?: (address: string) => void;
   /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
   plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
@@ -135,10 +135,7 @@ export class Relay {
     const whose = named && namedBy(auth, named);
     if (named === undefined || (named && !whose)) return { success: false, error: "That isn't the name this was signed for. Nothing was sent.", code: "INVALID_PARAMS" };
     // Before it is sent: the house may see the new fight on chain sooner than this call returns.
-    for (const a of auth) {
-      const who = credentialAddress(a);
-      if (who) this.onPlayer?.(who);
-    }
+    for (const who of playersOf(func)) this.onPlayer?.(who);
     let entry: { bell: number; forBot?: boolean } | null = null;
     try {
       if (outdated(func)) return { success: false, error: OUTDATED, code: "OLD_CONTRACT" };
