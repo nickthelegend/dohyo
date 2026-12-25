@@ -29,5 +29,6 @@
 @media (min-width: 700px) {
   .tways { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .fight-card { margin: 0 28px 8px; padding: 12px 18px; }
+  .fight-pic:has(+ .fight-card) .stage { min-height: 308px; } /* In a low window the lines make room for the card, not the ring: below this the names cover the heads. */
 }
 @media (prefers-reduced-motion: reduce) { .tcard path.new { animation: none !important; } }
