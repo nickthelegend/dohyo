@@ -568,6 +568,11 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
   const spin = w.busy ? <span className="spinner" /> : null;
   // A squad that asks for a fight takes a bot as gladly as anybody else.
   const why = nameOf(names, c.creator).endsWith("(squad)") ? undefined : missed(c, ph, now, w.address);
+  const another = (
+    <Link className="btn lg" to="/play/clash">
+      {house?.ready ? `Fight ${RIVAL_BOT}` : "Fight"}
+    </Link>
+  );
   let main;
   if (canSettle)
     main = (
@@ -585,7 +590,7 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
       </>
     );
   else if (ph === "won" || ph === "draw" || ph === "void") main = <Rematch c={c} playing={playing} />;
-  else if (ph === "expired" && !canCancel) main = null;
+  else if (ph === "expired" && !youA) main = another;
   else if (ph === "expired")
     main = (
       <button className="btn lg" disabled={!!w.busy} onClick={cancel}>
@@ -621,16 +626,14 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
     main = playing ? (
       <CopyLink label="Copy link to watch" main />
     ) : (
-      <Link className="btn lg" to="/play/clash">
-        {house?.ready ? `Fight ${RIVAL_BOT}` : "Fight"}
-      </Link>
+      another
     );
   return (
     <section className="dock" aria-label="What you can do">
       {main}
-      {canCancel && ph !== "expired" && w.address && (
+      {canCancel && !why && !(ph === "expired" && youA) && w.address && (
         <button className="btn ghost" disabled={!!w.busy} onClick={cancel}>
-          {st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
+          {ph === "expired" ? <Fit desk="Send the stake back" phone="Send back" /> : st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
         </button>
       )}
       {mid}

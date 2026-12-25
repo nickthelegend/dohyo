@@ -1,8 +1,9 @@
 /** A friend who gets a link has four whole minutes, whenever it is sent, and the clock they see ends when a house bot may come. */
 import { describe, expect, it } from "vitest";
 import { FRIEND_LEAD, HOLD_UNTIL, JOIN_LEAD, RESOLUTION, closesAt, nextBoundary, personUntil, type Clash } from "@dohyo/sdk";
-import { LEAD, botComes, botsSit, insteadOf, leadFor, missed } from "../src/lib/corner";
-import { noteHouse } from "../src/lib/demo";
+import { LEAD, LINK_FOR, botComes, botsSit, insteadOf, leadFor, missed } from "../src/lib/corner";
+import { noteHouse, scriptedKind } from "../src/lib/demo";
+import scriptAccounts from "../../../deployments/script-accounts.json";
 import { wants } from "../../server/src/house";
 
 const GRID = 1_800_000_000; // a bell
@@ -68,6 +69,21 @@ describe("a friend who comes too late", () => {
     expect(missed(clash({ joiner: "JIN" }), "live", GRID, "EMI")).toBeUndefined(); // another person was faster
     expect(missed(clash({ creator: BOT, joiner: BOT }), "live", GRID, "EMI")).toBeUndefined(); // the bots among themselves
     expect(missed(clash(), "open", GRID, "EMI")).toBeUndefined();
+  });
+  it("is somebody else an hour after the bell: the line and its button are gone", () => {
+    expect(LINK_FOR).toBe(3_600);
+    for (const [c, ph, line] of [[taken, "won", "A bot took this corner."], [clash(), "expired", "Nobody joined in time."], [clash(), "cancelled", "Nobody joined in time."]] as const) {
+      expect(missed(c, ph, GRID + 3_600, "EMI")).toBe(line);
+      expect(missed(c, ph, GRID + 3_601, "EMI")).toBeUndefined();
+      expect(missed(c, ph, GRID + 86_400, "EMI")).toBeUndefined(); // a stranger's fight of yesterday, opened from the list
+      expect(missed(c, ph, GRID + 86_400)).toBeUndefined();
+    }
+  });
+  it("is never sent to one of our own script accounts, where nobody sits", () => {
+    const ours = Object.keys(scriptAccounts)[0]!;
+    expect(scriptedKind(ours)).not.toBeNull();
+    for (const ph of ["waiting", "live", "won"]) expect(missed({ ...taken, creator: ours }, ph, GRID, "EMI")).toBeUndefined();
+    for (const [ph, now] of [["expired", GRID], ["cancelled", GRID - 1], ["cancelled", GRID]] as const) expect(missed(clash({ creator: ours }), ph, now, "EMI")).toBeUndefined();
   });
   it("gets their own corner back, against whoever sent the link", () => {
     expect(insteadOf(clash())).toEqual({ mine: { ...up, up: false }, theirs: up, rival: "HARU" });

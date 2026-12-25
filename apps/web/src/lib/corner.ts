@@ -1,6 +1,6 @@
 /** An open corner: how long it is kept for a person, when a house bot takes it, and what a friend reads who comes too late. */
 import { FRIEND_LEAD, JOIN_LEAD, type Clash, type Royale } from "@dohyo/sdk";
-import { houseName } from "./demo";
+import { houseName, scriptedKind } from "./demo";
 import type { House } from "./server";
 
 /**
@@ -19,9 +19,14 @@ export const botComes = (house: Pick<House, "ready" | "maxStake"> | undefined, s
 /** The same for a royale: a seat is free, and one of our bots isn't sitting yet. */
 export const botsSit = (house: Pick<House, "ready" | "maxStake" | "bots"> | undefined, r: Pick<Royale, "stake" | "max_players" | "entries">) =>
   r.entries.length < r.max_players && botComes(house, r.stake) && !(house && house.bots.every((b) => r.entries.some((e) => e.player === b.address)));
-/** Why a friend who followed a link can't take the corner any more, in one line. Undefined for the two in it, and while it is open. */
+/** After its first bell a link may still be an hour old. Whoever comes later found the fight in a list, and the challenger has gone. */
+export const LINK_FOR = 3_600;
+/**
+ * Why a friend who followed a link can't take the corner any more, in one line. Undefined for the two in it, while it is
+ * open, for an account of our own scripts, which nobody sits at, and when the link is too old to have been a friend's.
+ */
 export function missed(c: Pick<Clash, "creator" | "joiner" | "invited" | "start_ts">, ph: string, now: number, me?: string | null): string | undefined {
-  if (me === c.creator || (me && me === c.joiner) || houseName(c.creator)) return undefined;
+  if (me === c.creator || (me && me === c.joiner) || scriptedKind(c.creator) || now > Number(c.start_ts) + LINK_FOR) return undefined;
   // Before the bell only the challenger can have ended it; after it the keeper sends the stake back.
   if (ph === "cancelled" && now < Number(c.start_ts)) return "They called it off.";
   if (ph === "expired" || ph === "cancelled") return "Nobody joined in time.";

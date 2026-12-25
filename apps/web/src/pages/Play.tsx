@@ -24,7 +24,7 @@ import { useAct } from "../components/join";
 import Squads from "./Squads";
 import QuickLobby from "./QuickLobby";
 import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
-import { LEAD, botsSit, insteadOf, leadFor } from "../lib/corner";
+import { LEAD, botsSit, insteadOf, leadFor, missed } from "../lib/corner";
 import { BET_LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
 import { useNowPrices, useOffer } from "../lib/prices";
@@ -140,8 +140,8 @@ function ClashLobby() {
   useEffect(() => {
     const c = old.data;
     if (!c) return;
-    // Somebody came too late for this one: their corner and whoever sent the link.
-    const late = instead && c.creator !== w.address ? insteadOf(c) : null;
+    // Somebody came too late for this one: their corner and whoever sent the link. An old link opens the usual desk.
+    const late = instead && missed(c, phaseOf(c, now), now, w.address) ? insteadOf(c) : null;
     const mine = late ? late.mine : c.joiner && c.joiner === w.address ? c.b : c.a;
     const theirs = late ? late.theirs : mine === c.a ? c.b : c.a;
     const foe = late ? late.rival : mine === c.a ? c.joiner : c.creator;
