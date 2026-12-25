@@ -578,7 +578,7 @@ export class Social {
     return this.x.play.start(func, auth);
   }
 
-  /** Told by the relay about a name that a passkey signed for together with a transaction, once testnet took it. */
+  /** Told by the relay about a name that a passkey signed for together with a transaction, once that has used the signature up. */
   named(address: string, n: Named, hash: string) {
     try {
       this.change(() => people.named(this.x, address, n, hash));

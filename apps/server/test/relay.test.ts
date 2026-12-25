@@ -1,6 +1,7 @@
-import { afterEach, describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { afterEach, describe, it, expect, vi } from "vitest";
 import { Address, Keypair, StrKey, xdr, nativeToScVal, hash } from "@stellar/stellar-sdk";
-import { DEPLOYED, DEPLOYMENT, TESTNET, WALLET_LIMIT, withName } from "@dohyo/sdk";
+import { DEPLOYED, DEPLOYMENT, TESTNET, WALLET_LIMIT, type Named } from "@dohyo/sdk";
 import { Allowance, FASTER, Relay, refusal, visitorOf, type RelayResult } from "../src/relay.ts";
 
 const invoke = (contract: string, fn = "bet") =>
@@ -68,28 +69,45 @@ describe("a call that somebody else was faster with", () => {
 });
 
 describe("a name that comes with a call", () => {
-  const who = randomContract();
-  const haru = { name: "Haru", salt: "00112233445566778899aabbccddeeff" };
-  const pay = invoke(TESTNET.xlm, "transfer");
+  // A real transaction on testnet: `signer` sends 1 test XLM, and beside their entry lies one for `other` that nobody signed.
+  const real = JSON.parse(readFileSync(new URL("../../../packages/sdk/test/fixtures/extra-entry.json", import.meta.url), "utf8")) as Record<"signer" | "other" | "func" | "meta", string> & Record<"haru" | "taken", Named> & { auth: string[] };
+  const { signer, haru, taken } = real;
+  const changes = xdr.TransactionMeta.fromXDR(real.meta, "base64");
   /** What the relay answers, and the names it passed on, when testnet says this about the call. */
-  const send = async (named: unknown, said: RelayResult = { success: true, data: { hash: "abc", status: "SUCCESS" } }) => {
+  const send = async (named: unknown, said: RelayResult = { success: true, data: { hash: "abc", status: "SUCCESS" } }, meta: xdr.TransactionMeta | undefined = changes) => {
     const relay = new Relay(Keypair.random(), undefined, { now: async () => 0, start: async () => null });
     const told: unknown[] = [];
     let sent = 0;
     relay.named = (...x) => told.push(x);
-    Object.assign(relay, { submit: async () => (sent++, { result: said, resent: true }) });
-    const auth = [withName(addressAuth(who, pay), who, haru)!.toXDR("base64")];
-    return { r: await relay.handle({ func: pay.toXDR("base64"), auth, ...(named === undefined ? {} : { named }) }, "1.1.1.1"), told, sent };
+    const submit = async (_op: unknown, _visitor: unknown, _entry: unknown, changed?: (m: xdr.TransactionMeta) => void) => {
+      sent++;
+      if (said.success) changed?.(meta as xdr.TransactionMeta);
+      return { result: said, resent: true };
+    };
+    Object.assign(relay, { submit });
+    return { r: await relay.handle({ func: real.func, auth: real.auth, ...(named === undefined ? {} : { named }) }, "1.1.1.1"), told, sent };
   };
+  afterEach(() => void vi.restoreAllMocks());
+
   it("is passed on with the account that signed for it, once the call is through", async () => {
-    expect(await send(haru)).toMatchObject({ r: { success: true }, told: [[who, haru, "abc"]], sent: 1 });
+    expect(await send(haru)).toMatchObject({ r: { success: true }, told: [[signer, haru, "abc"]], sent: 1 });
     expect(await send(undefined)).toMatchObject({ r: { success: true }, told: [], sent: 1 });
   });
-  it("isn't when testnet refused the call, or nobody knows yet: then nobody has checked the signature", async () => {
+  it("isn't when the entry was only laid beside the call: testnet didn't look at it, and the call is through all the same", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await send(taken)).toEqual({ r: { success: true, data: { hash: "abc", status: "SUCCESS" } }, told: [], sent: 1 });
+    expect(log).not.toHaveBeenCalled();
+  });
+  it("isn't when what the call changed can't be read, and the log says so", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    expect(await send(haru, undefined, xdr.TransactionMeta.operations([]))).toMatchObject({ r: { success: true }, told: [], sent: 1 });
+    expect(log).toHaveBeenCalledWith(expect.stringMatching(/no name kept for G\w+: abc went through, but .*can't be read/));
+  });
+  it("isn't when testnet refused the call, or nobody knows yet", async () => {
     expect(await send(haru, { success: false, code: "ONCHAIN_FAILED", data: { hash: "abc", status: "FAILED" } })).toMatchObject({ r: { success: false }, told: [] });
     expect(await send(haru, { success: false, code: "UNCONFIRMED", data: { hash: "abc", status: "UNKNOWN" } })).toMatchObject({ r: { success: false }, told: [] });
   });
-  it("is refused before anything is sent when the signature was made for another one", async () => {
+  it("is refused before anything is sent when no entry was made for it", async () => {
     for (const other of [{ ...haru, name: "Emi" }, { ...haru, salt: "ff".repeat(16) }, { name: "Haru" }, "Haru", null])
       expect(await send(other)).toMatchObject({ r: { success: false, code: "INVALID_PARAMS", error: "That isn't the name this was signed for. Nothing was sent." }, told: [], sent: 0 });
   });

@@ -10,7 +10,7 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, xlmToStroops, type Named } from "@dohyo/sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, usedName, xlmToStroops, type Named } from "@dohyo/sdk";
 import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
 import { playersOf, type Answer } from "./social/play.ts";
 
@@ -96,7 +96,7 @@ export class Relay {
   onPlayer?: (address: string) => void;
   /** Players' own limits: counts what a call starts before it is paid for, or says why this app won't start it. */
   plays?: (func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[]) => Answer;
-  /** Told the name that an account signed for together with a call, once testnet has accepted that call. */
+  /** Told the name that an account signed for together with a call, once that call has used the signature up. */
   named?: (address: string, named: Named, hash: string) => void;
   /** Why this visitor has sent, or made accounts, too often for now. */
   often?: (what: "send" | "account", visitor: string) => string | null;
@@ -155,12 +155,22 @@ export class Relay {
     // Last, because it counts: from here on the call is sent, or its count is given back.
     const play = this.plays?.(func, auth);
     if (play && "no" in play) return { success: false, error: play.no, code: "PLAY_LIMIT" };
-    const r = await this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry);
+    let meta: xdr.TransactionMeta | undefined;
+    const r = await this.sponsor(Operation.invokeHostFunction({ func, auth }), visitor, entry, (m) => (meta = m));
     if (r.code === "UNCONFIRMED") play?.unsure(r.data!.hash);
     else if (!r.success) play?.undo();
-    // Only now is it known that the account signed: testnet checked it, and nobody can use that signature again.
-    else if (named && whose) this.named?.(whose, named, r.data!.hash);
+    else if (named && whose && this.signed(meta, whose, named, r.data!.hash)) this.named?.(whose, named, r.data!.hash);
     return r;
+  }
+
+  /** Whether the call that went through needed this account's signature, so that testnet checked it. If that can't be read, no. */
+  private signed(meta: xdr.TransactionMeta | undefined, who: string, named: Named, hash: string): boolean {
+    try {
+      return usedName(meta, who, named);
+    } catch (e) {
+      console.error(`[relay] no name kept for ${who}: ${hash} went through, but ${(e as Error).message}`);
+      return false;
+    }
   }
 
   /** A few test XLM for a new account, once, when Friendbot can't give it any. They come out of the visitor's allowance too. */
@@ -192,8 +202,11 @@ export class Relay {
     return why ? { success: false, error: why, code: "SLOW_DOWN" } : null;
   }
 
-  /** Pays for one contract call out of a visitor's allowance. An `entry` into a fight isn't paid for once its bell is too close. */
-  sponsor(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null = null): Promise<RelayResult> {
+  /**
+   * Pays for one contract call out of a visitor's allowance. An `entry` into a fight isn't paid for once its bell is too
+   * close. `changed` is given what the call changed in the ledger, if it went through.
+   */
+  sponsor(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null = null, changed?: (meta: xdr.TransactionMeta) => void): Promise<RelayResult> {
     this.waiting.set(visitor, (this.waiting.get(visitor) ?? 0) + 1);
     const gone = () => {
       const n = this.waiting.get(visitor)! - 1;
@@ -201,17 +214,17 @@ export class Relay {
       else this.waiting.delete(visitor);
     };
     return this.serial(async () => {
-      const first = await this.submit(op, visitor, entry);
+      const first = await this.submit(op, visitor, entry, changed);
       // Two fights opened in the same ledger want the same number, and the second fails. Its signatures are still
       // unspent, so simulating again with the next number is safe and saves the player a second passkey prompt.
       // A call that failed over its rent has had its second try already, inside `pay`.
       if (first.result.data?.status !== "FAILED" || first.resent) return first.result;
-      const second = await this.submit(op, visitor, entry);
+      const second = await this.submit(op, visitor, entry, changed);
       return second.result.data?.status === "FAILED" && !second.resent ? { ...second.result, error: FASTER } : second.result;
     }).finally(gone);
   }
 
-  private async submit(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null): Promise<{ result: RelayResult; resent?: boolean }> {
+  private async submit(op: xdr.Operation, visitor: string, entry: { bell: number; forBot?: boolean } | null, changed?: (meta: xdr.TransactionMeta) => void): Promise<{ result: RelayResult; resent?: boolean }> {
     const make = async () => {
       // Again when its turn comes, and before every new try: it may have waited behind other calls.
       const late = entry && tooClose(entry, await this.bells.now());
@@ -228,6 +241,7 @@ export class Relay {
     try {
       const { hash, got, resent } = await pay(this.server, this.kp, make, { onTopUp: (busy) => (this.toppingUp = busy), onCharged: (fee) => this.allowance.add(visitor, fee) });
       if (got.status !== rpc.Api.GetTransactionStatus.SUCCESS) return { result: { success: false, error: `transaction ${got.status}: ${hash}`, code: "ONCHAIN_FAILED", data: { hash, status: got.status } }, resent };
+      changed?.(got.resultMetaXdr);
       return { result: { success: true, data: { hash, status: "SUCCESS", ledger: got.ledger } } };
     } catch (e) {
       // It may still land, so it must not be sent a second time as a new transaction.

@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { Keypair, authorizeEntry, xdr } from "@stellar/stellar-sdk";
-import { TESTNET, credentialAddress, isNamed, nameNonce, namedBy, signedByServer, webAuthEntry, withName } from "../../src/index.js";
+import { TESTNET, credentialAddress, isNamed, nameNonce, namedBy, signedByServer, usedName, webAuthEntry, withName } from "../../src/index.js";
 
 const SALT = "00112233445566778899aabbccddeeff";
 const ACCOUNT = "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6";
@@ -41,4 +42,18 @@ test("a signature made for one name is worth nothing with another", async () => 
 test("only a name and a salt are taken", () => {
   expect(isNamed({ name: "Haru", salt: SALT })).toBe(true);
   for (const n of [null, "Haru", {}, { name: "Haru" }, { name: 5, salt: SALT }, { name: "Haru", salt: "zz" }, { name: "Haru", salt: SALT, more: 1 }, { name: "x".repeat(201), salt: SALT }]) expect(isNamed(n)).toBe(false);
+});
+
+test("an entry that the call didn't need gives nobody a name, though testnet took the call", () => {
+  // A real transaction: `signer` sends 1 test XLM, and beside their entry lies one for `other` that nobody signed.
+  const real = JSON.parse(readFileSync(new URL("../fixtures/extra-entry.json", import.meta.url), "utf8")) as Record<"signer" | "other" | "meta", string> & Record<"haru" | "taken", { name: string; salt: string }> & { auth: string[] };
+  const auth = real.auth.map((e) => xdr.SorobanAuthorizationEntry.fromXDR(e, "base64"));
+  const meta = xdr.TransactionMeta.fromXDR(real.meta, "base64");
+  expect([namedBy(auth, real.haru), namedBy(auth, real.taken)]).toEqual([real.signer, real.other]); // both were sent
+  expect(usedName(meta, real.signer, real.haru)).toBe(true);
+  expect(usedName(meta, real.other, real.taken)).toBe(false);
+  expect(usedName(meta, real.signer, real.taken)).toBe(false);
+  expect(usedName(meta, real.other, real.haru)).toBe(false);
+  expect(() => usedName(undefined, real.signer, real.haru)).toThrow("can't be read (nothing came)");
+  expect(() => usedName(xdr.TransactionMeta.operations([]), real.signer, real.haru)).toThrow("can't be read");
 });

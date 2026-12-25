@@ -38,7 +38,8 @@ A new player picks a name and fights, without opening the chat, so there is no s
 
 1. The passkey signs the first transaction's authorization entry, and with it the entry's nonce, a number that may be freely chosen. The page takes the first eight bytes of a hash of the network, the account, a random salt and the name (`nameNonce` in [`named.ts`](../packages/sdk/src/named.ts)).
 2. The page sends the name and the salt along with the call. If they don't make that nonce, our relay sends nothing.
-3. Testnet checks the signature. Only when it has accepted the call does the server keep the name, by the same rules as in the chat, and only for an account that hasn't signed for one yet.
+3. Testnet checks a signature only when the call needs it. An entry that nobody asked for may lie beside it, unsigned, and the call goes through all the same ([one did](https://stellar.expert/explorer/testnet/tx/ae4b07feeb5cd583cfb4f85126bbeda676ec4eec43aa29c5645a609ce5295861)). What a checked signature leaves behind is its nonce, as a new entry in the ledger. So once the call is through, the server reads what this transaction changed (`usedName`), and keeps the name only if the nonce made from it was used up there, by this account. If that can't be read, it keeps none, and the page offers the name again with the next signature.
+4. From there the rules are those of the chat, and a name is only kept for an account that hasn't signed for one yet.
 
 No contract knows about it. If somebody else has the name by then, the player keeps none and the page says so.
 
