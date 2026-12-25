@@ -9,6 +9,7 @@ import { Agon, TESTNET, fetchRound, fromWire, roundAt, sendWithKeypair, server, 
 import { House } from "../../src/house.ts";
 import { ensureFunded } from "../../src/keys.ts";
 import { QuickBouts, onTestnet } from "../../src/quick.ts";
+import { ours } from "./script-account.ts";
 
 /** Half an XLM. */
 const STAKE = 5_000_000n;
@@ -22,6 +23,8 @@ const until = async (what: string, is: () => boolean, seconds: number) => {
 
 test("a player opens a quick bout, and it is answered and paid without another click", async () => {
   const [me, finisher, ...bots] = Array.from({ length: 5 }, () => Keypair.random());
+  // The public page shows this bout too, so they are on the list of our own accounts before they do anything.
+  for (const k of [me!, finisher!, ...bots]) ours(k.publicKey());
   await Promise.all([me!, finisher!, ...bots].map((k) => ensureFunded(k)));
   const house = new House({ TALOS: bots[0]!, MILON: bots[1]!, ATALANTA: bots[2]! });
   house.ready = true; // the other modes stay off
