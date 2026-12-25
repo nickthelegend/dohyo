@@ -4,22 +4,22 @@
  * scored first, because afterwards they can't be. It pays from a throwaway friendbot account, so it needs no keys, and
  * gets that account more test XLM if storage is dear that day.
  *
- *   pnpm close:season            do it
- *   pnpm close:season --look     say what it would do, and send nothing
- *   pnpm close:season --look --running   the same for the week that is still running
+ *   pnpm close:season            say what it would do, and send nothing
+ *   pnpm close:season --running  the same for the week that is still running
+ *   pnpm close:season --close    do it: pay out and close
  *   ... --set two                the Season contract of that set, instead of the one that keeps the week
  */
 import { Agon, DEPLOYED, SEASON, fightSet, resultOf, seasonSet, sendWithKeypair, statusOf, stroopsToXlm, type SeasonStanding } from "../packages/sdk/dist/index.js";
 import { SCRIPTED, scriptedKind } from "../apps/web/src/lib/demo.ts";
 import { ownAccount } from "./accounts.ts";
+import { seasonArgs } from "./season-args.ts";
 
-const look = process.argv.includes("--look");
-const named = process.argv.includes("--set") ? process.argv[process.argv.indexOf("--set") + 1] : undefined;
+const { close, running, set: named } = seasonArgs(process.argv.slice(2));
 if (named && !DEPLOYED.sets[named]) throw new Error(`There is no set "${named}". There is ${Object.keys(DEPLOYED.sets).join(" and ")}.`);
 
 const all = new Agon();
 const last = (await all.season.season()) - 1n;
-const week = look && process.argv.includes("--running") ? last + 1n : last;
+const week = running ? last + 1n : last;
 const set = named ? DEPLOYED.sets[named] : seasonSet(week);
 const read = new Agon(undefined, set).season;
 /** Our own scripts' accounts are marked here as they are in the app. */
@@ -55,10 +55,10 @@ const s = await read.summary(week);
 const now = BigInt(Math.floor(Date.now() / 1000));
 if (s.closed_at) {
   console.log(`Season ${week} was closed on ${at(s.closed_at)}. Paid:\n  ${s.paid.map((p) => `${who(p.who)} ${stroopsToXlm(p.amount)} XLM`).join("\n  ") || "nobody"}`);
-} else if (look) {
+} else if (!close) {
   const m = await missing();
   console.log(`Season ${week} on ${set.season}\nPot: ${stroopsToXlm(s.pot)} XLM. It can be closed from ${at(s.closes_at)}.\nIf it closed as it is now:\n  ${pays(s.pot, await read.board(week))}`);
-  console.log(`Not settled yet: ${list(m.unsettled)}. Royales still running: ${list(m.running)}.\nNot scored yet: fights ${list(m.clashes)}; royales ${list(m.royales)}.\nNothing was sent.`);
+  console.log(`Not settled yet: ${list(m.unsettled)}. Royales still running: ${list(m.running)}.\nNot scored yet: fights ${list(m.clashes)}; royales ${list(m.royales)}.\nNothing was sent.${now >= s.closes_at ? " To pay out and close: pnpm close:season --close" : ""}`);
 } else if (now < s.closes_at) console.log(`Season ${week} can be closed from ${at(s.closes_at)}. Nothing was sent.`);
 else if (!s.pot && !(await read.board(week)).length) console.log(`Season ${week} had no pot and nobody on the board. This one can be closed from ${at((await read.summary(week + 1n)).closes_at)}.`);
 else {

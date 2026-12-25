@@ -27,7 +27,7 @@ if (Number(await agon.clash.count()) >= first) throw new Error(`There are fights
 
 // The season before this one has to be paid by its own contract first.
 const last = await agon.season.summary(BigInt(season - 1));
-if (!last.closed_at && (last.pot || (await agon.season.board(BigInt(season - 1))).length)) throw new Error(`Season ${season - 1} isn't closed yet. Run pnpm close:season first.`);
+if (!last.closed_at && (last.pot || (await agon.season.board(BigInt(season - 1))).length)) throw new Error(`Season ${season - 1} isn't closed yet. Run pnpm close:season --close first.`);
 
 const done = d.pending?.[name] ?? {};
 if (done.firstSeason && done.firstSeason !== season) throw new Error(`This deployment was begun in season ${done.firstSeason}. Take "${name}" out of "pending" in deployments/testnet.json and begin again.`);
