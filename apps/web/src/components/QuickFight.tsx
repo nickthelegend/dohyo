@@ -5,7 +5,8 @@ import { Link } from "react-router-dom";
 import { RESOLUTION, nextBoundary } from "@dohyo/sdk";
 import { useNow } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";
-import { LEAD, sideOf, useOpenClash } from "../lib/fight";
+import { leadFor } from "../lib/corner";
+import { sideOf, useOpenClash } from "../lib/fight";
 import { plainName } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { useHouse } from "./common";
@@ -23,7 +24,7 @@ export function QuickFight() {
   const [up, setUp] = useState(true);
   const [stake, setStake] = useState(2);
   const talos = house?.ready ? house.bots.find((b) => b.name === CAST.rival) : undefined;
-  const start = nextBoundary(LEAD, now);
+  const start = nextBoundary(leadFor(talos?.address), now);
   const offer = useOffer();
   const still = !offer.ok(sym, null, 1);
   const go = async () => {

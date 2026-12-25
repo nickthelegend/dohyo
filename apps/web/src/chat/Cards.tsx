@@ -5,18 +5,19 @@
 import { ART } from "../art";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { closesAt, canAccept, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@dohyo/sdk";
+import { closesAt, canAccept, personUntil, stroopsToXlm, type BetCard, type Card, type CardSide, type ClashCard, type PartyCard, type RoyaleCard, type SquadCard, type VoteCard } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { useNow, usePoll, clock } from "../lib/hooks";
 import { agon } from "../lib/arena";
+import { botComes } from "../lib/corner";
 import { sideOf } from "../lib/fight";
 import { isLate } from "../lib/late";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
 import { cosign, loadSquad, type Proposal } from "../lib/squad";
 import { useStore, useTalk } from "../lib/social";
-import { TxLink } from "../components/common";
+import { TxLink, useHouse } from "../components/common";
 import { useAct } from "../components/join";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { pushOf } from "../components/Push";
@@ -59,6 +60,8 @@ function Clash({ c }: { c: ClashCard }) {
   const race = useRace(chain.data, now);
   const over = c.status === "Settled" || c.status === "Refunded";
   const open = c.status === "Open" && now < closesAt(c.startTs);
+  const { house } = useHouse();
+  const free = personUntil(c.startTs, botComes(house, BigInt(c.stake), c.invited)) - now;
   const final = (s: CardSide) => (s.score === undefined ? null : Number(s.score) / 1e7);
   const [a, b] = over ? [final(c.a), final(c.b)] : live ? [race.aNow, race.bNow] : [undefined, undefined];
   const share = typeof a === "number" && typeof b === "number" ? 50 + pushOf(a, b) * 42 : 50;
@@ -90,7 +93,7 @@ function Clash({ c }: { c: ClashCard }) {
           ) : over ? (
             c.winner ? "Over" : "Stakes went back"
           ) : open ? (
-            `Closes in ${clock(closesAt(c.startTs) - now)}`
+            free > 0 ? `Open for ${clock(free)}` : "A bot steps in"
           ) : now < c.startTs && c.status === "Matched" ? (
             `Bell in ${clock(c.startTs - now)}`
           ) : (

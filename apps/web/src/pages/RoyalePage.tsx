@@ -6,13 +6,14 @@
 import { ART, pairOf } from "../art";
 import { useState, type CSSProperties } from "react";
 import { Link, useParams } from "react-router-dom";
-import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@dohyo/sdk";
+import { contractFor, PRODUCT, RESOLUTION, TESTNET, closesAt, personUntil, UNDEALT, fetchRound, uncompressG1, statusOf, stroopsToXlm, type Royale, type Entry } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api } from "../lib/server";
 import { usePoll, useNow, clock, useMedia } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useNames } from "../components/common";
+import { bare, ContractLink, ErrorBox, KindTag, Loading, SignNote, nameOf, useHouse, useNames } from "../components/common";
+import { botsSit } from "../lib/corner";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Name } from "../components/Fit";
@@ -64,6 +65,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const alive = r.entries.filter((e) => e.out_round === 0);
   const mine = r.entries.find((e) => e.player === w.address);
   const kind = kindOfAll(r.entries.map((e) => e.player));
+  const { house } = useHouse();
   const joining = st === "Open" && now < closesAt(start);
   const seats: (Entry | null)[] = joining ? [...r.entries, ...Array<null>(Math.max(0, r.max_players - r.entries.length)).fill(null)] : byPlace(r);
   const run = (what: "start" | "advance") =>
@@ -84,9 +86,13 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   // What should have happened by now and hasn't: the deal, or the next knockout.
   const due = st === "Open" ? start : nextKo;
   const late = (canStart || canAdvance) && isLate(due, now);
-  const line = joining ? (
+  // One clock for a friend and for the host: until our bots may sit down, or, if none come, until joining closes.
+  const free = personUntil(start, botsSit(house, r)) - now;
+  const line = joining && free <= 0 ? (
+    "Bots are sitting down"
+  ) : joining ? (
     <>
-      Joining closes in <b className="num">{clock(closesAt(start) - now)}</b>
+      Open for <b className="num">{clock(free)}</b>
     </>
   ) : st === "Open" && now < start ? (
     <>

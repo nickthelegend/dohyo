@@ -92,7 +92,7 @@ export const api = {
   fightCounts: () => j<{ others: number; bots: number; newest: string[][] }>("/fights"),
   /** One account's fights, or everybody's but the bots' own. */
   fights: (who?: string) => j<FightCopy[]>(`/fights/list${who ? `?who=${who}` : ""}`),
-  /** Keeps a fresh clash or royale for a friend: the house waits until 40 s before it closes. */
+  /** Keeps a fresh clash or royale for a friend: the house waits until HOLD_UNTIL before it closes. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
   quick: () => j<QuickList>("/quick"),
   /** The same for a quick bout, which our bots would otherwise take at once. */

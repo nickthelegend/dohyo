@@ -5,12 +5,8 @@ import { agon } from "./arena";
 import { api } from "./server";
 import { useWallet } from "./wallet";
 import { mayPlay } from "./limits";
+import { LEAD, leadFor } from "./corner";
 
-/**
- * The next bell a fight can still take. Ten seconds for a passkey tap and the ledger it lands in, twenty for Talos, who
- * took at most fifteen in 22 fights (TESTING.md).
- */
-export const LEAD = JOIN_LEAD + 30;
 /** A bet in a room stops a moment before the house does, so an empty side can still get its answer. */
 export const BET_LEAD = JOIN_LEAD + 20;
 
@@ -42,7 +38,7 @@ export function useOpenClash(stay = false) {
   return async (t: Terms, who = w.address) => {
     if (!who) throw new Error("Make your passkey account first.");
     await mayPlay(xlmToStroops(t.stake));
-    const tx = await agon.clash.open({ creator: who, a: t.a, b: t.b, stake: xlmToStroops(t.stake), startTs: nextBoundary(LEAD), rounds: t.rounds, invited: t.invited });
+    const tx = await agon.clash.open({ creator: who, a: t.a, b: t.b, stake: xlmToStroops(t.stake), startTs: nextBoundary(leadFor(t.invited)), rounds: t.rounds, invited: t.invited });
     // Told before it opens, or a house bot would take the friend's corner within seconds.
     const expected = BigInt(resultOf<bigint>(tx));
     if (t.hold) await api.hold("clash", expected).catch(() => undefined);

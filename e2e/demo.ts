@@ -242,7 +242,7 @@ async function main() {
   // ---------------- Outcomes ----------------
   if (clashPath) {
     await ada.page.goto(`${WEB}${clashPath}`);
-    await waitText(ada.page, /paid out|pot to \w|Dead heat|No price/, 15 * 60_000, ".stage");
+    await waitText(ada.page, /paid out|pot to \w|Dead heat|No price/, 21 * 60_000, ".stage");
     log("Ada", "clash settled", (await ada.page.locator(".stage").innerText()).replace(/\s+/g, " ").slice(0, 200));
   }
   if (only.has("room")) {

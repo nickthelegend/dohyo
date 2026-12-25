@@ -21,7 +21,7 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, HOLD_UNTIL, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type QuickBout, type Royale, type Side, type Tx,
 } from "@dohyo/sdk";
 import { ensureFunded, type Keys } from "./keys.ts";
@@ -36,8 +36,6 @@ const JOIN_MARGIN = 8;
 /** How many fights one visitor can keep from the house at once, and for how long. */
 export const MOST_HELD = 10;
 const HELD_FOR = 3_600_000;
-/** A fight held for a friend goes to the house this many seconds before it closes. */
-const HOLD_UNTIL = 40;
 /** Exhibitions stop when no browser has asked for the arena for this long. */
 const IDLE_MS = 10 * 60_000;
 /** Around the clock, the bots fight each other only while each of the two can spend this much. */

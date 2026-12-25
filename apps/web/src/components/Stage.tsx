@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Link } from "react-router-dom";
-import { closesAt, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@dohyo/sdk";
+import { personUntil, stroopsToXlm, techniqueBy, type Clash, type ClashCard, type Side, type SquadBrief } from "@dohyo/sdk";
 import { useReducedMotion } from "motion/react";
 import { feel } from "../lib/feel";
 import { brief, nameIn } from "../lib/fit";
@@ -15,7 +15,8 @@ import type { Race } from "../lib/live";
 import type { pairOf } from "../fighters";
 import { leadIn, stanceOf, type BoutFacts } from "../bout/facts";
 import { Ring, Tug, type RingHandle } from "../bout/Ring";
-import { KindTag, bare, nameOf, useNames } from "./common";
+import { KindTag, bare, nameOf, useHouse, useNames } from "./common";
+import { botComes } from "../lib/corner";
 import { SideText } from "./clash-bits";
 import { CoinToken, LiveDot } from "./ui";
 import { m } from "./motion";
@@ -23,8 +24,8 @@ import { Keys } from "./war";
 import { Crest } from "../chat/crest";
 import { Fit, Name } from "./Fit";
 
-const STATE: Partial<Record<Phase, string>> = { open: "until it closes", waiting: "to the bell", live: "Live" };
-const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", expired: "No rival", cancelled: "Called off" };
+const STATE: Partial<Record<Phase, string>> = { waiting: "to the bell", live: "Live" };
+const WORD: Partial<Record<Phase, string>> = { settling: "Bell!", draw: "Dead heat", void: "No price", open: "A bot steps in", expired: "No rival", cancelled: "Called off" };
 
 export function Fighter({ side, coin, who, name, corner, out, tag, squad }: { squad?: SquadBrief; side?: Side; /** A coin nobody calls up or down. */ coin?: string; who?: string | null; name: string; corner: "a" | "b"; out: boolean; tag: boolean }) {
   return (
@@ -81,12 +82,14 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
   const names = useNames();
   const still = useReducedMotion();
   const ph = phaseOf(c, now);
+  const { house } = useHouse();
+  const bots = botComes(house, c.stake, c.invited);
   const [start, end] = [Number(c.start_ts), clashEnd(c)];
   const { aNow: a, bNow: b } = race;
   const ahead = ph === "won" ? (c.winner === c.creator ? "a" : "b") : ph === "draw" || ph === "void" || a === null || b === null || a === b ? null : a > b ? "a" : "b";
   const decided = ph === "won" || (sure && ph === "settling" && !!ahead);
   const winner = decided ? (ahead === "a" ? c.creator : c.joiner) : null;
-  const left = ph === "live" ? end - now : ph === "open" ? closesAt(c.start_ts) - now : ph === "waiting" ? start - now : 0;
+  const left = ph === "live" ? end - now : ph === "open" ? personUntil(c.start_ts, bots) - now : ph === "waiting" ? start - now : 0;
   const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM pot`;
   const playing = !!you && (you === c.creator || you === c.joiner);
   const lost = playing && !!winner && winner !== you;
@@ -150,7 +153,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
           <Fighter squad={war?.a} side={c.a} who={c.creator} name={nameA} corner="a" out={decided && ahead === "b"} tag={!kind} />
           <div className="st-mid">
             {left > 0 ? (
-              <b className={`st-clock num ${ph === "live" && left <= 10 ? "hot" : ""}`} role="timer" aria-label={`${ph === "live" ? "Final bell" : ph === "open" ? "Closes" : "Bell"} in ${clock(left)}`}>
+              <b className={`st-clock num ${ph === "live" && left <= 10 ? "hot" : ""}`} role="timer" aria-label={`${ph === "live" ? "Final bell in" : ph === "open" ? "Open for" : "Bell in"} ${clock(left)}`}>
                 {clock(left)}
               </b>
             ) : winner ? (
@@ -163,10 +166,10 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
             <span className={`st-pot num ${winner || left > 0 ? "" : "plain"}`} role="status">
               {left > 0 && (
                 <i>
-                  {again ? "Replay" : <>{ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : STATE[ph]}</>}
+                  {again ? "Replay" : <>{ph === "live" && <LiveDot />} {ph === "live" && !feed ? "No live price" : ph === "open" ? (bots ? "until a bot steps in" : "until it closes") : STATE[ph]}</>}
                 </i>
               )}
-              {left > 0 ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(called(winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
+              {left > 0 || ph === "open" ? pot : winner && ph === "won" && !lost ? `${pot.replace(" pot", "")} paid out` : winner ? `${pot} ${ph !== "won" ? "on its way" : lost ? `to ${brief(called(winner))}` : ""}`.trim() : ph !== "settling" ? "Both stakes went back" : now - end < 30 ? `Reflector's price in ~${30 - Math.max(0, now - end)}s` : "Waiting for Reflector's price"}
               {kind && <span className="chip-tag">{kind}</span>}
             </span>
             {way && <b className="st-way">{way.en}</b>}

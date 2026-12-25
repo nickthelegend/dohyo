@@ -471,6 +471,15 @@ export class Agon {
 export const JOIN_LEAD = 240;
 /** When a fight, a royale or a room round whose opening bell is at `startTs` stops taking anybody. */
 export const closesAt = (startTs: number | bigint): number => Number(startTs) - JOIN_LEAD;
+/** A corner or a seat that is kept for a friend goes to a house bot this many seconds before joining closes. */
+export const HOLD_UNTIL = 40;
+/**
+ * How far away the first bell of a fight or a royale for friends is, at least: half a minute for the opener's passkey and
+ * the ledger it lands in, four whole minutes for the friend, then a house bot may come, then joining closes.
+ */
+export const FRIEND_LEAD = 30 + 240 + HOLD_UNTIL + JOIN_LEAD;
+/** Until when a corner or a seat is there for a person: until a house bot may take it, or, if none may, until joining closes. */
+export const personUntil = (startTs: number | bigint, bots: boolean): number => closesAt(startTs) - (bots ? HOLD_UNTIL : 0);
 /** The room round that still takes bets: the next lock at least `leadSeconds` away. */
 export const openRound = (period: number, nowSec = Math.floor(Date.now() / 1000), leadSeconds = JOIN_LEAD): number => Math.ceil((nowSec + leadSeconds) / period) * period;
 

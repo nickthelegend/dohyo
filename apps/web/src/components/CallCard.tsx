@@ -4,18 +4,19 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { canAccept, closesAt, stroopsToXlm, type BetCard, type ClashCard, type Post } from "@dohyo/sdk";
+import { canAccept, personUntil, stroopsToXlm, type BetCard, type ClashCard, type Post } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { clock, useNow } from "../lib/hooks";
 import { agon, phaseOf } from "../lib/arena";
 import { useClashOf } from "../lib/calls";
 import { isLate } from "../lib/late";
+import { botComes } from "../lib/corner";
 import { sideOf } from "../lib/fight";
 import { useRace } from "../lib/live";
 import { store, useTalk } from "../lib/social";
 import { social } from "../lib/social-client";
-import { KindTag, bare, nameOf, useNames } from "./common";
+import { KindTag, bare, nameOf, useHouse, useNames } from "./common";
 import { useAct } from "./join";
 import { Icon } from "../chat/Message";
 import { PriceChart } from "./PriceChart";
@@ -77,6 +78,8 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
   const each = `${stroopsToXlm(BigInt(c.stake), 0)} XLM`;
   const pot = `${stroopsToXlm(BigInt(c.stake) * 2n, 0)} XLM`;
   const open = ph === "open";
+  const { house } = useHouse();
+  const free = personUntil(c.startTs, botComes(house, BigInt(c.stake), c.invited)) - now;
   const take = act(async (who) => {
     await mayPlay(BigInt(c.stake));
     const side = c.b.symbol ? sideOf(c.b.symbol, c.b.up) : sideOf(c.a.symbol, !c.a.up);
@@ -85,9 +88,13 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
   });
   const state =
     ph === "open" ? (
-      <>
-        <b>{clock(closesAt(c.startTs) - now)}</b> to take it
-      </>
+      free > 0 ? (
+        <>
+          <b>{clock(free)}</b> to take it
+        </>
+      ) : (
+        "A bot steps in"
+      )
     ) : ph === "waiting" ? (
       <>
         <b>{clock(c.startTs - now)}</b> to the bell

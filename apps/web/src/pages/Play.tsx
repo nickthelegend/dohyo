@@ -6,7 +6,7 @@
 import { ART, CAST, RIVAL_BOT, pic } from "../art";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, RESOLUTION, canFight, closesAt, formatUsd, hasQuick, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
+import { FIGHT_MARKETS, FRIEND_LEAD, RESOLUTION, canFight, closesAt, formatUsd, personUntil, hasQuick, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
@@ -24,7 +24,8 @@ import { useAct } from "../components/join";
 import Squads from "./Squads";
 import QuickLobby from "./QuickLobby";
 import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
-import { BET_LEAD, LEAD, sideOf, useOpenClash } from "../lib/fight";
+import { LEAD, botsSit, insteadOf, leadFor } from "../lib/corner";
+import { BET_LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
 import { useNowPrices, useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
@@ -116,7 +117,8 @@ function ClashLobby() {
   const { house } = useHouse();
   const open = useOpenClash();
   const [q] = useSearchParams();
-  const again = q.get("rematch");
+  const instead = q.get("instead");
+  const again = instead ?? q.get("rematch");
   const against = q.get("against");
   const old = usePoll(() => (again && /^\d+$/.test(again) ? agon.clash.get(BigInt(again)) : Promise.resolve(null)), [again]);
   const list = useClashes(w.activity.length);
@@ -138,13 +140,15 @@ function ClashLobby() {
   useEffect(() => {
     const c = old.data;
     if (!c) return;
-    const mine = c.joiner && c.joiner === w.address ? c.b : c.a;
-    const theirs = mine === c.a ? c.b : c.a;
-    const foe = mine === c.a ? c.joiner : c.creator;
+    // Somebody came too late for this one: their corner and whoever sent the link.
+    const late = instead && c.creator !== w.address ? insteadOf(c) : null;
+    const mine = late ? late.mine : c.joiner && c.joiner === w.address ? c.b : c.a;
+    const theirs = late ? late.theirs : mine === c.a ? c.b : c.a;
+    const foe = late ? late.rival : mine === c.a ? c.joiner : c.creator;
     setSym(mine.market.symbol);
     setUp(mine.up);
-    if (c.joiner && theirs.market.symbol === mine.market.symbol && theirs.up !== mine.up) setMode("mirror");
-    else if (c.b_open && !c.joiner) setMode("open");
+    if ((c.joiner || late) && theirs.market.symbol === mine.market.symbol && theirs.up !== mine.up) setMode("mirror");
+    else if (c.b_open && !c.joiner && !late) setMode("open");
     else {
       setMode("pick");
       setOSym(theirs.market.symbol);
@@ -153,12 +157,12 @@ function ClashLobby() {
     const xlm = Number(c.stake) / 1e7;
     setStake(xlm);
     setRounds(c.rounds);
-    const playing = w.address === c.creator || w.address === c.joiner;
+    const playing = !!late || w.address === c.creator || w.address === c.joiner;
     if (playing && foe && !houseName(foe)) {
       setRival("player");
       setInvite(foe);
     }
-  }, [old.data, w.address]);
+  }, [old.data, w.address, instead]);
   useEffect(() => {
     if (hash === "#all" && list.data) document.getElementById("all")?.scrollIntoView();
     // Only on arrival: the list keeps polling.
@@ -175,7 +179,7 @@ function ClashLobby() {
   const fits = offer.fit(sym, versus, want);
   const rounds = fits ?? want;
   const stakes = STAKES.includes(stake) ? STAKES : [...STAKES, stake].sort((x, y) => x - y);
-  const start = nextBoundary(LEAD, now);
+  const start = nextBoundary(leadFor(rival === "house" ? talos?.address : undefined), now);
 
   const submit = act(async (who) => {
     setMore(false);
@@ -194,7 +198,7 @@ function ClashLobby() {
 
   return (
     <div className="screen setup">
-      <Bar back="/play" title={again && old.data ? `Rematch of #${again}` : "Fight"} />
+      <Bar back="/play" title={again && !instead && old.data ? `Rematch of #${again}` : "Fight"} />
       {old.error && (
         <div className="wrap">
           <ErrorBox error={old.error} />
@@ -484,8 +488,8 @@ function RoyaleHost() {
   const [more, setMore] = useState(false);
   const [every, setEvery] = useState(false);
   const friends = fill === "friends";
-  const start = nextBoundary(LEAD + 15, now) + (lead - 1) * RESOLUTION;
-  const openTable = (list.data ?? []).find((r) => statusOf(r.status) === "Open" && closesAt(r.start_ts) > now + 15 && r.entries.length < r.max_players);
+  const start = nextBoundary((friends ? FRIEND_LEAD : LEAD) + 15, now) + (lead - 1) * RESOLUTION;
+  const openTable = (list.data ?? []).find((r) => statusOf(r.status) === "Open" && personUntil(r.start_ts, botsSit(house, r)) > now + 15 && r.entries.length < r.max_players);
   const seats = Math.min(max, pool.length);
   const toggle = (s: string) => {
     setPool((p) => (p.includes(s) ? p.filter((x) => x !== s) : p.length >= 16 ? p : [...p, s]));
@@ -526,7 +530,7 @@ function RoyaleHost() {
           </div>
           {openTable && (
             <Link className="link join-table" to={`/royale/${openTable.id}`}>
-              Or join #{String(openTable.id)} for {stroopsToXlm(openTable.stake, 0)} XLM, {clock(closesAt(openTable.start_ts) - now)} left
+              Or join #{String(openTable.id)} for {stroopsToXlm(openTable.stake, 0)} XLM, open for {clock(personUntil(openTable.start_ts, botsSit(house, openTable)) - now)}
             </Link>
           )}
         </div>

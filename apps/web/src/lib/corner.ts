@@ -1,0 +1,36 @@
+/** An open corner: how long it is kept for a person, when a house bot takes it, and what a friend reads who comes too late. */
+import { FRIEND_LEAD, JOIN_LEAD, type Clash, type Royale } from "@dohyo/sdk";
+import { houseName } from "./demo";
+import type { House } from "./server";
+
+/**
+ * The next bell a fight can still take. Ten seconds for a passkey tap and the ledger it lands in, twenty for Talos, who
+ * took at most fifteen in 22 fights (TESTING.md).
+ */
+export const LEAD = JOIN_LEAD + 30;
+/** A house bot answers in seconds; everybody else gets a link first, and time to open it. */
+export const leadFor = (invited?: string) => (houseName(invited) ? LEAD : FRIEND_LEAD);
+/**
+ * Whether a house bot takes this corner or seat if nobody comes. Until the server has said how its bots are, the page
+ * counts on them: it promises a friend too little time rather than too much.
+ */
+export const botComes = (house: Pick<House, "ready" | "maxStake"> | undefined, stake: bigint, invited?: string | null) =>
+  !invited && house?.ready !== false && (house?.maxStake === undefined || stake <= BigInt(house.maxStake));
+/** The same for a royale: a seat is free, and one of our bots isn't sitting yet. */
+export const botsSit = (house: Pick<House, "ready" | "maxStake" | "bots"> | undefined, r: Pick<Royale, "stake" | "max_players" | "entries">) =>
+  r.entries.length < r.max_players && botComes(house, r.stake) && !(house && house.bots.every((b) => r.entries.some((e) => e.player === b.address)));
+/** Why a friend who followed a link can't take the corner any more, in one line. Undefined for the two in it, and while it is open. */
+export function missed(c: Pick<Clash, "creator" | "joiner" | "invited" | "start_ts">, ph: string, now: number, me?: string | null): string | undefined {
+  if (me === c.creator || (me && me === c.joiner) || houseName(c.creator)) return undefined;
+  // Before the bell only the challenger can have ended it; after it the keeper sends the stake back.
+  if (ph === "cancelled" && now < Number(c.start_ts)) return "They called it off.";
+  if (ph === "expired" || ph === "cancelled") return "Nobody joined in time.";
+  // Whoever picked the bot themselves didn't lose a corner to it.
+  return houseName(c.joiner) && c.invited !== c.joiner ? "A bot took this corner." : undefined;
+}
+/** The fight a friend came too late for, from their side: their coin and call, the same stake and length, against whoever sent the link. */
+export function insteadOf(c: Pick<Clash, "a" | "b" | "b_open" | "joiner" | "creator">) {
+  const theirs = c.a;
+  const mine = c.b_open && !c.joiner ? { market: c.a.market, up: !c.a.up } : c.b;
+  return { mine, theirs, rival: c.creator };
+}

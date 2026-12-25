@@ -31,9 +31,6 @@ try {
   for (const p of [kai, noa]) noteScriptAccount(p.address, "pnpm demo");
 
   const small = process.argv.includes("--uncounted") && (await halfXlm());
-  // A corner closes four minutes before its bell, so the fight has to start on one with time left for the other.
-  const left = 300 - ((Date.now() / 1000 + 270) % 300);
-  if (left < 130) await kai.page.waitForTimeout((left + 2) * 1000);
   await kai.page.goto(`${WEB}/play/clash${small ? `?rematch=${small}` : ""}`);
   await kai.page.locator(".terms").click();
   await tap(kai, "A friend", true);

@@ -12,7 +12,7 @@
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
-import { Agon, JOIN_LEAD, closesAt, hasQuick, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
+import { Agon, closesAt, hasQuick, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
 import { WEB, kept, open, out, player, say } from "./players.ts";
 import { shut } from "./shut.ts";
 
@@ -196,9 +196,6 @@ async function members(b: Browser) {
     return;
   }
   const kai = await player(await b.newContext({ viewport: { width: 1440, height: 900 } }), "Kai");
-  // Corners close four minutes before a bell. Both sizes have to look at this one before that.
-  const left = 300 - ((Date.now() / 1000 + JOIN_LEAD + 30) % 300);
-  if (left < 120) await kai.page.waitForTimeout((left + 2) * 1000);
   await kai.page.goto(`${WEB}/play/clash`);
   await kai.page.locator(".terms").click();
   await kai.page.getByRole("button", { name: "A friend", exact: true }).click();

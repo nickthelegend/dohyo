@@ -7,13 +7,14 @@
 import { CAST, RIVAL_BOT, TAUNTS, large } from "../art";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@dohyo/sdk";
+import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, personUntil, market, priceToNumber, statusOf, stroopsToXlm, txUrl, type Clash, type ClashCard, type Side } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";
 import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
+import { botComes, missed } from "../lib/corner";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { pct, settleLine, useRace, type Race as RaceData } from "../lib/live";
@@ -488,6 +489,7 @@ export function BellPrices({ c, b, bells, start, end, times, am, bm, names }: { 
 /** Where the money is, step by step. */
 function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
   const names = useNames();
+  const { house } = useHouse();
   const start = Number(c.start_ts);
   const end = clashEnd(c);
   const pot = stroopsToXlm(c.stake * 2n);
@@ -500,7 +502,7 @@ function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
         { t: "Stake returned", s: ph === "expired" ? `The keeper sends it back after ${utc(start)}` : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
       ]
     : [
-        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(closesAt(start))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
+        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(personUntil(start, botComes(house, c.stake, c.invited)))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
         { t: "Opening bell", s: utc(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
         { t: "Final bell", s: `${utc(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
         { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector missed a price" : ph === "draw" ? "Dead heat" : "By the contract", on: decided ? "done" : ph === "settling" ? "now" : "next" },
@@ -564,12 +566,23 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
     reload();
   });
   const spin = w.busy ? <span className="spinner" /> : null;
+  // A squad that asks for a fight takes a bot as gladly as anybody else.
+  const why = nameOf(names, c.creator).endsWith("(squad)") ? undefined : missed(c, ph, now, w.address);
   let main;
   if (canSettle)
     main = (
       <button className="btn lg" disabled={!!w.busy} onClick={settle}>
         {spin} Settle now
       </button>
+    );
+  else if (why)
+    main = (
+      <>
+        <span className="dock-note">{why}</span>
+        <Link className="btn lg" to={`/play/clash?instead=${c.id}`}>
+          Challenge them
+        </Link>
+      </>
     );
   else if (ph === "won" || ph === "draw" || ph === "void") main = <Rematch c={c} playing={playing} />;
   else if (ph === "expired" && !canCancel) main = null;
@@ -589,7 +602,7 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
     main = (
       <>
         <CopyLink label={<Fit desk="Copy challenge link" phone="Copy link" />} main />
-        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : house?.ready ? `${CAST.rival} steps in if nobody comes` : "Waiting for a rival"}</span>
+        <span className="dock-note">{c.invited ? (houseName(c.invited) ? `${houseName(c.invited)} is on the way` : `Only ${nameOf(names, c.invited)} can join`) : "Waiting for a rival"}</span>
       </>
     );
   else if (ph === "open" && reserved && invitedMine) main = <AcceptWar c={c} />;
