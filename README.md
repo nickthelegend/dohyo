@@ -186,8 +186,9 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 contracts/clash      1v1 escrow, settled by Reflector              18 tests
 contracts/rooms      Up/Down rounds, room wallet, leaderboard      13 tests
 contracts/royale     drand-dealt knockout                          13 tests
-contracts/season     weekly points, prize pot, payouts             21 tests
+contracts/season     weekly points, prize pot, payouts             22 tests
 contracts/squads     squad registry, invites, vault deployer       12 tests
+contracts/quick      a bout on a piece of last week, by drand      24 tests
 packages/sdk         @dohyo/sdk: typed reads and builders, oracle, drand, relay helpers, events
 apps/server          serves the app; fee relay, keeper, house bots, squad votes and pairing, chat, cards, coach
 apps/web             React and Vite app
