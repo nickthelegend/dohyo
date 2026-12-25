@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { Keypair, Operation, TransactionBuilder, rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, StrKey, TransactionBuilder, hash, rpc, xdr } from "@stellar/stellar-sdk";
 import { INCLUSION_FEE, TESTNET, pay } from "../packages/sdk/src/index.ts";
 import { DEPLOYMENTS } from "./write-deployment.ts";
 
@@ -59,6 +59,18 @@ export function noteScriptAccount(address: string, by: string) {
   const all = JSON.parse(readFileSync(SCRIPT_ACCOUNTS, "utf8")) as Record<string, string>;
   all[address] = by;
   writeFileSync(SCRIPT_ACCOUNTS, JSON.stringify(all, null, 2) + "\n");
+}
+
+/**
+ * The address a passkey account will have, known as soon as there is a passkey: the app's kit deploys every account from
+ * one shared deployer (public by design), with the passkey's id as the salt.
+ */
+export function passkeyAddress(credentialId: Uint8Array): string {
+  const sha = (b: Uint8Array) => hash(Buffer.from(b));
+  const deployer = Keypair.fromRawEd25519Seed(sha(Buffer.from("openzeppelin-smart-account-kit")));
+  const from = new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer.publicKey()).toScAddress(), salt: sha(credentialId) });
+  const id = new xdr.HashIdPreimageContractId({ networkId: sha(Buffer.from(TESTNET.passphrase)), contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(from) });
+  return StrKey.encodeContract(sha(xdr.HashIdPreimage.envelopeTypeContractId(id).toXDR()));
 }
 
 export { Operation };

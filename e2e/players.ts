@@ -3,6 +3,7 @@ import "../packages/sdk/src/old-names.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { SocialClient, memorySessions } from "../packages/sdk/dist/index.js";
+import { noteScriptAccount, passkeyAddress } from "../scripts/lib.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
@@ -17,6 +18,8 @@ interface Kept {
   /** The number behind the names of the two people e2e/people.ts brought together, for its second part. */
   pair?: number;
   players: Record<string, { address: string; passkeys: unknown[] }>;
+  /** Passkeys by the address they will have, from the moment they are made until their account is there. */
+  begun?: Record<string, unknown>;
 }
 export const kept: Kept = keep && existsSync(keep) ? (JSON.parse(readFileSync(keep, "utf8")) as Kept) : { players: {} };
 export const save = () => keep && writeFileSync(keep, JSON.stringify(kept), { mode: 0o600 });
@@ -53,12 +56,22 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
     const called = (await new SocialClient({ server: process.env.DOHYO_SERVER ?? `${WEB}/api`, sessions: memorySessions() }).profile(had.address).catch(() => null))?.name;
     return { name: called || name, page, address: had.address, approvals };
   }
+  // Its key is kept and its address is on the list of our own accounts before the account is on testnet.
+  let listed = "";
+  cdp.on("WebAuthn.credentialAdded", ({ credential }) => {
+    listed = passkeyAddress(Buffer.from(credential.credentialId, "base64"));
+    (kept.begun ??= {})[listed] = credential;
+    save();
+    noteScriptAccount(listed, "pnpm demo");
+  });
   const called = await freeName(WEB, name);
   await page.getByLabel("Fighter name").first().fill(called);
   await page.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(page, "Room wallet", 180_000);
   await page.waitForFunction("Object.values(localStorage).some((v) => /Funded /.test(v))", undefined, { timeout: 120_000 });
   const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
+  if (address !== listed) throw new Error(`${name}'s account is ${address}, and ${listed || "nothing"} was put on the list`);
+  delete kept.begun![address];
   kept.players[name] = { address, passkeys: (await cdp.send("WebAuthn.getCredentials", { authenticatorId })).credentials };
   save();
   say(called, `account ${address}`);
