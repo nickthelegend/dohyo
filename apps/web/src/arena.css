@@ -140,6 +140,8 @@
 .off img { width: min(480px, 42cqi); height: auto; }
 .off .dock { border: 0; padding: 28px 0 0; background: none; }
 .off .dock-end { margin: 0; }
+.off .dock:has(> .why) { flex-wrap: wrap; }
+.off .dock > .why { flex: 1 1 100%; }
 .off h2 { font-size: 44px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; }
 .fr-sum i { display: block; font-style: normal; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--muted); text-align: right; letter-spacing: 0; }
 .off-sum { font-size: 128px; font-weight: 700; letter-spacing: -6px; line-height: 1.05; }

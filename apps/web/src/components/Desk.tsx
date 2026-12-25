@@ -2,7 +2,7 @@
  * Where a call is made: the coins, the price, its chart, then whatever the page asks for. On a phone everything down
  * to the button fits one screen; on a desk the chart takes two thirds and the rest stands beside it.
  */
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { FIGHT_MARKETS } from "@dohyo/sdk";
 import { clock, useNow } from "../lib/hooks";
 import { useNowPrices, useQuote, useOffer, type Range } from "../lib/prices";
@@ -37,8 +37,16 @@ export function CoinChips({ value, onChange, offered, coins, label, first = FIRS
   const shown = first.includes(value) ? first : [value, ...first.slice(0, -1)];
   const prices = useNowPrices(shown);
   const { move } = useQuote(value);
+  const row = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls. A coin that a link or a rematch filled in may lie outside of it.
+  useEffect(() => {
+    const all = row.current, one = all?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!all || !one) return;
+    const [a, b] = [all.getBoundingClientRect(), one.getBoundingClientRect()];
+    if (b.left < a.left || b.right > a.right) all.scrollLeft += b.left + b.width / 2 - a.left - a.width / 2;
+  }, [value]);
   return (
-    <div className="cchips" role="group" aria-label={label}>
+    <div className="cchips" role="group" aria-label={label} ref={row}>
       {shown.map((s) => {
         const mv = s === value ? move : (prices[s]?.move ?? null);
         return (

@@ -578,7 +578,7 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
   else if (why)
     main = (
       <>
-        <span className="dock-note">{why}</span>
+        <span className="dock-note why">{why}</span>
         <Link className="btn lg" to={`/play/clash?instead=${c.id}`}>
           Challenge them
         </Link>
