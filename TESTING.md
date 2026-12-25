@@ -21,7 +21,7 @@ Where GitHub Actions is available, CI ([ci.yml](.github/workflows/ci.yml)) runs 
 
 The two live suites ran on the second set of contracts too, on Dec 24 from 02:32 to 02:59 UTC, file by file: server 18 of 18, SDK 14 passed and 2 skipped, because those two need dear storage and it is cheap. `pnpm test:browser` ran at the public address up to the season's pot. We stopped it there, because the rest of it only waits for the bell; the end of a fight and the rematch were looked at on [#1002](#the-change-itself-dec-24).
 
-The last full run, on Dec 24 on a clean checkout: all six contract suites (102 of 102) ran on commit `5a3fb53`, 21:20 to 21:26 UTC. The commits after it, up to the one online, change nothing under `contracts/`, so that run counts for them. The SDK, server and web tests, the typecheck and the web build ran again on the release commit itself.
+The last full run was on commit `a518d80`, on a clean checkout on Dec 25, 00:31 to 00:43 UTC: install, SDK build, typecheck, the SDK, server and web tests, and the web build. All six contract suites (102 of 102) ran on commit `5a3fb53` on Dec 24, 21:20 to 21:26 UTC, and nothing under `contracts/` has changed since. After `a518d80` come only documents and four more addresses on the list of our own accounts (`deployments/script-accounts.json`). For that, the typecheck, all server and web tests and the build of the public page ran again on the release commit. For everything else the run of `a518d80` is the proof.
 
 ## What a bell's price is
 
