@@ -1,5 +1,5 @@
 {
-  "note": "The accounts behind our own server. Another clone makes its own. `pnpm verify` warns when these run low.",
+  "note": "The accounts of an earlier server of ours. Another clone makes its own. The server that is online names its accounts at /health and /house.",
   "relay": "GDSKDTSNQ2PCCDVUACMRQIZ6YRFSY37PH7KPTXC4KHRYMWGOKFRVBC3Z",
   "keeper": "GD6KO7BZGEASRO52OU3JBIAYJLFD6LHEVTEK7HQGMMIK5YRUY3VIKVQE",
   "talos": "GCHMOAP5XFJUMN5YWDLAOHIWPMBYWPYDAZWRJJIFCD2IFGC7AH6FSE77",

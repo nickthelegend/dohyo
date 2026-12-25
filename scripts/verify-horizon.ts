@@ -54,16 +54,27 @@ for (const c of claims) {
 console.log(rows.join("\n"));
 console.log(`\n${claims.length - bad}/${claims.length} transactions verified successful on Horizon testnet`);
 
-/** The money behind the main button. A warning, not a failure: it can run low without any claim being wrong. */
-const who = JSON.parse(readFileSync(new URL("../deployments/server-accounts.json", import.meta.url), "utf8")) as Record<string, string>;
-const names = Object.keys(who).filter((n) => n !== "note");
-const have = Object.fromEntries(await Promise.all(names.map(async (n) => [n, await spendable(server, who[n])]))) as Record<string, bigint>;
+/** The money behind the main button, of the server that is online: it says itself which accounts it pays with. A warning, not a failure: it can run low without any claim being wrong. */
+const API = process.env.DOHYO_SERVER ?? "https://dohyo-api.201-18-198-162.sslip.io/api";
+const ask = async (path: string) => {
+  const res = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
 const perKb = await storagePrice();
 console.log(`\nStorage costs ${perKb.toFixed(2)} XLM per KB for 30 days`);
-for (const n of names) {
-  const left = n === "relay" || n === "keeper" || n === "talos" ? fightsLeft({ [n]: have[n] } as Record<Payer, bigint>, perKb) : null;
-  const room = left === null || n === "talos" ? await new Agon(who[n]).rooms.balance(who[n]) : null;
-  const low = [left !== null && left < VISITORS ? `pays for ${left} first fights, want ${VISITORS}` : "", room !== null && room < 100_000_000n ? "room wallet under 10 XLM" : "", left === null && have[n] < 5_000_000_000n ? "under 500 XLM" : ""].filter(Boolean).join(", ");
-  console.log(`${low ? "WARN" : "ok  "}  ${n.padEnd(9)} ${stroopsToXlm(have[n]).padStart(10)} XLM${left === null ? "" : `, ${left} first fights`}${room === null ? "" : `, ${stroopsToXlm(room)} in its room wallet`}${low ? `: ${low}` : ""}`);
+try {
+  const [{ relay, keeper }, { bots }] = (await Promise.all([ask("/health"), ask("/house")])) as [{ relay: string; keeper: string }, { bots: { name: string; address: string }[] }];
+  // Iwao pays for a newcomer's fight too: it takes the other corner.
+  const who: { name: string; address: string; pays?: Payer }[] = [{ name: "Relay", address: relay, pays: "relay" }, { name: "Keeper", address: keeper, pays: "keeper" }, ...bots.map((b) => ({ ...b, pays: b.name === "Iwao" ? ("talos" as const) : undefined }))];
+  for (const { name, address, pays } of who) {
+    const have = await spendable(server, address);
+    const left = pays ? fightsLeft({ [pays]: have } as Record<Payer, bigint>, perKb) : null;
+    const room = pays === "relay" || pays === "keeper" ? null : await new Agon(address).rooms.balance(address);
+    const low = [left !== null && left < VISITORS ? `pays for ${left} first fights, want ${VISITORS}` : "", room !== null && room < 100_000_000n ? "room wallet under 10 XLM" : "", left === null && have < 5_000_000_000n ? "under 500 XLM" : ""].filter(Boolean).join(", ");
+    console.log(`${low ? "WARN" : "ok  "}  ${name.padEnd(9)} ${stroopsToXlm(have).padStart(10)} XLM${left === null ? "" : `, ${left} first fights`}${room === null ? "" : `, ${stroopsToXlm(room)} in its room wallet`}${low ? `: ${low}` : ""}`);
+  }
+} catch (e) {
+  console.log(`WARN  the server didn't answer, so its accounts weren't looked at: ${(e as Error).message}`);
 }
 process.exit(bad ? 1 : 0);
