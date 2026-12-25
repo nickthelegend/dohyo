@@ -21,7 +21,18 @@ Where GitHub Actions is available, CI ([ci.yml](.github/workflows/ci.yml)) runs 
 
 The two live suites ran on the second set of contracts too, on Dec 24 from 02:32 to 02:59 UTC, file by file: server 18 of 18, SDK 14 passed and 2 skipped, because those two need dear storage and it is cheap. `pnpm test:browser` ran at the public address up to the season's pot. We stopped it there, because the rest of it only waits for the bell; the end of a fight and the rematch were looked at on [#1002](#the-change-itself-dec-24).
 
-The last full run was on commit `b7072f9`, on a clean checkout on Dec 25, 05:13 to 05:15 UTC, in two turns: install and SDK build, then typecheck, the SDK, server and web tests, and the web build. All six contract suites (102 of 102) ran on commit `5a3fb53` on Dec 24, 21:20 to 21:26 UTC, and nothing under `contracts/` has changed since. After `b7072f9` come only documents. The typecheck, all server and web tests and the build of the public page ran again on the release commit.
+The last full run was on commit `b7072f9`, on a clean checkout on Dec 25, 05:13 to 05:15 UTC, in two turns: install and SDK build, then typecheck, the SDK, server and web tests, and the web build. All six contract suites (102 of 102) ran on commit `5a3fb53` on Dec 24, 21:20 to 21:26 UTC, and nothing under `contracts/` has changed since. After `b7072f9` come documents, for which the typecheck, all server and web tests and the build of the page ran again (`5c4bcba`, 05:17 UTC), and one style line, `2fa8bcf`.
+
+That line keeps the ring as high as during a fight while the card of a win stands under it, in windows lower than about 780 px. On `2fa8bcf`, on the same clean checkout on Dec 25, 14:12 to 14:15 UTC, ran the typecheck, all 155 web tests, the web build and `pnpm verify` (772 of 772). The SDK, server and contract tests did not run again, because nothing they read has changed. In Chrome, on our own fight #1407 and, live, on three fights of our bots (#1412, #1413, #1415), before and after it:
+
+| Window | Ring with the card, before | after | Ring without the card | Ring live | Lines with the card, before | after | Chart while one picks Up or Down |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1088x612 | 250 px | 308 px | 307 px | 307 px | 277 px | 219 px | 542 px, unchanged |
+| 1366x650 | 250 px | 308 px | 307 px | 307 px | 283 px | 225 px | 542 px, unchanged |
+| 1440x810 | 315 px | 315 px | 377 px | 377 px | 288 px | 288 px | 542 px, unchanged |
+| 390x844 | 325 px | 325 px | 398 px | 342 px | 248 px | 248 px | 384 px, unchanged |
+
+*Watch again* has the same heights. `e2e/fight.ts --id=1407,1301 --size=phone,low,desk` was good at all three sizes at 14:22 UTC.
 
 Our scripts and live tests act on the real contracts, so what they make stands on the public page. Every account they make comes from [`scripts/accounts.ts`](scripts/accounts.ts): its key goes into a file outside this repository (`~/.dohyo/script-keys`, or the folder named in `DOHYO_SCRIPT_KEYS`) and its address on the list of our own accounts, both before its first transaction. If one of the two fails, the script ends.
 
