@@ -24,7 +24,7 @@ import { useAct } from "../components/join";
 import Squads from "./Squads";
 import QuickLobby from "./QuickLobby";
 import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
-import { LEAD, botsSit, insteadOf, leadFor, missed } from "../lib/corner";
+import { LEAD, botsSit, insteadOf, leadFor, missed, oneAddress } from "../lib/corner";
 import { BET_LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
 import { useNowPrices, useOffer } from "../lib/prices";
@@ -172,7 +172,9 @@ function ClashLobby() {
   const all = list.data ?? [];
   const openOnes = all.filter((c) => phaseOf(c, now) === "open");
   const them = mode === "open" ? null : mode === "mirror" ? { sym, up: !up } : { sym: oSym, up: oUp };
-  const foe = rival === "house" ? CAST.rival : rival === "player" ? (invite.trim() ? nameOf(names, invite.trim()) : "one address") : "a friend";
+  const only = rival === "player" ? oneAddress(invite, w.address) : undefined;
+  const whose = rival === "player" && !only;
+  const foe = rival === "house" ? CAST.rival : rival === "player" ? (only ? nameOf(names, only) : "one address") : "a friend";
   // What moves too little for the length asked for goes to the shortest one that is worth a fight.
   const offer = useOffer();
   const versus = mode === "pick" ? oSym : null;
@@ -183,13 +185,16 @@ function ClashLobby() {
 
   const submit = act(async (who) => {
     setMore(false);
+    // Asked again of the account that opens it, which may have signed in only now.
+    const invited = rival === "player" ? oneAddress(invite, who) : undefined;
+    if (rival === "player" && !invited) throw new Error("Whose address? This one can't be invited.");
     await open(
       {
         a: sideOf(sym, up),
         b: them ? sideOf(them.sym, them.up) : undefined,
         stake,
         rounds,
-        invited: rival === "house" ? talos?.address : rival === "player" ? invite.trim() || undefined : undefined,
+        invited: rival === "house" ? talos?.address : invited,
         hold: rival === "friend",
       },
       who,
@@ -211,11 +216,11 @@ function ClashLobby() {
         ) : (
           <div className="desk-go">
             <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={stakes.map((s) => ({ key: s, label: s }))} />
-            <button className="btn lg" disabled={!!w.busy || fits === null} onClick={submit}>
+            <button className="btn lg" disabled={!!w.busy || fits === null || whose} onClick={submit}>
               {w.busy ? <span className="spinner" /> : null}
               <span className="two">
                 {fits === null ? plainName(sym) : rival === "house" ? `Fight ${RIVAL_BOT}` : rival === "player" ? "Send it" : "Challenge anyone"}
-                <i className="pays num">{fits === null ? offer.why : `Winner gets ${stake * 2} XLM`}</i>
+                <i className="pays num">{fits === null ? offer.why : whose ? "Whose address?" : `Winner gets ${stake * 2} XLM`}</i>
               </span>
             </button>
           </div>

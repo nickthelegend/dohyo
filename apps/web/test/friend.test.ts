@@ -1,7 +1,7 @@
 /** A friend who gets a link has four whole minutes, whenever it is sent, and the clock they see ends when a house bot may come. */
 import { describe, expect, it } from "vitest";
 import { FRIEND_LEAD, HOLD_UNTIL, JOIN_LEAD, RESOLUTION, closesAt, nextBoundary, personUntil, type Clash } from "@dohyo/sdk";
-import { LEAD, LINK_FOR, botComes, botsSit, insteadOf, leadFor, missed } from "../src/lib/corner";
+import { LEAD, LINK_FOR, botComes, botsSit, insteadOf, leadFor, missed, oneAddress } from "../src/lib/corner";
 import { noteHouse, scriptedKind } from "../src/lib/demo";
 import scriptAccounts from "../../../deployments/script-accounts.json";
 import { wants } from "../../server/src/house";
@@ -91,5 +91,22 @@ describe("a friend who comes too late", () => {
     expect(insteadOf(clash({ b_open: true }))).toEqual({ mine: { ...up, up: false }, theirs: up, rival: "HARU" });
     const eth = { market: { feed: "Other" as never, symbol: "ETH" }, up: true };
     expect(insteadOf(clash({ b: eth, joiner: BOT }))).toEqual({ mine: eth, theirs: up, rival: "HARU" });
+  });
+});
+
+describe("a fight for one address", () => {
+  const ME = "CCBKKDBHWRNSMCLPC7EWAJOWQY3QN5NXTHRAHSJTPHDMTYUBCYVLVG27", EMI = "CC7AQJBXAV4E6CDXHADXNO5A4NNDQ2YFH6756YNAVLVKOP34JOXGO4W2", G = "GDCONX5CQ5OD6TSOO426EJC425BEKFKUGAQJKDHFWEYLI5J2PNGHY3OC";
+  it("can't be sent without one, because it would be open to everybody", () => {
+    for (const typed of ["", "   ", "\n\t", "Emi", "C", EMI.slice(0, -1), `${EMI}A`, EMI.replace(/.$/, "A"), EMI.toLowerCase(), `${EMI} ${G}`]) expect(oneAddress(typed, ME), JSON.stringify(typed)).toBeUndefined();
+  });
+  it("isn't for oneself", () => {
+    expect(oneAddress(ME, ME)).toBeUndefined();
+    expect(oneAddress(` ${ME} `, ME)).toBeUndefined();
+  });
+  it("takes a passkey account, a vault or a classic account, with spaces around it", () => {
+    expect(oneAddress(EMI, ME)).toBe(EMI);
+    expect(oneAddress(` ${EMI}\n`, ME)).toBe(EMI);
+    expect(oneAddress(G, ME)).toBe(G);
+    expect(oneAddress(ME)).toBe(ME); // nobody is signed in yet; the desk asks again when somebody is
   });
 });

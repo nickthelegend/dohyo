@@ -1,4 +1,5 @@
 /** An open corner: how long it is kept for a person, when a house bot takes it, and what a friend reads who comes too late. */
+import { StrKey } from "@stellar/stellar-sdk";
 import { FRIEND_LEAD, JOIN_LEAD, type Clash, type Royale } from "@dohyo/sdk";
 import { houseName, scriptedKind } from "./demo";
 import type { House } from "./server";
@@ -38,4 +39,9 @@ export function insteadOf(c: Pick<Clash, "a" | "b" | "b_open" | "joiner" | "crea
   const theirs = c.a;
   const mine = c.b_open && !c.joiner ? { market: c.a.market, up: !c.a.up } : c.b;
   return { mine, theirs, rival: c.creator };
+}
+/** The one account a fight is meant for: a valid address, and not one's own. Undefined for anything else, and then nothing may be sent: a fight without it is open to everybody. */
+export function oneAddress(typed: string, me?: string | null): string | undefined {
+  const a = typed.trim();
+  return a !== me && (StrKey.isValidContract(a) || StrKey.isValidEd25519PublicKey(a)) ? a : undefined;
 }
