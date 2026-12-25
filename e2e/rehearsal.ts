@@ -18,13 +18,14 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createWriteStream, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { Address, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import {
-  Agon, ClashApi, DEPLOYED, INCLUSION_FEE, JOIN_LEAD, RoomsApi, SocialClient, TESTNET, contractFor, credentialAddress, currentSet, fund, fundFromFriendbot, hostCall, inviteMessage, market,
+  Agon, ClashApi, DEPLOYED, INCLUSION_FEE, JOIN_LEAD, RoomsApi, SocialClient, TESTNET, contractFor, credentialAddress, currentSet, fundFromFriendbot, hostCall, inviteMessage, market,
   memorySessions, nextBoundary, seasonFor, server, statusOf, stroopsToXlm, vaultCall, xlmBalance, xlmToStroops, type Deployed, type GameSet, type Side, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { ScriptPasskey, makeAccount } from "../apps/server/test/testnet/script-account.ts";
+import { ownAccount } from "../scripts/accounts.ts";
 import { DEPLOYMENTS, OUT, deploymentSource } from "../scripts/write-deployment.ts";
 
 if (!DEPLOYMENTS.endsWith("/rehearsal.json")) throw new Error("Run it with pnpm rehearse, so that it can't touch the live game's file.");
@@ -215,8 +216,7 @@ const votes = {
 
 /** Sends an open that was fine when it was simulated and is 3:50 before the bell when it lands: past the relay, by a plain account. */
 async function late(set: GameSet) {
-  const kp = Keypair.random();
-  await fund(server, TESTNET.friendbot, kp.publicKey());
+  const kp = await ownAccount("pnpm rehearse");
   const api = new ClashApi(kp.publicKey(), set);
   const bell = nextBoundary(JOIN_LEAD + 45);
   const open = () => api.open({ creator: kp.publicKey(), a: side("ETH", true), b: side("ETH", false), stake: xlm(1), startTs: bell, rounds: 1 });

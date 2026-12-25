@@ -10,7 +10,6 @@ import "../packages/sdk/src/old-names.ts";
 import { chromium, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
-import { noteScriptAccount } from "../scripts/lib.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 import { shut } from "./shut.ts";
@@ -44,7 +43,7 @@ const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
-await virtualAuthenticator(page);
+await virtualAuthenticator(page, "pnpm test:browser");
 try {
   // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
   // Two addresses people type: /app is Home, /squads is the squads page.
@@ -119,8 +118,6 @@ try {
   const sent = (await page
     .evaluate("Object.keys(localStorage).filter((k) => k.startsWith('agon:activity:')).flatMap((k) => JSON.parse(localStorage.getItem(k)))")
     .catch(() => [])) as { label: string; hash: string }[];
-  const me = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:'))?.split(':')[2]").catch(() => null)) as string | null;
-  if (me) noteScriptAccount(me, "pnpm test:browser");
   mkdirSync("scripts/.live", { recursive: true });
   const file = `scripts/.live/alone-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.json`;
   writeFileSync(file, JSON.stringify({ web: WEB, steps, sent, errors }, null, 2));

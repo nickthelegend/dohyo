@@ -89,7 +89,7 @@ async function shoot(ctx: BrowserContext, w: number, tag: string) {
 
 async function signIn(ctx: BrowserContext): Promise<Page> {
   const page = await ctx.newPage();
-  await virtualAuthenticator(page);
+  await virtualAuthenticator(page, "e2e/shots.ts");
   await page.goto(`${WEB}/me`);
   await page.getByRole("button", { name: "Pick your name" }).click();
   await page.getByLabel("Fighter name").first().fill(await freeName(WEB, "Ada"));

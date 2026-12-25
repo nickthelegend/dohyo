@@ -1,12 +1,12 @@
-/** An account that is almost empty pays for a real call: it has to top itself up first. Its keys are throwaways. */
+/** An account that is almost empty pays for a real call: it has to top itself up first. Nobody else uses it. */
 import { expect, it } from "vitest";
 import { Address, Asset, Keypair, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc } from "@stellar/stellar-sdk";
-import { INCLUSION_FEE, TESTNET, fund, patient, pay, sendOnce, server, spendable } from "../../src/index.js";
+import { INCLUSION_FEE, TESTNET, patient, pay, sendOnce, server, spendable } from "../../src/index.js";
+import { ownAccount } from "../../../../scripts/accounts.js";
 
 it("gets itself 10,000 test XLM from friendbot when a call costs more than it has", async () => {
-  const [kp, other] = [Keypair.random(), Keypair.random()];
+  const [kp, other] = [await ownAccount("pnpm test:testnet"), await ownAccount("pnpm test:testnet")];
   const me = kp.publicKey();
-  for (const k of [kp, other]) await fund(server, TESTNET.friendbot, k.publicKey());
   const have = (await server.getAccountEntry(me)).balance;
   // Leave 1.01 XLM: 1 has to stay in the account, and a new storage entry costs more than 0.01 on any day.
   const drain = new TransactionBuilder(await server.getAccount(me), { fee: "10000", networkPassphrase: TESTNET.passphrase })

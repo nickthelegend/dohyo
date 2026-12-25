@@ -1,12 +1,12 @@
 /** Sends two real calls from a throwaway friendbot account, one stroop apart: the dearest offer a normal transaction can make, and one more. */
 import { describe, expect, it } from "vitest";
-import { Contract, Keypair, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
+import { Contract, TransactionBuilder, rpc } from "@stellar/stellar-sdk";
 import { FEE_LIMIT, INCLUSION_FEE, TESTNET, patient, payWith, sendOnce, server } from "../../src/index.js";
+import { ownAccount } from "../../../../scripts/accounts.js";
 
 describe("the 429 XLM limit, on testnet", () => {
   it("takes a normal transaction at the limit and a fee bump just over it, and gives back what neither used", async () => {
-    const kp = Keypair.random();
-    expect((await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`)).ok).toBe(true);
+    const kp = await ownAccount("pnpm test:testnet");
     const balance = async () => BigInt((await patient(() => server.getAccountEntry(kp.publicKey()))).balance);
     const offer = async (resourceFee: bigint) => {
       const tx = new TransactionBuilder(await server.getAccount(kp.publicKey()), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })

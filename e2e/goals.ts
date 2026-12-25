@@ -13,8 +13,8 @@
  * an XLM never counts for a season.
  */
 import { chromium, type BrowserContextOptions, type Page } from "@playwright/test";
-import { Keypair } from "@stellar/stellar-sdk";
-import { Agon, STROOPS, TESTNET, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
+import { Agon, STROOPS, nextBoundary, sendWithKeypair, type Side } from "../packages/sdk/dist/index.js";
+import { ownAccount } from "../scripts/accounts.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, kept, out, player, save, say, type Player } from "./players.ts";
 
@@ -211,9 +211,7 @@ async function signedIn() {
 
 /** Anybody may settle a fight that is over. The contract decides who won. */
 async function settle(ids: bigint[]) {
-  const kp = Keypair.random();
-  const paid = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
-  if (!paid.ok) throw new Error(`friendbot answers ${paid.status}, so nobody can settle`);
+  const kp = await ownAccount("pnpm test:browser");
   const { clash } = new Agon(kp.publicKey());
   for (const id of ids) {
     const { hash } = await sendWithKeypair(clash.h, await clash.settle(id), kp);
@@ -221,12 +219,7 @@ async function settle(ids: bigint[]) {
   }
 }
 async function strangers() {
-  const [one, two] = [Keypair.random(), Keypair.random()];
-  for (const kp of [one, two]) {
-    noteScriptAccount(kp.publicKey(), "pnpm test:browser");
-    const paid = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
-    if (!paid.ok) throw new Error(`friendbot answers ${paid.status}, so nobody can fight`);
-  }
+  const [one, two] = [await ownAccount("pnpm test:browser"), await ownAccount("pnpm test:browser")];
   const up = (symbol: string): Side => ({ market: { feed: 0, symbol }, up: true });
   const [ca, cb] = [one, two].map((kp) => new Agon(kp.publicKey()).clash);
   const [startTs, rounds] = [nextBoundary(Number(arg("lead") ?? 330)), Number(arg("fight") ?? 1)];

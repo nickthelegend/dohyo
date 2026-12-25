@@ -3,7 +3,7 @@ import "../packages/sdk/src/old-names.ts";
 import type { BrowserContext, Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { SocialClient, memorySessions } from "../packages/sdk/dist/index.js";
-import { noteScriptAccount, passkeyAddress } from "../scripts/lib.ts";
+import { passkeyAddress } from "../scripts/lib.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
@@ -56,13 +56,12 @@ export async function player(ctx: BrowserContext, name: string): Promise<Player>
     const called = (await new SocialClient({ server: process.env.DOHYO_SERVER ?? `${WEB}/api`, sessions: memorySessions() }).profile(had.address).catch(() => null))?.name;
     return { name: called || name, page, address: had.address, approvals };
   }
-  // Its key is kept and its address is on the list of our own accounts before the account is on testnet.
+  // The authenticator keeps its key and puts its address on the list of our own accounts before the account is on testnet.
   let listed = "";
   cdp.on("WebAuthn.credentialAdded", ({ credential }) => {
     listed = passkeyAddress(Buffer.from(credential.credentialId, "base64"));
     (kept.begun ??= {})[listed] = credential;
     save();
-    noteScriptAccount(listed, "pnpm demo");
   });
   const called = await freeName(WEB, name);
   await page.getByLabel("Fighter name").first().fill(called);

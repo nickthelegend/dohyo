@@ -8,9 +8,8 @@
  */
 import "../packages/sdk/src/old-names.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { Keypair } from "@stellar/stellar-sdk";
-import { Agon, TESTNET, statusOf, stroopsToXlm, xlmBalance } from "../packages/sdk/dist/index.js";
-import { noteScriptAccount } from "./lib.ts";
+import { Agon, statusOf, stroopsToXlm, xlmBalance } from "../packages/sdk/dist/index.js";
+import { ownAccount } from "./accounts.ts";
 import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:5190";
@@ -40,10 +39,7 @@ interface State {
 }
 
 async function squad(name: string) {
-  const me = Keypair.random();
-  const fb = await fetch(`${TESTNET.friendbot}?addr=${me.publicKey()}`);
-  if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
-  noteScriptAccount(me.publicKey(), "pnpm squads");
+  const me = await ownAccount("pnpm squads");
   const s = await makeSquad(me, name, 5n, server, log);
   const client = await enter(me, SERVER);
   /** Its page asks how the match stands, and a member signs when it is this squad's turn. */

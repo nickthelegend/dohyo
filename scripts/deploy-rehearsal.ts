@@ -12,6 +12,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { Keypair } from "@stellar/stellar-sdk";
 import { SEASON, TESTNET, currentSet, fund, server } from "../packages/sdk/src/index.ts";
+import { ownKeypair } from "./accounts.ts";
 import { GAMES, addresses, copyRooms, deploySet, type GameName, type SetRecord } from "./deploy-set.ts";
 import { readDeployments, wasmFile, writeDeployments } from "./lib.ts";
 import { DEPLOYMENTS } from "./write-deployment.ts";
@@ -25,7 +26,7 @@ const v1 = (n: GameName) => fileURLToPath(new URL(`../contracts/fixtures/${n}_v1
 const DIR = fileURLToPath(new URL("../.agon/", import.meta.url));
 const KEY = `${DIR}rehearsal.secret`;
 mkdirSync(DIR, { recursive: true });
-if (!existsSync(KEY)) writeFileSync(KEY, Keypair.random().secret(), { mode: 0o600 });
+if (!existsSync(KEY)) writeFileSync(KEY, ownKeypair("scripts/deploy-rehearsal.ts").secret(), { mode: 0o600 });
 const deployer = Keypair.fromSecret(readFileSync(KEY, "utf8").trim());
 if (!(await server.getAccountEntry(deployer.publicKey()).then(() => true, () => false))) await fund(server, TESTNET.friendbot, deployer.publicKey());
 

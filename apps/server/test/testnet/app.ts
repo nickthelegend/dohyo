@@ -9,7 +9,7 @@ import { SocialClient, TESTNET, hostCall, memorySessions, ruleIdsFor, server } f
 import { xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import type { RelayResult } from "../../src/relay.ts";
-import type { ScriptPasskey } from "./script-account.ts";
+import { ourKey, type ScriptPasskey } from "./script-account.ts";
 
 export const SITE = "http://localhost:5190";
 /** Something in the key's place, no amount to spend, and an address where nothing listens. */
@@ -34,7 +34,9 @@ export class App {
     if (old) writeFileSync(join(dir, "agon.json"), JSON.stringify(old));
     const port = await free();
     this.base = `http://127.0.0.1:${port}`;
-    const env = { ...process.env, DOHYO_SERVER_PORT: String(port), DOHYO_DATA: join(dir, "agon.json"), DOHYO_KEYS: join(dir, "keys.json"), DOHYO_HOUSE: "off", DOHYO_KEEPER: "off", DOHYO_WEB_DIST: "", ...COACH };
+    // Its own accounts get XLM on testnet, and its folder is gone after the test. So their keys come from outside.
+    const keys = Object.fromEntries(["RELAYER", "KEEPER", "QUICK", "WEB_AUTH"].map((role) => [`DOHYO_${role}_SECRET`, ourKey().secret()]));
+    const env = { ...process.env, ...keys, DOHYO_SERVER_PORT: String(port), DOHYO_DATA: join(dir, "agon.json"), DOHYO_KEYS: join(dir, "keys.json"), DOHYO_HOUSE: "off", DOHYO_KEEPER: "off", DOHYO_WEB_DIST: "", ...COACH };
     const main = spawn(process.execPath, ["--import", "tsx", "src/main.ts"], { cwd: fileURLToPath(new URL("../..", import.meta.url)), env, stdio: ["ignore", "pipe", "pipe"] });
     for (const s of [main.stdout!, main.stderr!]) s.on("data", (d) => void (this.log += d));
     this.stopIt = async () => {

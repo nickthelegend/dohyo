@@ -11,12 +11,13 @@ import "../packages/sdk/src/old-names.ts";
 import { Address, Keypair, Operation, TransactionBuilder, hash, rpc, xdr, scValToNative } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
 import { Agon, TESTNET, credentialAddress, ruleIdsFor, hostCall, relay, contractId, xlmToStroops } from "../packages/sdk/src/index.ts";
-import { identity, server, submit } from "./lib.ts";
+import { keepAccount, ownKeypair } from "./accounts.ts";
+import { identity, passkeyAddress, server, submit } from "./lib.ts";
 
 const RELAY = process.env.DOHYO_RELAY ?? "http://localhost:8787/relay";
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const deployer = identity("deployer");
-const owner = Keypair.random();
+const owner = ownKeypair("scripts/probe-account.ts");
 
 const ed = (kp: Keypair) => xdr.ScVal.scvVec([xdr.ScVal.scvSymbol("External"), new Address(TESTNET.oz.ed25519Verifier).toScVal(), xdr.ScVal.scvBytes(kp.rawPublicKey())]);
 
@@ -57,6 +58,7 @@ async function viaRelay(account: string, built: { toXDR(): string } & object, si
 }
 
 // 1. account with an Ed25519 owner as its only default signer
+keepAccount(passkeyAddress(owner.rawPublicKey(), deployer.publicKey()), { owner: owner.publicKey() }, "scripts/probe-account.ts");
 const d = await sendOwn(
   Operation.createCustomContract({ address: new Address(deployer.publicKey()), wasmHash: Buffer.from(TESTNET.oz.accountWasmHash, "hex"), salt: hash(owner.rawPublicKey()), constructorArgs: [xdr.ScVal.scvVec([ed(owner)]), xdr.ScVal.scvMap([])] }),
   "deploy account",

@@ -10,7 +10,7 @@ const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
 page.on("console", (m) => { if (m.type() === "error") console.log("console:", m.text().slice(0, 300)); });
-await virtualAuthenticator(page);
+await virtualAuthenticator(page, "e2e/probe-account.ts");
 await page.goto(`${WEB}/me`);
 await page.getByLabel("Fighter name").fill(await freeName(WEB, "Probe"));
 await page.getByRole("button", { name: "Create my passkey account" }).click();

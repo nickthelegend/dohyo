@@ -10,6 +10,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Contract, Keypair, TransactionBuilder, contract, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { INCLUSION_FEE, Oracle, TESTNET, bytesToHex, fetchRound, fund, payWith, sendOnce, server, uncompressG1, withMargin, xlmBalance } from "../packages/sdk/src/index.ts";
+import { ownKeypair } from "./accounts.ts";
 import { addr, deployOne } from "./deploy-set.ts";
 
 const [wasm, out] = process.argv.slice(2);
@@ -30,7 +31,7 @@ const check = (what: string, ok: boolean, got?: unknown) => {
 };
 
 mkdirSync(new URL("../.agon/", import.meta.url), { recursive: true });
-const [deployer, ...players] = Array.from({ length: 13 }, () => Keypair.random());
+const [deployer, ...players] = Array.from({ length: 13 }, () => ownKeypair("scripts/quick-drill.ts"));
 for (const k of [deployer!, ...players]) await fund(server, TESTNET.friendbot, k.publicKey());
 const made = await deployOne(deployer!, "quick", wasm, [addr(TESTNET.xlm), addr(TESTNET.feeds.crypto), addr(TESTNET.beacon), xdr.ScVal.scvVec(COINS.map((c) => xdr.ScVal.scvSymbol(c)))]);
 const id = made.contract;

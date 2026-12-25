@@ -5,6 +5,8 @@
  */
 import { createHash, createPrivateKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import type { Page } from "@playwright/test";
+import { keepAccount } from "../scripts/accounts.ts";
+import { passkeyAddress } from "../scripts/lib.ts";
 
 const sha = (x: Buffer) => createHash("sha256").update(x).digest();
 const b64 = (x: Buffer) => x.toString("base64url");
@@ -20,8 +22,8 @@ interface Asked {
   origin: string;
 }
 
-/** Counts what it signed. */
-export async function softPasskey(page: Page) {
+/** Counts what it signed. A new key is kept and its address listed before the page hears of it. */
+export async function softPasskey(page: Page, by = "pnpm demo") {
   const keys = new Map<string, { pem: string; rpId: string; user: string }>();
   let signed = 0;
   await page.exposeFunction("softPasskey", (a: Asked) => {
@@ -36,7 +38,9 @@ export async function softPasskey(page: Page) {
       const cose = Buffer.concat([Buffer.from("a5010203262001215820", "hex"), Buffer.from(x!, "base64url"), Buffer.from("225820", "hex"), Buffer.from(y!, "base64url")]);
       const data = Buffer.concat([sha(Buffer.from(rpId)), Buffer.from([0x45, 0, 0, 0, 0]), Buffer.alloc(16), Buffer.from([0, id.length]), id, cose]);
       const attestation = Buffer.concat([head(0xa0, 3), text("fmt"), text("none"), text("attStmt"), head(0xa0, 0), text("authData"), head(0x40, data.length), data]);
-      keys.set(b64(id), { pem: privateKey.export({ type: "pkcs8", format: "pem" }) as string, rpId, user: a.user ?? "" });
+      const key = { pem: privateKey.export({ type: "pkcs8", format: "pem" }) as string, rpId, user: a.user ?? "" };
+      keepAccount(passkeyAddress(id), { passkey: { id: b64(id), ...key } }, by);
+      keys.set(b64(id), key);
       return { id: b64(id), client: b64(client), data: b64(data), attestation: b64(attestation), publicKey: b64(publicKey.export({ type: "spki", format: "der" })) };
     }
     const found = [...keys].find(([id, k]) => k.rpId === rpId && (!a.allow.length || a.allow.includes(id)));

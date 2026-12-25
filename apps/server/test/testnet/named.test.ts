@@ -7,11 +7,10 @@ import { expect, test } from "vitest";
 import { TESTNET, server, withName, type Named } from "@dohyo/sdk";
 import { ensureFunded } from "../../src/keys.ts";
 import { Relay } from "../../src/relay.ts";
-import { ours } from "./script-account.ts";
+import { ourKey } from "./script-account.ts";
 
 test("only the account whose signature the call used up gets its name", async () => {
-  const [ada, bo, payer] = Array.from({ length: 3 }, () => Keypair.random()) as [Keypair, Keypair, Keypair];
-  for (const k of [ada, bo, payer]) ours(k.publicKey());
+  const [ada, bo, payer] = Array.from({ length: 3 }, ourKey) as [Keypair, Keypair, Keypair];
   await Promise.all([ada, bo, payer].map((k) => ensureFunded(k)));
   const body = new Contract(TESTNET.xlm).call("transfer", new Address(ada.publicKey()).toScVal(), new Address(payer.publicKey()).toScVal(), nativeToScVal(10_000_000n, { type: "i128" })).body;
   if (body.type !== "invokeHostFunction" || body.invokeHostFunctionOp.hostFunction.type !== "hostFunctionTypeInvokeContract") throw new Error("not a call");

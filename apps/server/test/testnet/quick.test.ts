@@ -9,7 +9,7 @@ import { Agon, TESTNET, fetchRound, fromWire, roundAt, sendWithKeypair, server, 
 import { House } from "../../src/house.ts";
 import { ensureFunded } from "../../src/keys.ts";
 import { QuickBouts, onTestnet } from "../../src/quick.ts";
-import { ours } from "./script-account.ts";
+import { ourKey } from "./script-account.ts";
 
 /** Half an XLM. */
 const STAKE = 5_000_000n;
@@ -22,9 +22,7 @@ const until = async (what: string, is: () => boolean, seconds: number) => {
 };
 
 test("a player opens a quick bout, and it is answered and paid without another click", async () => {
-  const [me, finisher, ...bots] = Array.from({ length: 5 }, () => Keypair.random());
-  // The public page shows this bout too, so they are on the list of our own accounts before they do anything.
-  for (const k of [me!, finisher!, ...bots]) ours(k.publicKey());
+  const [me, finisher, ...bots] = Array.from({ length: 5 }, ourKey);
   await Promise.all([me!, finisher!, ...bots].map((k) => ensureFunded(k)));
   const house = new House({ TALOS: bots[0]!, MILON: bots[1]!, ATALANTA: bots[2]! });
   house.ready = true; // the other modes stay off
@@ -67,7 +65,7 @@ async function onBeacon(round: number): Promise<string | undefined> {
 }
 
 test("a server that doesn't finish anything, and whose account doesn't exist, still shows the bouts", async () => {
-  const quick = new QuickBouts(onTestnet(Keypair.random()), { finishes: false });
+  const quick = new QuickBouts(onTestnet(Keypair.random() /* never an account */), { finishes: false });
   await quick.follow();
   const l = quick.list();
   expect(l.ready).toBe(true);
@@ -75,7 +73,7 @@ test("a server that doesn't finish anything, and whose account doesn't exist, st
 }, 90_000);
 
 test("the server can put a round on the beacon by itself, as it does when a price is late", async () => {
-  const payer = Keypair.random();
+  const payer = ourKey();
   await ensureFunded(payer);
   const round = roundAt(Math.floor(Date.now() / 1000)) - 2;
   const real = await fetchRound(round);

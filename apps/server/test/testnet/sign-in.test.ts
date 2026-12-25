@@ -6,11 +6,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { TESTNET, fund, openChallenge, readEntries, sealChallenge, server, stroopsToXlm, writeEntries } from "@dohyo/sdk";
 import { Db } from "../../src/social/db.ts";
 import { SignIn, allowedHomes } from "../../src/social/sign-in.ts";
-import { ScriptPasskey, makeAccount } from "./script-account.ts";
+import { ScriptPasskey, makeAccount, ourKey } from "./script-account.ts";
 
 const HOME = "localhost:5190";
 const SITE = `http://${HOME}`;
-const web = Keypair.random();
+const web = ourKey();
 const signIn = new SignIn(new Db(":memory:"), { web, token: randomBytes(32) }, allowedHomes("https://play.example"));
 const ada = new ScriptPasskey();
 let account = "";
@@ -69,7 +69,7 @@ describe("one passkey approval", () => {
     const vault = "CB63TYEG2UBC6OBSZXEK6GQGWCHTV53DIXQZYB72GLQAMD7LUYSER6U6"; // Ada's account of the Dec 17 demo
     const { c, mine } = await ask(chatKey(), vault);
     await expect(signIn.answer(sealChallenge(c, vault, await ada.signEntry(SITE)(mine, c.expires_ledger)))).rejects.toThrow("the account didn't approve it");
-    const nobody = Keypair.random().publicKey();
+    const nobody = Keypair.random().publicKey(); // never an account
     const n = await ask(chatKey(), nobody);
     await expect(signIn.answer(n.c.authorization_entries)).rejects.toThrow(/isn't on testnet yet|didn't approve/);
   }, 60_000);

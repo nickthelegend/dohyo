@@ -17,7 +17,6 @@ import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, webkit, type Browser, type Page } from "@playwright/test";
-import { noteScriptAccount } from "../scripts/lib.ts";
 import { QUIET, WEB, open, out, say, type, type Player } from "./players.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
@@ -52,7 +51,6 @@ async function newcomer(browser: Browser, name: string, passkey: (p: Page) => Pr
   await p.getByRole("button", { name: /Create my passkey account/ }).first().click();
   await waitText(p, "Room wallet", 180_000);
   const address = (await p.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
-  noteScriptAccount(address, "e2e/two-addresses.ts");
   say(called, `account ${address}`);
   return { name: called, page: p, address, approvals };
 }
@@ -82,12 +80,12 @@ try {
   const [chrome, safari] = await Promise.all([chromium.launch({ channel: "chrome", headless: true }), second === "WebKit" ? webkit.launch({ headless: true }) : chromium.launch({ channel: "chrome", headless: true })]);
   browsers.push(chrome, safari);
   const ada = await newcomer(chrome, "Ada", async (p) => {
-    const { cdp } = await virtualAuthenticator(p);
+    const { cdp } = await virtualAuthenticator(p, "e2e/two-addresses.ts");
     let n = 0;
     cdp.on("WebAuthn.credentialAsserted", () => void n++);
     return () => n;
   });
-  const bo = await newcomer(safari, "Bo", async (p) => (await softPasskey(p)).approvals);
+  const bo = await newcomer(safari, "Bo", async (p) => (await softPasskey(p, "e2e/two-addresses.ts")).approvals);
   for (const p of [ada, bo]) {
     await p.page.goto(WEB + QUIET.path);
     await open(p);

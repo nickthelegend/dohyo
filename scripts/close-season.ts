@@ -9,10 +9,9 @@
  *   pnpm close:season --look --running   the same for the week that is still running
  *   ... --set two                the Season contract of that set, instead of the one that keeps the week
  */
-import { Keypair } from "@stellar/stellar-sdk";
-import { Agon, DEPLOYED, SEASON, TESTNET, fightSet, resultOf, seasonSet, sendWithKeypair, statusOf, stroopsToXlm, type SeasonStanding } from "../packages/sdk/dist/index.js";
+import { Agon, DEPLOYED, SEASON, fightSet, resultOf, seasonSet, sendWithKeypair, statusOf, stroopsToXlm, type SeasonStanding } from "../packages/sdk/dist/index.js";
 import { SCRIPTED, scriptedKind } from "../apps/web/src/lib/demo.ts";
-import { noteScriptAccount } from "./lib.ts";
+import { ownAccount } from "./accounts.ts";
 
 const look = process.argv.includes("--look");
 const named = process.argv.includes("--set") ? process.argv[process.argv.indexOf("--set") + 1] : undefined;
@@ -63,12 +62,9 @@ if (s.closed_at) {
 } else if (now < s.closes_at) console.log(`Season ${week} can be closed from ${at(s.closes_at)}. Nothing was sent.`);
 else if (!s.pot && !(await read.board(week)).length) console.log(`Season ${week} had no pot and nobody on the board. This one can be closed from ${at((await read.summary(week + 1n)).closes_at)}.`);
 else {
-  const kp = Keypair.random();
+  const kp = await ownAccount("pnpm close:season");
   const me = new Agon(kp.publicKey());
   const { season: api } = new Agon(kp.publicKey(), set);
-  const fb = await fetch(`${TESTNET.friendbot}?addr=${kp.publicKey()}`);
-  if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
-  noteScriptAccount(kp.publicKey(), "pnpm close:season");
   /** One that somebody else did first, or that the contract refuses, doesn't hold up the rest. */
   const each = async (what: string, ids: bigint[], send: (id: bigint) => Promise<{ hash: string }>) => {
     for (const id of ids) await send(id).then((r) => console.log(`${what} #${id}: ${r.hash}`), (e: Error) => console.log(`${what} #${id} didn't go through: ${e.message.slice(0, 160)}`));

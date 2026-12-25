@@ -24,7 +24,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { fileURLToPath } from "node:url";
 import { Account, Address, Keypair, Operation, SorobanDataBuilder, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { TESTNET } from "../packages/sdk/src/network.ts";
-import { WEB_AUTH, storagePrice, withMargin } from "../packages/sdk/src/index.ts";
+import { WEB_AUTH, fund, storagePrice, withMargin } from "../packages/sdk/src/index.ts";
+import { ownKeypair } from "./accounts.ts";
 import { readDeployments, server } from "./lib.ts";
 
 const DAY = 17_280; // ledgers of 5 s
@@ -161,12 +162,11 @@ async function payer(need: number): Promise<Keypair> {
   const all = existsSync(KEYS) ? readFileSync(KEYS, "utf8").split("\n").filter(Boolean).map((s) => Keypair.fromSecret(s)) : [];
   for (const k of all) if ((await spare(k.publicKey())) >= need) return k;
   if (all.length >= MAX_PAYERS) throw new Error(`all ${MAX_PAYERS} payers are spent; stopped here`);
-  const k = Keypair.random();
+  const k = ownKeypair("scripts/extend-storage.ts");
   mkdirSync(DIR, { recursive: true });
   if (!existsSync(KEYS)) writeFileSync(KEYS, "", { mode: 0o600 });
   appendFileSync(KEYS, k.secret() + "\n");
-  const res = await fetch(`${TESTNET.friendbot}?addr=${k.publicKey()}`);
-  if (!res.ok) throw new Error(`Friendbot: HTTP ${res.status}`);
+  await fund(server, TESTNET.friendbot, k.publicKey());
   for (let i = 0; i < 15 && (await spare(k.publicKey())) < need; i++) await wait(1000);
   console.log(`payer ${all.length + 1} of ${MAX_PAYERS}: ${k.publicKey()}`);
   return k;

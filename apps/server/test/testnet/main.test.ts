@@ -24,9 +24,10 @@ import { describeVote } from "../../src/social/votes.ts";
 import { chainAccepts, findSquad } from "../../src/squads.ts";
 import { Store, type Proposal } from "../../src/store.ts";
 import { App, SITE } from "./app.ts";
-import { ScriptPasskey, makeAccount, ours } from "./script-account.ts";
+import { ScriptPasskey, makeAccount, ourKey, ours } from "./script-account.ts";
 
 const BOTH = 180_000;
+const NOBODY = Keypair.random().publicKey(); // never an account
 const passkey = new ScriptPasskey();
 const app = new App();
 let ada = "";
@@ -110,7 +111,7 @@ it("a player's own limit stops the relay before it pays, in a second browser too
   const agon = new Agon();
   const relay = (tx: Parameters<App["relay"]>[1]) => app.relay(passkey, tx);
   // Only an account nobody has may join, so that no bot takes it.
-  const open = async () => agon.clash.open({ creator: ada, a: { market: { feed: market("ETH").feed, symbol: "ETH" }, up: true }, stake: xlmToStroops(1), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: Keypair.random().publicKey() });
+  const open = async () => agon.clash.open({ creator: ada, a: { market: { feed: market("ETH").feed, symbol: "ETH" }, up: true }, stake: xlmToStroops(1), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: NOBODY });
 
   expect(await me.act("play.limits", { fights: 1 })).toMatchObject({ fights: { most: 1, today: 0 } });
   const first = await relay(await open());
@@ -152,8 +153,8 @@ it("the podium, a profile and Discover say what the contracts say", async () => 
 
 // It leaves a squad on testnet for good, so it runs when asked: DOHYO_FOUND_SQUAD=1.
 it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #general to its founder and nobody else, only its members' own signatures count on a vote, and the bot tells what the vault paid", async () => {
-  const kp = Keypair.random();
-  await fund(server, TESTNET.friendbot, ours(kp.publicKey()));
+  const kp = ourKey();
+  await fund(server, TESTNET.friendbot, kp.publicKey());
   const agon = new Agon(kp.publicKey());
   const invite = ed25519.utils.randomSecretKey();
   const tx = await agon.squads.create({ founder: kp.publicKey(), name: "Demo Chat Check", memberName: "Script", key: kp.rawPublicKey(), invite: ed25519.getPublicKey(invite) });
@@ -177,8 +178,8 @@ it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #gen
   await expect(other.say(general, { text: "let me in" })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
 
   // Two more take their seats, which opens the vault: Ada with a passkey, and a plain key. It gets 5 XLM.
-  const third = Keypair.random();
-  await Promise.all([fund(server, TESTNET.friendbot, ours(third.publicKey())), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
+  const third = ourKey();
+  await Promise.all([fund(server, TESTNET.friendbot, third.publicKey()), until("the relay's account", () => /relay and keeper funded/.test(app.log), 120_000)]);
   const pass = (who: string) => ed25519.sign(inviteMessage(id, who), invite);
   const seat = hostCall((await agon.squads.join({ id, who: ada, name: "Ada", key: Buffer.concat([passkey.publicKey, passkey.credential]), pass: pass(ada) })).built!);
   const signed = await passkey.signEntry(SITE)(seat.auth[0], (await server.getLatestLedger()).sequence + 60);
@@ -202,7 +203,7 @@ it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #gen
   };
 
   // A stranger with a sign-in of their own tries to empty it.
-  const mallory = Keypair.random();
+  const mallory = ourKey();
   await fund(server, TESTNET.friendbot, mallory.publicKey());
   const stranger = client();
   await stranger.signIn(mallory.publicKey(), async (entry, until) => (await authorizeEntry(xdr.SorobanAuthorizationEntry.fromXDR(entry, "base64"), mallory, until, TESTNET.passphrase)).toXDR("base64"));
@@ -233,7 +234,7 @@ it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #gen
   expect((await founder.squad(String(id))).facts.balance).toBe(String(xlmToStroops("3.75")));
 
   // The third seat as a house bot's: it leaves a payment alone after one of two people, and follows one into a fight.
-  const relay = Keypair.random();
+  const relay = ourKey();
   await fund(server, TESTNET.friendbot, relay.publicKey());
   const inbox = new Inbox({
     store: new Store(join(mkdtempSync(join(tmpdir(), "agon-inbox-")), "agon.json")), squad: findSquad, accepts: chainAccepts, ledger: async () => (await server.getLatestLedger()).sequence, balance: xlmBalance, describe: (auth) => describeVote(() => "", auth),
@@ -243,7 +244,7 @@ it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #gen
   expect(await inbox.sign(String(id), small.id, ada, await sign(small, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada] });
   const eth = (up: boolean) => ({ market: { feed: market("ETH").feed, symbol: "ETH" }, up });
   // Nobody can join it: at the bell the stake goes back.
-  const against = async (stake: string) => inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(stake), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: Keypair.random().publicKey() }), vault));
+  const against = async (stake: string) => inbox.propose(String(id), ada, vaultCall(await agon.clash.open({ creator: vault, a: eth(true), b: eth(false), stake: xlmToStroops(stake), startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1, invited: NOBODY }), vault));
   const fight = await against("1");
   const opened = await inbox.sign(String(id), fight.id, ada, await sign(fight, passkey.at(SITE)), "test");
   expect(opened).toMatchObject({ status: "submitted", signers: [ada, third.publicKey()], summary: expect.stringMatching(/^Open a fight with \S+, 1 XLM each: ETH up against ETH down/) });

@@ -23,7 +23,6 @@
 import "../packages/sdk/src/old-names.ts";
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { writeFileSync, mkdirSync } from "node:fs";
-import { noteScriptAccount } from "../scripts/lib.ts";
 import { freeName } from "./names.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { waitText } from "./wait.ts";
@@ -72,7 +71,6 @@ async function player(browser: Browser, name: string, x: number): Promise<Player
   const address = (await page.evaluate("Object.keys(localStorage).find((k) => k.startsWith('agon:activity:C')).slice(14)")) as string;
   await page.getByRole("button", { name: "Transactions" }).click();
   await waitText(page, "Funded from testnet friendbot", 120_000);
-  noteScriptAccount(address, "pnpm demo");
   log(name, "passkey account created and funded", address);
   return { name, page, address };
 }

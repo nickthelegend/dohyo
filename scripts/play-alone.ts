@@ -9,12 +9,12 @@
  */
 import "../packages/sdk/src/old-names.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, JOIN_LEAD, TESTNET, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
+  Agon, JOIN_LEAD, TESTNET, fund, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
-import { noteScriptAccount } from "./lib.ts";
+import { ownKeypair } from "./accounts.ts";
+import { server as rpc } from "./lib.ts";
 import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:5190";
@@ -23,7 +23,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const sleep = (s: number) => new Promise((r) => setTimeout(r, s * 1000));
 const side = (symbol: string, up: boolean) => ({ market: { feed: market(symbol).feed as number, symbol }, up });
 
-const me = Keypair.random();
+const me = ownKeypair("pnpm solo");
 const who = me.publicKey();
 const agon = new Agon(who);
 const steps: { label: string; hash?: string; seconds?: number }[] = [];
@@ -56,9 +56,7 @@ const house = await server<{ ready: boolean; bots: { name: string; address: stri
 if (!house.ready) throw new Error("the house bots aren't ready yet");
 const nameOf = (a?: string | null) => house.bots.find((b) => b.address === a)?.name ?? (a === who ? "you" : a?.slice(0, 6));
 
-const fb = await fetch(`${TESTNET.friendbot}?addr=${who}`);
-if (!fb.ok) throw new Error(`friendbot ${fb.status}`);
-noteScriptAccount(who, "pnpm solo");
+await fund(rpc, TESTNET.friendbot, who);
 await server("/house/meet", { address: who }); // this script signs for itself, so the relay never sees it
 console.log(`playing as ${who}\n`);
 

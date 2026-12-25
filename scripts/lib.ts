@@ -52,23 +52,23 @@ export function writeDeployments(d: Record<string, unknown>) {
   writeFileSync(DEPLOYMENTS, JSON.stringify(d, null, 2) + "\n");
 }
 
-const SCRIPT_ACCOUNTS = fileURLToPath(new URL("../deployments/script-accounts.json", import.meta.url));
+export const SCRIPT_ACCOUNTS = fileURLToPath(new URL("../deployments/script-accounts.json", import.meta.url));
 
-/** Remembers an account one of our scripts made, so the app labels it "script" instead of passing it off as a player. */
-export function noteScriptAccount(address: string, by: string) {
-  const all = JSON.parse(readFileSync(SCRIPT_ACCOUNTS, "utf8")) as Record<string, string>;
+/** Remembers an account one of our scripts made, so the app labels it "script" instead of passing it off as a player. New accounts come from accounts.ts. */
+export function noteScriptAccount(address: string, by: string, list = SCRIPT_ACCOUNTS) {
+  const all = JSON.parse(readFileSync(list, "utf8")) as Record<string, string>;
   all[address] = by;
-  writeFileSync(SCRIPT_ACCOUNTS, JSON.stringify(all, null, 2) + "\n");
+  writeFileSync(list, JSON.stringify(all, null, 2) + "\n");
 }
 
 /**
  * The address a passkey account will have, known as soon as there is a passkey: the app's kit deploys every account from
- * one shared deployer (public by design), with the passkey's id as the salt.
+ * one shared deployer (public by design), with the passkey's id as the salt. Our live tests deploy theirs themselves.
  */
-export function passkeyAddress(credentialId: Uint8Array): string {
+export function passkeyAddress(credentialId: Uint8Array, deployer?: string): string {
   const sha = (b: Uint8Array) => hash(Buffer.from(b));
-  const deployer = Keypair.fromRawEd25519Seed(sha(Buffer.from("openzeppelin-smart-account-kit")));
-  const from = new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer.publicKey()).toScAddress(), salt: sha(credentialId) });
+  const shared = () => Keypair.fromRawEd25519Seed(sha(Buffer.from("openzeppelin-smart-account-kit"))).publicKey();
+  const from = new xdr.ContractIdPreimageFromAddress({ address: new Address(deployer ?? shared()).toScAddress(), salt: sha(credentialId) });
   const id = new xdr.HashIdPreimageContractId({ networkId: sha(Buffer.from(TESTNET.passphrase)), contractIdPreimage: xdr.ContractIdPreimage.contractIdPreimageFromAddress(from) });
   return StrKey.encodeContract(sha(xdr.HashIdPreimage.envelopeTypeContractId(id).toXDR()));
 }
