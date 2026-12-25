@@ -631,9 +631,9 @@ function Dock({ c, ph, now, open, reload, chat, mid }: { c: Clash; ph: Phase; no
   return (
     <section className="dock" aria-label="What you can do">
       {main}
-      {canCancel && !why && !(ph === "expired" && youA) && w.address && (
+      {canCancel && ph !== "expired" && w.address && (
         <button className="btn ghost" disabled={!!w.busy} onClick={cancel}>
-          {ph === "expired" ? <Fit desk="Send the stake back" phone="Send back" /> : st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
+          {st === "Open" ? <Fit desk="Cancel and refund" phone="Cancel" /> : "Refund"}
         </button>
       )}
       {mid}
