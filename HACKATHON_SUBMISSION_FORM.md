@@ -16,7 +16,7 @@ Every finished fight can be watched again in 20 seconds, from the bell to the th
 
 A quick bout is paid about half a minute after the rival came. It is pure luck, 50:50: a public random number draws which minutes count, and whether the bigger rise or the bigger fall wins them.
 
-One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms, fill royales and sit in squads with their own testnet XLM. They earn no points and can't win the pot.
+One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms, fill royales and sit in squads with their own testnet XLM. They earn no points and can't win the week's pot.
 
 ## How it uses Stellar
 - Six Soroban contracts (soroban-sdk 30). Clash, Rooms and Royale settle on Reflector v7 boundary prices, and missing data refunds. Season reads their results across contracts and pays out. Squads deploys OpenZeppelin smart accounts itself. The quick bout's contract draws five real minutes of the last day, and rise or fall, from a drand round fixed at the join, reads Reflector's prices for them and pays the winner in the same call.
