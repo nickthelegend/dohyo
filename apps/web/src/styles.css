@@ -274,18 +274,15 @@ i, em { font-style: normal; }
   background: var(--s2);
 }
 
-/* the wordmark: the name in heavy italic */
-.wordmark {
-  min-height: 44px;
-  font-family: var(--font);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: -1.2px;
-  font-size: 26px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  color: #fff;
+/* the name, drawn: under the pointer the two halves push */
+.wordmark { min-height: 44px; display: inline-flex; align-items: center; flex-shrink: 0; }
+.wordmark svg { display: block; overflow: visible; }
+.wordmark path { transition: transform 0.18s var(--ease); }
+.wordmark .do { fill: var(--brand); }
+.wordmark .hyo { fill: var(--ink); }
+@media (hover: hover) {
+  .wordmark:hover .do { transform: translateX(8px); }
+  .wordmark:hover .hyo { transform: translateX(3px); }
 }
 
 

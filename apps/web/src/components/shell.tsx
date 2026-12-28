@@ -8,6 +8,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { PRODUCT, stroopsToXlm } from "@dohyo/sdk";
 import { useStore } from "../lib/social";
 import { useWallet } from "../lib/wallet";
+import { Name } from "./name";
 import { BackBtn } from "./ui";
 import { useJoin } from "./join";
 import { clashEnd, phaseOf, useClashes } from "../lib/arena";
@@ -85,10 +86,10 @@ export function TabBar() {
 }
 
 /** The name is the logo. The rope ring stands alone where there is no room for a word: the browser tab, the bot's face in chat. */
-export function Wordmark({ size = 32 }: { size?: number }) {
+export function Wordmark({ height = 28 }: { height?: number }) {
   return (
-    <Link to="/" className="wordmark" style={{ fontSize: size }} aria-label={`${PRODUCT} home page`}>
-      {PRODUCT.toLowerCase()}
+    <Link to="/" className="wordmark" aria-label={`${PRODUCT} home page`}>
+      <Name height={height} />
     </Link>
   );
 }
@@ -149,7 +150,7 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
         <BackBtn to={back} />
       ) : (
         <span className="bar-logo">
-          <Wordmark size={30} />
+          <Wordmark height={26} />
         </span>
       )}
       {title && <h1 className="bar-title lines-1">{title}</h1>}
