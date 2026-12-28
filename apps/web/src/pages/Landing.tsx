@@ -1,8 +1,8 @@
 /**
- * Dohyo's landing. The first screen is a real fight: the arena from edge to edge with the clash that is on right now,
- * its clock, its scores and one button. Below it, one settled fight drawn from its two bell prices, the live counts,
- * the four modes, the proof (contracts and real transactions on stellar.expert) and the questions. Every number,
- * player and transaction on this page is read from Stellar testnet or taken from deployments/proof.json.
+ * Dohyo's landing. The first screen is the game playing itself, over one real recorded hour of prices (bout/Show.tsx).
+ * Below it, the fight that is on right now with its clock and scores, the prices, the four modes, the live counts, one
+ * settled fight drawn from its two bell prices, the proof (contracts and real transactions on stellar.expert) and the
+ * questions. Every number, player and transaction here is read from Stellar testnet or taken from deployments/proof.json.
  */
 import { ART, CAST, pic } from "../art";
 import { useState } from "react";
@@ -18,8 +18,9 @@ import { hasPerson, kindOfAll } from "../lib/demo";
 import { isLate } from "../lib/late";
 import { pct, useRace } from "../lib/live";
 import { Race } from "../components/Race";
+import { Show } from "../bout/Show";
 import { Name } from "../components/Fit";
-import { Sumo, Wordmark } from "../components/shell";
+import { Wordmark } from "../components/shell";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { AnimatePresence, m } from "../components/motion";
 import "../landing.css";
@@ -51,9 +52,29 @@ function TopNav() {
   );
 }
 
-/* ---------- hero: the fight that is on ---------- */
+/* ---------- hero: the game, playing itself ---------- */
 
 function Hero() {
+  return (
+    <section className="lx-hero" id="top" aria-labelledby="lx-h1">
+      <Show>
+        <h1 id="lx-h1" className="lx-h1">
+          Sumo on live prices. <br className="lx-br" />
+          Winner takes the pot.
+        </h1>
+      </Show>
+      <div className="lx-go">
+        <Link className="lx-btn lx-btn-lg" to="/practice/bout">
+          Fight now
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- the fight that is on ---------- */
+
+function OnNow() {
   const now = useNow();
   const names = useNames();
   const list = useClashes(0, 30_000);
@@ -80,21 +101,7 @@ function Hero() {
     );
   };
   return (
-    <section className="lx-hero" id="top" aria-labelledby="lx-h1">
-      <picture>
-        <source media="(max-width: 699px), (max-aspect-ratio: 1/1)" srcSet={ART.faceoffTall} />
-        <img className="lx-hero-art" {...pic("faceoff")} fetchPriority="high" />
-      </picture>
-      <h1 id="lx-h1" className="lx-h1">
-        Your coin pushes.
-        <br />
-        Theirs pushes back.
-      </h1>
-      <div className="lx-go">
-        <Link className="lx-btn lx-btn-lg" to="/practice/bout">
-          Fight now
-        </Link>
-      </div>
+    <section className="lx-now" id="now" aria-label="The fight that is on">
       {list.error && !list.data ? (
         <p className="lx-hero-err">Testnet isn't answering right now.</p>
       ) : (
@@ -177,9 +184,7 @@ function Replay({ c, now }: { c: Clash; now: number }) {
   return (
     <>
       <div className="lx-wrap lx-one-h">
-        <h2 id="one-h">
-          {nameOf(names, c.winner)} took the <span className="lx-gold">{`${stroopsToXlm(c.stake * 2n, 0)}\u00a0XLM\u00a0pot`}</span>
-        </h2>
+<h2 id="one-h">One real fight, checked.</h2>
         {/* Both corners were our own accounts, so it says so, with the transaction behind it. */}
         {kindOfAll([c.creator, c.joiner]) && (
           <a className="chip-tag" href={txUrl(REAL.tx)} target="_blank" rel="noreferrer">
@@ -188,10 +193,11 @@ function Replay({ c, now }: { c: Clash; now: number }) {
         )}
         <span className="lx-one-sides">
           <Avatar address={c.winner} size={56} ring="gold" />
-          <SideText s={won ? c.a : c.b} />
+          <b>{nameOf(names, c.winner)}</b>
           <i>beat</i>
           <Avatar address={won ? c.joiner : c.creator} size={56} />
-          <SideText s={won ? c.b : c.a} />
+          <b>{nameOf(names, won ? c.joiner : c.creator)}</b>
+          <span className="lx-gold">{`+${stroopsToXlm(c.stake * 2n, 0)}\u00a0XLM`}</span>
         </span>
       </div>
       <div className="lx-wrap">
@@ -303,7 +309,7 @@ const MODES = [
   { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Fight", line: "One rival, one pot." },
   { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "The right side splits the pool." },
   { to: "/play/royale", art: ART.ring, at: "50% 50%", name: "Royale", line: "Worst coin out, every bell." },
-  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Stables", line: "A squad of three, one vault." },
+  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three friends, one vault." },
 ];
 
 function Modes() {
@@ -452,10 +458,10 @@ function Footer() {
           <Link to="/play/rooms">Rooms</Link>
           <Link to="/play/royale">Royale</Link>
           <Link to="/play/squads">
-            <Sumo name="Stables" plain="squads" />
+            Squads
           </Link>
           <Link to="/leaderboard">
-            <Sumo name="Banzuke" plain="ranks" />
+            Ranks
           </Link>
           <a href="https://drand.love" target="_blank" rel="noreferrer">
             drand ↗
@@ -479,10 +485,11 @@ export default function Landing() {
       <TopNav />
       <main id="main">
         <Hero />
+        <OnNow />
         <PriceBand />
-        <OneFight />
-        <Live />
         <Modes />
+        <Live />
+        <OneFight />
         <Proof />
         <Questions />
         <Final />

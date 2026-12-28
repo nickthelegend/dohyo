@@ -23,25 +23,16 @@
 .lx-links a { min-height: 44px; display: flex; align-items: center; }
 .lx-links a:hover { color: var(--brand); }
 
-/* ---------- hero: the live fight ---------- */
-/* One unit for the whole screen, so the words, the clock and the fighters keep their places at any size. */
-.lx-hero { --u: min(1vw, 1.6vh); position: relative; height: 100vh; min-height: 620px; max-height: 1100px; overflow: hidden; isolation: isolate; }
-.lx-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; z-index: -1; }
-/* Wider than 8:5 the picture would have to grow taller than the screen, up into the title and the logo. It stops there and fades out. */
-@media (min-width: 700px) and (min-aspect-ratio: 8/5) {
-  .lx-hero-art { inset: 0 auto auto 50%; width: auto; max-width: none; aspect-ratio: 8 / 5; transform: translateX(-50%); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
-}
-.lx-hero::after { content: ""; position: absolute; inset: auto 0 0; height: 30%; z-index: -1; background: linear-gradient(transparent, rgba(0, 5, 7, 0.86) 70%); }
-/* The picture is 100 units wide and keeps its left side free for these two. */
-.lx-h1 { position: absolute; left: calc(50% - 45.5 * var(--u)); top: calc(14 * var(--u)); font-weight: 700; font-size: calc(4.4 * var(--u)); letter-spacing: -0.045em; line-height: 1.04; }
-.lx-go { position: absolute; left: calc(50% - 45.5 * var(--u)); top: calc(26.2 * var(--u)); z-index: 2; display: flex; }
-/* A tablet held upright gets the tall picture, with its room on top. */
-@media (min-width: 700px) and (max-aspect-ratio: 1/1) {
-  .lx-h1 { left: 0; right: 0; top: 112px; text-align: center; font-size: 68px; }
-  .lx-go { left: 0; right: 0; top: auto; bottom: 150px; justify-content: center; }
-}
-.lx-hero-err { position: absolute; left: 0; right: 0; bottom: 40px; text-align: center; color: var(--muted); }
-.lx-bout { position: absolute; inset: auto 0 0; height: 128px; }
+/* ---------- hero: the game, playing itself (bout/Show.tsx) ---------- */
+.lx-hero { position: relative; height: 100vh; min-height: 640px; max-height: 1100px; overflow: hidden; isolation: isolate; }
+/* Under the words there is room for the two coins over their heads. */
+.lx-h1 { padding: 88px 40px 96px; text-align: center; font-weight: 700; font-size: min(56px, 4.1vw); letter-spacing: -0.045em; line-height: 1.08; }
+.lx-go { position: absolute; right: 40px; bottom: 36px; z-index: 5; display: flex; }
+
+/* ---------- the live fight ---------- */
+.lx-now { position: relative; }
+.lx-hero-err { padding: 40px 20px; text-align: center; color: var(--muted); }
+.lx-bout { position: relative; display: block; height: 128px; }
 .lx-state { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 600; white-space: nowrap; }
 .lx-state b { font-size: 34px; letter-spacing: -1px; }
 .lx-corner { position: absolute; bottom: 32px; display: flex; align-items: center; gap: 24px; }
@@ -159,14 +150,14 @@
 }
 /* Too narrow for the clock between the two fighters, so it goes above them, and the words clear the menu. */
 @media (min-width: 700px) and (max-width: 1200px) {
-  .lx-h1 { top: max(96px, 6.6 * var(--u)); font-size: max(48px, 4.4 * var(--u)); }
-  .lx-go { bottom: 178px; }
   .lx-bout { height: 172px; }
   .lx-state { bottom: 122px; }
   .lx-who { max-width: 45vw; }
 }
-@media (min-width: 700px) and (max-width: 1200px) and (max-aspect-ratio: 1/1) {
-  .lx-h1 { font-size: 56px; }
+@media (min-width: 700px) and (max-width: 1099px) {
+  .lx-h1 { font-size: 48px; }
+  .lx-go { left: 40px; }
+  .lx-go .lx-btn { width: 100%; }
 }
 @media (max-width: 1100px) {
   .lx-one h2 { font-size: 60px; }
@@ -182,12 +173,10 @@
   .lx-links { display: none; }
   .lx-top .lx-btn { margin-left: auto; }
   .lx-hero { height: 100svh; min-height: 640px; max-height: 900px; }
-  .lx-hero-art { height: auto; aspect-ratio: 2 / 3; inset: auto 0 128px; object-fit: contain; }
-  .lx-hero::after { height: 260px; background: linear-gradient(transparent, var(--bg) 46%); }
-  .lx-h1 { left: 0; right: 0; top: 92px; text-align: center; font-size: min(38px, 9.75vw); }
-  .lx-go { left: 0; right: 0; top: auto; bottom: 26px; padding: 0 20px; }
+  .lx-h1 { padding: 76px 12px 116px; font-size: min(36px, 9.2vw); }
+  .lx-go { left: 20px; right: 20px; bottom: 30px; }
   .lx-go .lx-btn { width: 100%; }
-  .lx-bout { inset: auto 0 104px; height: 118px; }
+  .lx-bout { height: 118px; }
   .lx-state { bottom: 88px; font-size: 17px; gap: 10px; }
   .lx-state b { font-size: 24px; }
   .lx-corner, .lx-corner.a { bottom: 18px; flex-direction: column; align-items: flex-start; gap: 4px; max-width: calc(50% - 28px); }
@@ -231,6 +220,7 @@
 }
 /* A phone with its browser's bars: the words stay over the heads. */
 @media (max-width: 699px) and (max-height: 739px) {
-  .lx-h1 { top: 78px; font-size: min(36px, 9.5vw); }
-  .lx-hero-art { bottom: 112px; }
+  .lx-h1 { padding-top: 66px; font-size: min(31px, 8vw); }
 }
+.lx-br { display: none; }
+@media (max-width: 1099px) { .lx-br { display: inline; } }

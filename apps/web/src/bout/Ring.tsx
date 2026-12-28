@@ -8,7 +8,7 @@ import type { Wrestler } from "../fighters";
 import { feel, feelOn, setFeel } from "../lib/feel";
 import { emOf, fit } from "../lib/fit";
 import { useMedia } from "../lib/hooks";
-import { createBout, type Bout, type Phase, type Side } from "./engine";
+import { createBout, type Bout, type Phase, type Seen, type Side } from "./engine";
 import { RING, firstLook, lastLook, picture, type Look } from "./cut";
 import { Hall } from "./sound";
 import "./bout.css";
@@ -21,6 +21,8 @@ export interface RingHandle {
   shout(text: string, tone?: Tone): void;
   /** How it ended, in the place of the names. */
   call(text: string, tone?: Tone): void;
+  /** Where the two stand right now, in CSS pixels of the ring. Null until the pictures are there. */
+  see(): Seen | null;
 }
 export interface RingProps {
   ref?: Ref<RingHandle>;
@@ -43,6 +45,8 @@ export interface RingProps {
   /** Whose small goals gave their salt a colour. */
   salts?: Record<Side, GoalLevel>;
   label: string;
+  /** For a ring that plays by itself, as on the landing: no sound, no button for it, and nothing is called out. */
+  quiet?: boolean;
   /** Names, clock and the like. The words keep clear of it. */
   children?: ReactNode;
 }
@@ -51,7 +55,7 @@ type Shout = { n: number; lines: string[]; tone: Tone; top: number; size: number
 /** The outline, and how far a line reaches sideways while it stands askew: 7 degrees as it lands (bout.css), then 3. */
 const [OUTLINE, LANDING, STANDING] = [0.17, 0.122, 0.053];
 
-export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, salts, label, children }: RingProps) {
+export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winner = null, pace = 1, coins = false, leads, salts, label, quiet = false, children }: RingProps) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const canvas = useRef<HTMLCanvasElement>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -79,7 +83,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       ([ring, la, lb]) => {
         if (gone || !canvas.current) return;
         looks.current = { a: la, b: lb };
-        own = createBout(canvas.current, { ring, a: la, b: lb, pace, coins, still, on: (k, p) => hall.current!.beat(k, p) });
+        own = createBout(canvas.current, { ring, a: la, b: lb, pace, coins, still, on: (k, p) => !quiet && hall.current!.beat(k, p) });
         setBout(own);
       },
       () => !gone && setFailed(true),
@@ -91,7 +95,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
     };
     // One ring for as long as the page is open. Who stands in it changes below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [still, pace, coins, cast]);
+  }, [still, pace, coins, cast, quiet]);
   const [ida, idb] = [a.ready, b?.ready];
   // The end can wait for its pictures: they load once the two are at it.
   const late = phase !== "rest" && phase !== "enter";
@@ -186,17 +190,18 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
   const told = useRef({ side: 0, lead: -1e9, edge: -1e9 });
   const hum = useCallback(
     (near: number) => {
+      if (quiet) return;
       const p = now.current.phase;
       const loud = p === "live" || p === "hold" ? (pace > 0.6 ? 0.32 + near * 0.4 : near * 0.45) : (p === "enter" || p === "ready") && pace > 0.6 ? 0.18 : p === "over" && pace > 0.6 ? 0.06 : 0;
       hall.current!.hum(loud);
     },
-    [pace],
+    [pace, quiet],
   );
   const score = useCallback(
     (lead: number, near: number) => {
       bout?.score(lead, near);
       if (Math.abs(near - now.current.near) > 0.05 || (near === 0) !== (now.current.near === 0)) (now.current.near = near), hum(near);
-      if (now.current.phase !== "live") return;
+      if (now.current.phase !== "live" || quiet) return;
       const t = performance.now() / 1000;
       const side = lead > 0.12 ? 1 : lead < -0.12 ? -1 : 0;
       const was = told.current;
@@ -206,7 +211,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       else if (Math.abs(lead) > 0.78 && t - was.edge > (pace > 0.6 ? 9 : 60) && t - was.lead > 2) (was.edge = t), shout("On the edge!", "red");
       if (side) was.side = side;
     },
-    [bout, pace, hum, shout],
+    [bout, pace, hum, shout, quiet],
   );
   useEffect(() => {
     hum(now.current.near);
@@ -237,6 +242,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
         bout?.cheer(side, combo);
         hall.current!.cheer(combo);
       },
+      see: () => bout?.see() ?? null,
     }),
     [bout, score, shout],
   );
@@ -258,7 +264,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
           </b>
         )}
       </div>
-      <button
+      {!quiet && <button
         className="ring-sound"
         aria-label="Sound"
         aria-pressed={loud}
@@ -273,7 +279,7 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
           <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
           <path d={loud ? "M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" : "M16 9.5l5 5M21 9.5l-5 5"} />
         </svg>
-      </button>
+      </button>}
     </div>
   );
 }
