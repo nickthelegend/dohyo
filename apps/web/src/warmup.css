@@ -3,7 +3,7 @@
 .warmup > .ring { position: absolute; inset: 0; }
 .warmup > .ring::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 5, 7, 0.72), transparent 34%, transparent 78%, var(--bg)); pointer-events: none; }
 .wu-sky { display: block; height: 52px; }
-.wu-tag { position: absolute; z-index: 2; bottom: 74px; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 20px 0 14px; border-radius: 20px; background: #04181d; box-shadow: inset 0 0 0 2px #17353d; font-family: var(--display); white-space: nowrap; transition: background 0.25s, box-shadow 0.25s; }
+.wu-tag { position: absolute; z-index: 2; bottom: 74px; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 20px 0 14px; border-radius: 20px; background: #04181d; box-shadow: inset 0 0 0 2px #17353d; font-family: var(--display); white-space: nowrap; }
 .wu-tag.a { left: 28px; }
 .wu-tag.b { right: 28px; }
 .wu-tag > span:not(.coin) { display: grid; gap: 2px; }
@@ -29,10 +29,23 @@
 .screen:has(> .warmup) > .bar { position: relative; z-index: 5; background: none; }
 .warmup + .desk { padding-top: 14px; }
 @container (min-width: 860px) {
-  .warmup + .desk { height: clamp(480px, calc(100dvh - 262px - 18px), 640px); gap: 14px 32px; }
+  .warmup + .desk { height: clamp(500px, calc(100dvh - var(--ring, 262px) - 18px), 640px); gap: 14px 32px; }
   .warmup + .desk .desk-act { gap: 12px; }
   .warmup + .desk .cchips > * { min-height: 66px; gap: 2px; }
   .warmup + .desk .dir button { height: 64px; }
+}
+/* A small laptop: a lower ring, so the last button still stands on the first screen. */
+@media (max-height: 840px) {
+  @container (min-width: 860px) {
+    .warmup { --high: 212px; }
+    .warmup + .desk { --ring: 212px; padding-top: 8px; }
+    .warmup + .desk .desk-act { gap: 9px; }
+    .warmup + .desk .cchips > * { min-height: 60px; }
+    .warmup + .desk .dir button { height: 58px; }
+    .wu-tag { bottom: 54px; height: 66px; }
+    .wu-pot { bottom: 4px; height: 42px; }
+    .wu-last { bottom: 18px; }
+  }
 }
 @container (max-width: 859px) {
   .warmup { --high: 214px; }
