@@ -285,13 +285,7 @@ i, em { font-style: normal; }
   line-height: 1;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
   color: #fff;
-}
-.wordmark img {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
 }
 
 

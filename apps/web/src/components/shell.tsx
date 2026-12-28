@@ -84,10 +84,10 @@ export function TabBar() {
   );
 }
 
-export function Wordmark({ size = 26 }: { size?: number }) {
+/** The name is the logo. The rope ring stands alone where there is no room for a word: the browser tab, the bot's face in chat. */
+export function Wordmark({ size = 32 }: { size?: number }) {
   return (
     <Link to="/" className="wordmark" style={{ fontSize: size }} aria-label={`${PRODUCT} home page`}>
-      <img src={ART.mark} alt="" width={size + 2} height={size + 2} />
       {PRODUCT.toLowerCase()}
     </Link>
   );
@@ -149,7 +149,7 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
         <BackBtn to={back} />
       ) : (
         <span className="bar-logo">
-          <Wordmark size={24} />
+          <Wordmark size={30} />
         </span>
       )}
       {title && <h1 className="bar-title lines-1">{title}</h1>}
@@ -192,7 +192,7 @@ export function Sidebar() {
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Sidebar">
       <div className="side-head">
-        <Wordmark size={24} />
+        <Wordmark />
         {!tight && <button className="side-collapse" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
             <rect x="3.5" y="4.5" width="17" height="15" rx="3" />

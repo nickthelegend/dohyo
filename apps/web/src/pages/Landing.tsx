@@ -35,7 +35,7 @@ function TopNav() {
   return (
     <header className="lx-top">
       <div className="lx-wrap lx-top-in">
-        <Wordmark size={24} />
+        <Wordmark />
         <nav className="lx-links" aria-label="Sections">
           {LINKS.map(([l, h]) => (
             <a key={l} href={h}>
@@ -446,7 +446,7 @@ function Footer() {
   return (
     <footer className="lx-foot">
       <div className="lx-wrap lx-foot-in">
-        <Wordmark size={26} />
+        <Wordmark />
         <nav aria-label="Footer">
           <Link to="/play/clash">Fight</Link>
           <Link to="/play/rooms">Rooms</Link>
