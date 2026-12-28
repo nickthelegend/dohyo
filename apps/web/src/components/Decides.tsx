@@ -10,7 +10,7 @@ export function Decides({ lines, from, down }: { lines?: boolean; from?: number;
   return (
     <>
       <button type="button" className={`pc-src ${down ? "down" : ""}`} onClick={() => setOpen(true)}>
-        {from ? `Price from ${hhmm(from)}` : says}
+        {from ? `Price from ${hhmm(from)}` : lines ? "Deciding prices" : "Deciding price"}
       </button>
       <Sheet small open={open} onClose={() => setOpen(false)} title={says}>
         <p className="sheet-say">Reflector publishes this price on Stellar every five minutes: the average of the five minutes before. At both bells the contract reads it, and nothing else counts.</p>

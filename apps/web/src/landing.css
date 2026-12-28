@@ -66,6 +66,8 @@
 .lx h2 { font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; }
 .lx-one h2 { font-size: 84px; }
 .lx-one-h > .chip-tag { margin: 0 auto 16px -8px; }
+.lx-one-h > .chip-tag { position: relative; }
+.lx-one-h > .chip-tag::after { content: ""; position: absolute; inset: -10px 0; }
 .lx-one-sides { display: flex; align-items: center; gap: 12px; font-size: 18px; padding-bottom: 10px; }
 .lx-one-sides > i { color: var(--muted); }
 /* The race starts 14 px in; pull it back so the opening bell sits on the text's edge. */
@@ -138,7 +140,7 @@
 .lx-foot { border-top: 1px solid var(--line); }
 .lx-foot-in { display: flex; align-items: center; gap: 40px; min-height: 104px; flex-wrap: wrap; }
 .lx-foot nav { display: flex; flex-wrap: wrap; gap: 4px 28px; font-weight: 600; font-size: 16px; }
-.lx-foot nav a { min-height: 44px; display: flex; align-items: center; }
+.lx-foot nav a { min-width: 44px; min-height: 44px; display: flex; align-items: center; }
 .lx-foot .plain { margin-left: 6px; }
 .lx-foot nav a:hover { color: var(--brand); }
 .lx-foot-in > span { margin-left: auto; color: var(--muted); font-size: 16px; }

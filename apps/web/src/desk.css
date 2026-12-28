@@ -83,6 +83,11 @@
   .desk:has(.terms) { grid-template-rows: auto auto minmax(clamp(200px, 100dvh - 464px, 300px), 1fr) auto; }
   .desk .cchips { min-height: 48px; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
   .desk .dir button { height: 58px; font-size: 21px; border-radius: 16px; }
+  /* Four stakes in half a phone: every bit of the row is a button. */
+  .desk-go { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+  .desk-go .seg { gap: 0; }
+  .desk-go .seg button { padding: 0; }
+  .desk-go .seg-unit { padding: 0 6px 0 0; }
   .desk-more { display: none; }
   .desk.one { grid-template-rows: auto minmax(240px, 1fr) auto; }
 }

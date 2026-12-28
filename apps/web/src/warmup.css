@@ -17,12 +17,12 @@
 .wu-none { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--s4); font-style: normal; font-weight: 700; font-size: 22px; color: var(--muted); }
 .wu-flip { display: inline-block; animation: wu-flip 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
 .wu-flip.up { color: var(--up); }
-.wu-flip.down { color: var(--down); }
+.wu-flip.down { color: #ff6f63; }
 @keyframes wu-flip { from { transform: rotateX(80deg) scale(0.9); opacity: 0; } }
 .wu-pot { position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 18px 0 10px; border-radius: 24px; background: #2c2205; box-shadow: inset 0 0 0 2px var(--gold-ink); color: var(--gold-ink); font-family: var(--display); white-space: nowrap; }
 .wu-pot b { font-size: 23px; font-weight: 700; letter-spacing: -0.8px; animation: wu-pot 0.36s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes wu-pot { from { transform: scale(1.35); } }
-.wu-last { position: absolute; z-index: 2; left: 28px; bottom: 26px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.wu-last { position: absolute; z-index: 2; left: 28px; bottom: 26px; font-size: 14px; font-weight: 600; color: #b9cdd3; }
 .desk-ask { margin: 0; font-family: var(--display); font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -0.6px; }
 
 /* With the ring above it, the desk takes what is left of the screen. */
@@ -48,9 +48,9 @@
   }
 }
 @container (max-width: 859px) {
-  .warmup { --high: 214px; }
+  .warmup { --high: 205px; }
   .wu-sky { height: 104px; }
-  .screen > .warmup + .desk { --bar: 214px; padding-top: 6px; }
+  .screen > .warmup + .desk { --bar: 205px; padding-top: 6px; }
   /* What the ring takes, the chart gives, down to a phone with its browser's bars. */
   .home > .warmup { --bar-h: 56px; }
   .warmup + .desk { min-height: 0; }
@@ -69,11 +69,27 @@
   .wu-last { left: 12px; bottom: 10px; font-size: 13px; }
   .desk-ask { display: none; }
 }
+/* A phone with its browser's bars: the button says the pot, the coin says the day, and the chart gets their room. */
 @container (max-width: 859px) {
   @media (max-height: 740px) {
-    .warmup { --high: 186px; }
-    .screen > .warmup + .desk { --bar: 186px; }
-    .warmup + .desk, .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(156px, 1fr) auto; gap: 8px; }
+    .warmup { --high: 168px; }
+    .wu-sky { height: 92px; }
+    .wu-pot { display: none; }
+    .wu-last { bottom: 4px; }
+    .screen > .warmup + .desk { --bar: 168px; }
+    .warmup + .desk, .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(190px, 1fr) auto; gap: 8px; }
+    /* Home's bar is lower, so its ring is too. */
+    .home > .warmup { --high: 158px; }
+    .home > .warmup + .desk { --bar: 158px; grid-template-rows: auto auto minmax(198px, 1fr) auto; }
+    .warmup + .desk .px > b { grid-row: 1; font-size: 30px; line-height: 34px; letter-spacing: -1px; }
+    .warmup + .desk .px > span:not(.desk-bell) { display: none; }
+    .warmup + .desk .desk-act { gap: 8px; }
   }
+}
+@container (max-width: 380px) {
+  .wu-tag { gap: 6px; padding: 0 9px 0 5px; }
+  .wu-tag.a { left: 8px; }
+  .wu-tag.b { right: 8px; }
+  .wu-tag .num { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) { .wu-flip, .wu-pot b { animation: none; } }
