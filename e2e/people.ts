@@ -121,7 +121,7 @@ async function write(tom: Player, aya: Player, n: number) {
   say(aya.name, "threw a challenge");
   await tom.page.locator(".cc").last().waitFor({ timeout: 40_000 }).catch((e) => fail(tom, "no challenge in the chat", e));
   await tom.page.locator(".cc").last().getByRole("button", { name: /Fight it/ }).click({ timeout: 40_000 }).catch((e) => fail(tom, "no way to take it", e));
-  await aya.page.waitForFunction(`/to the bell|Bell in|bell/i.test([...document.querySelectorAll('.cc')].at(-1)?.innerText ?? '') && [...document.querySelectorAll('.cc')].at(-1).innerText.includes("Tom")`, undefined, { timeout: 120_000 }).catch((e) => fail(tom, "taking the challenge", e));
+  await aya.page.waitForFunction(`/to the bell|Starts in|bell/i.test([...document.querySelectorAll('.cc')].at(-1)?.innerText ?? '') && [...document.querySelectorAll('.cc')].at(-1).innerText.includes("Tom")`, undefined, { timeout: 120_000 }).catch((e) => fail(tom, "taking the challenge", e));
   say(tom.name, "took it");
   await shot(tom, "dm-390");
   await shot(aya, "dm-1440");

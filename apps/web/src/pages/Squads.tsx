@@ -15,7 +15,7 @@ import { hasPerson, kindOfAll } from "../lib/demo";
 import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox, bare, nameOf, useNames } from "../components/common";
 import { Avatar, SkeletonRows } from "../components/ui";
-import { Bar, Sumo } from "../components/shell";
+import { Bar } from "../components/shell";
 import { useAct } from "../components/join";
 import { MLink, reveal } from "../components/motion";
 
@@ -55,7 +55,7 @@ export default function Squads() {
     <div className="screen squads-page">
       <section className="vault-scene">
         <img {...pic("vault")} />
-        <Bar title={<Sumo name="Stables" plain="squads" />} />
+        <Bar title="Squads" />
         <div className="vault-in">
           <h2>Three keys. Two open it.</h2>
           {mine.length > 0 && (

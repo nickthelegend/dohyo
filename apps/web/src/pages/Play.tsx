@@ -17,6 +17,10 @@ import { FightList, RoyaleRow } from "../components/clash-bits";
 import { Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { CallPick, Desk } from "../components/Desk";
+import { Warmup } from "../components/Warmup";
+import { HOUSE } from "../components/QuickFight";
+import { useMyFighter } from "../bout/cast";
+import { pairOf, wrestler } from "../fighters";
 import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
 import { Glyph } from "../games/glyphs";
@@ -67,7 +71,7 @@ function Arena() {
     ...(hasQuick() ? [{ to: "/play/quick", art: ART.faceoff, at: "64% 50%", t: "Quick", s: "Half a minute" }] : []),
     { to: "/play/rooms", art: ART.bellStrike, at: "30% 50%", flip: true, t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
     { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
-    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Stables", s: teams > 1 ? `${teams} squads on chain` : "Build your squad" },
+    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: teams > 1 ? `${teams} squads on chain` : "Build your squad" },
   ];
   return (
     <div className="screen hub">
@@ -169,6 +173,7 @@ function ClashLobby() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hash, !!list.data]);
 
+  const myself = useMyFighter();
   const all = list.data ?? [];
   const openOnes = all.filter((c) => phaseOf(c, now) === "open");
   const them = mode === "open" ? null : mode === "mirror" ? { sym, up: !up } : { sym: oSym, up: oUp };
@@ -209,7 +214,18 @@ function ClashLobby() {
           <ErrorBox error={old.error} />
         </div>
       )}
-      <Desk symbol={sym} onSymbol={setSym} offered={(s) => offer.fit(s, versus, want) !== null} bet={{ up, start, end: start + rounds * RESOLUTION }} bell={{ word: "Bell in", at: start }} label="Your fight">
+      <Warmup
+        me={wrestler(myself, "")}
+        rival={rival === "house" ? HOUSE : only ? { ...pairOf(only).a, ...wrestler(pairOf(only).a.drawing, "-white") } : null}
+        name={rival === "house" ? RIVAL_BOT : only ? foe : "Anyone"}
+        a={{ sym, up }}
+        b={them}
+        pot={stake * 2}
+      />
+      <Desk symbol={sym} onSymbol={setSym} offered={(s) => offer.fit(s, versus, want) !== null} bet={{ up, start, end: start + rounds * RESOLUTION }} bell={{ word: "Starts in", at: start }} label="Your fight">
+        <h2 className="desk-ask">
+          {sym} in {rounds * 5} minutes: up or down?
+        </h2>
         <DirPick up={up} onChange={setUp} />
         {house?.out ? (
           <OutOfXlm why={house.out} />

@@ -18,7 +18,7 @@ import { GoalStar } from "../bout/GoalStar";
 
 const TABS = [
   { to: "/home", label: "Home", icon: "tabHome" },
-  { to: "/play/squads", label: "Stables", plain: "squads", icon: "tabSquads" },
+  { to: "/play/squads", label: "Squads", icon: "tabSquads" },
   { to: "/play", label: "Play", icon: "tabPlay" },
   { to: "/chats", label: "Chats", icon: "scroll" },
   { to: "/me", label: "You", icon: "tabYou" },
@@ -26,17 +26,11 @@ const TABS = [
 /** Under them on a desk. On a phone Play and Home lead to these. */
 const MORE = [
   { to: "/calls", label: "Calls", icon: "cheer", on: /^\/calls/ },
-  { to: "/leaderboard", label: "Banzuke", plain: "ranks", icon: "trophy", on: /^\/leaderboard/ },
+  { to: "/leaderboard", label: "Ranks", icon: "trophy", on: /^\/leaderboard/ },
   { to: "/play/rooms", label: "Rooms", icon: "tabRooms", on: /^\/(play\/)?rooms/ },
   { to: "/play/royale", label: "Royale", icon: "royale", on: /^\/(play\/)?royale/ },
 ] as const;
 
-/** Sumo's name for a thing with the plain word beside it, wherever somebody meets it first: the menu, a page's title. */
-export const Sumo = ({ name, plain }: { name: string; plain: string }) => (
-  <>
-    {name} <small className="plain">{plain}</small>
-  </>
-);
 const said = (t: { label: string; plain?: string }) => (t.plain ? `${t.label} (${t.plain})` : t.label);
 
 /** What waits for you behind a tab: letters, requests and notifications under Chats, mentions under Squads. */
@@ -207,7 +201,7 @@ export function Sidebar() {
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? said(t) : undefined} data-tip={collapsed ? said(t) : undefined}>
             {on === t.to && <Pill id="side-pill" tab={t.to} />}
             <img src={ART[t.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{"plain" in t ? <Sumo name={t.label} plain={t.plain} /> : t.label}</span>
+            <span className="nav-label">{t.label}</span>
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
@@ -217,7 +211,7 @@ export function Sidebar() {
           <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? said(x) : undefined} data-tip={collapsed ? said(x) : undefined}>
             {more === x && <Pill id="side-pill" tab={x.to} />}
             <img src={ART[x.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{"plain" in x ? <Sumo name={x.label} plain={x.plain} /> : x.label}</span>
+            <span className="nav-label">{x.label}</span>
           </Link>
         ))}
       </nav>

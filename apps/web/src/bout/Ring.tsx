@@ -240,11 +240,11 @@ export function Ring({ ref, a, b, phase, ready = true, cast = true, at = 0, winn
       call: (text, tone) => shout(text, tone, true),
       cheer(side, combo = 1) {
         bout?.cheer(side, combo);
-        hall.current!.cheer(combo);
+        if (!quiet) hall.current!.cheer(combo);
       },
       see: () => bout?.see() ?? null,
     }),
-    [bout, score, shout],
+    [bout, score, shout, quiet],
   );
 
   const [loud, setLoud] = useState(() => feelOn("sound"));

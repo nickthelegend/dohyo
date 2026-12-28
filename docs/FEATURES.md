@@ -4,7 +4,7 @@ Start the app with `pnpm start`. Paths are the app's own addresses. Unit tests r
 (`e2e/*.ts`) use real Chrome against a running server and Stellar testnet, and make their own players, tagged "Demo".
 What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means somebody tried it and no test repeats it.
 
-## Stables (squads)
+## Squads
 
 | Feature | Where | Proof |
 |---|---|---|

@@ -199,11 +199,8 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
       >
         {stage === "pick" ? (
           <h1 className="bout-name">
-            {name}
-            <small>
-              against {rival.name}
-              {match && `, who has ${coins.b} ${calls.b ? "▲ up" : "▼ down"}`}
-            </small>
+            {coins.a}: up or down?
+            <small>{match ? `${rival.name} has ${coins.b} ${calls.b ? "▲ up" : "▼ down"}. Better call wins.` : `Against ${rival.name}`}</small>
           </h1>
         ) : said ? null : (
           <div className="bout-hud">

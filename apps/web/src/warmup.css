@@ -1,0 +1,66 @@
+/* The ring over the chart (components/Warmup.tsx): the bar lies on it, the desk begins where it ends. */
+.warmup { --high: 262px; position: relative; height: var(--high); margin-top: calc(-1 * var(--bar-h, 68px)); overflow: hidden; background: var(--bg); }
+.warmup > .ring { position: absolute; inset: 0; }
+.warmup > .ring::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(0, 5, 7, 0.72), transparent 34%, transparent 78%, var(--bg)); pointer-events: none; }
+.wu-sky { display: block; height: 52px; }
+.wu-tag { position: absolute; z-index: 2; bottom: 74px; display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 20px 0 14px; border-radius: 20px; background: #04181d; box-shadow: inset 0 0 0 2px #17353d; font-family: var(--display); white-space: nowrap; transition: background 0.25s, box-shadow 0.25s; }
+.wu-tag.a { left: 28px; }
+.wu-tag.b { right: 28px; }
+.wu-tag > span:not(.coin) { display: grid; gap: 2px; }
+.wu-tag small { font-size: 15px; line-height: 18px; font-weight: 600; color: var(--muted); }
+.wu-tag b { font-size: 20px; line-height: 24px; font-weight: 700; letter-spacing: -0.5px; }
+.wu-tag .num { min-width: 96px; text-align: right; font-size: 25px; letter-spacing: -1px; color: var(--muted); }
+.wu-tag.a[data-lead] { background: #06323b; box-shadow: inset 0 0 0 3px var(--brand); }
+.wu-tag.a[data-lead] .num { color: var(--brand); }
+.wu-tag.b[data-lead] { background: #2b2a24; box-shadow: inset 0 0 0 3px var(--opp); }
+.wu-tag.b[data-lead] .num { color: var(--opp); }
+.wu-none { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--s4); font-style: normal; font-weight: 700; font-size: 22px; color: var(--muted); }
+.wu-flip { display: inline-block; animation: wu-flip 0.32s cubic-bezier(0.2, 1.5, 0.4, 1); }
+.wu-flip.up { color: var(--up); }
+.wu-flip.down { color: var(--down); }
+@keyframes wu-flip { from { transform: rotateX(80deg) scale(0.9); opacity: 0; } }
+.wu-pot { position: absolute; z-index: 2; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 18px 0 10px; border-radius: 24px; background: #2c2205; box-shadow: inset 0 0 0 2px var(--gold-ink); color: var(--gold-ink); font-family: var(--display); white-space: nowrap; }
+.wu-pot b { font-size: 23px; font-weight: 700; letter-spacing: -0.8px; animation: wu-pot 0.36s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes wu-pot { from { transform: scale(1.35); } }
+.wu-last { position: absolute; z-index: 2; left: 28px; bottom: 26px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.desk-ask { margin: 0; font-family: var(--display); font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -0.6px; }
+
+/* With the ring above it, the desk takes what is left of the screen. */
+.screen:has(> .warmup) > .bar { position: relative; z-index: 5; background: none; }
+.warmup + .desk { padding-top: 14px; }
+@container (min-width: 860px) {
+  .warmup + .desk { height: clamp(480px, calc(100dvh - 262px - 18px), 640px); gap: 14px 32px; }
+  .warmup + .desk .desk-act { gap: 12px; }
+  .warmup + .desk .cchips > * { min-height: 66px; gap: 2px; }
+  .warmup + .desk .dir button { height: 64px; }
+}
+@container (max-width: 859px) {
+  .warmup { --high: 214px; }
+  .wu-sky { height: 104px; }
+  .screen > .warmup + .desk { --bar: 214px; padding-top: 6px; }
+  /* What the ring takes, the chart gives, down to a phone with its browser's bars. */
+  .home > .warmup { --bar-h: 56px; }
+  .warmup + .desk { min-height: 0; }
+  .warmup + .desk, .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(clamp(176px, 100dvh - 650px, 300px), 1fr) auto; }
+  .wu-tag { bottom: auto; top: calc(var(--bar-h, 68px) + 2px); height: 44px; gap: 8px; padding: 0 12px 0 6px; border-radius: 22px; }
+  .wu-tag.a { left: 12px; }
+  .wu-tag.b { right: 12px; }
+  .wu-tag .coin, .wu-none { width: 30px !important; height: 30px !important; font-size: 17px; }
+  .wu-tag > span:not(.coin) { gap: 0; }
+  .wu-tag small { font-size: 13px; line-height: 15px; }
+  .wu-tag b { font-size: 14px; line-height: 17px; letter-spacing: -0.3px; }
+  .wu-tag .num { min-width: 0; font-size: 15px; letter-spacing: -0.4px; }
+  .wu-pot { bottom: 4px; height: 36px; padding: 0 14px 0 6px; }
+  .wu-pot .coin { width: 25px !important; height: 25px !important; }
+  .wu-pot b { font-size: 18px; }
+  .wu-last { left: 12px; bottom: 10px; font-size: 13px; }
+  .desk-ask { display: none; }
+}
+@container (max-width: 859px) {
+  @media (max-height: 740px) {
+    .warmup { --high: 186px; }
+    .screen > .warmup + .desk { --bar: 186px; }
+    .warmup + .desk, .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(156px, 1fr) auto; gap: 8px; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .wu-flip, .wu-pot b { animation: none; } }

@@ -16,7 +16,7 @@ import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
 import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
-import { Bar, Sumo } from "../components/shell";
+import { Bar } from "../components/shell";
 import { Hall } from "../components/hall";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -98,7 +98,7 @@ export default function Leaderboard() {
 
   return (
     <div className="screen ranks">
-      <Bar back="/play" title={<Sumo name="Banzuke" plain="ranks" />} />
+      <Bar back="/play" title="Ranks" />
       <div className="wrap">
         <div className="board-top">
           <Seg

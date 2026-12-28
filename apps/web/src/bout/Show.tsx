@@ -23,7 +23,7 @@ const DAY = new Date(REAL.start * 1000).toLocaleDateString("en-GB", { day: "nume
 export const BEATS = [
   { at: 0, says: "Pick a coin, up or down." },
   { at: 5, says: "The better call pushes." },
-  { at: 13.4, says: "Ahead at the bell? Take the pot." },
+  { at: 13.4, says: "Ahead at the bell wins." },
 ] as const;
 const [, PUSH, WIN] = BEATS.map((b) => b.at);
 const END = 18.6;
