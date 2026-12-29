@@ -21,7 +21,7 @@ const STEPS: { at: string; on: string; says: string }[] = [
   { at: "/play", on: "pot", says: "The week's tournament: the best three share this pot." },
   { at: "/play", on: "practice", says: "Practice is for points, never XLM." },
   { at: "/home", on: "tab-/home", says: "Home: your next fight is one tap away." },
-  { at: "/home", on: "tab-/play/squads", says: "Stables: your squad's chat, calls and fights." },
+  { at: "/home", on: "tab-/play/squads", says: "Squads: your chat, calls and fights together." },
   { at: "/home", on: "tab-/play", says: "Play: every way to fight." },
   { at: "/home", on: "tab-/chats", says: "Chats: messages, news and search." },
   { at: "/home", on: "tab-/me", says: "You: your record, wallet and settings." },

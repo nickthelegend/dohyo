@@ -1,10 +1,10 @@
 /**
- * The app shell: a flat black tab bar with the raised Play square on a phone, a collapsible sidebar with
- * the Fight button on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
+ * The app shell: the same five places everywhere. A flat black tab bar with the raised Play square on a phone,
+ * a plain sidebar on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
-import { useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import type { ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { PRODUCT, stroopsToXlm } from "@dohyo/sdk";
 import { useStore } from "../lib/social";
 import { useWallet } from "../lib/wallet";
@@ -12,24 +12,24 @@ import { Name } from "./name";
 import { BackBtn } from "./ui";
 import { useJoin } from "./join";
 import { clashEnd, phaseOf, useClashes } from "../lib/arena";
-import { clock, useNow } from "../lib/hooks";
+import { clock, useMedia, useNow } from "../lib/hooks";
 import { Dot, Pill } from "./motion";
 import { GoalStar } from "../bout/GoalStar";
 
 const TABS = [
-  { to: "/home", label: "Home", icon: "tabHome" },
-  { to: "/play/squads", label: "Stables", plain: "squads", icon: "tabSquads" },
-  { to: "/play", label: "Play", icon: "tabPlay" },
-  { to: "/chats", label: "Chats", icon: "scroll" },
-  { to: "/me", label: "You", icon: "tabYou" },
+  { to: "/home", label: "Home", d: "M4 11.2 12 4.6l8 6.6M6.2 9.6v9.6h11.6V9.6M10 19.2v-5h4v5" },
+  { to: "/play/squads", label: "Squads", d: "M9.2 11.4a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6ZM3.4 19.2c0-3.2 2.5-5.2 5.8-5.2s5.8 2 5.8 5.2M15.6 5a3.3 3.3 0 0 1 0 6.2M17.4 14.3c2 .7 3.2 2.4 3.2 4.9" },
+  { to: "/play", label: "Play", d: "M8 7.4h8a5 5 0 0 1 0 10c-1.4 0-2-1.6-3.2-1.6h-1.6C10 15.8 9.4 17.4 8 17.4a5 5 0 0 1 0-10ZM8.2 10.7v3.2M6.6 12.3h3.2M15.6 10.9h.01M17 13.3h.01" },
+  { to: "/chats", label: "Chats", d: "M6.5 4.8h11A2.5 2.5 0 0 1 20 7.3v6.4a2.5 2.5 0 0 1-2.5 2.5h-5.3L7.8 19.8v-3.6H6.5A2.5 2.5 0 0 1 4 13.7V7.3a2.5 2.5 0 0 1 2.5-2.5Z" },
+  { to: "/me", label: "You", d: "M12 11.8a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4ZM4.8 19.6c.5-3.5 3.4-5.4 7.2-5.4s6.7 1.9 7.2 5.4" },
 ] as const;
-/** Under them on a desk. On a phone Play and Home lead to these. */
-const MORE = [
-  { to: "/calls", label: "Calls", icon: "cheer", on: /^\/calls/ },
-  { to: "/leaderboard", label: "Banzuke", plain: "ranks", icon: "trophy", on: /^\/leaderboard/ },
-  { to: "/play/rooms", label: "Rooms", icon: "tabRooms", on: /^\/(play\/)?rooms/ },
-  { to: "/play/royale", label: "Royale", icon: "royale", on: /^\/(play\/)?royale/ },
-] as const;
+
+/** One set of five, drawn with one line. It takes the colour of its row. */
+const Icon = ({ d }: { d: string }) => (
+  <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
 
 /** Sumo's name for a thing with the plain word beside it, wherever somebody meets it first: the menu, a page's title. */
 export const Sumo = ({ name, plain }: { name: string; plain: string }) => (
@@ -37,7 +37,6 @@ export const Sumo = ({ name, plain }: { name: string; plain: string }) => (
     {name} <small className="plain">{plain}</small>
   </>
 );
-const said = (t: { label: string; plain?: string }) => (t.plain ? `${t.label} (${t.plain})` : t.label);
 
 /** What waits for you behind a tab: letters, requests and notifications under Chats, mentions under Squads. */
 function useWaiting(): Partial<Record<string, number>> {
@@ -52,8 +51,8 @@ const Badge = ({ n }: { n?: number }) => (n ? <span className="badge num">{n > 9
 
 /** Which tab a path belongs to (Play owns the arena and every game screen). */
 function tabOf(path: string) {
-  if (path.startsWith("/home")) return "/home";
-  if (/^\/(chats|notices|search|calls)/.test(path)) return "/chats";
+  if (/^\/(home|calls)/.test(path)) return "/home";
+  if (/^\/(chats|notices|search)/.test(path)) return "/chats";
   if (path.startsWith("/play/squads") || path.startsWith("/squads")) return "/play/squads";
   if (path.startsWith("/me") || path.startsWith("/settings") || path.startsWith("/help")) return "/me";
   if (path.startsWith("/u/")) return "";
@@ -68,14 +67,14 @@ export function TabBar() {
   return (
     <nav className="tabbar" aria-label="Main">
       {TABS.map((t) =>
-        t.icon === "tabPlay" ? (
+        t.to === "/play" ? (
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className="tab-play" aria-label="Play a game" aria-current={on === t.to ? "page" : undefined}>
-            <img src={ART.tabPlay} alt="" width={34} height={34} />
+            <Icon d={t.d} />
           </Link>
         ) : (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${said(t)}, ${waiting[t.to]} new` : said(t)} aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${t.label}, ${waiting[t.to]} new` : t.label} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Dot id="tab-dot" />}
-            <img src={ART[t.icon]} alt="" width={31} height={31} />
+            <Icon d={t.d} />
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
@@ -166,66 +165,25 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
 
 export function Sidebar() {
   const { pathname } = useLocation();
-  const nav = useNavigate();
-  const more = MORE.find((x) => x.on.test(pathname));
-  // Whatever has a row of its own here doesn't light a tab as well.
-  const on = more ? "" : tabOf(pathname);
+  const on = tabOf(pathname);
   const waiting = useWaiting();
-  // Squads and chats bring their own columns, so the menu keeps to its pictures there.
-  const tight = /^\/((play\/)?squads|chats)/.test(pathname);
-  const [slim, setSlim] = useState(() => {
-    try {
-      return localStorage.getItem("agon:sidebar") === "collapsed";
-    } catch {
-      return false;
-    }
-  });
-  const collapsed = tight || slim;
-  const toggle = () =>
-    setSlim((c) => {
-      try {
-        localStorage.setItem("agon:sidebar", c ? "open" : "collapsed");
-      } catch {
-        /* storage blocked */
-      }
-      return !c;
-    });
+  // Squads and chats bring their own columns, and a small laptop has no room: the names go under the icons there.
+  const small = useMedia("(max-width: 1179px)");
+  const rail = small || /^\/((play\/)?squads|chats)/.test(pathname);
   return (
-    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`} aria-label="Sidebar">
-      <div className="side-head">
-        <Wordmark />
-        {!tight && <button className="side-collapse" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <rect x="3.5" y="4.5" width="17" height="15" rx="3" />
-            <path d="M9 4.5v15" />
-            <path d={collapsed ? "M13 10l2 2-2 2" : "M15 10l-2 2 2 2"} strokeLinecap="round" />
-          </svg>
-        </button>}
-      </div>
-      <nav className="stack" style={{ gap: 4 }} aria-label="Main">
+    <aside className={`sidebar ${rail ? "rail" : ""}`} aria-label="Sidebar">
+      <Wordmark height={rail ? 14 : 28} />
+      <nav className="side-nav" aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined} aria-label={collapsed ? said(t) : undefined} data-tip={collapsed ? said(t) : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Pill id="side-pill" tab={t.to} />}
-            <img src={ART[t.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{"plain" in t ? <Sumo name={t.label} plain={t.plain} /> : t.label}</span>
+            <Icon d={t.d} />
+            <span className="nav-label">{t.label}</span>
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
         ))}
-        <div className="nav-gap" />
-        {MORE.map((x) => (
-          <Link key={x.to} to={x.to} className={`nav-item ${more === x ? "on" : ""}`} aria-current={more === x ? "page" : undefined} aria-label={collapsed ? said(x) : undefined} data-tip={collapsed ? said(x) : undefined}>
-            {more === x && <Pill id="side-pill" tab={x.to} />}
-            <img src={ART[x.icon]} alt="" width={26} height={26} />
-            <span className="nav-label">{"plain" in x ? <Sumo name={x.label} plain={x.plain} /> : x.label}</span>
-          </Link>
-        ))}
       </nav>
-      <div style={{ flex: 1 }} />
-      <button className="btn side-go" onClick={() => nav("/play/clash")} aria-label="Fight" data-tip={collapsed ? "Fight" : undefined}>
-        <img src={ART.tabPlay} alt="" width={collapsed ? 32 : 28} height={collapsed ? 32 : 28} />
-        {!collapsed && " Fight"}
-      </button>
     </aside>
   );
 }
