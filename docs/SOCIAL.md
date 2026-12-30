@@ -186,6 +186,8 @@ These routes of the game server ask for the same token. In the client they are `
 | `GET /squads/:id/match` | the search for a rival. Asked by a member, it also says that the squad is still here |
 | `POST /squads/:id/match {symbol, up, stake}` or `{leave: true}` | a member looks for a rival, or stops |
 
+Since Dec 31 2026 the house seats at most one bot. A squad with two old house seats cannot look for a rival or fight here. Its remaining member can propose a payout to their own seat wallet and sign with their passkey.
+
 A vote's signatures are good for an hour, then it ends. In a squad with two people and a house bot, the bot goes along with one of them for a tenth of the vault a day, or 2 XLM if that is more. A vote above that carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
 
 ## The stream: `GET /social/events`

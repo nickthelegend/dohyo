@@ -27,6 +27,8 @@ A fight lasts five minutes because Reflector's testnet feeds publish one price e
 
 **Try Quick without an account.** In this checkout, press **Fight** at `/play/quick` when the house is ready. The tab makes a temporary Stellar testnet key. Friendbot funds it and the server sponsors the call. Keep the tab open. After the bout, **Save it with a passkey** moves the available test XLM into a smart account. The original bout stays under its opening address.
 
+**Start a squad.** Pick **Squads**, name it and press **Start squad**. On a phone, open **Fill the seats**. Press **Seat one house bot**, then **Copy the invite link**. Send that link to one friend. Try **Practice** or **Quick** while you wait. The vault opens when your friend joins.
+
 **Check it yourself.** Open **Details** on a finished Clash or Quick bout. The browser asks Stellar for the four recorded prices and recomputes both moves and the winner. In a terminal, run `pnpm check 1` for Clash or `pnpm check GCPGJPYDA3OKXZB53B5KJYBOFFUGCMGE547WFU4LPNBAMKKZGNIKJOOT:1` for a paid Quick bout of ours. [82 recorded results matched](TESTING.md#replaying-the-bells-and-checking-results). Four cancellations had no prices.
 
 Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
@@ -55,7 +57,7 @@ A push never ends a bout early, and neither does the ring's edge: they show who 
 | **Quick** | Pick a coin and a stake, against a house bot or a friend. Pure luck | A public random number draws five minutes of the last day, and rise or fall. The winner is paid in the same call, about half a minute after the rival came |
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each: pick a free one, or let drand deal you one | Checks the drand signature on chain, then knocks out the worst coin at every bell |
-| **Squads** | Three players share one vault and fight as one corner, against anyone or a rival squad the server finds | Deploys the vault itself when the third player joins. Two of the three passkeys must sign to move it |
+| **Squads** | Three seats share a vault. Invite two friends or one friend and one house bot | Deploys the vault when the third member joins. Two of three keys must sign |
 | **Tournament** (the week's season) | Climb the banzuke, sumo's name for the ranking; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
@@ -140,7 +142,8 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 | **Iwao, Kashi and Sugi** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. The first season has the same three accounts as Talos, Milon and Atalanta. They pick a side at random, see nothing you can't, earn no points and can't win the pot. Between other people's fights two of them fight each other, on our public server around the clock through Jan 31, 2027, so whoever comes finds a fight that runs. Where the app counts fights, these are counted apart. They stop while one of the two can spend less than 300 XLM, which `/health` says, and while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
 | **Players tagged "Demo" or "Test"** | Accounts we made ourselves, in our test runs (`pnpm demo`, `pnpm solo`, `pnpm test:browser`) and when we tried the game as a judge would. Their transactions are real; they are not other people. Dohyo has no outside users yet |
 | Gold and currencies | Reflector often publishes the same price for them twice: on Dec 21 to 22 gold tied in 99 of 100 five-minute rounds. Once an hour the server measures the last day, and a coin is offered only at lengths where fewer than 1 in 5 rounds tied; the relay refuses the rest. That is this app's rule, not the contract's: a call sent without our relay still goes through |
-| Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
+| Squad keys since Dec 31 2026 | This server seats at most one bot. A person must sign every vote. A bot can co-sign fights up to the larger of 2 test XLM or 10% of the vault over 24 hours. Larger stakes and payouts require two people. The contract enforces two signatures, while the server enforces the bot limit |
+| Old squads with two house bots | The server still holds enough keys to move those vaults. Its bots refuse fights and co-sign a payout to the remaining member’s own seat wallet after that member requests it and signs with their passkey. Plain-key script seats have no passkey recovery. [Details](SECURITY.md#accounts-and-keys) |
 | The moving line during a fight | The ring and lines use a five-minute volume-weighted estimate from Coinbase, then move to Reflector’s prices. A change of leader is called out after payout. Across 11 recorded fights the old line and the new estimate each disagreed with the contract 0 times. The last trade disagreed twice |
 | Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Chat and names are signed by the player, and [anybody can check it](docs/SOCIAL.md#check-it-yourself). A vote counts only signatures by keys in the vault, checked as they come in. A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
@@ -151,13 +154,16 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 ## Check it yourself
 
 ```bash
+pnpm check:squads    # count house seats on testnet, default cutoff ledger 6528674
 pnpm check 1         # recalculate Clash #1 from Stellar testnet
 pnpm verify          # every recorded transaction, on Horizon
 pnpm test            # SDK, server and web unit tests
 pnpm test:contracts  # contract tests, against the real Reflector and beacon WASM (needs Rust)
 pnpm test:testnet    # reads the live contracts, Reflector and drand
-pnpm test:browser    # with pnpm start running: one person plays every mode alone in Chrome
+pnpm test:browser    # with pnpm start running, a second Chrome context joins the squad
 ```
+
+Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad, including rehearsals, the [published bot accounts](deployments/server-accounts.json) and both Season registers. It compares the squad’s creation time with the ledger’s close time. Exit 1 means a later squad has at least two house seats. Exit 2 means the check could not finish.
 
 [JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). See [the Dec 30 results](TESTING.md#replaying-the-bells-and-checking-results) for the unit suites and testnet replays.
 
