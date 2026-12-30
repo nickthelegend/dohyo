@@ -63,7 +63,7 @@ export default function QuickLobby() {
       <Bar back="/play" title="Quick" />
       <Warmup me={wrestler(myself, "")} rival={null} name="Anyone" a={{ sym: coin }} b={null} pot={stake * 2} />
       <Desk symbol={coin} onSymbol={setCoin} coins={QUICK_COINS} chart={DRAW} label="Your quick bout">
-        <h2 className="desk-ask">{w.busy === "Test key in this browser" ? w.busy : "Any 5 minutes decide. Pure luck."}</h2>
+        <h2 className="desk-ask">Any 5 minutes decide. Pure luck.</h2>
         {house?.out ? (
           <OutOfXlm why={house.out} />
         ) : mine ? (
@@ -87,7 +87,7 @@ export default function QuickLobby() {
                   {spin}
                   <span className="two">
                     {alone ? "Challenge a friend" : "Fight"}
-                    <i className="pays num">Winner gets {stake * 2} XLM</i>
+                    <i className="pays num">{w.busy === "Test key in this browser" ? w.busy : `Winner gets ${stake * 2} XLM`}</i>
                   </span>
                 </button>
               )}
