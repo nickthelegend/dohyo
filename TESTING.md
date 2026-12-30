@@ -67,7 +67,7 @@ Ours, Dec 30. Both payouts landed. In the ADA bout another keeper paid before th
 | XLM vs ADA | `5fc5b0cc` | `9133082e` | `7bc09613` | `f9bf78c2` | ADA |
 | XLM vs ETH | `a1677924` | `cde52d3e` | `6ba365eb` | `ed534362` | XLM |
 
-**Browser checks awaiting review.** With the page and server local, house and keeper ready, run the following in Chrome. The guest check covers 390 px, a reload, no WebAuthn prompt before payment, the two direct Stellar checks and saving into a passkey account. The fight test needs a live Clash underway. It checks the contract as the throw begins.
+**In Chrome.** The guest check passed on Dec 30 with the page and server local: 390 px, a reload, two paid fights with one test key, no WebAuthn prompt before payment, the direct Stellar checks and saving into a passkey account. To run it yourself you need the house and keeper ready. The fight test needs a live Clash underway. It checks the contract as the throw begins.
 
 ```sh
 DOHYO_SCRIPT_KEYS="$(mktemp -d /private/tmp/dohyo-browser.XXXXXX)" DOHYO_WEB=http://localhost:5190 pnpm exec tsx e2e/one-tap.ts /private/tmp/dohyo-one-tap
