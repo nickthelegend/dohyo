@@ -235,7 +235,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         {!hidden && about?.tournament && <TournamentCard t={about.tournament} className="me-card" />}
         {!hidden && settled.length > 1 && (
           <section className="pnl" aria-label="Won and lost in fights">
-            <AreaChart values={pnl} labels={pnlLabels} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Fight results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
+            <AreaChart values={pnl} labels={pnlLabels} from={`${settled.length} fights ago`} h={240} color={run >= 0 ? "var(--up)" : "var(--down)"} fmt={(v) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`} ariaLabel={`Fight results added up, now ${run >= 0 ? "+" : ""}${run.toFixed(2)} XLM`} />
           </section>
         )}
         {!hidden && <FightList list={history.data ?? []} now={now} title="Fights" max={6} wide />}
