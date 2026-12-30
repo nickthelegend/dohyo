@@ -160,7 +160,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
         <div className="wrap">
           <div className="fill">
             <b>Two of our bots: old squad.</b>
-            <p>{passkeySeat ? "Withdraw to your seat wallet by passkey." : "No passkey seat. Withdrawals are unavailable."}</p>
+            <p>{!member ? "New squads get one at most." : passkeySeat ? "Withdraw to your seat wallet by passkey." : "No passkey seat. Withdrawals are unavailable."}</p>
             {member?.credentialId && <Payout s={s} me={member} balance={rec.data?.balance ?? 0n} reload={() => (rec.reload(), votes.reload())} />}
           </div>
         </div>
