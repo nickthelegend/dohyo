@@ -121,6 +121,7 @@
   .st-clock { font-size: 33px; line-height: 36px; letter-spacing: -1.4px; }
   .st-clock.word { font-size: 22px; line-height: 30px; letter-spacing: -0.7px; overflow: hidden; text-overflow: ellipsis; }
   .st-pot.wu-pot { bottom: 8px; padding: 0 14px 0 6px; height: 36px; }
+  a.st-pot.wu-pot { height: 44px; border-radius: 22px; }
   .st-pot.wu-pot .coin { width: 25px !important; height: 25px !important; }
   .st-pot.wu-pot b { font-size: 17px; letter-spacing: -0.5px; }
   .track-coin .px i { display: none; }

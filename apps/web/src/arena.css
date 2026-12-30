@@ -416,12 +416,15 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .ringside::after { background: linear-gradient(transparent calc(200px - var(--cut)), var(--bg) calc(322px - var(--cut))); }
   .ringside-in { width: auto; margin: calc(226px - var(--cut)) var(--gutter) 24px; }
   .ringside-in .pair .btn.lg { flex: 1; }
+  .ringside-in .seg { gap: 0; }
+  .ringside-in .seg button { min-width: 44px; padding: 0; }
+  .ringside-in .seg-unit { padding: 0 10px 0 6px; font-size: 15px; }
   .big-pot { font-size: 84px; letter-spacing: -4px; }
   .oval { --rx: 34%; --ry: 32%; --cy: 52%; --stand: 78px; --tall-man: 80px; --wide-man: 90px; aspect-ratio: auto; width: 100%; height: calc(100dvh - 68px - 75px - 78px); min-height: 480px; max-height: 640px; }
   .oval::before { background-image: radial-gradient(52% 46% at 50% 50%, transparent 12%, rgba(0, 5, 7, 0.48) 60%, rgba(0, 5, 7, 0.62) 94%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
   .oval.some { --ry: 31%; --cy: 51%; --stand: 66px; --tall-man: 68px; --wide-man: 78px; }
   .oval.some .os-says { padding: 1px 7px 2px; font-size: 13px; line-height: 15px; }
-  .oval.some .os-says .num { font-size: 12px; }
+  .oval.some .os-says .num { font-size: 13px; }
   /* Around the winner they sit high and low, out of reach of two raised arms. */
   .oval.over { --rx: 36%; --ry: 39%; --stand: 66px; --cy: 50%; }
   .oval.many { --rx: 35.5%; --ry: 37%; --cy: 50%; --stand: 54px; }
@@ -519,7 +522,7 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .srv.in:has(.squad-money) .srv-side .srv-money { display: none; }
 .squad .dock .srv-acts { margin: 0; gap: 10px; }
 .squad .dock .srv-acts .btn.lg { padding: 0 28px; }
-.fill { display: grid; justify-items: start; gap: 16px; padding: 20px 0 8px; }
+.fill { display: grid; justify-items: start; gap: 16px; padding: 20px 0 28px; }
 .fill h2 { font-size: 40px; font-weight: 700; letter-spacing: -1.2px; }
 .fill p { color: var(--muted); }
 .votes { border-top: 1px solid var(--line); padding: 4px 28px; }
@@ -578,6 +581,8 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .bz.you b, .bz.you > a > i { color: var(--brand); }
 .bz-pts { font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: -0.8px; white-space: nowrap; }
 .bz-pts small { font-family: var(--font); font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+/* The first row says what is counted; the rest are only the numbers. */
+.banzuke li + li .bz-pts small { display: none; }
 /* The three best of a week or of a game, in the same hall as a royale. */
 .hall { position: relative; isolation: isolate; width: min(1040px, 100%); height: min(620px, calc(100vh - 300px)); min-height: 440px; margin: 6px auto 20px; }
 .hall::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(44% 56% at 50% 46%, transparent 10%, rgba(0, 5, 7, 0.48) 60%, rgba(0, 5, 7, 0.64) 94%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
@@ -605,9 +610,11 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .hall.wide .hall-pod.h1 { --w: 226px; --man: 236px; --b: 5%; }
 .hall.wide .hall-pod.h2 { --x: 26%; --b: 9%; }
 .hall.wide .hall-pod.h3 { --x: 74%; --b: 9%; }
-.hall.wide .hall-stand > b { font-family: var(--display); }
-.hall.wide .hall-stand > span { font-size: 17px; }
-.hall.wide .h1 .hall-stand > span { font-size: 21px; }
+.hall.wide .hall-stand > b { font-family: var(--display); color: var(--ink); }
+/* What the place is paid hangs on the stand like the pot in the ring. */
+.hall.wide .hall-stand > span { left: 50%; right: auto; bottom: 0; transform: translateX(-50%); padding: 3px 11px 4px; border-radius: 13px; background: #2c2205; box-shadow: inset 0 0 0 2px var(--gold-ink); font-size: 16px; line-height: 19px; text-shadow: none; white-space: nowrap; }
+.hall.wide .h1 .hall-stand > span { padding: 4px 14px 5px; border-radius: 16px; font-size: 20px; line-height: 23px; }
+.hall.wide .hall-stand > b { bottom: 29%; }
 .hall.wide .hall-says { padding: 0 14px; background: #04181d; }
 .hall.wide .hall-says .chip-tag { height: 20px; }
 .hall-pot { position: absolute; z-index: 1; left: 28px; top: 82px; margin: 0; display: grid; font-size: 20px; line-height: 26px; font-weight: 600; }
@@ -629,8 +636,8 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .hall.wide .hall-pod.h1 { --w: 138px; --man: 164px; --b: 74px; }
   .hall.wide .hall-pod.h2 { --x: 17.5%; --b: 118px; }
   .hall.wide .hall-pod.h3 { --x: 82.5%; --b: 118px; }
-  .hall.wide .hall-stand > span { font-size: 14px; }
-  .hall.wide .h1 .hall-stand > span { font-size: 17px; }
+  .hall.wide .hall-stand > span { padding: 2px 8px 3px; font-size: 13px; line-height: 16px; bottom: -4px; }
+  .hall.wide .h1 .hall-stand > span { padding: 3px 11px 4px; font-size: 16px; line-height: 19px; }
   .hall.wide .hall-says { padding: 5px 10px; }
   .hall-pot { left: 0; right: 0; top: 66px; justify-items: center; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 0 8px; font-size: 16px; }
   .hall-pot b { font-size: 30px; line-height: 36px; letter-spacing: -1.3px; }
