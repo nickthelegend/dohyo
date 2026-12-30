@@ -4,7 +4,7 @@
  * contracts.
  */
 import { ART, CAST, RIVAL_BOT, pic } from "../art";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { FIGHT_MARKETS, FRIEND_LEAD, RESOLUTION, canFight, closesAt, formatUsd, personUntil, hasQuick, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
 import { api } from "../lib/server";
@@ -17,13 +17,12 @@ import { FightList, RoyaleRow } from "../components/clash-bits";
 import { Choice, Chips, CoinToken, DirPick, Empty, LiveDot, OutOfXlm, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { CallPick, Desk } from "../components/Desk";
-import { Warmup } from "../components/Warmup";
+import { Crowd, Warmup, useLastFive } from "../components/Warmup";
 import { HOUSE } from "../components/QuickFight";
 import { useMyFighter } from "../bout/cast";
 import { pairOf, wrestler } from "../fighters";
 import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
-import { Glyph } from "../games/glyphs";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
 import QuickLobby from "./QuickLobby";
@@ -56,7 +55,6 @@ function Arena() {
   const w = useWallet();
   const now = useNow();
   const list = useClashes(w.activity.length);
-  const rooms = usePoll(() => agon.rooms.rooms(0, 25), [], 60_000);
   const royales = useRoyales();
   const squads = usePoll(allSquads, [], 60_000);
   const pot = usePoll(async () => (await agon.season.summary(await agon.season.season())).pot, [], 60_000);
@@ -66,42 +64,83 @@ function Arena() {
   const waiting = all.filter((c) => phaseOf(c, now) === "open" && hasPerson([c.creator])).length;
   const openRoyales = (royales.data ?? []).filter((r) => statusOf(r.status) === "Open" && now < closesAt(r.start_ts) && hasPerson(r.entries.map((e) => e.player))).length;
   const teams = peoplesSquads(squads.data ?? []).length;
-  const modes: { to: string; art: string; at: string; t: string; s: string; flip?: boolean; on?: boolean }[] = [
-    { to: "/play/clash", art: ART.clashScene, at: "41% 50%", t: "Fight", s: live ? `${live} live` : waiting ? `${waiting} waiting` : `Bell in ${clock(300 - (now % 300))}`, on: live > 0 },
-    ...(hasQuick() ? [{ to: "/play/quick", art: ART.faceoff, at: "64% 50%", t: "Quick", s: "Half a minute" }] : []),
-    { to: "/play/rooms", art: ART.bellStrike, at: "30% 50%", flip: true, t: "Rooms", s: rooms.data ? `${rooms.data.length} open` : "Up or down" },
-    { to: "/play/royale", art: ART.ring, at: "62% 60%", t: "Royale", s: openRoyales ? `${openRoyales} filling up` : "Up to 16" },
-    { to: "/play/squads", art: ART.vault, at: "86% 50%", t: "Squads", s: teams > 1 ? `${teams} squads on chain` : "Build your squad" },
+  const mine = useLastFive({ sym: "XLM", up: true });
+  // The two on the painting call XLM up and down. Whoever would be ahead right now has the ring around their tag.
+  const ahead = !mine ? null : mine > 0 ? "a" : "b";
+  const modes: { to: string; art: string; at: string; t: string; s: string; on?: string; over?: ReactNode }[] = [
+    {
+      to: "/play/clash",
+      art: ART.clashScene,
+      at: "50% 50%",
+      t: "Fight",
+      s: "1 against 1",
+      on: live ? `${live} live` : waiting ? `${waiting} waiting` : undefined,
+      over: (["a", "b"] as const).map((k) => (
+        <span key={k} className={`wu-tag ${k}`} data-lead={ahead === k || undefined}>
+          <CoinToken sym="XLM" size={40} />
+          <b className={k === "a" ? "up" : "down"}>{k === "a" ? "▲ up" : "▼ down"}</b>
+        </span>
+      )),
+    },
+    ...(hasQuick() ? [{ to: "/play/quick", art: ART.faceoff, at: "71% 50%", t: "Quick", s: "30 seconds, pure luck" }] : []),
+    {
+      to: "/play/rooms",
+      art: ART.arena,
+      at: "50% 40%",
+      t: "Rooms",
+      s: "Bet with the crowd",
+      over: (
+        <span className="hub-bet">
+          <i className="up">▲</i>
+          <CoinToken sym="BTC" size={72} />
+          <i className="down">▼</i>
+        </span>
+      ),
+    },
+    { to: "/play/royale", art: ART.ring, at: "84% 50%", t: "Royale", s: "Last one standing wins", on: openRoyales ? `${openRoyales} filling up` : undefined },
+    { to: "/play/squads", art: ART.vault, at: "97% 50%", t: "Squads", s: "Three friends, one pot", on: teams > 1 ? `${teams} squads` : undefined },
   ];
   return (
     <div className="screen hub">
       <Bar title="Play" />
       <nav className={`slants of-${modes.length}`} aria-label="Games">
         {modes.map((x, i) => (
-          <MLink key={x.to} to={x.to} data-tour={x.to.slice(6)} className={`slant ${x.flip ? "flip" : ""}`} {...reveal(i)}>
+          <MLink key={x.to} to={x.to} data-tour={x.to.slice(6)} className="slant" {...reveal(i)}>
             <span className="slant-in">
               <img src={x.art} alt="" style={{ objectPosition: x.at }} />
+              {x.over}
               <span className="slant-t">
                 <b>{x.t}</b>
-                <span className="num">
-                  {x.on && <LiveDot />} {x.s}
-                </span>
+                <span>{x.s}</span>
               </span>
+              {x.on && (
+                <span className="slant-on num">
+                  <LiveDot /> {x.on}
+                </span>
+              )}
+              {!i && (
+                <span className="btn slant-go">
+                  <span className="two">
+                    Fight now
+                    <i className="pays num">Winner gets 4 XLM</i>
+                  </span>
+                </span>
+              )}
             </span>
           </MLink>
         ))}
       </nav>
       <div className="hub-foot">
-      <Link to="/leaderboard" data-tour="pot" className="pot-line">
-        <img src={ART.trophy} alt="" width={36} height={36} />
-        <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
-        <span>tournament pot</span>
-      </Link>
-      <Link to="/practice" data-tour="practice" className="pot-line">
-        <Glyph of="tap-grid" />
-        <b>Practice</b>
-        <span>for points</span>
-      </Link>
+        <Link to="/leaderboard" data-tour="pot" className="pot-line">
+          <img src={ART.trophy} alt="" width={52} height={52} />
+          <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
+          <span>This week's prize</span>
+        </Link>
+        <Link to="/practice" data-tour="practice" className="pot-line">
+          <img src={ART.mascot} alt="" width={52} height={52} />
+          <b>Practice</b>
+          <span>Free, no XLM</span>
+        </Link>
       </div>
     </div>
   );
@@ -320,7 +359,6 @@ const PERIODS = [0, 300, 900, 3600] as const;
 function RoomsLobby() {
   const w = useWallet();
   const now = useNow();
-  const { house } = useHouse();
   const list = usePoll(() => agon.rooms.rooms(0, 25), [w.activity.length], 30_000);
   const [period, setPeriod] = useState<number>(0);
   const [sym, setSym] = useState<string>("");
@@ -331,55 +369,50 @@ function RoomsLobby() {
   const offer = useOffer();
   const rests = (r: Room) => !offer.ok(r.market.symbol, null, Number(r.period) / RESOLUTION);
   const shown = all.filter((r) => (!period || Number(r.period) === period) && (!sym || r.market.symbol === sym)).sort((a, b) => Number(rests(a)) - Number(rests(b)));
+  // A handful of rooms needs no filter.
+  const many = all.length > 6;
   return (
     <div className="screen rooms">
-      <section className="sky">
-        <img {...pic("arena")} />
-        <Bar title="Rooms" />
-        <div className="sky-in">
-          <p className="sky-clock num" role="timer">
-            {clock(openRound(RESOLUTION, now, BET_LEAD) - BET_LEAD - now)}
-          </p>
-          <p>until bets close</p>
-        </div>
-      </section>
+      <Bar title="Rooms" />
+      <Crowd />
       <div className="wrap">
-        <div className="filters">
-          <Chips label="Round length" value={period} onChange={setPeriod} items={PERIODS.map((p) => ({ key: p, label: p ? `${p / 60} min` : "All" }))} />
-          {symbols.length > 1 && (
-            <select className="select pill-select" value={sym} onChange={(e) => setSym(e.target.value)} aria-label="Market">
-              <option value="">Any coin</option>
-              {symbols.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          )}
-          <button className="btn ghost" onClick={() => setMake(true)}>
-            Create a room
-          </button>
-        </div>
+        {many && (
+          <div className="filters">
+            <Chips label="Round length" value={period} onChange={setPeriod} items={PERIODS.map((p) => ({ key: p, label: p ? `${p / 60} min` : "All" }))} />
+            {symbols.length > 1 && (
+              <select className="select pill-select" value={sym} onChange={(e) => setSym(e.target.value)} aria-label="Market">
+                <option value="">Any coin</option>
+                {symbols.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
         {list.loading && !list.data ? (
           <SkeletonRows n={4} h={88} />
         ) : list.error ? (
           <ErrorBox error={list.error} onRetry={list.reload} />
         ) : !shown.length ? (
           <Empty art={ART.emptyRing}>
-            No room like that yet.{" "}
-            <button className="link" onClick={() => setMake(true)}>
-              Create it
+            <h2>No rooms yet</h2>
+            <button className="btn" onClick={() => setMake(true)}>
+              Create a room
             </button>
           </Empty>
         ) : (
           <>
-            <div className="room-rows">
+            <div className="room-cards">
               {(every ? shown : shown.slice(0, 6)).map((r, i) => (
-                <RoomRow key={r.id} room={r} rests={rests(r)} i={i} />
+                <RoomCard key={r.id} room={r} rests={rests(r)} i={i} />
               ))}
             </div>
             <div className="rows-foot">
-              {house?.ready && <span>{RIVAL_BOT} bets against you in empty rooms.</span>}
+              <button className="btn ghost" onClick={() => setMake(true)}>
+                Create a room
+              </button>
               {shown.length > 6 && (
                 <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
                   {every ? "Fewer" : "All"}
@@ -396,42 +429,52 @@ function RoomsLobby() {
   );
 }
 
-function RoomRow({ room, rests, i = 0 }: { room: Room; /** Its coin hardly moves today, so it takes no bets. */ rests: boolean; i?: number }) {
+/** One room as what it asks: this coin, up or down. Either answer opens it with that side picked. */
+function RoomCard({ room, rests, i = 0 }: { room: Room; /** Its coin hardly moves today, so it takes no bets. */ rests: boolean; i?: number }) {
   const now = useNow();
   const period = Number(room.period);
   const lock = openRound(period, now, BET_LEAD);
   const round = usePoll(() => agon.rooms.round(room.id, lock), [room.id, lock], 20_000);
   const at = useNowPrices([room.market.symbol])[room.market.symbol];
-  const up = round.data ? Number(round.data.up_pool) / 1e7 : 0;
-  const dn = round.data ? Number(round.data.down_pool) / 1e7 : 0;
-  const tot = up + dn;
-  const upPct = tot > 0 ? Math.round((up / tot) * 100) : 50;
+  const sym = room.market.symbol;
+  const left = lock - BET_LEAD - now;
+  const side = (up: boolean) => {
+    const pool = round.data ? (up ? round.data.up_pool : round.data.down_pool) : 0n;
+    return (
+      <Link to={`/rooms/${room.id}${up ? "" : "?side=down"}`} className={up ? "u" : "d"} aria-label={`${sym} ${up ? "up" : "down"}`}>
+        <b>
+          <span aria-hidden="true">{up ? "▲" : "▼"}</span> {up ? "Up" : "Down"}
+        </b>
+        {pool > 0n && <i className="num">{stroopsToXlm(pool, 0)} XLM</i>}
+      </Link>
+    );
+  };
   return (
-    <article {...reveal(i)} className={`room-row ${rests ? "rests" : ""}`}>
-      <Link to={`/rooms/${room.id}`} className="rr-main">
-        <CoinToken sym={room.market.symbol} size={48} />
-        <span className="rr-name">
-          <b className="lines-1">{room.name}</b>
-          <span className="num">{clock(lock - BET_LEAD - now)}</span>
+    <article {...reveal(i)} className={`room-card ${rests ? "rests" : ""}`}>
+      <Link to={`/rooms/${room.id}`} className="rc-top">
+        <CoinToken sym={sym} size={52} />
+        <span className="rc-name">
+          <b className="lines-1">{room.name.startsWith(`${sym} ·`) ? sym : room.name}</b>
+          <span>{period / 60} min</span>
         </span>
         <Spark values={at?.day ?? []} up={(at?.move ?? 0) >= 0} />
-        <span className="rr-price">
+        <span className="rc-price">
           <b className="num">{at ? `$${formatUsd(at.price)}` : "…"}</b>
           {at && <Move of={{ move: at.move, over: "24 h" }} />}
         </span>
-        <span className="rr-bet">
-          <span className="num">{tot > 0 ? `${tot.toFixed(0)} XLM pot` : rests ? "Resting" : "Bet"}</span>
-          <span className="splitbar" aria-hidden="true">
-            {/* Plain grey until there is money on a side. */}
-            {tot > 0 && (
-              <>
-                <i className="u" style={{ width: `${upPct}%` }} />
-                <i className="d" style={{ width: `${100 - upPct}%` }} />
-              </>
-            )}
-          </span>
-        </span>
       </Link>
+      {rests ? (
+        <p className="rc-rests">Resting today</p>
+      ) : (
+        <div className="rc-act">
+          {side(true)}
+          {side(false)}
+          <span className={`rc-left num ${left <= 10 ? "hot" : ""}`}>
+            <i>Closes in</i>
+            <b>{clock(left)}</b>
+          </span>
+        </div>
+      )}
     </article>
   );
 }
@@ -441,11 +484,16 @@ function Spark({ values, up }: { values: number[]; up: boolean }) {
   if (values.length < 2) return <span className="spark" />;
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  const pts = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(2)},${(36 - ((v - lo) / (hi - lo || 1)) * 32).toFixed(2)}`).join(" ");
+  const y = (v: number) => 92 - ((v - lo) / (hi - lo || 1)) * 84;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(2)},${y(v).toFixed(2)}`).join(" ");
   return (
-    <svg className="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={pts} fill="none" stroke={up ? "var(--up)" : "var(--down)"} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-    </svg>
+    <span className={`spark ${up ? "up" : "down"}`} aria-hidden="true">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <polygon points={`0,100 ${pts} 100,100`} fill="currentColor" opacity="0.13" />
+        <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      </svg>
+      <i style={{ top: `${y(values[values.length - 1])}%` }} />
+    </span>
   );
 }
 

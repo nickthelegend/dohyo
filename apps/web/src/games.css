@@ -180,6 +180,3 @@
   .g-board.tiles { padding: 0 28px; }
   .g-mines, .g-pair { max-width: 860px; margin: auto; max-height: 560px; }
 }
-.hub-foot { display: flex; flex-wrap: wrap; column-gap: 28px; }
-.pot-line .glyph { width: 60px; height: 40px; }
-@media (max-width: 699px) { .hub-foot .pot-line { margin-top: 14px; } }

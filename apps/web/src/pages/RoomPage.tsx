@@ -25,6 +25,8 @@ import { Coach } from "../components/Coach";
 import { Late } from "../components/Late";
 import { isLate } from "../lib/late";
 import { Desk } from "../components/Desk";
+import { Crowd } from "../components/Warmup";
+import { useStore, useThread } from "../lib/social";
 
 export default function RoomPage() {
   const { id = "" } = useParams();
@@ -66,20 +68,25 @@ function RoomView({ room }: { room: Room }) {
   const up = already ? already.up : pick;
   const taking = lockTs >= open;
   const close = () => setSheet(null);
+  // An empty talk takes no room from the chart: its column opens with the first message, or when somebody asks for it.
+  const said = useStore().thread(roomChannel(room.id)).messages.length > 0;
+  const [talking, setTalking] = useState(false);
+  const column = beside && (talking || said);
 
   return (
     <div className="screen room">
       <div className="room-cols">
         <div className="room-main">
           <Bar back="/play/rooms" title={room.name} />
+          <Crowd up={round.data?.up_pool ?? 0n} down={round.data?.down_pool ?? 0n} />
           <Desk symbol={room.market.symbol} bet={{ up, start: lockTs, end: lockTs + period }} bell={taking ? { word: "Bets close in", at: lockTs - BET_LEAD } : now < lockTs ? { word: "Bell in", at: lockTs } : { word: "Ends in", at: lockTs + period }} label="Bet on this round">
             <Bet room={room} lockTs={lockTs} taking={taking} rounds={rounds} onRound={setTarget} up={up} onUp={setPick} round={round.data} error={round.error} already={already} onDone={() => (round.reload(), bet.reload(), bets.reload())} />
           </Desk>
           <div className="wrap">
             <Rounds room={room} lock={Math.floor(now / period) * period + period} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />
             <nav className="room-nav" aria-label="More about this room">
-              {!beside && (
-                <button className="btn ghost" onClick={() => setSheet("chat")}>
+              {!column && (
+                <button className="btn ghost" onClick={() => (beside ? setTalking(true) : setSheet("chat"))}>
                   Chat
                 </button>
               )}
@@ -95,10 +102,12 @@ function RoomView({ room }: { room: Room }) {
             </nav>
           </div>
         </div>
-        {beside && (
+        {column ? (
           <aside className="room-chat" aria-label="Room chat">
             <Chat channel={roomChannel(room.id)} label="Message the room" />
           </aside>
+        ) : (
+          beside && <Listen channel={roomChannel(room.id)} />
         )}
       </div>
 
@@ -129,6 +138,12 @@ function RoomView({ room }: { room: Room }) {
   );
 }
 
+/** Hears a talk whose column is closed, so the first message opens it. */
+function Listen({ channel }: { channel: string }) {
+  useThread(channel);
+  return null;
+}
+
 /** Both sides with their pools and what they pay, then the round, the amount and one button. */
 function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, already, onDone }: { room: Room; lockTs: number; /** Bets are still open. */ taking: boolean; rounds: number[]; onRound: (lock: number) => void; up: boolean; onUp: (up: boolean) => void; round?: Round; error: string | null; already: { up: boolean; amount: bigint } | null; onDone: () => void }) {
   const w = useWallet();
@@ -136,6 +151,8 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
   const [amount, setAmount] = useState("1");
   const bal = usePoll(() => (w.address ? agon.rooms.balance(w.address) : Promise.resolve(null)), [w.address, w.activity.length], 15_000);
   const useSession = !!w.session;
+  const period = Number(room.period);
+  const open = rounds[rounds.length - 2];
   const offer = useOffer();
   const still = !offer.ok(room.market.symbol, null, Number(room.period) / RESOLUTION);
   const v = (() => {
@@ -181,12 +198,15 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
   return (
     <>
       {error && <ErrorBox error={error} onRetry={onDone} />}
+      <h2 className="desk-ask">
+        {room.market.symbol} in {period / 60} minutes: up or down?
+      </h2>
       <div className="pools" role="group" aria-label="Direction">
         {zone(true)}
         {zone(false)}
       </div>
       <div className="room-row2">
-        <Seg sm label="Which round" value={lockTs} onChange={onRound} items={rounds.map((l) => ({ key: l, label: hhmm(l) }))} />
+        <Seg sm label="Which round" value={lockTs} onChange={onRound} items={rounds.map((l) => ({ key: l, label: l === open ? "Next round" : l === open + period ? "Later" : `Yours, ${hhmm(l)}` }))} />
         {taking && (
           <label className="amount">
             <span className="sr-only">Amount (XLM)</span>
