@@ -10,17 +10,17 @@
 | Live app | https://dohyo-stellar.vercel.app (testnet, test XLM only); `pnpm start` runs all of it on your own machine |
 
 ## Description
-Pick a coin and Up or Down. Your wrestler pushes while your call beats your rival's, and whoever is ahead at the bell throws the other out of the ring and wins the pot, paid by a Stellar contract. Both stake the same XLM. At the opening and the final bell the contract reads Reflector's `price(asset, timestamp)` itself, so nobody can feed it a result, and the winner gets both stakes in one transaction. Rooms run parimutuel Up/Down rounds every 5, 15 or 60 minutes, with an on-chain leaderboard. Royale deals up to 16 fighters their assets from a drand round, verified on chain through Lathra's beacon, and knocks out the worst performer every boundary. Stables (squads) are registered on chain: the contract deploys a 2-of-3 passkey vault when the third member joins, and the vault fights as one corner. The server finds a squad a rival squad with the same stake. Every week is a tournament: the Season contract reads the finished fights, keeps the banzuke (the ranking) and pays the top three from a pot anyone can add to.
+Pick a coin and Up or Down. Your wrestler pushes while your call beats your rival's, and whoever is ahead at the bell throws the other out of the ring and wins the pot, paid by a Stellar contract. Both stake the same XLM. At the opening and the final bell the contract reads Reflector's `price(asset, timestamp)` itself, so nobody can feed it a result, and the winner gets both stakes in one transaction. Rooms run parimutuel Up/Down rounds every 5, 15 or 60 minutes, with an on-chain leaderboard. Royale deals up to 16 fighters their assets from a drand round, verified on chain through Lathra's beacon, and knocks out the worst performer every boundary. Stables (squads) are registered on chain: the contract deploys a vault that two of three keys move when the third seat is taken, and the vault fights as one corner. The server finds a squad a rival squad with the same stake. Every week is a tournament: the Season contract reads the finished fights, keeps the banzuke (the ranking) and pays the top three from a pot anyone can add to.
 
 Every finished fight can be watched again in 20 seconds, from the bell to the throw. Its link carries the result as a picture for WhatsApp, X and Discord.
 
 A quick bout is paid about half a minute after the rival came. It is pure luck, 50:50: a public random number draws which minutes count, and whether the bigger rise or the bigger fall wins them.
 
-One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms, fill royales and sit in squads with their own testnet XLM. They earn no points and can't win the week's pot.
+One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms and fill royales with their own testnet XLM. They earn no points and can't win the week's pot. Our server seats at most one bot in a new squad. **Play alone** fills the third seat with a second key made in your browser, so one person controls that vault: larger fights and payouts need the passkey and one more tap. In 49 squads from before, two seats are bots; there they only sign a payout to the member's own seat that a passkey asked for.
 
 ## How it uses Stellar
 - Six Soroban contracts (soroban-sdk 30). Clash, Rooms and Royale settle on Reflector v7 boundary prices, and missing data refunds. Season reads their results across contracts and pays out. Squads deploys OpenZeppelin smart accounts itself. The quick bout's contract draws five real minutes of the last day, and rise or fall, from a drand round fixed at the join, reads Reflector's prices for them and pays the winner in the same call.
-- OpenZeppelin smart accounts with passkeys for every player; session keys as context rules scoped to Rooms; 2-of-3 WebAuthn threshold vaults for squads.
+- OpenZeppelin smart accounts with passkeys for every player; session keys as context rules scoped to Rooms; 2-of-3 threshold vaults for squads.
 - A fee relay sponsors only Dohyo's contracts, XLM transfers, OZ account deploys and account self-admin.
 - drand quicknet randomness verified with BLS12-381 on chain (Lathra's beacon).
 - Native XLM SAC for every stake.
@@ -30,8 +30,8 @@ Two other new projects on Stellar testnet pay for right forecasts too. We read b
 
 ## Proof
 - Six contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
-- `pnpm verify` looks up 772 recorded transactions on Horizon: the deploys, the storage payments, four three-player runs, one-person runs against the house, 158 from fights that house bots had among themselves, and a season that closed and paid its top three.
-- 675 tests: 102 contract tests against the real Reflector and beacon WASMs, 110 SDK unit, 270 server, 155 web unit, 38 live testnet. These numbers are from local runs on Dec 22 to 25; where GitHub Actions is available, CI runs the same checks on every push to main, without the live testnet ones.
+- `pnpm verify` looks up 780 recorded transactions on Horizon: the deploys, the storage payments, four three-player runs, one-person runs against the house, two guest bouts, 158 from fights that house bots opened for each other, and a season that closed and paid its top three.
+- 720 tests: 102 contract tests against the real Reflector and beacon WASMs, 120 SDK unit, 286 server, 174 web unit, 38 live testnet. GitHub Actions ran all but the live ones at `bccde4e` on Dec 30; those ran on Dec 22 to 25.
 
 ## Reuse disclosure
 The app's screens began as a port of an earlier project of ours, and a prepared emoji list and a few small functions for odds were copied from it; the README's disclosure names it and every part. No contracts, server code or art come from it: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. Everything else was written since Dec 17 2026.
