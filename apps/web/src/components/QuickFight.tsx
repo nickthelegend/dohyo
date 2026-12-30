@@ -1,7 +1,7 @@
 /** The shortest way into a fight: a coin with its chart, a call, a stake, one button. */
 import { CAST, RIVAL_BOT } from "../art";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { RESOLUTION, nextBoundary } from "@dohyo/sdk";
 import { useNow } from "../lib/hooks";
 import { useWallet } from "../lib/wallet";
@@ -14,13 +14,18 @@ import { useJoin } from "./join";
 import { Desk } from "./Desk";
 import { Warmup } from "./Warmup";
 import { useMyFighter } from "../bout/cast";
+import type { Typed } from "../lib/typed";
+import { TypedCall } from "./TypedCall";
 import { wrestler } from "../fighters";
 import { DirPick, OutOfXlm, Seg } from "./ui";
 
 /** The house bot as it stands across from you. */
 export const HOUSE = wrestler("iwao", "-white");
 
+const STAKES = [1, 2, 5];
+
 export function QuickFight() {
+  const nav = useNavigate();
   const w = useWallet();
   const now = useNow();
   const join = useJoin();
@@ -38,6 +43,14 @@ export function QuickFight() {
     const who = await join();
     if (who) await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, invited: talos?.address }, who);
   };
+  // Another stake or a longer fight stands on the desk with every choice, already filled in.
+  const typed = (t: Typed) => {
+    const c = { sym, up, stake, rounds: 1, ...t };
+    if (c.rounds !== 1 || !STAKES.includes(c.stake)) return nav(`/play/clash?coin=${c.sym}&call=${c.up ? "up" : "down"}&stake=${c.stake}&min=${c.rounds * 5}`);
+    setSym(c.sym);
+    setUp(c.up);
+    setStake(c.stake);
+  };
   return (
     <>
     <Warmup me={wrestler(me, "")} rival={talos || !house ? HOUSE : null} name={talos || !house ? RIVAL_BOT : "Anyone"} a={{ sym, up }} b={{ sym, up: !up }} pot={stake * 2} />
@@ -48,7 +61,7 @@ export function QuickFight() {
         <OutOfXlm why={house.out} />
       ) : (
         <div className="desk-go" data-tour="go">
-          <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
+          <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={STAKES.map((n) => ({ key: n, label: n }))} />
           <button className="btn lg" disabled={!!w.busy || still} onClick={() => go().catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null}
             {w.busy ? (
@@ -67,9 +80,12 @@ export function QuickFight() {
           </button>
         </div>
       )}
-      <Link to="/play/clash" className="desk-more">
-        More options
-      </Link>
+      <div className="desk-type">
+        <TypedCall onCall={typed} />
+        <Link to="/play/clash" className="desk-more">
+          More options
+        </Link>
+      </div>
     </Desk>
     </>
   );

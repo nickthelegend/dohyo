@@ -30,6 +30,7 @@ import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
 import { LEAD, botsSit, insteadOf, leadFor, missed, oneAddress } from "../lib/corner";
 import { BET_LEAD, sideOf, useOpenClash } from "../lib/fight";
 import { LENGTHS, notToday, plainName } from "../lib/offer";
+import { wholeStake } from "../lib/typed";
 import { useNowPrices, useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
@@ -171,8 +172,9 @@ function ClashLobby() {
   const [mode, setMode] = useState<"open" | "mirror" | "pick">("mirror");
   const [oSym, setOSym] = useState("BTC");
   const [oUp, setOUp] = useState(false);
-  const [stake, setStake] = useState(2);
-  const [want, setRounds] = useState(1);
+  // A line typed on Home may ask for a stake and a length of its own.
+  const [stake, setStake] = useState(() => (wholeStake(Number(q.get("stake"))) ? Number(q.get("stake")) : 2));
+  const [want, setRounds] = useState(() => LENGTHS.find((r) => r * 5 === Number(q.get("min"))) ?? 1);
   const [picked, setRival] = useState<Rival | null>(against ? "player" : null);
   const [invite, setInvite] = useState(against ?? "");
   const [more, setMore] = useState(false);
