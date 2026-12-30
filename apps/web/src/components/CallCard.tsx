@@ -97,7 +97,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
       )
     ) : ph === "waiting" ? (
       <>
-        <b>{clock(c.startTs - now)}</b> to the bell
+        <b>{clock(c.startTs - now)}</b> to the start
       </>
     ) : ph === "live" ? (
       <>
@@ -108,7 +108,7 @@ function ClashCall({ c, by }: { c: ClashCard; by: string }) {
       </>
     ) : ph === "settling" ? (
       <>
-        <b>{isLate(c.endTs, now) ? "Late" : "Bell!"}</b>
+        <b>{isLate(c.endTs, now) ? "Late" : "Time!"}</b>
         {pot} pot
       </>
     ) : ph === "won" ? (
@@ -204,7 +204,7 @@ function BetCall({ b, by }: { b: BetCard; by: string }) {
             </>
           ) : b.won === null ? (
             <>
-              <b>{b.status === "Refunded" ? "Refunded" : "Bell!"}</b>
+              <b>{b.status === "Refunded" ? "Refunded" : "Time!"}</b>
               {xlm(b.amount)}
             </>
           ) : (

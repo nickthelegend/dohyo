@@ -60,9 +60,9 @@ export function FightRow({ c, now, i = 0, tag = true }: { c: Clash; now: number;
           ) : ph === "open" ? (
             free > 0 ? <>open for {clock(free)}</> : "a bot steps in"
           ) : ph === "waiting" ? (
-            <>bell in {clock(Number(c.start_ts) - now)}</>
+            <>starts in {clock(Number(c.start_ts) - now)}</>
           ) : ph === "settling" ? (
-            isLate(clashEnd(c), now) ? "result is late" : "final bell"
+            isLate(clashEnd(c), now) ? "result is late" : "time is up"
           ) : ph === "won" || ph === "draw" || ph === "void" ? (
             c.settled_at ? ago(Number(c.settled_at), now).replace(" ago", "") : "settled"
           ) : (

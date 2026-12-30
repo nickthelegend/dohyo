@@ -88,14 +88,14 @@ function Clash({ c }: { c: ClashCard }) {
                 <LiveDot /> {clock(c.endTs - now)}
               </>
             ) : (
-              isLate(c.endTs, now) ? "Result is late" : "Final bell"
+              isLate(c.endTs, now) ? "Result is late" : "Time is up"
             )
           ) : over ? (
             c.winner ? "Over" : "Stakes went back"
           ) : open ? (
             free > 0 ? `Open for ${clock(free)}` : "A bot steps in"
           ) : now < c.startTs && c.status === "Matched" ? (
-            `Bell in ${clock(c.startTs - now)}`
+            `Starts in ${clock(c.startTs - now)}`
           ) : (
             "Never started"
           )}

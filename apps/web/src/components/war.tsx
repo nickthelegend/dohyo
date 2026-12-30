@@ -101,7 +101,7 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       {mine.length > 1 && <Seg label="Your squad" value={as} onChange={setAs} items={mine.map((s) => ({ key: s.id, label: s.name }))} />}
       <CallPick symbol={symbol} onSymbol={setSymbol} up={up} onUp={setUp} bet={nextBell(now, 1, lead)} />
       <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
-      <Seg label="Time until the bell" value={lead} onChange={setLead} items={WAR_LEADS} />
+      <Seg label="Time until it starts" value={lead} onChange={setLead} items={WAR_LEADS} />
       <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
         {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : <span className="lines-1">Sign for {me.name}</span>}
       </button>

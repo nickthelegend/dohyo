@@ -69,7 +69,7 @@ try {
   say(noa.name, "liked it and answered, and Kai sees the answer");
   await tap(noa, /Fight it for/);
   await noa.page.waitForURL(new RegExp(`/clash/${fight}$`), { timeout: 120_000 }).catch((e) => fail(noa, "taking the corner", e));
-  await kai.page.locator(".call-state", { hasText: "to the bell" }).waitFor({ timeout: 40_000 }).catch((e) => fail(kai, "the call doesn't say that somebody took it", e));
+  await kai.page.locator(".call-state", { hasText: "to the start" }).waitFor({ timeout: 40_000 }).catch((e) => fail(kai, "the call doesn't say that somebody took it", e));
   say(noa.name, `took the other corner of #${fight} from the call, and the call says so`);
   await shot(kai, "taken-1440");
 
