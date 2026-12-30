@@ -651,20 +651,19 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 }
 
 /* ---------- profile ---------- */
-.shelf { position: relative; isolation: isolate; overflow: hidden; }
-.shelf .bar { position: absolute; left: 0; right: 0; top: 0; }
-.shelf-art { position: relative; height: 356px; overflow: hidden; }
-/* On a wide screen the picture moves up, so the board with the prizes stays in view. */
-.shelf-art img { display: block; width: 100%; height: auto; min-height: 100%; margin-top: min(0px, 330px - 24%); object-fit: cover; object-position: 50% 0; }
-.shelf-art::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(transparent, var(--bg)); }
-.medallion { display: flex; align-items: center; gap: 28px 44px; padding: 8px 28px 32px; }
-.medallion > .av-ring { width: fit-content; }
-.medallion p { display: grid; gap: 4px; font-size: 17px; color: var(--muted); font-weight: 600; white-space: nowrap; }
-.medallion p b { font-size: 52px; font-weight: 700; letter-spacing: -2px; line-height: 1; color: var(--ink); }
-.medallion p b.up { color: var(--up); }
-.medallion p b.down { color: var(--down); }
-.md-n { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 4px; margin-left: -16px; }
-.md-n h2 { font-size: 44px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.15; display: flex; align-items: center; gap: 10px; max-width: 100%; }
+/* The player on the clay, as big as they can be, with their name, what they did and one button beside them. */
+.self { position: relative; isolation: isolate; overflow: hidden; height: 500px; margin-top: calc(-1 * var(--bar-h, 68px)); }
+.self::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.96) 0, rgba(0, 5, 7, 0.86) 28%, transparent 60%), linear-gradient(rgba(0, 5, 7, 0.7), transparent 30%, transparent 84%, var(--bg)); }
+.self-man { position: absolute; right: 17%; bottom: 22px; height: 410px; width: auto; }
+.self-in { position: absolute; left: 28px; bottom: 34px; width: min(600px, 58%); display: grid; justify-items: start; gap: 12px; }
+.self-in h2 { display: flex; align-items: center; gap: 12px; max-width: 100%; font-family: var(--display); font-size: 54px; line-height: 62px; font-weight: 700; letter-spacing: -2.4px; }
+.self-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 24px; }
+.self-nums { display: flex; gap: 40px; margin: 10px 0 14px; }
+.self-nums p { display: grid; gap: 2px; font-size: 16px; line-height: 20px; font-weight: 600; color: #b9cdd3; white-space: nowrap; }
+.self-nums b { font-family: var(--display); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -1.7px; color: var(--ink); }
+.self-nums b.up { color: var(--up); }
+.self-nums b.down { color: var(--down); }
+.md-about { padding-top: 6px; }
 .rank-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 18px; font-weight: 600; }
 .rank-btn:hover { color: var(--brand-soft); }
 .profile .dock { border-top: 1px solid var(--line); }
@@ -672,28 +671,18 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 /* The card of fifteen on Home and on a profile. With room it is one row by itself (bout/card.css). */
 .home-card, .me-card { display: block; margin-top: 24px; }
 @media (min-width: 700px) { .home-card .tcard, .me-card { padding: 18px 24px; } }
-@container (max-width: 919px) {
-  .medallion { gap: 24px 28px; }
-  .medallion .av { width: 128px; height: 128px; }
-  .medallion p b { font-size: 40px; letter-spacing: -1.5px; }
-  .md-n { margin-left: -4px; }
-  .md-n h2 { font-size: 36px; }
-}
-.corner { display: flex; align-items: center; justify-content: center; gap: 56px; padding: 6px 28px 14px; border-top: 1px solid var(--line); }
-.corner img { width: 200px; height: 200px; object-fit: contain; }
-.corner h3 { font-size: 40px; font-weight: 700; letter-spacing: -1.4px; line-height: 1.1; margin-bottom: 20px; }
+@container (max-width: 919px) { .self-man { right: 2%; height: 340px; } .self-in h2 { font-size: 42px; line-height: 50px; } }
 @container (max-width: 699px) {
-  .shelf-art { height: 196px; }
-  .shelf-art img { height: 390px; margin-top: 0; }
-  .medallion { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; padding: 0 var(--gutter) 24px; }
-  .corner { gap: 14px; justify-content: flex-start; padding: 12px var(--gutter) 16px; }
-  .corner img { width: 128px; height: 128px; }
-  .corner h3 { font-size: 24px; letter-spacing: -0.8px; margin-bottom: 12px; }
-  .medallion .av { width: 96px; height: 96px; }
-  .medallion p { font-size: 15px; gap: 2px; }
-  .medallion p b { font-size: 32px; letter-spacing: -1.2px; }
-  .md-n { grid-column: 2 / 4; margin: 0; }
-  .md-n h2 { font-size: 30px; }
+  .self { height: 590px; }
+  .self::before { background: linear-gradient(rgba(0, 5, 7, 0.6), transparent 26%, transparent 38%, rgba(0, 5, 7, 0.9) 60%, var(--bg)); }
+  .self > .hall-bg { height: 400px; }
+  .self-man { left: 50%; right: auto; top: 66px; bottom: auto; height: 276px; translate: -50% 0; }
+  .self-in { left: var(--gutter); right: var(--gutter); bottom: 14px; width: auto; justify-items: stretch; text-align: center; gap: 6px; }
+  .self-in h2 { justify-content: center; font-size: 34px; line-height: 40px; letter-spacing: -1.4px; }
+  .self-row { justify-content: center; gap: 0 18px; }
+  .self-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 12px; }
+  .self-nums b { font-size: 30px; line-height: 34px; letter-spacing: -1.2px; }
+  .self-nums p { font-size: 15px; line-height: 19px; }
   .profile .dock > .btn { flex: 1 1 calc(50% - 5px); }
   .profile .dock > .btn.lg { flex: 1 1 100%; }
 }
@@ -701,7 +690,7 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .signed-out picture img, .nowhere > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
 .signed-out picture img { object-position: 50% 100%; }
 .signed-out > div { position: absolute; left: 56px; top: 24%; width: min(44%, 480px); display: grid; justify-items: start; gap: 26px; }
-.signed-out h2, .nowhere h1:not(.bar-title) { font-size: 76px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
+.signed-out h2, .nowhere h1:not(.bar-title) { font-family: var(--display); font-size: 72px; font-weight: 700; letter-spacing: -3px; line-height: 1.02; text-wrap: balance; }
 .nowhere { overflow: hidden; isolation: isolate; padding: 0; }
 .nowhere::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.8), transparent 60%); }
 .nowhere > div { position: absolute; left: var(--gutter); bottom: 16%; display: grid; gap: 24px; justify-items: start; }

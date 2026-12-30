@@ -3,7 +3,8 @@
  * them. Room wallet, session key, name and transactions each open in a sheet. /u/:address shows the public part for
  * any player. Every number is read from testnet.
  */
-import { ART, pic } from "../art";
+import { ART, pairOf, pic } from "../art";
+import { usePicture } from "../lib/names";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@dohyo/sdk";
@@ -23,7 +24,7 @@ import { Crest } from "../chat/crest";
 import { Icon } from "../chat/Message";
 import { useFeed } from "../lib/calls";
 import { useProfile } from "../lib/people";
-import { AreaChart, Avatar, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
+import { AreaChart, Empty, RANKS, RankBadge, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useJoin } from "../components/join";
@@ -50,7 +51,10 @@ function SignedOut() {
       <div>
         <h2>Step into the ring</h2>
         <button className="btn lg" disabled={w.restoring} onClick={() => void join()}>
-          Pick your name
+          <span className="two">
+            Pick your name
+            <i className="pays">Free test XLM</i>
+          </span>
         </button>
       </div>
     </div>
@@ -113,20 +117,19 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const hidden = !own && !!p?.private && p.you !== "following";
   const calls = useFeed({ of: address }).posts?.slice(0, 2) ?? [];
   const fresh = !hidden && history.data?.length === 0 && !!royales && !crowns.length;
+  const man = pairOf(address, null, { a: usePicture(address) }).a;
 
   return (
     <div className="screen profile">
-      <section className="shelf">
-        <Bar back={back} title={back ? undefined : "You"} />
-        <div className="shelf-art" aria-hidden="true">
-          <img {...pic("banner")} />
-        </div>
-        <div className="medallion">
-          <Avatar address={address} size={168} ring={own ? "you" : "gold"} />
-          <div className="md-n">
-            <h2 className="lines-1">
-              {name} <KindTag a={address} />
-            </h2>
+      <Bar back={back} title={back ? undefined : "You"} />
+      <section className="self">
+        <img className="hall-bg" src={ART.arena} alt="" />
+        <img className="self-man" src={man.win ?? man.ready} alt="" />
+        <div className="self-in">
+          <h2>
+            <span className="lines-1">{name}</span> <KindTag a={address} />
+          </h2>
+          <div className="self-row">
             <button className="rank-btn" onClick={() => setPanel("rank")} aria-label={`${tier} rank, see all ranks`}>
               <RankBadge wins={wins} size={32} /> {RANKS.find((r) => r.t === tier)!.label}
             </button>
@@ -141,41 +144,34 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
               </span>
             )}
           </div>
-          <p>
-            <b className="num">{clash.data && royale.data ? <CountUp value={wins} format={(n) => String(Math.round(n))} /> : "…"}</b>
-            <span>{wins === 1 ? "win" : "wins"}</span>
-          </p>
-          <p>
-            <b className={`num ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : net < 0n ? "−" : ""}${stroopsToXlm(Math.abs(Math.round(n)), net ? 1 : 0)}`} />}</b>
-            <span>XLM made</span>
-          </p>
-          <p>
-            <b className="num">{worth === undefined ? "…" : stroopsToXlm(worth, 0)}</b>
-            <span>{bal.error && worth === undefined ? "Balance unavailable" : "XLM held"}</span>
-          </p>
+          <div className="self-nums">
+            <p>
+              <b className="num">{clash.data && royale.data ? <CountUp value={wins} format={(n) => String(Math.round(n))} /> : "…"}</b>
+              <span>{wins === 1 ? "win" : "wins"}</span>
+            </p>
+            <p>
+              <b className={`num ${net === null ? "" : net > 0n ? "up" : net < 0n ? "down" : ""}`}>{net === null ? "…" : <CountUp value={Number(net)} format={(n) => `${net > 0n ? "+" : net < 0n ? "−" : ""}${stroopsToXlm(Math.abs(Math.round(n)), net ? 1 : 0)}`} />}</b>
+              <span>XLM made</span>
+            </p>
+            <p>
+              <b className="num">{worth === undefined ? "…" : stroopsToXlm(worth, 0)}</b>
+              <span>{bal.error && worth === undefined ? "Balance unavailable" : "XLM held"}</span>
+            </p>
+          </div>
+          <Link className="btn lg" to={own ? "/play/clash" : `/play/clash?against=${address}`}>
+            {own ? "Fight now" : "Fight them"}
+          </Link>
         </div>
-        {about && (about.bio || about.squads.length > 0) && (
-          <div className="md-about">
-            {about.bio && <p>{about.bio}</p>}
-            {about.squads.map((q) => (
-              <Link key={q.id} to={`/squads/${q.id}`} className="md-squad">
-                <Crest s={q} size={32} /> <b className="lines-1">{q.name}</b>
-              </Link>
-            ))}
-          </div>
-        )}
       </section>
-
-      {fresh && (
-        <section className="corner">
-          <img {...pic("wait")} />
-          <div>
-            <h3>No fights yet</h3>
-            <Link className="btn lg" to={own ? "/play/clash" : `/play/clash?against=${address}`}>
-              {own ? "Take your first fight" : "Call them out"}
+      {about && (about.bio || about.squads.length > 0) && (
+        <div className="md-about">
+          {about.bio && <p>{about.bio}</p>}
+          {about.squads.map((q) => (
+            <Link key={q.id} to={`/squads/${q.id}`} className="md-squad">
+              <Crest s={q} size={32} /> <b className="lines-1">{q.name}</b>
             </Link>
-          </div>
-        </section>
+          ))}
+        </div>
       )}
 
       <section className="dock" aria-label={own ? "Your account" : "What you can do"}>
@@ -201,11 +197,6 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
           </>
         ) : (
           <>
-            {!fresh && (
-              <Link className="btn lg" to={`/play/clash?against=${address}`}>
-                Call them out
-              </Link>
-            )}
             {vault ? (
               <Link className="btn ghost" to={`/squads/${vault.id}`}>
                 Open the squad
@@ -239,6 +230,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
         {error && <ErrorBox error={error} onRetry={() => (clash.reload(), history.reload())} />}
         {p?.blocked && <Empty art={ART.shield}>You blocked them</Empty>}
         {hidden && !p?.blocked && <Empty art={p?.you === "requested" ? ART.wait : ART.search}>{p?.you === "requested" ? "Waiting for their yes" : "Follow to see their fights"}</Empty>}
+        {fresh && !p?.blocked && <Empty art={ART.wait}>No fights yet</Empty>}
         {own && <Goals />}
         {!hidden && about?.tournament && <TournamentCard t={about.tournament} className="me-card" />}
         {!hidden && settled.length > 1 && (
