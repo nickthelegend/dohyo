@@ -7,7 +7,7 @@
  * on it, so those fights show Reflector's two prices and no line in between.
  */
 import { useEffect, useMemo, useState } from "react";
-import { RESOLUTION, average, coinbaseProduct, statusOf, trailing, type Clash, type Minute, type Side } from "@dohyo/sdk";
+import { RESOLUTION, average, coinbaseProduct, statusOf, tape, trailing, type Trade, type Clash, type Minute, type Side } from "@dohyo/sdk";
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 import { settleLine } from "./settle";
@@ -26,13 +26,13 @@ export const aliveAt = (p: string) => alive.get(p) ?? 0;
 /** The minutes this page has watched itself, trade by trade: newer than any candle the exchange has finished. */
 const watched = new Map<string, Candle[]>();
 export const watchedMinutes = (p: string): readonly Candle[] => watched.get(p) ?? [];
-function note(p: string, price: number, at: number) {
+function note(p: string, price: number, at: number, volume: number) {
   const t = Math.floor(at / 60) * 60;
   const list = watched.get(p) ?? [];
   if (!list.length) watched.set(p, list);
   const c = list[list.length - 1];
-  if (c?.t === t) Object.assign(c, { h: Math.max(c.h, price), l: Math.min(c.l, price), c: price });
-  else if (!c || t > c.t) list.push({ t, o: price, h: price, l: price, c: price });
+  if (c?.t === t) Object.assign(c, { h: Math.max(c.h, price), l: Math.min(c.l, price), c: price, volume: (c.volume ?? 0) + volume });
+  else if (!c || t > c.t) list.push({ t, o: price, h: price, l: price, c: price, volume });
   if (list.length > 90) list.shift();
 }
 const listeners = new Map<string, Set<(t: Tick) => void>>();
@@ -53,13 +53,13 @@ function open() {
     ws?.send(JSON.stringify({ type: "subscribe", product_ids: [...listeners.keys()], channels: CHANNELS }));
   };
   ws.onmessage = (e) => {
-    const m = JSON.parse(e.data as string) as { type: string; product_id?: string; price?: string; time?: string };
+    const m = JSON.parse(e.data as string) as { type: string; product_id?: string; price?: string; last_size?: string; time?: string };
     heard = Date.now();
     if (m.product_id) alive.set(m.product_id, heard / 1000);
     if (m.type !== "ticker" || !m.product_id || !m.price) return;
     const t = { price: Number(m.price), at: Date.now() / 1000 };
     last.set(m.product_id, t);
-    note(m.product_id, t.price, m.time ? Date.parse(m.time) / 1000 : t.at);
+    note(m.product_id, t.price, m.time ? Date.parse(m.time) / 1000 : t.at, Number(m.last_size) || 0);
     for (const f of listeners.get(m.product_id) ?? []) f(t);
   };
   ws.onclose = () => {
@@ -162,7 +162,7 @@ export async function candles(p: string, from: number, to: number, every: 60 | 3
   const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/candles?granularity=${every}&start=${iso(from)}&end=${iso(to)}`);
   if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
   // [time, low, high, open, close, volume], newest first
-  return ((await r.json()) as number[][]).map(([t, l, h, o, c]) => ({ t, o, h, l, c })).reverse();
+  return ((await r.json()) as number[][]).map(([t, l, h, o, c, volume]) => ({ t, o, h, l, c, volume })).reverse();
 }
 
 /** The exchange's candles with the trades this page has seen since. */
@@ -183,56 +183,20 @@ export function join(rows: readonly Candle[], minutes: readonly Candle[], step =
 export { average, trailing };
 
 /* ---- every trade, for the two coins of the fight on screen ---- */
-interface Trade {
-  id: number;
-  t: number;
-  p: number;
-}
 /** The exchange's public trades, newest first, back to the moment `from` or to the trade `known`. */
 async function trades(p: string, from: number, known = 0): Promise<Trade[] | null> {
   const out: Trade[] = [];
-  let page = known ? `&before=${known}` : "";
+  let page = "";
   for (let i = 0; i < 12; i++) {
     const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/trades?limit=1000${page}`);
     if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
-    const rows = (await r.json()) as { trade_id: number; time: string; price: string }[];
-    out.push(...rows.map((x) => ({ id: x.trade_id, t: Date.parse(x.time) / 1000, p: Number(x.price) })));
-    if (rows.length < 1_000 || out[out.length - 1].t < from || out[out.length - 1].id <= known + 1) return out;
+    const rows = (await r.json()) as { trade_id: number; time: string; price: string; size: string }[];
+    out.push(...rows.filter((x) => x.trade_id > known).map((x) => ({ size: Number(x.size), id: x.trade_id, t: Date.parse(x.time) / 1000, p: Number(x.price) })));
+    if (rows.length < 1_000 || rows[rows.length - 1].trade_id <= known + 1 || out[out.length - 1].t < from) return out;
     page = `&after=${rows[rows.length - 1].trade_id}`;
   }
   // Too far back to be worth it: the minute candles draw that fight.
   return null;
-}
-const BEAT = 10;
-/**
- * The five-minute average at any moment, from the trades: every ten seconds count the same, and a quiet stretch keeps
- * the last price. Over 63 bells this stood as close to Reflector as minute candles do. Counting by volume came a little
- * closer, but there one big trade on this one exchange makes the line leap, and Reflector reads many exchanges.
- */
-function tape(list: readonly Trade[]) {
-  const seen = new Map<number, Trade>();
-  for (const x of list) seen.set(x.id, x);
-  const beats = new Map<number, { sum: number; n: number }>();
-  for (const x of seen.values()) {
-    const k = Math.floor(x.t / BEAT);
-    const b = beats.get(k);
-    if (b) (b.sum += x.p), b.n++;
-    else beats.set(k, { sum: x.p, n: 1 });
-  }
-  const first = Math.min(...beats.keys());
-  const last = Math.max(...beats.keys());
-  const price: number[] = [];
-  const area = [0];
-  for (let k = first; k <= last; k++) {
-    const b = beats.get(k);
-    price.push(b ? b.sum / b.n : price[price.length - 1]);
-    area.push(area[area.length - 1] + price[price.length - 1] * BEAT);
-  }
-  const upTo = (t: number) => {
-    const k = Math.min(price.length - 1, Math.max(0, Math.floor(t / BEAT) - first));
-    return area[k] + price[k] * (t - (first + k) * BEAT);
-  };
-  return (t: number) => (upTo(t) - upTo(t - RESOLUTION)) / RESOLUTION;
 }
 type Tape = ReturnType<typeof tape>;
 /** A fight's own tape, kept up to date while it runs. Null while it loads, and for a fight too long or too long ago. */
@@ -248,11 +212,14 @@ function useTape(p: string | null, start: number, end: number, on: boolean): Tap
     const step = async () => {
       try {
         const more = await trades(p, start - RESOLUTION, list[0]?.id);
-        if (gone || !more || (!list.length && !more.length)) return;
-        list = [...more, ...list];
-        setGot({ key, at: tape(list) });
+        if (gone) return;
+        if (!more) return setGot(null);
+        if (more.length) {
+          list = [...more, ...list];
+          setGot({ key, at: tape(list) });
+        }
       } catch {
-        // The candles stand in until the next try.
+        if (!gone) setGot(null); // Use candles until the missed trades arrive.
       }
       if (!gone && s() < end + 6) timer = setTimeout(step, 4_000);
     };
@@ -283,8 +250,9 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
   const now = useNow();
   return useMemo(() => {
     // The poll keeps its last answer while it loads; after a new bell that answer is the last fight's.
-    if (!side || !p || past.data?.key !== key) return [];
-    const rows = live ? join(past.data.rows, watchedMinutes(p)) : past.data.rows;
+    if (!side || !p || (!exact && past.data?.key !== key)) return [];
+    const history = past.data?.key === key ? past.data.rows : [];
+    const rows = live ? join(history, watchedMinutes(p)) : history;
     const worth = exact ?? ((t: number) => trailing(rows, t));
     const base = worth(start);
     if (!base) return [];
@@ -323,11 +291,12 @@ export function useRace(c: Clash | undefined, now: number, fine = false): Race {
   const live = ph === "live" || ph === "settling" || (ph === "waiting" && start - now < 5);
   const known = c && (!c.b_open || c.joiner);
   const [pa, pb] = [c ? product(c.a.market.symbol) : null, known ? product(c.b.market.symbol) : null];
-  const ta = useTape(pa, start, end, fine);
-  const other = useTape(pb === pa ? null : pb, start, end, fine);
+  const running = fine && now >= start && live;
+  const ta = useTape(pa, start, end, running);
+  const other = useTape(pb === pa ? null : pb, start, end, running);
   const tb = pb === pa ? ta : other;
   // Both corners by the same measure: the trades of both, or the candles of both.
-  const both = !!ta && !!tb;
+  const both = !!ta?.(start) && !!tb?.(start);
   const a = useLine(c?.a, start, end, live, both ? ta : null);
   const b = useLine(known ? c.b : undefined, start, end, live, both ? tb : null);
   const st = c ? statusOf(c.status) : "Open";

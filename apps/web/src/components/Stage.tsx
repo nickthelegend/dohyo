@@ -68,8 +68,8 @@ export interface StageProps {
   /** Whether a live line exists right now. Without one the two stand still, and the screen says why. */
   feed: boolean;
   you?: string | null;
-  /** Reflector's two final prices are out, so the winner is certain before the contract pays. */
-  sure: boolean;
+  /** Both closing prices are available while payment is pending. */
+  priced: boolean;
   war?: ClashCard["war"];
   pair: ReturnType<typeof pairOf>;
   facts: BoutFacts;
@@ -78,16 +78,17 @@ export interface StageProps {
   again?: boolean;
 }
 
-export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, again }: StageProps) {
+export function Stage({ c, now, race, feed, you, priced, war, pair, facts, ring, again }: StageProps) {
   const names = useNames();
   const still = useReducedMotion();
-  const ph = phaseOf(c, now);
+  const phase = phaseOf(c, now);
+  const ph = phase === "won" && !race.final ? "settling" : phase;
   const { house } = useHouse();
   const bots = botComes(house, c.stake, c.invited);
   const [start, end] = [Number(c.start_ts), clashEnd(c)];
   const { aNow: a, bNow: b } = race;
   const ahead = ph === "won" ? (c.winner === c.creator ? "a" : "b") : ph === "draw" || ph === "void" || a === null || b === null || a === b ? null : a > b ? "a" : "b";
-  const decided = ph === "won" || (sure && ph === "settling" && !!ahead);
+  const decided = ph === "won" && race.final;
   const winner = decided ? (ahead === "a" ? c.creator : c.joiner) : null;
   const left = ph === "live" ? end - now : ph === "open" ? personUntil(c.start_ts, bots) - now : ph === "waiting" ? start - now : 0;
   const pot = `${stroopsToXlm(c.stake * 2n, 0)} XLM`;
@@ -170,7 +171,7 @@ export function Stage({ c, now, race, feed, you, sure, war, pair, facts, ring, a
             ) : (
               <>
                 <b className="st-clock word">{WORD[ph]}</b>
-                {ph === "settling" && <span className="st-say num">{now - end < 30 ? `Final price in ~${30 - Math.max(0, now - end)} s` : "Waiting for the price"}</span>}
+                {ph === "settling" && <span className="st-say num">{priced ? "Waiting for payout" : now - end < 30 ? `Final price in ~${30 - Math.max(0, now - end)} s` : "Waiting for the price"}</span>}
               </>
             )}
             {way && <span className="st-say">{way.en}</span>}

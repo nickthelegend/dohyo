@@ -17,7 +17,8 @@ import { houseName } from "../lib/demo";
 import { botComes, missed } from "../lib/corner";
 import { rematchTerms, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
-import { pct, settleLine, useRace, type Race as RaceData } from "../lib/live";
+import { useVerdict } from "../lib/useVerdict";
+import { pct, useRace, type Race as RaceData } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { did } from "../lib/goals";
 import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
@@ -105,9 +106,9 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const am = move(c.a, bells.a);
   const bm = bSide ? move(bSide, bells.b) : null;
   const off = ph === "expired" || ph === "cancelled" || ph === "void";
-  // The oracle's verdict closes the lines the moment it is published, a few seconds before the contract pays.
+  // The lines may reach the oracle before settlement. The contract alone can name the winner.
   const oracle = ph === "settling" && !race.final && am !== null && bm !== null;
-  const shown = oracle ? { ...race, final: true, a: settleLine(race.a, race.span, am), b: settleLine(race.b, race.span, bm), aNow: am, bNow: bm } : race;
+  const { shown, changed } = useVerdict(race, oracle ? [am, bm] : null);
   const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
   const beside = useMedia("(min-width: 1240px)");
@@ -178,7 +179,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
               race={shown}
               feed={race.line && !blocked}
               begun={begun}
-              sure={oracle}
+              priced={oracle}
               you={w.address}
               war={sides}
               pair={pair}
@@ -190,8 +191,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
               ]}
               foot={
                 <div className="track-foot">
-                  <Decides lines />
-                  <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />
+                  {changed ? <span role="status">Too close: the final price decided</span> : <Decides lines final={race.final || oracle} />}
+                  {!changed && <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />}
                 </div>
               }
             />
@@ -258,8 +259,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
 }
 
 /** The ring and the two lines under it: now, or once more from the opening bell. */
-function Picture({ c, now, ph, race, feed, begun, sure, corners, foot, ...stage }: {
-  c: Clash; now: number; ph: Phase; race: RaceData; feed: boolean; begun: boolean; sure: boolean; corners: [Corner, Corner]; foot: ReactNode;
+function Picture({ c, now, ph, race, feed, begun, priced, corners, foot, ...stage }: {
+  c: Clash; now: number; ph: Phase; race: RaceData; feed: boolean; begun: boolean; priced: boolean; corners: [Corner, Corner]; foot: ReactNode;
 } & Pick<StageProps, "you" | "war" | "pair" | "facts" | "ring">) {
   // A link to a finished fight can ask for the replay. Whoever wants less movement gets the result.
   const [asked] = useSearchParams();
@@ -273,7 +274,7 @@ function Picture({ c, now, ph, race, feed, begun, sure, corners, foot, ...stage 
   const lines = past?.race ?? race;
   return (
     <>
-      <Stage key={again.n} {...stage} c={past?.c ?? c} now={past?.now ?? now} race={lines} feed={past ? true : feed} sure={!past && sure} again={again.n > 0 || !!past} />
+      <Stage key={again.n} {...stage} c={past?.c ?? c} now={past?.now ?? now} race={lines} feed={past ? true : feed} priced={!past && priced} again={again.n > 0 || !!past} />
       <section className="track" aria-label={begun ? "The fight so far" : "The price"}>
         {begun && !(running && view) && (race.a.length > 0 || feed) ? (
           <>

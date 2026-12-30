@@ -47,20 +47,23 @@ export interface Minute {
   h: number;
   l: number;
   c: number;
+  /** Base units traded. Older recordings without volume keep their time weights. */
+  volume?: number;
 }
 /** The average price between two moments, from minutes. Null when no minute covers them. */
 export function average(rows: readonly Minute[], from: number, to: number): number | null {
   let sum = 0;
-  let secs = 0;
+  let weight = 0;
   for (let i = rows.length - 1; i >= 0; i--) {
     const c = rows[i];
     if (c.t >= to) continue;
     if (c.t + 60 <= from) break;
     const s = Math.min(c.t + 60, to) - Math.max(c.t, from);
-    sum += ((c.o + c.h + c.l + c.c) / 4) * s;
-    secs += s;
+    const w = (c.volume ?? 1) * (s / 60);
+    sum += ((c.o + c.h + c.l + c.c) / 4) * w;
+    weight += w;
   }
-  return secs ? sum / secs : null;
+  return weight ? sum / weight : null;
 }
 /** What Reflector would publish at `t`, going by one exchange: the average of the five minutes before. */
 export const trailing = (rows: readonly Minute[], t: number) => average(rows, t - RESOLUTION, t);
