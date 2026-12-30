@@ -12,6 +12,7 @@ import { usePoll } from "../lib/hooks";
 import { agon, useClashes } from "../lib/arena";
 import { social } from "../lib/social-client";
 import { hasPerson, kindOfAll } from "../lib/demo";
+import { wantKind } from "../lib/register";
 import { api, type SquadWaiting } from "../lib/server";
 import { ErrorBox, bare, nameOf, useNames } from "../components/common";
 import { Avatar, SkeletonRows } from "../components/ui";
@@ -26,6 +27,8 @@ export default function Squads() {
   const [every, setEvery] = useState(false);
   const list = usePoll(allSquads, [w.activity.length], 20_000);
   const all = list.data ?? [];
+  // Who here is a bot is the first thing asked: until it is known a bot's face passes for a person's.
+  useEffect(() => list.data?.forEach((s) => s.members.forEach((x) => wantKind(x.address))), [list.data]);
   const vaults = all.flatMap((s) => s.vault || []);
   const records = usePoll(() => agon.squads.records(vaults), [vaults.join()], 30_000);
   // The level counts wars won, which our server adds up from the contracts. Without it a pennant just has no level.
