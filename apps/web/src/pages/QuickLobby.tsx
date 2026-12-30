@@ -3,7 +3,7 @@
  * that draws the minutes draws that as well (docs/QUICK.md).
  */
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { QUICK_COINS, xlmToStroops, stroopsToXlm } from "@dohyo/sdk";
 import { warmUp } from "../bout/cut";
 import { useMyFighter } from "../bout/cast";
@@ -37,8 +37,9 @@ export default function QuickLobby() {
   const w = useWallet();
   const now = useNow();
   const act = useAct();
+  const nav = useNavigate();
   const open = useOpenQuick();
-  const { house } = useHouse();
+  const { house, error } = useHouse();
   const list = useQuickList();
   const mine = useMyQuick();
   const [q] = useSearchParams();
@@ -46,20 +47,23 @@ export default function QuickLobby() {
   const [coin, setCoin] = useState((QUICK_COINS as readonly string[]).includes(asked) ? asked : "XLM");
   const [stake, setStake] = useState(STAKES.find((s) => String(s) === q.get("stake")) ?? 2);
   // Whoever comes first takes the open corner, and one of the house does after a few seconds. Without a house only a friend can.
-  const alone = !house?.ready;
-  const short = w.balance !== null && w.balance < xlmToStroops(stake);
-  const others = (list.data?.open ?? []).filter((b) => b.a !== w.address);
+  const waiting = !house && !error;
+  const alone = !waiting && !house?.ready;
+  const short = !!w.address && w.balance !== null && w.balance < xlmToStroops(stake);
+  const others = (list.data?.open ?? []).filter((b) => b.a !== (w.address ?? w.guest));
   const picture = usePicture(w.address);
   const myself = useMyFighter();
   useEffect(() => warmUp(w.address ? pairOf(w.address, null, { a: picture }).a : undefined), [w.address, picture]);
-  const fight = (friend: boolean) => act((who) => open({ coin, stake, friend }, who));
+  const fight = (friend: boolean) => !friend && !w.address
+    ? () => void w.guestFight(coin, stake).then((bout) => nav(quickPath(bout)), w.report)
+    : act((who) => open({ coin, stake, friend }, who));
   const spin = w.busy ? <span className="spinner" /> : null;
   return (
     <div className="screen setup">
       <Bar back="/play" title="Quick" />
       <Warmup me={wrestler(myself, "")} rival={null} name="Anyone" a={{ sym: coin }} b={null} pot={stake * 2} />
       <Desk symbol={coin} onSymbol={setCoin} coins={QUICK_COINS} chart={DRAW} label="Your quick bout">
-        <h2 className="desk-ask">Any 5 minutes decide. Pure luck.</h2>
+        <h2 className="desk-ask">{w.busy === "Test key in this browser" ? w.busy : "Any 5 minutes decide. Pure luck."}</h2>
         {house?.out ? (
           <OutOfXlm why={house.out} />
         ) : mine ? (
@@ -79,7 +83,7 @@ export default function QuickLobby() {
                   </span>
                 </button>
               ) : (
-                <button className="btn lg" disabled={!!w.busy} onClick={fight(alone)}>
+                <button className="btn lg" disabled={!!w.busy || w.restoring || waiting} onClick={fight(alone)}>
                   {spin}
                   <span className="two">
                     {alone ? "Challenge a friend" : "Fight"}
@@ -89,7 +93,7 @@ export default function QuickLobby() {
               )}
             </div>
             {!alone && !short && (
-              <button className="desk-more" disabled={!!w.busy} onClick={fight(true)}>
+              <button className="desk-more" disabled={!!w.busy || w.restoring || waiting} onClick={fight(true)}>
                 Challenge a friend
               </button>
             )}

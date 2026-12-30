@@ -73,18 +73,20 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const st = statusOf(b.status);
   const over = st === "Won" || st === "Even";
-  const yours = !!w.address && (w.address === b.a || w.address === b.b);
+  const saved = b.n === 1 && w.activity.some((x) => x.quickOpener === b.a);
+  const you = w.guest === b.a || saved ? b.a : w.address;
+  const yours = !!you && (you === b.a || you === b.b);
   const friend = q.has(FOR_FRIEND);
   const [sheet, setSheet] = useState<"share" | "details" | null>(null);
 
   // A bout kept for a friend stays kept, also after our server was started anew.
   useEffect(() => {
-    if (!friend || st !== "Open" || w.address !== b.a) return;
+    if (!friend || st !== "Open" || you !== b.a) return;
     const keep = () => void api.holdQuick(b.a, b.n).catch(() => undefined);
     keep();
     const t = setInterval(keep, 60_000);
     return () => clearInterval(t);
-  }, [friend, st, w.address, b.a, b.n]);
+  }, [friend, st, you, b.a, b.n]);
   const missing = useFinish(b, reload);
   const paid = usePayment(b);
 
@@ -109,8 +111,8 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
     shown.current = scene;
     if (scene !== "won" && scene !== "even") return;
     noteSeen(b);
-    if (yours && was !== scene && scene === "won") feel(b.winner === w.address ? "win" : "lose");
-  }, [scene, b, yours, w.address]);
+    if (yours && was !== scene && scene === "won") feel(b.winner === you ? "win" : "lose");
+  }, [scene, b, yours, you]);
 
   /* ---- who stands there ---- */
   const [pa, pb] = [usePicture(b.a), usePicture(b.b)];
@@ -118,8 +120,8 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const pair = useMemo(() => pairOf(b.a, b.b, { a: pa, b: pb }), [b.a, b.b, pa, pb, ha, hb]);
   const ring = useRef<RingHandle>(null);
-  const label = (who?: string) => (who && who === w.address ? "You" : bare(nameOf(names, who)));
-  const joins = st === "Open" && w.address !== b.a;
+  const label = (who?: string) => (who && who === you ? "You" : bare(nameOf(names, who)));
+  const joins = st === "Open" && you !== b.a;
   const [coin, setCoin] = useState<string>(() => QUICK_COINS.find((c) => c !== b.a_coin)!);
   const done = scene === "won" || scene === "even";
   const when = start ? foughtAt(b) : null;
@@ -131,12 +133,12 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
           <Bar back="/play/quick" title="Quick" />
           {scene === "back" ? (
             <Returned b={b} pair={pair} yours={yours} label={label}>
-              <Again b={b} you={w.address} />
+              <Again b={b} you={you} />
             </Returned>
           ) : (
             <>
               <div className="fight-pic">
-                <QuickStage b={b} scene={scene} at={view?.now ?? start} race={view?.race ?? race} landed={landed} missing={scene === "drawing" && st === "Matched" ? missing : null} you={w.address} pair={pair} pull={pull} way={way} paid={paid} ring={ring} />
+                <QuickStage b={b} scene={scene} at={view?.now ?? start} race={view?.race ?? race} landed={landed} missing={scene === "drawing" && st === "Matched" ? missing : null} you={you} pair={pair} pull={pull} way={way} paid={paid} ring={ring} />
                 <section className="track" aria-label={scene === "open" ? "The price now" : scene === "drawing" || scene === "draw" ? "The last day" : "The drawn minutes"}>
                   {scene === "open" ? (
                     <Live coin={joins ? coin : b.a_coin} onCoin={joins ? setCoin : undefined} not={b.a_coin} />
@@ -176,7 +178,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
                     <TakeBack b={b} friend={friend || !house?.ready} onDone={reload} />
                   )
                 ) : done ? (
-                  <Again b={b} you={w.address} />
+                  <Again b={b} you={you} />
                 ) : st === "Matched" ? (
                   <span className="dock-note">{missing ? <GivesUp b={b} now={now} missing={missing} /> : "About half a minute"}</span>
                 ) : (
@@ -287,7 +289,7 @@ function Join({ b, coin, onDone }: { b: QuickBout; coin: string; onDone: () => v
 function TakeBack({ b, friend, onDone }: { b: QuickBout; friend: boolean; onDone: () => void }) {
   const w = useWallet();
   const act = useAct();
-  const back = act(async (who) => {
+  const back = b.a === w.guest ? () => void w.reclaimGuest().then(onDone, w.report) : act(async (who) => {
     await w.send(await agon.quick.takeBack(who), `Took back ${xlmOf(b.stake)} XLM`);
     onDone();
   });
@@ -314,6 +316,16 @@ function Again({ b, you }: { b: QuickBout; you: string | null }) {
   const act = useAct();
   const open = useOpenQuick();
   const yours = !!you && (you === b.a || you === b.b);
+  if (w.guest === b.a)
+    return (
+      <button className="btn lg save-quick" disabled={!!w.busy || w.restoring} onClick={() => void w.saveGuest().catch(w.report)}>
+        {w.busy && <span className="spinner" />}
+        <span className="two">
+          {w.address ? "Save to my account" : "Save it with a passkey"}
+          <i className="pays">Move available test XLM</i>
+        </span>
+      </button>
+    );
   if (!yours)
     return (
       <Link className="btn lg" to="/play/quick">

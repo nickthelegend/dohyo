@@ -77,3 +77,10 @@
 }
 @keyframes reel-roll-wide { to { transform: translateY(-156px); } }
 @media (prefers-reduced-motion: reduce) { .reel-roll { animation: none; visibility: hidden; } .quick-light i { animation: none; transform: translateX(62%); } }
+
+@container (max-width: 699px) {
+  .quick-page .clash-main > .dock > .save-quick { font-size: 16px; min-width: 0; }
+  .quick-page .save-quick .pays { white-space: normal; font-size: 13px; }
+  .quick-page .dock:has(.save-quick) .dock-end { gap: 4px; }
+  .quick-page .clash-main > .dock:has(.save-quick) .dock-end .btn { padding: 0 10px; }
+}

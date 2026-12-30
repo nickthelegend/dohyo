@@ -32,12 +32,12 @@ export function useQuickList(everyMs = 10_000) {
 /** The bout this account is still in. A player's last one is the only one that can be open; joined ones come from our server. */
 export function useMyQuick() {
   const w = useWallet();
-  const me = w.address;
+  const me = w.address ?? w.guest;
   const mine = usePoll(async () => {
     if (!me || !hasQuick()) return null;
     const n = await agon.quick.opened(me);
     const own = n ? await agon.quick.get(me, n) : null;
-    if (own && ["Open", "Matched"].includes(statusOf(own.status))) return own;
+    if (own && (me === w.guest || ["Open", "Matched"].includes(statusOf(own.status)))) return own;
     const joined = await api.quick().then((l) => l.running?.find((b) => b.b === me), () => undefined);
     return joined ? fromWire(joined) : null;
   }, [me, w.activity.length], 10_000);

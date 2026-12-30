@@ -399,9 +399,9 @@ function Transactions() {
       {w.activity.map((a, i) => (
         <m.div key={a.hash + a.at} {...reveal(i)} layout={glide}>
           <span className="grow">
-            <b>{a.label}</b>
+            <b>{a.quickOpener ? <Link className="link" to={`/quick/${a.quickOpener}/1`}>{a.label}</Link> : a.label}</b>
             <span className="num">
-              {new Date(a.at).toLocaleTimeString()} · {a.via === "session" ? "session key" : "passkey"}
+              {new Date(a.at).toLocaleTimeString()} · {a.via === "session" ? "session key" : a.via === "guest" ? "test key" : "passkey"}
             </span>
           </span>
           <TxLink hash={a.hash} />

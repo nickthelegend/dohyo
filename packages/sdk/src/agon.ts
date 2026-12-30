@@ -509,10 +509,16 @@ export async function xlmBalance(address: string): Promise<bigint> {
  */
 export async function fundFromFriendbot(to: string): Promise<{ hash: string; amount: bigint }> {
   const temp = Keypair.random();
+  await fund(server, TESTNET.friendbot, temp.publicKey());
+  return fundFromKey(to, temp);
+}
+
+/** Move test funds into a passkey account. The source pays its own fee and keeps a reserve. */
+export async function fundFromKey(to: string, temp: Keypair): Promise<{ hash: string; amount: bigint }> {
   const from = temp.publicKey();
-  await fund(server, TESTNET.friendbot, from);
   const balance = async () => BigInt((await patient(() => server.getAccountEntry(from))).balance);
   let amount = (await balance()) - 10n * STROOPS;
+  if (amount <= 0n) throw new Error("This test key has too little left to move.");
   const build = async () => {
     const tx = new TransactionBuilder(await server.getAccount(from), { fee: INCLUSION_FEE.toString(), networkPassphrase: TESTNET.passphrase })
       .addOperation(new Contract(TESTNET.xlm).call("transfer", new Address(from).toScVal(), new Address(to).toScVal(), nativeToScVal(amount, { type: "i128" })))

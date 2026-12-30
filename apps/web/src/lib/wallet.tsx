@@ -18,7 +18,7 @@ import {
   type ContextRule,
   type RelayerResponse,
 } from "smart-account-kit";
-import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@dohyo/sdk";
+import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, fundFromKey, openGuest, takeBackGuest, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@dohyo/sdk";
 import { SERVER, api } from "./server";
 import { arrived, carriedBy, carry, nameNo, pick, unsigned, useMyName } from "./names";
 
@@ -26,7 +26,8 @@ export interface Activity {
   label: string;
   hash: string;
   at: number;
-  via: "passkey" | "session";
+  via: "passkey" | "session" | "guest";
+  quickOpener?: string;
 }
 
 export interface Session {
@@ -58,6 +59,10 @@ interface WalletState {
   sessionMoved: boolean;
   /** Makes the account and returns its address. */
   create(name: string): Promise<string>;
+  guest: string | null;
+  guestFight(coin: string, stake: number): Promise<{ a: string; n: number }>;
+  reclaimGuest(): Promise<void>;
+  saveGuest(): Promise<void>;
   /** Fills the account with free test XLM and returns its address. */
   topUp(): Promise<string>;
   /** Signs in with a passkey made earlier and returns its account. */
@@ -113,6 +118,17 @@ function makeKit() {
   return kit;
 }
 
+// A temporary signer is scoped to this tab and never adopted as a smart account.
+const GUEST = "dohyo:quick:test-key";
+function guestKey() {
+  try {
+    const seed = sessionStorage.getItem(GUEST);
+    return seed ? Keypair.fromSecret(seed) : null;
+  } catch {
+    return null;
+  }
+}
+
 const actKey = (a: string) => `agon:activity:${a}`;
 const sessKey = (a: string) => `agon:session:${a}`;
 
@@ -145,6 +161,7 @@ function message(e: unknown): string {
 export function WalletProvider({ children }: { children: ReactNode }) {
   const kit = useMemo(makeKit, []);
   if (import.meta.env.DEV) (window as unknown as { __agonKit: SmartAccountKit }).__agonKit = kit;
+  const [guest, setGuest] = useState(() => guestKey()?.publicKey() ?? null);
   const [address, setAddress] = useState<string | null>(null);
   const [credentialId, setCredentialId] = useState<string | null>(null);
   const name = useMyName(address);
@@ -229,7 +246,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   );
 
   const create = useCallback(
-    (display: string) =>
+    (display: string, saving = false) =>
       guard("Creating your passkey account", async () => {
         // A name that is somebody else's is refused here, while it can still be changed, and not silently at the first sign-in.
         const no = display ? await nameNo(display) : null;
@@ -241,11 +258,43 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         adopt(r.contractId, r.credentialId);
         if (r.submitResult?.success) record({ label: "Account created (OZ smart account)", hash: r.submitResult.hash, at: Date.now(), via: "passkey" });
         if (display) pick(r.contractId, display);
-        await fund(r.contractId);
+        if (!saving) await fund(r.contractId);
         return r.contractId;
       }),
     [kit, guard, adopt, record, fund],
   );
+
+  const guestUrl = `${SERVER}/relay/quick`;
+  const guestFight = (coin: string, stake: number) => guard("Test key in this browser", async () => {
+    const key = guestKey() ?? Keypair.random();
+    try {
+      sessionStorage.setItem(GUEST, key.secret());
+    } catch {
+      throw new Error("Allow tab storage to keep your test key.");
+    }
+    setGuest(key.publicKey());
+    return openGuest(guestUrl, key, coin, xlmToStroops(stake));
+  });
+  const requireGuest = () => {
+    const key = guestKey();
+    if (!key || key.publicKey() !== guest) throw new Error("This tab lost its test key.");
+    return key;
+  };
+  const reclaimGuest = () => guard("Taking back your stake", async () => {
+    await takeBackGuest(guestUrl, requireGuest());
+  });
+  const saveGuest = async () => {
+    const key = requireGuest();
+    // If the transfer failed after deployment, retry into that same account.
+    const to = addrRef.current ?? await create("", true);
+    await guard("Moving your test XLM", async () => {
+      const { hash } = await fundFromKey(to, key);
+      sessionStorage.removeItem(GUEST);
+      setGuest(null);
+      record({ label: "Saved Quick test XLM", hash, at: Date.now(), via: "guest", quickOpener: key.publicKey() });
+      refresh();
+    });
+  };
 
   const topUp = useCallback(
     () =>
@@ -424,6 +473,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     session,
     sessionMoved: !!held && !session,
     create,
+    guest, guestFight, reclaimGuest, saveGuest,
     topUp,
     connect,
     disconnect,
