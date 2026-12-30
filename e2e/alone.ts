@@ -1,5 +1,5 @@
 /**
- * A solo player on testnet, joined by a separate browser friend for the squad vault,
+ * A solo player on testnet, with a second browser key for the squad vault,
  * by clicking the real pages. The passkey is Chrome's virtual authenticator (a real P-256 key and a real
  * WebAuthn ceremony, checked on chain). Prints how long each step took and every transaction the app sent.
  *
@@ -12,7 +12,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
-import { fillWithFriend } from "./squad-seats.ts";
+import { Agon, returnOf, statusOf, xlmBalance } from "../packages/sdk/src/index.ts";
+import { fillAlone } from "./squad-seats.ts";
 import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
@@ -38,6 +39,17 @@ async function shot(page: Page, name: string) {
   await page.screenshot({ path: `${shots}/${name}-${width}-full.jpg`, type: "jpeg", quality: 80, fullPage: true });
 }
 const go = (page: Page, path: string) => page.goto(WEB + path, { waitUntil: "domcontentloaded" });
+
+/** Capture the inbox response to the tap, including the actual transaction hash after relay. */
+async function tapVote(page: Page, squad: string, button: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.request().method() === "POST" && new RegExp(`/squads/${squad}/proposals/[^/]+$`).test(new URL(r.url()).pathname), { timeout: 150_000 }),
+    page.getByRole("button", { name: button, exact: true }).click({ timeout: 90_000 }),
+  ]);
+  const vote = await response.json() as { status: string; hash?: string; error?: string; signers: string[] };
+  if (!response.ok() || vote.status === "failed") throw new Error(vote.error ?? "The vote failed.");
+  return vote;
+}
 
 const browser = await chromium.launch({ channel: "chrome" });
 const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, hasTouch: width < 600 });
@@ -70,7 +82,7 @@ try {
   done("bet a room round");
   await shot(page, "alone-room");
 
-  // 3. A squad vault with one bot and one invited friend, and a fight the vault opens.
+  // 3. A squad vault with one bot and a second key, and a fight the vault opens.
   await go(page, "/squads");
   await page.waitForURL(`${WEB}/play/squads`, { timeout: 60_000 });
   await page.getByLabel("Squad name").fill("Night Owls");
@@ -80,15 +92,18 @@ try {
   await shot(page, "alone-squad-forming");
   // A desk opens the vault beside the squad's channels. A phone shows the channels first, and the seats are one tap further.
   if (width < 900) await page.getByRole("link", { name: "Fill the seats" }).click();
-  await fillWithFriend(page, "Bo");
-  done("one bot waited with the founder, then a friend joined and opened the vault");
+  const squad = await fillAlone(page);
+  done(`squad #${squad.id} opened with one bot and the founder’s second key`);
   await page.getByRole("button", { name: "Fund vault" }).click();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
   await page.locator(".srv-acts a", { hasText: /^Fight$/ }).or(page.getByRole("button", { name: "Pick a fight" })).first().click(); // in the squad's list on a desk, under the vault on a phone
+  await page.getByRole("button", { name: "Anyone", exact: true }).click();
   await page.getByRole("button", { name: "Propose", exact: true }).click();
-  await page.getByRole("button", { name: "Sign with my passkey" }).click({ timeout: 60_000 });
+  const opened = await tapVote(page, squad.id, "Sign with my passkey");
+  if (!opened.hash || opened.signers.join() !== [squad.founder, squad.bot].join()) throw new Error("The bot should follow the passkey.");
+  const squadFight = await returnOf<bigint>(opened.hash);
   await waitText(page, "sent", 120_000, ".a-top");
-  done("the vault opened a clash with two signatures");
+  done(`the vault opened clash #${squadFight} in ${opened.hash}`);
   await shot(page, "alone-squad");
 
   // 4. The season pot.
@@ -111,6 +126,30 @@ try {
   await go(page, "/me");
   await page.waitForTimeout(6000);
   await shot(page, "alone-me");
+
+  // 6. Read the actual vault fight, not the player's earlier verdict. A stale refund did not decide a fight.
+  const agon = new Agon();
+  const until = Date.now() + 1_080_000;
+  for (;;) {
+    const c = await agon.clash.get(squadFight);
+    if (c.creator !== squad.vault || Date.now() > until || c.stale || statusOf(c.status) === "Cancelled") throw new Error("The squad fight did not settle.");
+    if (c.joiner && ["Settled", "Refunded"].includes(statusOf(c.status))) break;
+    await page.waitForTimeout(5_000);
+  }
+  done(`squad fight #${squadFight} settled with a rival`);
+
+  // 7. The passkey alone leaves the payout pending. Only the next tap supplies the other key.
+  await page.goto(squad.url);
+  const before = await xlmBalance(squad.vault);
+  const pending = await tapVote(page, squad.id, "Withdraw all test XLM");
+  if (!before || pending.status !== "collecting" || pending.signers.join() !== squad.founder) throw new Error("Expected one passkey signature.");
+  await page.reload();
+  await page.getByRole("button", { name: "Sign with second key" }).waitFor({ timeout: 60_000 });
+  if (await xlmBalance(squad.vault) !== before) throw new Error("The vault moved before the second tap.");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The vote scrolls sideways.");
+  const paid = await tapVote(page, squad.id, "Sign with second key");
+  if (!paid.hash || paid.signers.join() !== [squad.founder, squad.second].join() || await xlmBalance(squad.vault) !== 0n) throw new Error("The two member keys did not pay out.");
+  done(`passkey and second key paid out in ${paid.hash}`);
 } catch (e) {
   await page.screenshot({ path: `${shots ?? "."}/alone-failed.png` }).catch(() => undefined);
   throw e;

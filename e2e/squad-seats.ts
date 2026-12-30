@@ -1,11 +1,11 @@
-/** A solo founder seats one bot. A friend with a separate passkey follows the seat link. */
+/** A solo founder seats one bot. The last seat is either a second key or a friend. */
 import type { Page } from "@playwright/test";
-import { Agon } from "../packages/sdk/src/index.ts";
+import { Agon, secondKeySeat } from "../packages/sdk/src/index.ts";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 
-export async function fillWithFriend(page: Page, name: string) {
+async function waitWithBot(page: Page) {
   const web = new URL(page.url()).origin;
   const id = /squads\/(\d+)/.exec(page.url())![1];
   const seat = page.getByRole("button", { name: "Seat one house bot" });
@@ -18,6 +18,30 @@ export async function fillWithFriend(page: Page, name: string) {
   const agon = new Agon();
   const waiting = await agon.squads.get(BigInt(id));
   if (waiting.members.length !== 2 || waiting.vault) throw new Error("The squad should be waiting for one friend.");
+  await page.getByRole("button", { name: "Play alone" }).waitFor();
+  await page.getByText("Your second key stays in this browser.", { exact: true }).waitFor();
+  return { web, id, agon };
+}
+
+export async function fillAlone(page: Page) {
+  const { web, id, agon } = await waitWithBot(page);
+  await page.getByRole("button", { name: "Play alone" }).click();
+  await page.locator(".key.second").getByText("Your second key").waitFor({ timeout: 180_000 });
+  const full = await agon.squads.get(BigInt(id));
+  const second = secondKeySeat(full);
+  const bots = await agon.season.houseNames(full.members.map((m) => m.address));
+  if (!full.vault || !second || !bots[1] || bots.filter(Boolean).length !== 1) throw new Error("Expected the founder, one bot and a second key.");
+  const url = `${web}/squads/${id}/vault`;
+  await page.goto(url);
+  await page.getByRole("button", { name: "Fund vault" }).waitFor({ timeout: 60_000 });
+  await page.locator(".key.second").getByText("Your second key").waitFor();
+  if (await page.getByText("Second key: on another device.").count()) throw new Error("The second key was lost on reload.");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The solo vault scrolls sideways.");
+  return { url, id, founder: full.founder, bot: full.members[1].address, second: second.address, vault: full.vault };
+}
+
+export async function fillWithFriend(page: Page, name: string) {
+  const { web, id, agon } = await waitWithBot(page);
   const key = await page.evaluate((n) => localStorage.getItem(`agon:invite:${n}`), id);
   if (!key) throw new Error("The founder has no seat link.");
 

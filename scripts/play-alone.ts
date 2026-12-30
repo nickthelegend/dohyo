@@ -1,5 +1,5 @@
 /**
- * One player tries each mode on testnet. A second script account joins for Squads.
+ * One player tries each mode on testnet. The squad uses a passkey, a second key and one bot.
  * It makes its own throwaway account from friendbot, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
@@ -10,12 +10,13 @@
 import "../packages/sdk/src/old-names.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import {
-  Agon, JOIN_LEAD, TESTNET, fund, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
+  Agon, JOIN_LEAD, SocialClient, TESTNET, memorySessions, returnOf, fund, market, nextBoundary, sendWithKeypair, statusOf, stroopsToXlm, vaultCall,
   type Clash, type Handle, type Tx,
 } from "../packages/sdk/dist/index.js";
 import { ownKeypair } from "./accounts.ts";
 import { server as rpc } from "./lib.ts";
-import { enter, makeSquad, signVote, type Vote } from "./squad.ts";
+import { ScriptPasskey } from "../apps/server/test/testnet/script-account.ts";
+import { makeSquad, signVote, type Vote } from "./squad.ts";
 
 const SERVER = process.env.DOHYO_SERVER ?? "http://localhost:5190";
 const XLM = 10_000_000n;
@@ -56,7 +57,7 @@ const house = await server<{ ready: boolean; bots: { name: string; address: stri
 if (!house.ready) throw new Error("the house bots aren't ready yet");
 const nameOf = (a?: string | null) => house.bots.find((b) => b.address === a)?.name ?? (a === who ? "you" : a?.slice(0, 6));
 
-await fund(rpc, TESTNET.friendbot, who);
+log("Funded the player", (await fund(rpc, TESTNET.friendbot, who)).hash);
 await server("/house/meet", { address: who }); // this script signs for itself, so the relay never sees it
 console.log(`playing as ${who}\n`);
 
@@ -73,11 +74,11 @@ log(`${nameOf(taken.value.joiner)} took clash #${id} with ${taken.value.b.market
 await send("Put 10 XLM in the room wallet", agon.rooms.h, agon.rooms.deposit(who, 10n * XLM));
 const lock = nextBoundary(JOIN_LEAD + 40);
 await send(`Bet 1 XLM up in room 1 for the ${new Date(lock * 1000).toISOString().slice(11, 16)} round`, agon.rooms.h, agon.rooms.bet(who, 1, lock, true, XLM));
-const bet = await until("the house betting the other side", 40, async () => {
+const bet = await until("a bet on the other side", 40, async () => {
   const r = await agon.rooms.round(1, lock);
   return r.down_pool > 0n && r;
 });
-log(`The house bet ${stroopsToXlm(bet.value.down_pool)} XLM down`, undefined, bet.seconds);
+log(`The other side has ${stroopsToXlm(bet.value.down_pool)} XLM down`, undefined, bet.seconds);
 
 // --- a royale ---
 const bell = nextBoundary(JOIN_LEAD + 45);
@@ -89,12 +90,24 @@ const entered = await until("the house entering the royale", 40, async () => {
 });
 log(`${nameOf(entered.value.entries[1].player)} entered royale #${rid}`, undefined, entered.seconds);
 
-// --- a squad: one friend and one house seat, then a vault move signed by you and co-signed by the house ---
-const { id: sid, vault } = await makeSquad(me, "Solo Owls", 5n, server, log);
+// --- a squad: one second key and one house seat, then a vault move signed by you and co-signed by the house ---
+const passkey = new ScriptPasskey();
+const { id: sid, vault, founder, bot } = await makeSquad(me, "Solo Owls", 5n, server, log, { url: SERVER, passkey });
+const origin = "http://localhost:5190";
+const client = new SocialClient({ server: `${SERVER}/api`, sessions: memorySessions(), origin });
+await client.signIn(founder, passkey.signEntry(origin));
 const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1 });
-const client = await enter(me, SERVER);
 const pr = await client.game<Vote>("POST", `/squads/${sid}/proposals`, vaultCall(vtx, vault));
-log("The squad's vault opened a clash: your signature plus one house co-signature", await signVote(me, sid, pr, client));
+const opened = await signVote(passkey.at(origin), sid, pr, client);
+const squadFight = await returnOf<bigint>(opened);
+const signed = await server<{ signers: string[] }>(`/squads/${sid}/proposals/${pr.id}`);
+if (signed.signers.join() !== [founder, bot].join()) throw new Error("Expected a passkey and one bot signature.");
+log(`Squad #${sid} opened clash #${squadFight} by passkey and bot`, opened);
+const matched = await until("the squad finding a rival", 90, async () => {
+  const fight = await agon.clash.get(squadFight);
+  return fight.creator === vault && !!fight.joiner && statusOf(fight.status) === "Matched" && fight;
+});
+log(`Squad #${sid} faces ${nameOf(matched.value.joiner)}`);
 
 // --- the season pot ---
 const season = await agon.season.season();
@@ -122,7 +135,13 @@ const round = await until("the room round settling", 120, async () => {
 });
 log(`Room round: ${statusOf(round.value.status)}, ${round.value.outcome > 0 ? "up" : round.value.outcome < 0 ? "down" : "flat"}`);
 
+const settled = await until("the squad verdict", Number(matched.value.start_ts) + 480 - now(), async () => {
+  const fight = await agon.clash.get(squadFight);
+  return ["Settled", "Refunded"].includes(statusOf(fight.status)) && !fight.stale && fight;
+});
+log(`Squad clash #${squadFight} ended: ${settled.value.winner === vault ? "won" : settled.value.winner ? "lost" : "draw"}`);
+
 mkdirSync(new URL("./.live/", import.meta.url), { recursive: true });
 const out = new URL(`./.live/solo-${new Date().toISOString().slice(0, 19).replace(/:/g, "-")}.json`, import.meta.url);
-writeFileSync(out, JSON.stringify({ player: who, clash: String(id), royale: String(rid), squad: String(sid), vault, steps }, null, 2));
+writeFileSync(out, JSON.stringify({ player: who, clash: String(id), royale: String(rid), squad: String(sid), squadFight: String(squadFight), vault, steps }, null, 2));
 console.log(`\nsaved ${out.pathname}`);
