@@ -77,7 +77,7 @@ export async function shared(k: Known, kind: Kind, id: string): Promise<Shared |
     if (!s) return null;
     const members = await Promise.all(s.members.slice(0, 5).map((m) => k.who(m.address)));
     const n = s.members.length;
-    return { path, title: `${s.name}, a squad on ${PRODUCT}`, words: `Squad of ${n}. ${s.vault ? "One pot on Stellar, moved only by its votes." : "They talk, vote and fight together."}${(await k.who(s.founder)).scripted ? " Made by our own test accounts." : ""}`, plan: planSquad(s, k.crest(id), members), final: false };
+    return { path, title: `${s.name}, a squad on ${PRODUCT}`, words: `${s.secondKey ? "The founder holds a second key." : `Squad of ${n}.`} ${s.vault ? "One pot on Stellar, moved only by its votes." : "They talk, vote and fight together."}${(await k.who(s.founder)).scripted ? " Made by our own test accounts." : ""}`, plan: planSquad(s, k.crest(id), members), final: false };
   }
   const r = k.room(id);
   return r && { path, title: `${r.symbol} up or down?`, words: `A new round every ${minutes(r)} minutes. Winners split the pool, in test XLM.`, plan: planRoom(r), final: false };

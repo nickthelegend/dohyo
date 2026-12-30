@@ -6,7 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { SocialClient, checkSignature, memorySessions } from "@dohyo/sdk";
-import { ADA, BO, CY, NIA, World, quiet } from "./harness.ts";
+import { Keypair } from "@stellar/stellar-sdk";
+import { squadFact } from "../../src/social/facts.ts";
+import { ADA, BO, CY, MILON, NIA, World, quiet } from "./harness.ts";
 
 const GENERAL = "squad:1:general";
 let w: World;
@@ -207,4 +209,26 @@ test("anybody can check who wrote an old message", async () => {
   const { proof } = w.db.get<{ proof: string }>("SELECT proof FROM messages WHERE id = ?", m.id)!;
   expect(checkSignature("localhost:5190", ADA, JSON.parse(proof))).toBe(true);
   expect(checkSignature("localhost:5190", BO, JSON.parse(proof))).toBe(false);
+});
+
+
+test("a second key is labelled in chat and listings without adding a person", async () => {
+  const ada = await w.enter(ADA);
+  const { facts } = w.social.x;
+  const key = Keypair.random();
+  const seat = key.publicKey();
+  const now = squadFact({
+    id: 1n, name: "Iron Lotus", founder: ADA, invite: new Uint8Array(32), created_at: 1n,
+    members: [
+      { address: ADA, name: "Ada", key: new Uint8Array(97) },
+      { address: MILON, name: "Milon", key: new Uint8Array(32) },
+      { address: seat, name: "Ada (second key)", key: key.rawPublicKey() },
+    ],
+  });
+  facts.putSquad(now);
+  expect((await ada.client.members("1")).find((m) => m.address === seat)).toMatchObject({ name: "Founder’s second key", key: true });
+  expect((await ada.client.discover()).find((s) => s.id === "1")).toMatchObject({ members: 2, secondKey: seat });
+  expect((await ada.client.squad("1")).counts).toMatchObject({ keyholders: 2, friends: 0 });
+  expect((await ada.client.messages(GENERAL)).messages.some((m) => m.text === "The founder added a second key.")).toBe(true);
+  expect((await ada.client.search("Ada")).players.some((p) => p.address === seat)).toBe(false);
 });

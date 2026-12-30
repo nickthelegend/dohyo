@@ -8,7 +8,7 @@
  */
 import { Account, Address, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
-import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@dohyo/sdk";
+import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, secondKeySeat, server as testnet, signedDigest } from "@dohyo/sdk";
 import { squadBots } from "./squad-bots.ts";
 import type { Proposal } from "./store.ts";
 import { refuse } from "./social/errors.ts";
@@ -24,11 +24,13 @@ export interface VaultSquad {
   members: string[];
   /** Seats declared by this or earlier servers, including a bot key listed under another address. */
   bots?: Set<string>;
+  /** The founder can submit this seat’s signature after signing by passkey. */
+  second?: { founder: string; address: string };
   /** Whose key is whose, by the key as the vault names it (base64 XDR). */
   keys: Map<string, string>;
 }
 
-export function peopleIn(squad: VaultSquad, local: (address: string) => boolean) {
+export function memberSeats(squad: VaultSquad, local: (address: string) => boolean) {
   return squad.members.filter((a) => !local(a) && !squad.bots?.has(a));
 }
 
@@ -41,10 +43,13 @@ export async function findSquad(id: string): Promise<VaultSquad | null> {
   if (!/^[1-9]\d{0,8}$/.test(id)) return null;
   try {
     const s = await reads.squads.get(BigInt(id));
+    const bots = new Set((await squadBots(s.members, reads.season)).map((m) => m.address));
+    const second = secondKeySeat(s);
     return {
       id, name: s.name, vault: s.vault ?? "",
       members: s.members.map((m) => m.address),
-      bots: new Set((await squadBots(s.members, reads.season)).map((m) => m.address)),
+      bots,
+      second: second && bots.size === 1 && bots.has(s.members[1].address) ? { founder: s.founder, address: second.address } : undefined,
       keys: new Map(s.members.map((m) => [seatKey(m.key), m.address])),
     };
   } catch (e) {
@@ -121,14 +126,14 @@ export function isPasskey(signer: string): boolean {
 }
 
 /** A regular squad's bot can help one person with a small fight. Old payouts have a separate check. */
-export function botFollows(kind: VoteKind, people: string[], signed: string[], big: boolean): boolean {
-  return people.length >= THRESHOLD && kind === "fight" && !big && people.some((a) => signed.includes(a));
+export function botFollows(kind: VoteKind, seats: string[], signed: string[], big: boolean): boolean {
+  return seats.length >= THRESHOLD && kind === "fight" && !big && seats.some((a) => signed.includes(a));
 }
 /** Why a stake is too big for one person and a bot, or undefined if it isn't. `spent`: what bots followed in the last 24 hours. */
 export function tooBig(stake: bigint, held: bigint, spent: bigint): string | undefined {
   const limit = botLimit(held);
-  if (stake > limit) return "Bigger than 10% of the vault: needs two people.";
-  if (stake + spent > limit) return "More than 10% of the vault in one day: needs two people.";
+  if (stake > limit) return "Above the bot’s stake limit. Two member keys must sign.";
+  if (stake + spent > limit) return "Above the bot’s daily limit. Two member keys must sign.";
 }
 
 /* ---- signatures ---- */

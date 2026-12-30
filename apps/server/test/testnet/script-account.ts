@@ -44,10 +44,10 @@ export const ours = (address: string) => (noteScriptAccount(address, BY), addres
 export const ourKey = () => ownKeypair(BY);
 
 /** Makes the account and returns its address and the transaction that made it. */
-export async function makeAccount(passkey: ScriptPasskey): Promise<{ address: string; hash: string; fee: bigint }> {
-  const payer = ourKey();
+export async function makeAccount(passkey: ScriptPasskey, by = BY): Promise<{ address: string; hash: string; fee: bigint }> {
+  const payer = ownKeypair(by);
   const address = passkeyAddress(passkey.credential, payer.publicKey());
-  keepAccount(address, { passkey: { id: passkey.credential.toString("base64url"), secret: Buffer.from(passkey.secret).toString("hex") } }, BY);
+  keepAccount(address, { passkey: { id: passkey.credential.toString("base64url"), secret: Buffer.from(passkey.secret).toString("hex") } }, by);
   await fund(server, TESTNET.friendbot, payer.publicKey());
   const key = xdr.ScVal.scvVec([
     xdr.ScVal.scvSymbol("External"),

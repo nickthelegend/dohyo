@@ -53,7 +53,8 @@ export const keep = (ref: CardRef) => canonical(ref);
 
 export function brief(x: Context, id: string): SquadBrief {
   const s = x.db.get<{ crest: string; banner: string }>("SELECT crest, banner FROM squads WHERE id = ?", id);
-  return { id, name: x.facts.squads.get(id)?.name ?? "", crest: s?.crest ?? "", banner: s?.banner ?? "", level: squadLevel(x.facts.record(id)).level };
+  const squad = x.facts.squads.get(id);
+  return { id, name: squad?.name ?? "", secondKey: squad?.secondKey, crest: s?.crest ?? "", banner: s?.banner ?? "", level: squadLevel(x.facts.record(id)).level };
 }
 
 const RESOLUTION = 300;

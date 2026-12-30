@@ -37,7 +37,7 @@ export interface Proposal {
   expiration: number;
   /** Whose signatures are in it. Each was checked before it was put in. */
   signers: string[];
-  /** Why the squad's house bot leaves this one to two people, in words. */
+  /** Why the squad's house bot leaves this vote to two member keys, in words. */
   needsTwo?: string;
   /** A house bot signed after one person. */
   followed?: Followed;

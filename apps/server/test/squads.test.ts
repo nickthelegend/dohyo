@@ -253,6 +253,71 @@ describe("a vote from before a change of contracts", () => {
   });
 });
 
+describe("a founder with a second key and one bot", () => {
+  const second = Keypair.random();
+  const address = second.publicKey();
+  const member: [string, string] = [address, seatKey(second.rawPublicKey())];
+  beforeEach(() => {
+    of = { ...squad(PEOPLE[0], BOT, member), second: { founder: ADA, address } };
+  });
+  const addSecond = async (v: Proposal, as = ADA) => inbox.sign("1", v.id, as, await signWithKey(v, second), "ip");
+
+  it("keeps a payout pending for the founder's separate signature, even across a restart", async () => {
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    await expect(addSecond(v)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(addSecond(v, address)).rejects.toEqual(code("NOT_ALLOWED"));
+    untouched(v);
+    const pending = await inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip");
+    expect(pending).toMatchObject({ status: "collecting", signers: [ADA] });
+    expect(sent).toHaveLength(0);
+    store = new Store(store.file);
+    inbox = open();
+    await expect(addSecond(pending, address)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(addSecond(pending)).resolves.toMatchObject({ status: "submitted", signers: [ADA, address] });
+    expect([...signatures(sent[0].auth[0]).keys()].sort()).toEqual([PEOPLE[0][1], member[1]].sort());
+  });
+
+  it("never lets the server's key start a vote or sign either seat", async () => {
+    await expect(inbox.propose("1", BOT[0], PAYMENT)).rejects.toEqual(code("NOT_ALLOWED"));
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    const bot = await signWithKey(v, keys.bot);
+    for (const who of [ADA, address, BOT[0]]) await expect(inbox.sign("1", v.id, who, bot, "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    untouched(v);
+    await inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip");
+    await expect(inbox.sign("1", v.id, ADA, await signWithKey(v, keys.bot), "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    expect(sent).toEqual([]);
+  });
+
+  it("follows the passkey for a small fight and leaves the next fight to both member keys", async () => {
+    held = 5n * 10_000_000n;
+    const fight = (nonce: bigint) => inbox.propose("1", ADA, vote(by(VAULT, inv(
+      args(DEPLOYMENT.clash, "open", [at(VAULT), xdr.ScVal.scvVoid(), xdr.ScVal.scvVoid(), xlm(2)]),
+      [inv(transfer(DEPLOYMENT.clash, 2))],
+    ), nonce)));
+    const small = await fight(1n);
+    await expect(addSecond(small)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.sign("1", small.id, ADA, await passkey(small, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
+    const next = await fight(2n);
+    const pending = await inbox.sign("1", next.id, ADA, await passkey(next, keys.ada), "ip");
+    expect(pending).toMatchObject({ status: "collecting", signers: [ADA] });
+    expect(pending.needsTwo).toContain("daily limit");
+    await expect(addSecond(next)).resolves.toMatchObject({ status: "submitted", signers: [ADA, address] });
+    expect(next.followed).toBeUndefined();
+  });
+
+  it("checks the second signature on the same vote and keeps the friend path separate", async () => {
+    const v = await inbox.propose("1", ADA, PAYMENT);
+    await inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip");
+    const wrong = await signWithKey({ ...v, auth: PAYMENT.auth, expiration: v.expiration + 1 }, second);
+    await expect(inbox.sign("1", v.id, ADA, wrong, "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    await expect(open({ accepts: async () => false }).sign("1", v.id, ADA, await signWithKey(v, second), "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    of = squad(PEOPLE[0], BOT, member);
+    await expect(addSecond(v)).rejects.toEqual(code("NOT_ALLOWED"));
+    expect(sent).toEqual([]);
+    await expect(addSecond(v, address)).resolves.toMatchObject({ status: "submitted" });
+  });
+});
+
 describe("a house bot in the squad", () => {
   it("never signs after a signature that doesn't count", async () => {
     of = squad(PEOPLE[0], PEOPLE[1], BOT);
@@ -336,8 +401,8 @@ describe("a house bot in the squad", () => {
     const ada = async (v: Proposal) => inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip");
     const alone = { status: "submitted", signers: [ADA, BOT[0]] };
     const XLM = 10_000_000n;
-    const BIG = "Bigger than 10% of the vault: needs two people.";
-    const DAY = "More than 10% of the vault in one day: needs two people.";
+    const BIG = "Above the bot’s stake limit. Two member keys must sign.";
+    const DAY = "Above the bot’s daily limit. Two member keys must sign.";
     beforeEach(() => void (of = squad(PEOPLE[0], PEOPLE[1], BOT)));
 
     it("to the stroop, and says so when the vote is made", async () => {

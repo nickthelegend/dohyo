@@ -146,7 +146,7 @@ export const CRESTS = ["shields", "feather", "bell", "chest", "crown", "shield",
 export const crestOf = (id: string, chosen: string) => (CRESTS.includes(chosen) ? chosen : CRESTS[(Number(id) * 5 + Math.floor(Number(id) / CRESTS.length)) % CRESTS.length]);
 
 export function planSquad(s: SquadFact, crest: string, members: Who[]): Plan {
-  const seen = members.slice(0, 5);
+  const seen = members.filter((m) => m.address !== s.secondKey).slice(0, 5);
   const step = Math.min(250, 860 / Math.max(1, seen.length - 1));
   const figures = seen.map((m, i): Figure => {
     const cast = castFor(m);
@@ -155,7 +155,7 @@ export function planSquad(s: SquadFact, crest: string, members: Who[]): Plan {
   });
   // Those further back first.
   figures.sort((p, q) => p.y - q.y);
-  return { figures, ...banner(`crest-${crestOf(s.id, crest)}`, canWrite(s.name) ? s.name : `Squad ${s.id}`, `Squad of ${s.members.length}`) };
+  return { figures, ...banner(`crest-${crestOf(s.id, crest)}`, canWrite(s.name) ? s.name : `Squad ${s.id}`, s.secondKey ? "Founder’s second key" : `Squad of ${s.members.length}`) };
 }
 
 const COIN: Record<string, string> = { MATIC: "pol", XAU: "gold", EUR: "eurusd", GBP: "gbpusd" };

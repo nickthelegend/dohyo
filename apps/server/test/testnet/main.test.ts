@@ -251,7 +251,7 @@ it.runIf(process.env.DOHYO_FOUND_SQUAD)("a squad founded on chain opens its #gen
   console.log(`the vault opened a fight, one person and a bot, in ${opened.hash}`);
   // The vault held 3.75 XLM, so the bot follows one person for 2 XLM a day. This one and the last are more.
   const more = await against("1.5");
-  expect(await inbox.sign(String(id), more.id, ada, await sign(more, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada], needsTwo: "More than 10% of the vault in one day: needs two people." });
+  expect(await inbox.sign(String(id), more.id, ada, await sign(more, passkey.at(SITE)), "test")).toMatchObject({ status: "collecting", signers: [ada], needsTwo: "Above the bot’s daily limit. Two member keys must sign." });
 
   await founder.signOut(true);
   await expect(founder.say(general, { text: "?" })).rejects.toMatchObject({ code: "SIGN_IN" });

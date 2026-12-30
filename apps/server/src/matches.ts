@@ -1,14 +1,14 @@
 /**
  * Squad against squad. A squad picks its call and its stake, and waits. Two squads that want the same stake are paired:
  * the one that waited longer gets a vote to open a clash only the other's vault may join, and once that clash is on
- * chain the other gets a vote to join it. Both are ordinary votes: two members sign, or nothing moves.
+ * chain the other gets a vote to join it. Both are ordinary votes: two keys sign, or nothing moves.
  *
  * Who is waiting is kept in memory, and only while one of the squad's members has its page open, so nobody is paired
  * with a squad that went home.
  */
 import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@dohyo/sdk";
 import { refuse } from "./social/errors.ts";
-import { THRESHOLD, peopleIn, type VaultSquad } from "./squads.ts";
+import { THRESHOLD, memberSeats, type VaultSquad } from "./squads.ts";
 import type { Proposal, Vote } from "./store.ts";
 
 /** The stakes a squad can wait for. A short list, so two squads find each other. */
@@ -16,8 +16,8 @@ export const STAKES = [1, 2, 5, 10];
 const XLM = 10_000_000n;
 /** A squad is gone when none of its members has asked for this long. A hidden browser tab may ask only once a minute. */
 const GONE_MS = 90_000;
-/** Seconds a squad gets to sign its vote: a person plus a house bot, or two people who both have to open the page. */
-const SIGN = { bot: 90, people: 300 };
+/** Seconds a squad gets to sign its vote: one member and a bot, or two member keys. */
+const SIGN = { bot: 90, members: 300 };
 
 export interface Party {
   squad: VaultSquad;
@@ -93,7 +93,7 @@ export class Matches {
   }
 
   async wait(squad: VaultSquad, by: string, symbol: string, up: boolean, stake: number) {
-    if (peopleIn(squad, this.isHouse).length < THRESHOLD) refuse("NOT_ALLOWED", "This old squad can pay out but cannot fight.");
+    if (memberSeats(squad, this.isHouse).length < THRESHOLD) refuse("NOT_ALLOWED", "This old squad can pay out but cannot fight.");
     if (!STAKES.includes(stake)) refuse("BAD_INPUT", `Pick a stake of ${STAKES.join(", ")} XLM.`);
     if (this.current(squad.id)) refuse("BAD_INPUT", "Your squad already has a rival.");
     const ties = this.still(symbol, null, 1);
@@ -134,11 +134,11 @@ export class Matches {
     const [a, b] = two;
     this.waiting.delete(a.squad.id);
     this.waiting.delete(b.squad.id);
-    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(JOIN_LEAD + 2 * SIGN.people) };
+    const pair: Pair = { a, b, stake: a.stake, startTs: nextBoundary(JOIN_LEAD + 2 * SIGN.members) };
     this.pairs = [pair, ...this.pairs.slice(0, 200)];
     try {
       const quick = await Promise.all([a, b].map((x) => this.quick(x.squad, BigInt(x.stake) * XLM)));
-      pair.startTs = nextBoundary(JOIN_LEAD + quick.reduce((n, q) => n + (q ? SIGN.bot : SIGN.people), 0));
+      pair.startTs = nextBoundary(JOIN_LEAD + quick.reduce((n, q) => n + (q ? SIGN.bot : SIGN.members), 0));
       const tx = await this.agon.clash.open({ creator: a.squad.vault, a: a.side, b: b.side, stake: BigInt(a.stake) * XLM, startTs: pair.startTs, rounds: 1, invited: b.squad.vault });
       pair.vote = await this.vote(a, tx, `Open a fight with ${b.squad.name}: your ${call(a.side)} against ${call(b.side)}, ${a.stake} XLM each, bell at ${bell(pair.startTs)}`);
     } catch (e) {
@@ -178,7 +178,7 @@ export class Matches {
     for (const p of this.pairs) {
       if (p.done || p.error || now / 1000 < closesAt(p.startTs)) continue;
       p.error = `${(p.clash ? p.b : p.a).squad.name} didn't sign in time.${p.clash ? " The stake goes back at the bell." : ""}`;
-      if (p.vote) this.drop(p.vote, "Two members didn't sign in time.");
+      if (p.vote) this.drop(p.vote, "Two keys didn't sign in time.");
       p.vote = undefined;
     }
   }

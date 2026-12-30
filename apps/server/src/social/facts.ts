@@ -7,13 +7,14 @@
  */
 import { StrKey, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, FIRST_DEPLOY_LEDGER, RESOLUTION, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, server as testnet, statusOf, stroopsToXlm,
+  Agon, FIRST_DEPLOY_LEDGER, RESOLUTION, STROOPS, TESTNET, cursorLedger, eventFilters, gameAt, patient, secondKeySeat, server as testnet, statusOf, stroopsToXlm,
   type Clash, type ClashStatus, type Room, type Royale, type RoyaleStatus, type RoundStatus, type SquadFacts, type SquadOnChain,
 } from "@dohyo/sdk";
 import type { Db } from "./db.ts";
 import { Refused } from "./errors.ts";
 
 export interface SquadFact {
+  secondKey?: string;
   id: string;
   name: string;
   founder: string;
@@ -260,7 +261,7 @@ export const clashFact = (c: Clash): ClashFact => ({
   bOpen: c.b_open, stake: String(c.stake), startTs: Number(c.start_ts), rounds: c.rounds, status: statusOf(c.status) as ClashStatus, winner: c.winner ?? null, stale: c.stale, settledAt: Number(c.settled_at),
 });
 export const squadFact = (s: SquadOnChain): SquadFact => ({
-  id: String(s.id), name: s.name, founder: s.founder, members: s.members.map((m) => ({ address: m.address, name: m.name })), vault: s.vault ?? null, createdAt: Number(s.created_at) * 1000,
+  id: String(s.id), name: s.name, founder: s.founder, secondKey: secondKeySeat(s)?.address, members: s.members.map((m) => ({ address: m.address, name: m.name })), vault: s.vault ?? null, createdAt: Number(s.created_at) * 1000,
 });
 export const royaleFact = (r: Royale): RoyaleFact => ({
   id: String(r.id), creator: r.creator, stake: String(r.stake), startTs: Number(r.start_ts), players: r.entries.map((e) => e.player), maxPlayers: r.max_players, status: statusOf(r.status) as RoyaleStatus, winner: r.winner ?? null,

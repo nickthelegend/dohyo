@@ -40,7 +40,11 @@ function moved(x: Context, c: Extract<Change, { kind: "moved" }>) {
 function squad(x: Context, before: SquadFact | null, now: SquadFact, hash?: string) {
   if (!before) return;
   const general = squadChannel(now.id);
-  for (const m of now.members) if (!before.members.some((b) => b.address === m.address)) say(x, general, `seat:${m.address}:${hash ?? now.members.length}`, `${name(x, m.address)} took a seat. ${now.members.length} of 3 keys are held.`, undefined, hash);
+  for (const m of now.members) {
+    if (before.members.some((b) => b.address === m.address)) continue;
+    const text = m.address === now.secondKey ? "The founder added a second key." : `${name(x, m.address)} took a seat. ${now.members.length} of 3 keys are held.`;
+    say(x, general, `seat:${m.address}:${hash ?? now.members.length}`, text, undefined, hash);
+  }
   if (!before.vault && now.vault) say(x, general, "vault", "The vault is open. Any two of its three keys move it.", undefined, hash);
 }
 
@@ -96,7 +100,7 @@ export class VoteWatch {
       const v = x.votes().find((p) => p.id === id)!;
       moved.push({ kind: "vote", squad: v.squad, id });
       const s = x.facts.squads.get(v.squad);
-      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (!v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote((a) => nameOf(x, a), v.auth) }, `vote:${id}`);
+      if (s && !before.has(id) && v.status === "collecting") for (const m of s.members) if (m.address !== s.secondKey && !v.signers.includes(m.address)) notify(x, m.address, "vote", { who: v.createdBy, squad: v.squad, text: describeVote((a) => nameOf(x, a), v.auth) }, `vote:${id}`);
     }
     return moved;
   }

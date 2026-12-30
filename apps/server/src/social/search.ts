@@ -21,7 +21,7 @@ export function search(x: Context, raw: string | null, viewer: string | null): S
   if (StrKey.isValidContract(upper) || StrKey.isValidEd25519PublicKey(upper)) found.add(upper);
   for (const [a, n] of x.house()) if (nameKey(n).includes(q)) found.add(a);
   for (const r of x.db.all<{ address: string }>("SELECT address FROM people WHERE name_key != '' AND instr(name_key, ?) > 0 ORDER BY instr(name_key, ?), length(name_key) LIMIT 50", q, q)) found.add(r.address);
-  for (const s of x.facts.squads.values()) for (const m of s.members) if (nameKey(nameOf(x, m.address)).includes(q) || (q.length >= 4 && m.address.startsWith(upper))) found.add(m.address);
+  for (const s of x.facts.squads.values()) for (const m of s.members) if (m.address !== s.secondKey && (nameKey(nameOf(x, m.address)).includes(q) || (q.length >= 4 && m.address.startsWith(upper)))) found.add(m.address);
   const rank = (a: string) => nameKey(nameOf(x, a)).indexOf(q);
   const players = [...found]
     .filter((a) => !viewer || !blocks(x, a, viewer))

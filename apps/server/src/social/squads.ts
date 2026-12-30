@@ -36,6 +36,7 @@ export function mate(x: Context, squad: string, who: string, viewer: string | nu
   const role = roleIn(x, squad, who) ?? "friend";
   const s = x.facts.squads.get(squad)!;
   const since = role === "captain" ? s.createdAt : (x.db.get<{ at: number }>(role === "friend" ? "SELECT since AS at FROM friends WHERE squad = ? AND who = ?" : "SELECT at FROM seats WHERE squad = ? AND who = ?", squad, who)?.at ?? 0);
+  if (s.secondKey === who) return { address: who, name: "Founder’s second key", picture: "", role, key: true, since };
   return { ...person(x, who, viewer), role, key: role !== "friend", since };
 }
 /** Everybody can see who holds a key, because the chain says so. Friends are shown to members only. */
@@ -48,16 +49,16 @@ export function squadServer(x: Context, id: string, viewer: string | null): Squa
   const s = x.facts.squads.get(id)!;
   const role = roleIn(x, id, viewer);
   const all = membersOf(x, id);
-  const states = role ? all.map((who) => presenceOf(x, who).state) : [];
+  const states = role ? all.filter((who) => who !== s.secondKey).map((who) => presenceOf(x, who).state) : [];
   return {
     ...brief(x, id), ...own(x, id), vault: s.vault, createdAt: s.createdAt, facts: x.facts.record(id), role,
     channels: role ? squadChannels(x, id).map((c) => writeChannel(x, c.id, viewer!)) : [],
-    counts: { keyholders: s.members.length, friends: all.length - s.members.length, online: states.filter((p) => p !== "offline").length, fighting: states.filter((p) => p === "fighting").length },
+    counts: { keyholders: s.members.length - (s.secondKey ? 1 : 0), friends: all.length - s.members.length, online: states.filter((p) => p !== "offline").length, fighting: states.filter((p) => p === "fighting").length },
   };
 }
 
 export function listing(x: Context, id: string, viewer: string | null): SquadListing {
-  return { ...brief(x, id), ...own(x, id), facts: x.facts.record(id), members: membersOf(x, id).length, role: roleIn(x, id, viewer) };
+  return { ...brief(x, id), ...own(x, id), facts: x.facts.record(id), members: membersOf(x, id).filter((who) => who !== x.facts.squads.get(id)?.secondKey).length, role: roleIn(x, id, viewer) };
 }
 /** Best first, by the points its fights, wars and vault are worth. */
 export function discover(x: Context, viewer: string | null): SquadListing[] {
