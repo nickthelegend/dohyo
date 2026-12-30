@@ -11,12 +11,13 @@
 import { nameFor } from "./names";
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { REHEARSAL_SQUADS, TESTNET, inviteMessage, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
+import { REHEARSAL_SQUADS, TESTNET, hostCall, inviteMessage, patient, server, squadBot, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { houseName } from "./demo";
+import { botsAmong } from "./register";
 import { api } from "./server";
 import { social } from "./social-client";
 
@@ -26,6 +27,8 @@ export interface SquadMember {
   /** Empty for a seat held by a plain ed25519 key, which is how the house bots sign. */
   credentialId: string;
   publicKey: string;
+  /** A plain vault key can be listed under another seat address. */
+  keyAddress?: string;
 }
 export interface Squad {
   /** The Squads contract's number for it. */
@@ -35,6 +38,7 @@ export interface Squad {
   /** Empty until the third member joins. */
   vault: string;
   members: SquadMember[];
+  registerUnavailable?: boolean;
   createdAt: number;
   /** The vault's deploy transaction, for the squads taken over from v1. */
   deployTx?: string;
@@ -79,6 +83,7 @@ function fromChain(s: SquadOnChain): Squad {
       const joined = m.name.replace(/ \(house bot\)$/, "");
       return {
         address: m.address,
+        keyAddress: key.length === 32 ? StrKey.encodeEd25519PublicKey(Buffer.from(key)) : undefined,
         /** A bot goes by the name it has today, not by the one it joined with. Who is a bot can arrive after this. */
         get name() {
           return houseName(m.address) ?? joined;
@@ -88,6 +93,20 @@ function fromChain(s: SquadOnChain): Squad {
       };
     }),
   };
+}
+
+export const houseSeats = (s: Squad) => s.members.filter((m) => houseName(m.address) || houseName(m.keyAddress)).length;
+export const canFightAs = (s: Squad) => !!s.vault && !s.registerUnavailable && houseSeats(s) < 2;
+
+/** Keep the roster readable during an outage, but wait for the register before offering bot or fight actions. */
+async function checked(squads: Squad[]) {
+  const addresses = (s: Squad) => s.members.flatMap((m) => m.keyAddress ? [m.address, m.keyAddress] : [m.address]);
+  try {
+    await botsAmong([...new Set(squads.flatMap(addresses))]);
+  } catch {
+    for (const s of squads) s.registerUnavailable = addresses(s).some((a) => a.startsWith("G") && !houseName(a));
+  }
+  return squads;
 }
 
 let reading: Promise<Squad[]> | null = null;
@@ -105,16 +124,15 @@ async function readSquads(): Promise<Squad[]> {
     if (page.length < 25) break;
     before = BigInt(page[page.length - 1].id);
   }
-  return out.filter((s) => !REHEARSAL_SQUADS.has(String(s.id))).map(fromChain);
+  return checked(out.filter((s) => !REHEARSAL_SQUADS.has(String(s.id))).map(fromChain));
 }
 
 /** A squad by its number, or by an old v1 link, which leads to the same vault. */
 export async function loadSquad(id: string): Promise<Squad> {
-  if (/^\d{1,9}$/.test(id) && !v1.squads.some((x) => x.id === id)) return fromChain(await agon.squads.get(BigInt(id)));
   const vault = v1.squads.find((x) => x.id === id)?.vault;
-  const n = vault ? await agon.squads.ofVault(vault) : undefined;
+  const n = vault ? await agon.squads.ofVault(vault) : /^\d{1,9}$/.test(id) ? BigInt(id) : undefined;
   if (n === undefined) throw new Error(`There is no squad "${id}".`);
-  return fromChain(await agon.squads.get(n));
+  return (await checked([fromChain(await agon.squads.get(n))]))[0];
 }
 
 /* ---- invites: the link carries a one-time key, and only someone holding it can take a seat ---- */
@@ -159,11 +177,30 @@ export async function joinSquad(id: string, me: SquadMember, invite: string, sen
   await send(await agon.squads.join({ id: BigInt(id), who: me.address, name: me.name || "Fighter", key: keyBytes(me), pass }), `Joined squad #${id}`);
 }
 
-/** Gives the empty seats to house bots: signs each of them a pass, and the server has them join. */
-export async function fillWithHouse(id: string, invite: string, bots: { address: string }[]) {
-  const seed = seedOf(invite);
-  const passes = Object.fromEntries(bots.map((b) => [b.address, hex(ed25519.sign(inviteMessage(BigInt(id), b.address), seed))]));
-  return api.fillSquad(BigInt(id), passes);
+/** Give just the assigned bot a pass, even when two seats are open. */
+export async function fillWithHouse(s: Squad, invite: string, bots: { address: string }[]) {
+  if (s.vault || s.registerUnavailable || houseSeats(s)) throw new Error("Invite a friend to this seat.");
+  const id = BigInt(s.id);
+  const bot = squadBot(id, bots);
+  const pass = ed25519.sign(inviteMessage(id, bot.address), seedOf(invite));
+  return api.fillSquad(id, { [bot.address]: hex(pass) });
+}
+
+/** The old squad's single action. Simulate the full balance to this seat and sign that exact call. */
+export async function payOut(s: Squad, me: SquadMember, balance: bigint) {
+  const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase })
+    .addOperation(Operation.invokeContractFunction({
+      contract: TESTNET.xlm, function: "transfer",
+      args: [new Address(s.vault).toScVal(), new Address(me.address).toScVal(), nativeToScVal(balance, { type: "i128" })],
+    }))
+    .setTimeout(60).build();
+  const sim = await patient(() => server.simulateTransaction(tx));
+  if (rpc.Api.isSimulationError(sim)) throw new Error("Couldn't prepare the payout. Refresh the vault.");
+  const { func, auth } = hostCall(rpc.assembleTransaction(tx, sim).build());
+  const pr = await social.game<Proposal>("POST", `/squads/${s.id}/proposals`, { func, auth: auth[0] });
+  const root = (a: string) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64").rootInvocation.toXDR("base64");
+  if (pr.func !== func || root(pr.auth) !== root(auth[0]) || pr.createdBy !== me.address) throw new Error("The vote doesn't match your payout.");
+  return cosign(s, pr, me);
 }
 
 /**

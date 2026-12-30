@@ -15,7 +15,7 @@ import { sideOf } from "../lib/fight";
 import { isLate } from "../lib/late";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
-import { cosign, loadSquad, type Proposal } from "../lib/squad";
+import { canFightAs, cosign, loadSquad, type Proposal } from "../lib/squad";
 import { useStore, useTalk } from "../lib/social";
 import { TxLink, useHouse } from "../components/common";
 import { useAct } from "../components/join";
@@ -144,7 +144,7 @@ function Vote({ v }: { v: VoteCard }) {
       const [squad, votes] = await Promise.all([loadSquad(v.squad), api.get<Proposal[]>(`/squads/${v.squad}/proposals`)]);
       const pr = votes.find((x) => x.id === v.id);
       const me = squad.members.find((x) => x.address === w.address && x.credentialId);
-      if (!pr || !me) throw new Error("This vote can't be signed from this browser.");
+      if (!pr || !me || !canFightAs(squad)) throw new Error("This vote can't be signed from this browser.");
       const done = await talk(me.address, () => cosign(squad, pr, me));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
     } catch (e) {

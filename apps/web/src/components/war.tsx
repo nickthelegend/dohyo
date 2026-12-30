@@ -9,20 +9,19 @@ import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { CallPick } from "./Desk";
 import { api } from "../lib/server";
-import { cosign, type Proposal, type Squad } from "../lib/squad";
+import { canFightAs, cosign, type Proposal, type Squad } from "../lib/squad";
 import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
 import { social, useTalk } from "../lib/social";
-import { scriptedKind } from "../lib/demo";
 import { ErrorBox, useVaults } from "./common";
 import { Avatar, Seg } from "./ui";
 import { Sheet } from "./sheet";
 import { Crest } from "../chat/crest";
 
-/** The squads whose vault you hold a key to. */
+/** The squads you can fight for. */
 export function useMyVaults(): Squad[] {
   const w = useWallet();
   const all = useVaults();
-  return w.address ? [...all.values()].filter((s) => s.members.some((m) => m.address === w.address)) : [];
+  return w.address ? [...all.values()].filter((s) => canFightAs(s) && s.members.some((m) => m.address === w.address)) : [];
 }
 
 /** Two crests across the ring. */
@@ -44,6 +43,7 @@ function Versus({ a, b }: { a: Squad; b: Squad }) {
 export function CallOutButton({ rival, className }: { rival: Squad; className: string }) {
   const mine = useMyVaults().filter((s) => s.id !== rival.id);
   const [open, setOpen] = useState(false);
+  if (!canFightAs(rival)) return null;
   if (!mine.length)
     return (
       <Link className={className} to={`/play/clash?against=${rival.vault}`}>
@@ -77,8 +77,6 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
   const offer = useOffer();
   const still = !offer.ok(symbol, null, 1);
   const me = mine.find((s) => s.id === as) ?? mine[0];
-  // One person with two house bots: a bot is the second key, and it answers within seconds.
-  const alone = me.members.filter((x) => x.credentialId).length === 1 && me.members.some((x) => scriptedKind(x.address) === "house");
   const go = async () => {
     setBusy(true);
     setErr(null);
@@ -105,7 +103,7 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
         {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : <span className="lines-1">Sign for {me.name}</span>}
       </button>
-      <p className="hint">{alone ? "The bot in your squad signs with you, so it goes out at once." : "It goes out once one more of you signs."}</p>
+      <p className="hint">Two keys must sign the challenge.</p>
       {err && <ErrorBox error={err} />}
     </>
   );

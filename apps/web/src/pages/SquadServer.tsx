@@ -9,7 +9,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useTalk, useUnlock } from "../lib/social";
-import { allSquads, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";
+import { allSquads, canFightAs, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";
 import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { houseName } from "../lib/demo";
@@ -251,7 +251,9 @@ function Actions({ s, chain, role, onInvite, big }: { /** On the page itself, no
   if (role)
     return (
       <div className="srv-acts">
-        {chain.vault ? (
+        {chain.vault && !canFightAs(chain) ? (
+          <Link className="btn sm grow" to={`/squads/${chain.id}/vault`}>View vault</Link>
+        ) : chain.vault ? (
           <Link className="btn sm grow" to={role === "friend" ? "/play/clash" : `/squads/${chain.id}/vault#fight`}>
             Fight
           </Link>
@@ -322,7 +324,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
   const w = useWallet();
   const me = chain?.members.find((m) => m.address === w.address);
   const votes = usePoll(() => (me && chain?.vault ? api.get<Proposal[]>(`/squads/${id}/proposals`) : Promise.resolve([])), [id, chain?.vault, me?.address], 10_000);
-  const mine = (votes.data ?? []).filter((v) => v.status === "collecting" && !v.signers.includes(me!.address)).length;
+  const mine = me && chain && canFightAs(chain) ? (votes.data ?? []).filter((v) => v.status === "collecting" && !v.signers.includes(me.address)).length : 0;
   return (
     <nav className="srv-chans" aria-label="Channels">
       <Link to={`/squads/${id}/vault`} className={`chan ${on === "vault" ? "on" : ""} ${mine ? "unread" : ""}`} aria-current={on === "vault" ? "page" : undefined}>

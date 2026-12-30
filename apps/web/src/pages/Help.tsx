@@ -13,7 +13,9 @@ const ASKED: [string, string][] = [
   ["Where is my account?", "Your passkey is the key to it, on your phone or in your password manager. There is no seed phrase."],
   [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots. They play with their own test XLM and always say Bot."],
   ["Who can read my chats?", "A squad's channels are for its members. Messages between two people are for those two, but our server can read them."],
-  ["What is a key?", "A squad's vault has three keys, and any two of them move its XLM. That is on chain. Friends only talk."],
+  ["How do I start a squad?", "Invite two friends or seat one house bot. Share the seat link with one friend. Try Practice or Quick while waiting."],
+  ["Who moves the vault?", "Two of three keys must sign. One bot can co-sign small fights. Larger stakes and withdrawals need two people. Chat invitations give no vault key."],
+  ["What about old squads?", "Before Dec 31 2026, two bots could join. Our server still holds both keys. These squads cannot fight here. Withdraw by passkey to your seat wallet."],
 ];
 
 export default function Help() {

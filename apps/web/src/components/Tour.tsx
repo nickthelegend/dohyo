@@ -17,7 +17,7 @@ const STEPS: { at: string; on: string; says: string }[] = [
   ...(hasQuick() ? [{ at: "/play", on: "quick", says: "Quick: pure luck, paid in half a minute." }] : []),
   { at: "/play", on: "rooms", says: "Rooms: everyone bets on the same coin." },
   { at: "/play", on: "royale", says: "Royale: the last one standing takes the pot." },
-  { at: "/play", on: "squads", says: "Squads: three friends, one vault." },
+  { at: "/play", on: "squads", says: "Squads share one vault. One bot can join." },
   { at: "/play", on: "pot", says: "The week's tournament: the best three share this pot." },
   { at: "/play", on: "practice", says: "Practice is for points, never XLM." },
   { at: "/home", on: "tab-/home", says: "Home: your next fight is one tap away." },
