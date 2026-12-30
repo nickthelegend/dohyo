@@ -342,8 +342,8 @@ function Modes() {
 
 const PROOF_TX: [string, string, string][] = [
   ["Fight #4 settled", "A Reflector-priced bout, paid in one transaction", "a315ca8cba33e5f6105c995662e7066945f28edcb801bbe0a179216bb0d1bece"],
-  ["Room #1 bet by session key", "Ada bets without a passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
-  [`${CAST.rival} takes a player's fight`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
+  ["Room #1 bet by session key", "Demo player Ada, no passkey prompt", "3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444"],
+  [`${CAST.rival} takes our test fight`, "The house bot locks the same stake", "b1313122269a756ca883fd38c507ddd150fc92d5ea7098d51ad66e3c399a5f5a"],
   ["Squad vault opens a fight", "Two of three keys sign", "9a1a049475d02fcf5a78a4bd1a8d62a83057c233ee6d908cdf1ca42aff871f65"],
   ["Tournament pot sponsored", "25 XLM for the week's top three", "4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3"],
   ["Royale #2 dealt", "drand round verified on chain before dealing", "9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b"],
@@ -402,11 +402,11 @@ function Proof() {
 const FAQ: [string, string][] = [
   ["Is this real money?", "No. Stellar testnet only, with free test XLM."],
   ["Who decides who won?", "The contract. It reads Reflector's price at both bells, each the average of the five minutes before, and anyone can call settle."],
-  [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots with their own test XLM. They see no price before you do and can't win the tournament pot. Demo and Script tags mark players our own scripts drive."],
+  [`Who are ${CAST.rival}, ${CAST.seats[0]} and ${CAST.seats[1]}?`, "House bots with their own test XLM. They see no price before you do and can't win the tournament pot. Demo and Test tags mark our own accounts."],
   ["What if a price is missing?", "Both stakes go back."],
   ["How does Royale stay fair?", "A drand round published after entries close deals the coins. Lathra's beacon contract checks it on chain."],
   ["What can a session key do?", `Only bet in Rooms, until it expires. Your smart account enforces that, not ${PRODUCT}.`],
-  ["Who pays the fees?", `${PRODUCT}'s relay. Your passkey still signs every action.`],
+  ["Who pays the fees?", `${PRODUCT}'s relay. Your key still signs every action.`],
   ["Who made the art?", "ChatGPT drew it, for this game only."],
 ];
 

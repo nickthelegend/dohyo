@@ -109,7 +109,7 @@ export function nameOf(names: Record<string, string>, a?: string | null) {
 }
 /** The name where the picture or the page already says it is a squad. */
 export const bare = (name: string) => name.replace(/ \(squad\)$/, "");
-/** "Bot", "Demo" or "Script": an account that isn't a person says so, once per object. */
+/** "Bot", "Demo" or "Test": an account that isn't a person says so, once per object. */
 export function KindTag({ a }: { a?: string | null }) {
   // Who is a bot arrives after the page does: the tag asks again itself, wherever it stands.
   useNames();
