@@ -251,10 +251,10 @@ const server = createServer(async (req, res) => {
     }
 
     // --- relay (smart-account-kit RelayerClient protocol) ---
-    if (p === "/relay" && req.method === "POST") {
+    if ((p === "/relay" || p === "/relay/quick") && req.method === "POST") {
       const why = await cantPay();
       if (why) return send(res, 503, { success: false, error: why, code: "STARTING" });
-      const r = await relay.handle(await body(req), visitor(req));
+      const r = await relay.handle(await body(req), visitor(req), p === "/relay/quick");
       console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
     }

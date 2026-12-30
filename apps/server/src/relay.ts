@@ -9,8 +9,8 @@
  * smart accounts changing their own keys and rules (session keys), and deployments of
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
-import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, usedName, xlmToStroops, type Named } from "@dohyo/sdk";
+import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, QUICK_COINS, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, usedName, xlmToStroops, type Named } from "@dohyo/sdk";
 import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
 import { playersOf, type Answer } from "./social/play.ts";
 
@@ -85,10 +85,29 @@ export class Allowance {
   }
 }
 
+/** The guest route never accepts a transfer, deployment, join or arbitrary contract call.
+ * Check the actual invocation, not just an entry alongside it. Stellar verifies its signature. */
+function guestAction(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], payer: string) {
+  if (func.type !== "hostFunctionTypeInvokeContract" || auth.length !== 1) return null;
+  const call = func.invokeContract;
+  if (Address.fromScAddress(call.contractAddress).toString() !== DEPLOYMENT.quick) return null;
+  const who = credentialAddress(auth[0]);
+  const root = auth[0].rootInvocation.function;
+  if (!who || !StrKey.isValidEd25519PublicKey(who) || who === payer ||
+      root.type !== "sorobanAuthorizedFunctionTypeContractFn" || root.contractFn.toXDR("base64") !== call.toXDR("base64")) return null;
+  const [player, coin, stake] = call.args.map((a) => scValToNative(a));
+  if (player !== who) return null;
+  if (String(call.functionName) === "take_back" && call.args.length === 1) return "back";
+  if (String(call.functionName) === "open" && call.args.length === 3 && QUICK_COINS.some((c) => c === coin) &&
+      [1n, 2n, 5n].some((n) => n * 10_000_000n === stake)) return "open";
+  return null;
+}
+
 export class Relay {
   /** True while the relay is getting itself more test XLM, so the app can say so. */
   toppingUp = false;
   readonly allowance = new Allowance();
+  private readonly guestOpens = new Allowance(12n);
   private readonly welcomed = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
   private readonly waiting = new Map<string, number>();
@@ -118,7 +137,7 @@ export class Relay {
   }
 
   /** `visitor` is whose allowance pays: an IP address. */
-  async handle(body: { func?: string; auth?: string[]; xdr?: string; named?: unknown }, visitor: string): Promise<RelayResult> {
+  async handle(body: { func?: string; auth?: string[]; xdr?: string; named?: unknown }, visitor: string, guest = false): Promise<RelayResult> {
     if (body.xdr) return { success: false, error: "this relay takes { func, auth } only", code: "INVALID_PARAMS" };
     if (!body.func || !Array.isArray(body.auth)) return { success: false, error: "missing func or auth", code: "INVALID_PARAMS" };
     let func: xdr.HostFunction;
@@ -128,6 +147,22 @@ export class Relay {
       auth = body.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
     } catch (e) {
       return { success: false, error: `bad XDR: ${(e as Error).message}`, code: "INVALID_XDR" };
+    }
+    // Apply the same new-account budget to a plain Quick opener on either HTTP route.
+    const plainOpen = func.type === "hostFunctionTypeInvokeContract" &&
+      Address.fromScAddress(func.invokeContract.contractAddress).toString() === DEPLOYMENT.quick &&
+      String(func.invokeContract.functionName) === "open" && playersOf(func).some((a) => a.startsWith("G"));
+    if (guest || plainOpen) {
+      const action = guestAction(func, auth, this.kp.publicKey());
+      if (!action || body.named !== undefined)
+        return { success: false, code: "UNAUTHORIZED", error: "This test key can open or reclaim a Quick bout." };
+      if (action === "open") {
+        const slow = this.tooMuch("account", visitor);
+        if (slow) return slow;
+        if (this.guestOpens.left(visitor) < 1n || this.allowance.left(visitor) <= 0n)
+          return { success: false, code: "VISITOR_LIMIT", error: "Today’s Quick allowance is spent. Try again tomorrow." };
+        this.guestOpens.add(visitor, 1n);
+      }
     }
     const why = refusal(func, auth);
     if (why) return { success: false, error: why, code: "UNAUTHORIZED" };

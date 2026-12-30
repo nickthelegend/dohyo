@@ -166,3 +166,61 @@ describe("what one visitor may cost the relay", () => {
     expect(visitorOf("::1")).toBe("0:0:0:0");
   });
 });
+
+describe("one-tap Quick sponsorship", () => {
+  const player = Keypair.random().publicKey();
+  const ip = visitorOf("2001:db8:0:11::12");
+  const call = (fn = "open", to = DEPLOYMENT.quick!, who = player, stake = 20_000_000n) => {
+    const args = [Address.fromString(who).toScVal()];
+    if (fn === "open") args.push(xdr.ScVal.scvSymbol("XLM"), nativeToScVal(stake, { type: "i128" }));
+    const func = xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
+      contractAddress: Address.fromString(to).toScAddress(), functionName: fn, args,
+    }));
+    return { func: func.toXDR("base64"), auth: [addressAuth(who, func).toXDR("base64")] };
+  };
+  // Stop at the submission boundary. These are admission tests, signatures are checked in scripts/one-tap.ts.
+  function setup() {
+    const relay = new Relay(Keypair.random());
+    const submit = vi.spyOn(relay, "sponsor").mockResolvedValue({ success: true });
+    return { relay, submit };
+  }
+  it("refuses even normally sponsored targets, other functions, unrelated credentials and non-menu stakes", async () => {
+    const { relay, submit } = setup();
+    for (const body of [call("transfer", TESTNET.xlm), call("open", DEPLOYMENT.clash), call("finish"), call("join"),
+      call("open", DEPLOYMENT.quick, relay.kp.publicKey()), call("open", DEPLOYMENT.quick, player, 60_000_000n),
+      { ...call(), auth: [] }, { ...call(), auth: call("take_back").auth }]) {
+      expect(await relay.handle(body, ip, true)).toMatchObject({ success: false, code: "UNAUTHORIZED" });
+    }
+    expect(submit).not.toHaveBeenCalled();
+  });
+  it("shares twelve openings per rolling day per /64 across both routes and leaves take-back available", async () => {
+    const { relay, submit } = setup();
+    const time = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      for (let i = 0; i < 12; ++i) expect((await relay.handle(call(), ip, true)).success).toBe(true);
+      const same = visitorOf("2001:db8:0:11::99");
+      time.mockReturnValue(86_400_999);
+      for (const guest of [true, false]) expect((await relay.handle(call(), same, guest)).code).toBe("VISITOR_LIMIT");
+      expect((await relay.handle(call("take_back"), ip, true)).success).toBe(true);
+      expect((await relay.handle(call(), "192.0.2.1", true)).success).toBe(true);
+      time.mockReturnValue(86_401_000);
+      expect((await relay.handle(call(), same, true)).success).toBe(true);
+      expect(submit).toHaveBeenCalledTimes(15);
+    } finally {
+      time.mockRestore();
+    }
+  });
+  it("honours both rate buckets, the fee allowance and play limits before submission", async () => {
+    const { relay, submit } = setup();
+    for (const kind of ["account", "send"]) {
+      relay.often = (what) => what === kind ? "Too many calls." : null;
+      expect((await relay.handle(call(), ip, true)).code).toBe("SLOW_DOWN");
+    }
+    relay.often = undefined;
+    relay.plays = () => ({ no: "Taking a break." });
+    expect((await relay.handle(call(), ip, true)).code).toBe("PLAY_LIMIT");
+    relay.allowance.add(ip, WALLET_LIMIT);
+    expect((await relay.handle(call(), ip, true)).code).toBe("VISITOR_LIMIT");
+    expect(submit).not.toHaveBeenCalled();
+  });
+});
