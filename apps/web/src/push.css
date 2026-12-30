@@ -149,7 +149,7 @@
   .throw img { width: 40px; height: 40px; }
 }
 @media (min-width: 700px) {
-  .clash-main { height: 100dvh; min-height: 740px; }
+  .clash-main { height: 100dvh; min-height: 690px; }
   .screen.clash:not(:has(.off)) { padding-bottom: 0; }
   .track-coin.over { left: 28px; }
   .fight-hud { padding: 78px 28px 0; gap: 0 20px; }

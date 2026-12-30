@@ -202,6 +202,10 @@
   .slant-t b { font-size: 27px; }
   .slant-t span { font-size: 15px; line-height: 20px; }
   .slant:first-child .slant-go { right: 104px; height: 54px; padding: 0 22px; font-size: 17px; }
+  .hub .wu-tag { height: 54px; gap: 8px; padding: 0 15px 0 8px; }
+  .hub .wu-tag.a { left: 150px; }
+  .hub .wu-tag.b { right: 104px; }
+  .hub .wu-tag b { font-size: 21px; }
   .hub-bet { gap: 7px; }
   .hub-bet .coin { width: 50px !important; height: 50px !important; }
   .hub-bet i { width: 42px; height: 42px; font-size: 19px; border-radius: 13px; }
