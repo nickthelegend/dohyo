@@ -50,6 +50,8 @@ export function QuickFight() {
     setSym(c.sym);
     setUp(c.up);
     setStake(c.stake);
+    // On a phone the line stands under the desk it just changed.
+    window.scrollTo(0, 0);
   };
   return (
     <>

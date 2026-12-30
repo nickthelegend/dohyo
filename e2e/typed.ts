@@ -39,6 +39,8 @@ try {
     check(!!go && go.y + go.height <= h - (w < 900 ? 68 : 0), `${w}: the button to fight stands whole on the first screen`);
     await type("eth down 5 xlm");
     check((await desk()) === "ETH Down 5 5", `${w}: "eth down 5 xlm" is ${await desk()}`);
+    const again = await page.locator(".desk-go .btn").boundingBox();
+    check(!!again && again.y >= 0 && again.y + again.height <= h, `${w}: the button is in sight once the line is read`);
     check(new URL(page.url()).pathname === "/home" && !(await page.locator("[role=dialog]").count()), `${w}: nothing has started`);
     await shot("set");
     await type("doge to the moon");
