@@ -19,6 +19,7 @@
     "deploy:testnet": "tsx scripts/deploy-testnet.ts",
     "server": "pnpm --filter @dohyo/server run start",
     "dev": "pnpm --filter @dohyo/web run dev",
+    "check": "tsx scripts/check.ts",
     "verify": "tsx scripts/verify-horizon.ts",
     "verify:message": "tsx scripts/verify-message.ts",
     "server:env": "tsx scripts/server-env.ts",

@@ -27,6 +27,7 @@ import { Coach } from "../components/Coach";
 import { Late } from "../components/Late";
 import { NewCall } from "./Calls";
 import { Race, type Corner } from "../components/Race";
+import { CheckBout } from "../components/CheckBout";
 import { Sheet } from "../components/sheet";
 import { Stage, type StageProps } from "../components/Stage";
 import { Ring, type RingHandle } from "../bout/Ring";
@@ -213,6 +214,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
       </Sheet>
 
       <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Fight #${c.id}`}>
+        {done && <CheckBout bout={c} />}
         <Steps c={c} ph={ph} now={now} />
         {!off && <BellPrices c={c} b={bSide} bells={bells} start={start} end={end} am={am} bm={bm} names={names} />}
         <OnChain c={c} />

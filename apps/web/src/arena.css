@@ -749,3 +749,13 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .scene-in > .btn, .scene-in .pair .btn { width: 100%; }
   .scene-in .pair { display: grid; width: 100%; }
 }
+
+.bout-check {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.bout-check:not(:empty) { margin-top: 10px; }
+.bout-check[data-check="true"] > :last-child { color: var(--gold); }
+.bout-check[data-check="false"] > :last-child { color: var(--down); }

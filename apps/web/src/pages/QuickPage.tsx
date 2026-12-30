@@ -29,6 +29,7 @@ import { PriceChart, Quote } from "../components/PriceChart";
 import { QuickStage } from "../components/QuickStage";
 import { Race } from "../components/Race";
 import { useAct } from "../components/join";
+import { CheckBout } from "../components/CheckBout";
 import { Sheet } from "../components/sheet";
 import { Bar } from "../components/shell";
 import { CoinToken } from "../components/ui";
@@ -198,6 +199,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
         <CopyLink label="Copy link" main again={again.can} />
       </Sheet>
       <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={when ? `${when.day}, ${when.from}` : "Quick bout"}>
+        <CheckBout bout={b} />
         <BellPrices
           c={fight}
           b={fight.b}
@@ -351,6 +353,7 @@ function Returned({ b, pair, yours, label, children }: { b: QuickBout; pair: Ret
           {xlmOf(both ? b.stake * 2n : b.stake)} <span>XLM</span>
         </p>
         <p className="off-to">{both ? WHY[statusOf(b.status)] : `Back with ${yours ? "you" : label(b.a)}`}</p>
+        <CheckBout bout={b} />
         <Dock>{children}</Dock>
       </div>
     </section>
