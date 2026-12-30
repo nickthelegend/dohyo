@@ -18,9 +18,9 @@ const check = (ok: boolean, what: string) => (ok || bad++, console.log(ok ? "ok 
 
 /** The desk as it stands: coin, side, stake, length. */
 const DESK = `(() => {
-  const on = (label) => document.querySelector('[aria-label="' + label + '"] [aria-pressed="true"]')?.innerText.trim().split("\\n")[0] ?? "";
+  const on = (label) => document.querySelector('[aria-label="' + label + '"] [aria-pressed="true"]')?.innerText.trim() ?? "";
   const s = document.querySelector(".cchips [aria-pressed=true]")?.getAttribute("aria-label");
-  return [s, on("Direction").replace(/[^a-z]/gi, ""), on("Stake"), document.querySelector(".desk-ask").textContent.match(/in (\\d+) min/)?.[1]].join(" ");
+  return [s, on("Direction").replace(/[^a-z]/gi, ""), on("Stake").split("\\n")[0], document.querySelector(".desk-ask").textContent.match(/in (\\d+) min/)?.[1]].join(" ");
 })()`;
 try {
   for (const [w, h] of [[360, 640], [390, 844], [1024, 720], [1440, 900]] as const) {
@@ -47,6 +47,11 @@ try {
     const said = await page.locator(".typed-no").innerText();
     check(/What is "doge"/.test(said) && /BTC up 2 XLM/.test(said) && /ETH down 5 min/.test(said), `${w}: ${said.replace(/\n/g, " | ")}`);
     check((await desk()) === "ETH Down 5 5", `${w}: the desk stays as it was`);
+    const low = await page.locator(".typed-no button").last().evaluate((b) => {
+      const r = b.getBoundingClientRect();
+      return document.elementFromPoint(r.x + r.width / 2, r.bottom - 3) === b;
+    });
+    check(low, `${w}: the answer stands in full sight, with nothing over it`);
     await shot("no");
     await page.getByRole("button", { name: "BTC up 2 XLM", exact: true }).click();
     await page.waitForTimeout(500);

@@ -31,6 +31,7 @@
 @container (min-width: 860px) {
   .warmup + .desk { height: clamp(500px, calc(100dvh - var(--ring, 262px) - 18px), 640px); gap: 14px 32px; }
   .warmup + .desk .desk-act { gap: 12px; }
+  .warmup + .desk:has(.typed-no) { margin-bottom: 116px; }
   .warmup + .desk .cchips > * { min-height: 66px; gap: 2px; }
   .warmup + .desk .dir button { height: 64px; }
 }
@@ -47,6 +48,8 @@
     .warmup { --high: 212px; }
     .warmup + .desk { --ring: 212px; padding-top: 8px; }
     .warmup + .desk .desk-act { gap: 9px; }
+    /* The line to type ends below the chart here, and what follows stands under both. */
+    .warmup + .desk:has(.desk-type):not(:has(.typed-no)) { margin-bottom: 40px; }
     .warmup + .desk .cchips > * { min-height: 60px; }
     .warmup + .desk .dir button { height: 58px; }
     .wu-tag { bottom: 54px; height: 66px; }

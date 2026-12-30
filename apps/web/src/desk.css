@@ -82,7 +82,7 @@
 .typed input:focus-visible { outline: 2px solid var(--brand); outline-offset: 0; }
 .typed-go { position: absolute; right: 0; top: 0; height: 44px; padding: 0 14px; font-size: 16px; font-weight: 700; color: var(--brand-soft); }
 .typed:has(.typed-go) input { padding-right: 56px; }
-.typed-no { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 8px; font-size: 15px; line-height: 20px; }
+.typed-no { scroll-margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 8px; font-size: 15px; line-height: 20px; }
 .typed-no b { flex: 1 1 100%; overflow-wrap: anywhere; }
 .typed-no button { height: 36px; padding: 0 12px; border-radius: 11px; background: var(--s2); font-size: 15px; font-weight: 600; }
 
@@ -99,11 +99,12 @@
   .desk-go { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
   .desk-go .seg { gap: 0; }
   .desk-go .seg button { padding: 0; }
-  .desk-go .seg-unit { padding: 0 6px 0 0; }
+  .desk-go .seg-unit { padding: 0 6px 0 5px; }
   .desk-more { margin-block: -3px; }
   /* On a phone the line stands under the first screen: up there every pixel belongs to the chart. */
   .desk:has(.desk-type) { position: relative; margin-bottom: 64px; }
   .desk:has(.typed-no) { margin-bottom: 140px; }
+  .typed-no { scroll-margin-bottom: 84px; }
   .desk-type { position: absolute; left: var(--gutter); right: var(--gutter); top: calc(100% + 8px); }
   .desk.one { grid-template-rows: auto minmax(240px, 1fr) auto; }
 }
