@@ -1,7 +1,7 @@
 # Every feature, where to see it, and which test proves it
 
 Start the app with `pnpm start`. Paths are the app's own addresses. Unit tests run with `pnpm test`; the browser runs
-(`e2e/*.ts`) use real Chrome against a running server and Stellar testnet, and make their own players, tagged "Demo".
+(`e2e/*.ts`) use real Chrome against a running server and Stellar testnet, and make their own players, tagged "Demo" or "Test".
 What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means somebody tried it and no test repeats it.
 
 ## Squads
@@ -77,4 +77,4 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 | A tour of every tab and tile, again from Settings | the first visit, `/settings` | `e2e/tour.ts` |
 | Sound, haptics, notifications, private profile, blocked people | `/settings` | private profile and blocked people: `e2e/people.ts`; the others by hand |
 | Play limits: a daily limit and a break, enforced by the relay | `/settings` | `play.test.ts`: "above the most fights or test XLM a day the relay won't start one, in any browser of the account" |
-| The banzuke (ranks) as one sheet, best on top, larger names higher up | `/leaderboard` | the order comes from the Season contract, 21 contract tests |
+| The banzuke (ranks) as one sheet, best on top, larger names higher up | `/leaderboard` | the order comes from the Season contract, 22 contract tests |
