@@ -52,6 +52,9 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 | Feature | Where | Proof |
 |---|---|---|
 | The live chart next to every Up and Down, without scrolling | Home, Play, Rooms, Royale, a challenge in the chat | `e2e/charts.ts`, as a visitor and as a member (`--members`) |
+| Five-minute volume-weighted lines and ring, then Reflector’s prices and a winner after payout | `/clash/<id>` | `vwap.test.ts`, `settle.test.ts`, `scripts/compare-lines.ts`, `e2e/fight.ts` |
+| Check it yourself from four prices on Stellar | Finished Clash and Quick details, `pnpm check <id>` or `pnpm check <opener>:<number>` | `check.test.ts` changes each price. [82 matched, 0 mismatches](../TESTING.md#replaying-the-bells-and-checking-results) |
+| Play Quick as a guest, then save test XLM with a passkey | `/play/quick` with the house ready | `relay.test.ts`, `scripts/one-tap.ts` and [two testnet payouts](../TESTING.md#quick-as-a-guest). Browser coverage in `e2e/one-tap.ts` awaits a run |
 | Two wrestlers who push as the prices move; the contract's result decides who is thrown | `/clash/<id>` | `apps/web/test/engine.test.ts`: "throws out whoever the caller says, not whoever the score favours" |
 | Three small goals a day; finished ones colour the salt your wrestler throws before a fight, and do nothing else | Home, `/me` | `e2e/goals.ts`; `goals.test.ts`, one for the server and one for the page |
 | A friend has at least four minutes to take the corner; whoever is late reads why and challenges back | `/play/clash`, `/clash/<id>` | `friend.test.ts`: "has its first bell at least 8:40 away and leaves the friend four whole minutes before a bot may come" |

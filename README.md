@@ -25,6 +25,10 @@ pnpm start
 
 A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute fight would have no price to settle on. **In a hurry?** Press **Play**, then **Quick**, and **Fight**. A house bot answers, a public random number draws five real minutes of the last day, and the winner is paid, usually within a minute of your press. It is pure luck, [50:50](#the-quick-bout-is-5050). Or watch: the newest fight fills the Home screen and every settled fight stays open to read. If nobody is fighting, that is the last real result.
 
+**Try Quick without an account.** In this checkout, press **Fight** at `/play/quick` when the house is ready. The tab makes a temporary Stellar testnet key. Friendbot funds it and the server sponsors the call. Keep the tab open. After the bout, **Save it with a passkey** moves the available test XLM into a smart account. The original bout stays under its opening address.
+
+**Check it yourself.** Open **Details** on a finished Clash or Quick bout. The browser asks Stellar for the four recorded prices and recomputes both moves and the winner. In a terminal, run `pnpm check 1` for Clash or `pnpm check GCPGJPYDA3OKXZB53B5KJYBOFFUGCMGE547WFU4LPNBAMKKZGNIKJOOT:1` for a paid Quick bout of ours. [82 recorded results matched](TESTING.md#replaying-the-bells-and-checking-results). Four cancellations had no prices.
+
 Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
 
 ## Fair bells
@@ -60,7 +64,7 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live figh
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 772 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
+Every row is on Stellar testnet. `pnpm verify` looks up all 780 recorded transactions on Horizon. 158 of them are from fights that house bots had among themselves; the storage payments are in it too. The fights they have around the clock since Dec 23 are left out.
 
 | Claim | On chain | Code |
 |---|---|---|
@@ -132,12 +136,12 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 | Part | Honest answer |
 |---|---|
 | Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
-| Your account | A real OpenZeppelin smart account behind a passkey. Dohyo's server pays the network fee, shows the most it can be while you sign, and pays only for Dohyo's contracts, XLM transfers and setting up accounts |
+| Your account | A passkey protects an OpenZeppelin smart account. A Quick guest uses a temporary testnet key. The server sponsors approved calls. Passkey players see a fee estimate while signing |
 | **Iwao, Kashi and Sugi** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. The first season has the same three accounts as Talos, Milon and Atalanta. They pick a side at random, see nothing you can't, earn no points and can't win the pot. Between other people's fights two of them fight each other, on our public server around the clock through Jan 31, 2027, so whoever comes finds a fight that runs. Where the app counts fights, these are counted apart. They stop while one of the two can spend less than 300 XLM, which `/health` says, and while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
 | **Players tagged "Demo" or "Test"** | Accounts we made ourselves, in our test runs (`pnpm demo`, `pnpm solo`, `pnpm test:browser`) and when we tried the game as a judge would. Their transactions are real; they are not other people. Dohyo has no outside users yet |
 | Gold and currencies | Reflector often publishes the same price for them twice: on Dec 21 to 22 gold tied in 99 of 100 five-minute rounds. Once an hour the server measures the last day, and a coin is offered only at lengths where fewer than 1 in 5 rounds tied; the relay refuses the rest. That is this app's rule, not the contract's: a call sent without our relay still goes through |
 | Two house bots in your squad | The server then holds two of the vault's three keys, enough to move it without you. The app says so before you seat them. Invite people instead for a vault nobody else controls |
-| The moving line during a fight | Coinbase's public trades, averaged over five minutes the way Reflector does it, for watching only. The verdict uses Reflector alone, so in a close fight the line can still end on one side and the verdict on the other |
+| The moving line during a fight | The ring and lines use a five-minute volume-weighted estimate from Coinbase, then move to Reflector’s prices. A change of leader is called out after payout. Across 11 recorded fights the old line and the new estimate each disagreed with the contract 0 times. The last trade disagreed twice |
 | Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Chat and names are signed by the player, and [anybody can check it](docs/SOCIAL.md#check-it-yourself). A vote counts only signatures by keys in the vault, checked as they come in. A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
@@ -175,6 +179,8 @@ Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's 
 
 ## Putting it online
 
+For the guest flow, roll out the server and rebuilt SDK before the page. Forward `POST /relay/quick` under the same API base as `/relay` (normally `/api`). Keep the testnet house and keeper enabled. Check that `/health` reports a ready house. There is no contract or key migration.
+
 [dohyo-stellar.vercel.app](https://dohyo-stellar.vercel.app) is the page on Vercel, with its server on a small machine of ours. To host your own:
 
 - **Everything in one container:** `docker compose up --build`. It serves the app, the API, the keeper and the bots on port 5190 and keeps its keys and data in the `agon-data` volume. Passkeys need HTTPS on any address other than localhost, so put a TLS proxy in front and set `DOHYO_PROXY=on`.
@@ -188,7 +194,7 @@ contracts/rooms      Up/Down rounds, room wallet, leaderboard      13 tests
 contracts/royale     drand-dealt knockout                          13 tests
 contracts/season     weekly points, prize pot, payouts             22 tests
 contracts/squads     squad registry, invites, vault deployer       12 tests
-contracts/quick      a bout on a piece of last week, by drand      24 tests
+contracts/quick      a bout on a piece of the last day, by drand       24 tests
 packages/sdk         @dohyo/sdk: typed reads and builders, oracle, drand, relay helpers, events
 apps/server          serves the app; fee relay, keeper, house bots, squad votes and pairing, chat, cards, coach
 apps/web             React and Vite app

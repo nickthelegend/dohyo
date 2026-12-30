@@ -4,6 +4,14 @@ Pick a coin. Somebody else, or a house bot, puts in the same stake on another co
 
 It is luck, 50:50. It counts for no season, no rank and no streak. The contract is [`contracts/quick`](../contracts/quick/src/lib.rs).
 
+## A guest bout
+
+Press **Fight** when the house is ready. The tab makes a temporary testnet account, asks Friendbot for test XLM, signs the Quick call and asks the relay to pay its fee. Reloading the tab brings back the bout. Keep it open until you save. If nobody joins, you can take your stake back.
+
+After the bout, **Save it with a passkey** creates an OpenZeppelin smart account and moves the available test XLM there. Fees and a reserve stay out of the transfer. The local activity entry links back to the original bout. Its player on Stellar stays the same. A new bout or a challenge for a friend uses the passkey flow.
+
+In **Details**, **Check it yourself** reads the Quick contract from Stellar. A fall reverses both price moves. A tie returns both stakes. Without four prices there is no score to verify. [See the testnet runs and commands.](../TESTING.md#quick-as-a-guest)
+
 ## Why you pick only a coin
 
 The past day is public. If only the minutes were drawn, whoever studies yesterday's prices would pick better than whoever doesn't. `pnpm quick-edge` measures that with Reflector's own prices, no key needed. On Dec 24 2026 it read 2,015 bells in a row, Dec 17 to 24, for eight coins, and asked once an hour how often the best pick would have won if the five minutes came from the 20 hours before:
