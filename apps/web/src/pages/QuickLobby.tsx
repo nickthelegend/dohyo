@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { QUICK_COINS, xlmToStroops, stroopsToXlm } from "@dohyo/sdk";
 import { warmUp } from "../bout/cut";
-import { pairOf } from "../fighters";
+import { useMyFighter } from "../bout/cast";
+import { pairOf, wrestler } from "../fighters";
 import { useNow } from "../lib/hooks";
 import { usePicture } from "../lib/names";
 import { useMyQuick, useOpenQuick, useQuickList, quickPath } from "../lib/useQuick";
@@ -17,10 +18,20 @@ import { useAct } from "../components/join";
 import { QuickList } from "../components/quick-bits";
 import { Bar } from "../components/shell";
 import { OutOfXlm, Seg } from "../components/ui";
+import { Warmup } from "../components/Warmup";
 
 const STAKES = [1, 2, 5];
 /** The minutes come out of the last day, so that is what the chart shows. The price of now decides nothing here. */
 export const LAST_DAY = { first: "1d", decides: false } as const;
+/** What happens to you here, on the chart itself: a light runs over the last day and stops on five minutes of it. */
+const DRAW = {
+  ...LAST_DAY,
+  over: (
+    <span className="quick-light" aria-hidden="true">
+      <i />
+    </span>
+  ),
+};
 
 export default function QuickLobby() {
   const w = useWallet();
@@ -39,13 +50,16 @@ export default function QuickLobby() {
   const short = w.balance !== null && w.balance < xlmToStroops(stake);
   const others = (list.data?.open ?? []).filter((b) => b.a !== w.address);
   const picture = usePicture(w.address);
+  const myself = useMyFighter();
   useEffect(() => warmUp(w.address ? pairOf(w.address, null, { a: picture }).a : undefined), [w.address, picture]);
   const fight = (friend: boolean) => act((who) => open({ coin, stake, friend }, who));
   const spin = w.busy ? <span className="spinner" /> : null;
   return (
     <div className="screen setup">
       <Bar back="/play" title="Quick" />
-      <Desk symbol={coin} onSymbol={setCoin} coins={QUICK_COINS} chart={LAST_DAY} label="Your quick bout">
+      <Warmup me={wrestler(myself, "")} rival={null} name="Anyone" a={{ sym: coin }} b={null} pot={stake * 2} />
+      <Desk symbol={coin} onSymbol={setCoin} coins={QUICK_COINS} chart={DRAW} label="Your quick bout">
+        <h2 className="desk-ask">Any 5 minutes decide. Pure luck.</h2>
         {house?.out ? (
           <OutOfXlm why={house.out} />
         ) : mine ? (
@@ -74,14 +88,11 @@ export default function QuickLobby() {
                 </button>
               )}
             </div>
-            <div className="quick-odds">
-              <b>50:50. Pure luck.</b>
-              {!alone && !short && (
-                <button className="btn ghost" disabled={!!w.busy} onClick={fight(true)}>
-                  Challenge a friend
-                </button>
-              )}
-            </div>
+            {!alone && !short && (
+              <button className="desk-more" disabled={!!w.busy} onClick={fight(true)}>
+                Challenge a friend
+              </button>
+            )}
           </>
         )}
       </Desk>

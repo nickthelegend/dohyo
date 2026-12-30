@@ -3,7 +3,8 @@
  * made over the last five minutes. Another coin, the other side or a higher stake shows there at once. It decides nothing.
  */
 import { useEffect, useRef } from "react";
-import type { Wrestler } from "../fighters";
+import { stroopsToXlm } from "@dohyo/sdk";
+import { wrestler, type Wrestler } from "../fighters";
 import { useNow } from "../lib/hooks";
 import { pct } from "../lib/live";
 import { useCandles, useQuote } from "../lib/prices";
@@ -14,10 +15,11 @@ import "../warmup.css";
 
 export interface Call {
   sym: string;
-  up: boolean;
+  /** Left out where nobody picks a side. */
+  up?: boolean;
 }
 /** % since five minutes ago, as it counts for this call. Null while nobody knows. */
-function useLastFive({ sym, up }: Call): number | null {
+export function useLastFive({ sym, up = true }: Call): number | null {
   const now = useNow();
   const rows = useCandles(sym, "15m");
   const { price, dots } = useQuote(sym);
@@ -32,7 +34,7 @@ export function Warmup({ me, rival, name, a, b, pot }: { me: Wrestler; /** Null 
   const ring = useRef<RingHandle>(null);
   const mine = useLastFive(a);
   const theirs = useLastFive(b ?? a);
-  const on = !!rival && !!b && mine !== null && theirs !== null;
+  const on = !!rival && !!b && a.up !== undefined && mine !== null && theirs !== null;
   const lead = on ? leadIn(mine, theirs, null) : 0;
   useEffect(() => ring.current?.score(lead, 0), [lead, on]);
   // Your wrestler answers when you change your mind.
@@ -46,7 +48,7 @@ export function Warmup({ me, rival, name, a, b, pot }: { me: Wrestler; /** Null 
       {c ? <CoinToken sym={c.sym} size={40} /> : <i className="wu-none">?</i>}
       <span>
         <small>{who}</small>
-        <b>{c ? <span key={`${c.up}`} className={`wu-flip ${c.up ? "up" : "down"}`}>{`${c.up ? "▲ up" : "▼ down"}`}</span> : "Any coin"}</b>
+        <b>{c && c.up === undefined ? c.sym : c ? <span key={`${c.up}`} className={`wu-flip ${c.up ? "up" : "down"}`}>{`${c.up ? "▲ up" : "▼ down"}`}</span> : "Any coin"}</b>
       </span>
       {on && <b className="num">{pct(move)}</b>}
     </span>
@@ -65,6 +67,36 @@ export function Warmup({ me, rival, name, a, b, pot }: { me: Wrestler; /** Null 
         </b>
       </span>
       {on && <small className="wu-last">Last 5 min</small>}
+    </section>
+  );
+}
+
+const [UPS, DOWNS] = [wrestler("taku", ""), wrestler("leo", "-white")];
+/** The same ring over a room: everybody who says up against everybody who says down, by what they put in, for the whole pool. */
+export function Crowd({ up, down }: { /** In stroops. Left out where it isn't about one round. */ up?: bigint; down?: bigint }) {
+  const ring = useRef<RingHandle>(null);
+  const all = (up ?? 0n) + (down ?? 0n);
+  const lead = all ? (Number((up ?? 0n) - (down ?? 0n)) / Number(all)) * 0.8 : 0;
+  useEffect(() => ring.current?.score(lead, 0), [lead]);
+  const team = (side: "a" | "b", isUp: boolean, pool?: bigint) => (
+    <span className={`wu-tag team ${side}`} data-lead={(isUp ? lead > 0 : lead < 0) || undefined}>
+      <span>
+        <small>{pool ? `${stroopsToXlm(pool, 0)} XLM` : "Team"}</small>
+        <b className={`wu-flip ${isUp ? "up" : "down"}`}>{isUp ? "▲ up" : "▼ down"}</b>
+      </span>
+    </span>
+  );
+  return (
+    <section className="warmup" aria-label="Team up against team down">
+      <Ring ref={ring} quiet a={UPS} b={DOWNS} phase="live" pace={0.4} leads={{ a: "", b: "" }} label="Team up against team down. The winners split the pot.">
+        <span className="wu-sky" />
+      </Ring>
+      {team("a", true, up)}
+      {team("b", false, down)}
+      <span className="wu-pot">
+        <CoinToken sym="XLM" size={30} />
+        <b className="num">Winners split {all ? `${stroopsToXlm(all, 0)} XLM` : "the pot"}</b>
+      </span>
     </section>
   );
 }

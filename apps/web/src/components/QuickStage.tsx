@@ -16,12 +16,13 @@ import { xlmOf, type Missing } from "../lib/useQuick";
 import type { pairOf } from "../fighters";
 import { leadIn } from "../bout/facts";
 import type { Phase } from "../bout/engine";
-import { Ring, Tug, type RingHandle } from "../bout/Ring";
+import { Ring, type RingHandle } from "../bout/Ring";
 import { Reel, type Landed } from "./Drum";
 import { Fit } from "./Fit";
 import { Fighter } from "./Stage";
 import { bare, nameOf, useNames } from "./common";
 import { m } from "./motion";
+import { CoinToken } from "./ui";
 
 const STANCE: Record<Scene, Phase> = { open: "rest", drawing: "rest", draw: "ready", live: "live", won: "over", even: "even", back: "even" };
 
@@ -55,7 +56,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   const when = b.start_ts > 0n ? foughtAt(b) : null;
   const clock = foughtAt({ start_ts: BigInt(Math.floor(at)) }).from;
   // Both can rise in a bout of falls, and then the smaller rise wins: "biggest fall" would be wrong there.
-  const rule = `${b.rise ? "▲ Upper" : "▼ Lower"} line ${winner ? "won" : "wins"}`;
+  const rule = `${b.rise ? "▲ Higher" : "▼ Lower"} line ${winner ? "won" : "wins"}`;
 
   const left = Number(b.start_ts) + RESOLUTION - at;
   const lead = scene === "live" && race ? leadIn(race.aNow, race.bNow, pull) : 0;
@@ -82,7 +83,7 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
   useEffect(() => {
     if (scene !== "draw" || landed === null) return;
     const wait = (s: number, f: () => void) => setTimeout(f, Math.max(0, landed + s * 1000 - performance.now()));
-    const all = [wait(LANDS, () => feel("clap")), wait(TURNS, () => (feel("pop"), ring.current?.shout(b.rise ? "Upper line wins!" : "Lower line wins!", b.rise ? "teal" : "red")))];
+    const all = [wait(LANDS, () => feel("clap")), wait(TURNS, () => (feel("pop"), ring.current?.shout(b.rise ? "Higher line wins!" : "Lower line wins!", b.rise ? "teal" : "red")))];
     return () => all.forEach(clearTimeout);
   }, [ring, scene, landed, b.rise]);
 
@@ -102,45 +103,57 @@ export function QuickStage({ b, scene, at, race, landed, missing, you, pair, pul
         label={`${nameA} against ${nameB || "an open corner"}`}
       >
         <div ref={hud} className="fight-hud">
-          <Fighter coin={b.a_coin} who={b.a} name={nameA} corner="a" out={winner === "b"} tag />
+          <Fighter coin={b.a_coin} who={b.a} name={nameA} corner="a" out={winner === "b"} won={winner === "a"} lead={lead > 0.04} move={race && (scene === "live" || winner) ? race.aNow : null} />
           <div className="st-mid">
             {scene === "live" ? (
-              <b className="st-clock num" role="timer" aria-label={`${when!.day}, ${clock}`}>
-                {clock}
-              </b>
+              <>
+                <span className="st-say">{when!.day}</span>
+                <b className="st-clock num" role="timer" aria-label={`${when!.day}, ${clock}`}>
+                  {clock}
+                </b>
+              </>
             ) : winner ? (
               <m.b key="won" className={`st-clock word ${lost ? "" : "won"}`} initial={{ opacity: 0, scale: still ? 1 : 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: "spring", stiffness: 320, damping: 18 }}>
-                {playing ? lost ? "You lose" : "You win" : <Fit text={`${called(b.winner)} wins`} w={W * (wide ? 0.4 : 0.43)} h={wide ? 44 : 38} most={wide ? 38 : 21} least={wide ? 20 : 15} />}
+                {playing ? lost ? "You lose" : "You win" : <Fit text={`${called(b.winner)} wins`} w={wide ? W * 0.32 : W - 40} h={wide ? 48 : 34} most={wide ? 42 : 27} least={wide ? 20 : 15} />}
               </m.b>
-            ) : (
-              <b className="st-clock word">{scene === "even" ? "Dead heat" : missing === "price" ? "Price is late" : missing === "number" ? "Number is late" : scene === "open" ? "Rival wanted" : pot}</b>
+            ) : drawing && !missing ? null : (
+              <b className="st-clock word">{scene === "even" ? "Dead heat" : missing === "price" ? "Price is late" : missing === "number" ? "Number is late" : "Rival wanted"}</b>
             )}
-            {scene === "live" ? (
-              <span className="st-pot plain">{when!.day}</span>
-            ) : winner || scene === "even" ? (
-              <Paid hash={paid}>{scene === "even" ? "Both stakes went back" : lost ? `${pot} to ${brief(called(b.winner))}` : `${pot} paid out`}</Paid>
-            ) : (
-              <span className="st-pot num" role="status">
-                {missing ? "Asked again by itself" : scene === "open" ? `${pot} pot` : "pot"}
-              </span>
-            )}
+            {missing && !winner && scene !== "even" && <span className="st-say">Asked again by itself</span>}
             {(scene === "live" || winner) && <b className={`st-way ${b.rise ? "up" : "down"}`}>{rule}</b>}
           </div>
-          <Fighter coin={b.b_coin} who={b.b} name={nameB} corner="b" out={winner === "a"} tag />
+          <Fighter coin={b.b_coin} who={b.b} name={nameB} corner="b" out={winner === "a"} won={winner === "b"} lead={lead < -0.04} move={race && (scene === "live" || winner) ? race.bNow : null} />
           {drawing && <Reel b={b} landed={landed} />}
-          {scene === "live" && <Tug lead={lead} label={`How far ahead ${nameA} ${nameA === "You" ? "are" : "is"}`} />}
         </div>
       </Ring>
+      {winner || scene === "even" ? (
+        <Paid hash={paid} to={winner && !still ? winner : undefined}>
+          {scene === "even" ? "Both stakes went back" : lost ? `${pot} to ${brief(called(b.winner))}` : `${pot} paid out`}
+        </Paid>
+      ) : (
+        <span className="st-pot wu-pot num" role="status">
+          <CoinToken sym="XLM" size={30} />
+          <b>{pot}</b>
+        </span>
+      )}
     </section>
   );
 }
-/** The payment, as a link to it on the network. */
-function Paid({ hash, children }: { hash: string | null; children: string }) {
+/** The payment, as a link to it on the network. It goes over to whoever won it. */
+function Paid({ hash, to, children }: { hash: string | null; to?: "a" | "b"; children: string }) {
+  const inside = (
+    <b>
+      {children}
+      {hash && " ↗"}
+    </b>
+  );
   return hash ? (
-    <a className="st-pot num st-paid" href={txUrl(hash)} target="_blank" rel="noreferrer">
-      {children} ↗
+    <a className="st-pot wu-pot num st-paid" data-to={to} href={txUrl(hash)} target="_blank" rel="noreferrer">
+      {inside}
     </a>
   ) : (
-    <span className="st-pot num">{children}</span>
+    <span className="st-pot wu-pot num" data-to={to} role="status">
+      {inside}
+    </span>
   );
 }

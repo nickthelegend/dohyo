@@ -124,7 +124,7 @@ async function bout(a: Wallet, b: Wallet, coins: [string, string], k: number, le
     if (st === "Won") {
       const why = await w.page.locator(".stage .st-way").innerText();
       const [won, out] = await Promise.all([".race-end.took", ".race-end.lost"].map((x) => w.page.locator(x).boundingBox()));
-      check(why.includes(drawn.rise ? "Upper line won" : "Lower line won") && !!won && !!out && (drawn.rise ? won.y < out.y : won.y > out.y), `${w.size}: "${why}", and the line marked as the winner's is the ${drawn.rise ? "upper" : "lower"} one`);
+      check(why.includes(drawn.rise ? "Higher line won" : "Lower line won") && !!won && !!out && (drawn.rise ? won.y < out.y : won.y > out.y), `${w.size}: "${why}", and the line marked as the winner's is the ${drawn.rise ? "upper" : "lower"} one`);
     }
     const link = (await w.page.locator("a.st-paid").getAttribute("href", { timeout: 20_000 }).catch(() => null)) ?? "";
     const tx = await server.getTransaction(link.split("/").at(-1) ?? "").catch(() => null);

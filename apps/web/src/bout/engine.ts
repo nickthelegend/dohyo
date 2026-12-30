@@ -709,6 +709,44 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     }
     return made;
   }
+  const shades = new WeakMap<Cut, HTMLCanvasElement>();
+  /** Somebody you can't see yet: the outline of a wrestler with a question mark, where the rival will stand. */
+  function stranger() {
+    const c = o.a.ready;
+    let made = shades.get(c);
+    if (!made) {
+      made = document.createElement("canvas");
+      made.width = c.w + 32;
+      made.height = c.h + 32;
+      const x = made.getContext("2d")!;
+      for (let i = 0; i < 16; i++) x.drawImage(c.img, 16 + 11 * Math.cos((i / 16) * TAU), 16 + 11 * Math.sin((i / 16) * TAU), c.w, c.h);
+      x.globalCompositeOperation = "source-in";
+      x.fillStyle = "#8d8a7c";
+      x.fillRect(0, 0, made.width, made.height);
+      const inside = document.createElement("canvas");
+      inside.width = c.w;
+      inside.height = c.h;
+      const y = inside.getContext("2d")!;
+      y.drawImage(c.img, 0, 0, c.w, c.h);
+      y.globalCompositeOperation = "source-in";
+      y.fillStyle = "#07171b";
+      y.fillRect(0, 0, c.w, c.h);
+      x.globalCompositeOperation = "source-over";
+      x.drawImage(inside, 16, 16);
+      shades.set(c, made);
+    }
+    const breath = still ? 0 : Math.sin(time * 2.1 + 1.7) * 0.01;
+    g.save();
+    g.translate(RING.x + APART, FLOOR);
+    g.scale(-(1 - breath) * PX, (1 + breath) * PX);
+    g.drawImage(made, -c.foot - 16, -c.h - 16);
+    g.scale(-1, 1);
+    g.fillStyle = BONE;
+    g.font = `700 ${Math.round(c.h * 0.36)}px "Readex Pro", system-ui, sans-serif`;
+    g.textAlign = "center";
+    g.fillText("?", 0, -c.h * 0.36);
+    g.restore();
+  }
   function fighter(m: Man) {
     const c = cutOf(m);
     const walk = Math.sin(m.walk * TAU) * (m.pose === "push" ? clamp(Math.abs(pair.v) / 260, 0, 1) : clamp(Math.abs(m.vx) / 260, 0, 1));
@@ -886,6 +924,7 @@ export function createBout(canvas: HTMLCanvasElement, o: Options): Bout {
     for (const m of men) shadow(m);
     for (const m of men) if ((m.hop < 8 || cutOf(m).air) && !m.z) mark(m.x, m.side === "a" ? TEAL : BONE, m.glow);
     if (!o.b) mark(RING.x + APART, BONE, 0, true);
+    if (!o.b && phase === "rest") stranger();
     dust(shown.filter((p) => p.k === "dust" && p.back));
     // Whoever leads is in front; somebody thrown out lands nearer than both.
     for (const m of [...men].sort((p, q) => p.z - q.z || p.dir * lead - q.dir * lead)) fighter(m);

@@ -88,7 +88,7 @@
   .desk-go .seg { gap: 0; }
   .desk-go .seg button { padding: 0; }
   .desk-go .seg-unit { padding: 0 6px 0 0; }
-  .desk-more { display: none; }
+  .desk-more { min-height: 38px; }
   .desk.one { grid-template-rows: auto minmax(240px, 1fr) auto; }
 }
 @container (min-width: 860px) {
@@ -108,8 +108,10 @@
 /* Beside the talk a room is narrow, but its edges are still the desk's. */
 @media (min-width: 900px) {
   .room-main .desk { padding: 0 28px; }
-  .room-main .desk .pc { margin: 0 -28px; }
-  .room-main .desk .pc-foot { padding: 0 28px; }
+  @container (max-width: 859px) {
+    .room-main .desk .pc { margin: 0 -28px; }
+    .room-main .desk .pc-foot { padding: 0 28px; }
+  }
 }
 /* The round and the amount, side by side. */
 .room-row2 { display: flex; gap: 10px; min-width: 0; }
@@ -175,4 +177,4 @@
 .strip.skel { background-size: 200% 100%; }
 /* A second, quieter line in a button: what a win pays. */
 .btn .pays { display: block; font-size: 14px; line-height: 17px; font-weight: 600; opacity: 0.78; letter-spacing: 0; }
-.btn .two { display: block; line-height: 20px; }
+.btn .two { display: block; line-height: 20px; text-align: center; }
