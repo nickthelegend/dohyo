@@ -6,7 +6,10 @@ export function TypedCall({ onCall }: { onCall: (t: Typed) => void }) {
   const [text, setText] = useState("");
   const [no, setNo] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null), answer = useRef<HTMLParagraphElement>(null);
-  useEffect(() => answer.current?.scrollIntoView({ block: "nearest" }), [no]);
+  // In braces: scrolling gives back a promise in newer browsers, and React would take it for something to call.
+  useEffect(() => {
+    answer.current?.scrollIntoView({ block: "nearest" });
+  }, [no]);
   const say = (line: string) => {
     const r = readCall(line);
     if ("no" in r) return setNo(r.no);
