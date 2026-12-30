@@ -151,14 +151,15 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 ## Check it yourself
 
 ```bash
+pnpm check 1         # recalculate Clash #1 from Stellar testnet
 pnpm verify          # every recorded transaction, on Horizon
-pnpm test            # SDK and server unit tests
+pnpm test            # SDK, server and web unit tests
 pnpm test:contracts  # contract tests, against the real Reflector and beacon WASM (needs Rust)
 pnpm test:testnet    # reads the live contracts, Reflector and drand
 pnpm test:browser    # with pnpm start running: one person plays every mode alone in Chrome
 ```
 
-[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). The numbers here are from full local runs on Dec 22 and 23.
+[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). See [the Dec 30 results](TESTING.md#replaying-the-bells-and-checking-results) for the unit suites and testnet replays.
 
 ## Running it other ways
 
