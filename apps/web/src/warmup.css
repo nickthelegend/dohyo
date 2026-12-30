@@ -106,8 +106,9 @@
 /* The lowest phone there is: the chart gives the last pixels, so the button to fight stands whole over the tab bar. */
 @container (max-width: 859px) {
   @media (max-height: 670px) {
-    .screen > .warmup + .desk, .screen > .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(150px, 1fr) auto; padding-top: 2px; gap: 6px; }
-    .home > .warmup + .desk { grid-template-rows: auto auto minmax(158px, 1fr) auto; }
+    .screen:not(.home) > .warmup { --high: 160px; }
+    .screen:not(.home) > .warmup + .desk { --bar: 160px; }
+    .screen > .warmup + .desk, .screen > .warmup + .desk:has(.terms) { grid-template-rows: auto auto minmax(158px, 1fr) auto; padding-top: 2px; gap: 6px; }
     :is(.screen, .room-main) > .warmup + .desk.one { grid-template-rows: auto minmax(150px, 1fr) auto; }
     .warmup + .desk .desk-act { gap: 6px; }
     .warmup + .desk .dir button { height: 54px; }

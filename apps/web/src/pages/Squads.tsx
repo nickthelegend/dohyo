@@ -151,7 +151,7 @@ function Pennant({ s, r, level, last, i, you, wants }: { s: Squad; r?: SquadReco
             {last
               ? `${last.won === null ? "Drew with" : last.won ? "Beat" : "Lost to"} ${last.squad ?? bare(nameOf(names, last.against))}`
               : r.stats.fights
-                ? `${r.stats.wins} won, ${r.stats.losses} lost`
+                ? `${r.stats.wins} won${r.stats.losses ? `, ${r.stats.losses} lost` : ""}`
                 : "No fight yet"}
           </span>
         </>

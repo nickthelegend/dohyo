@@ -429,6 +429,7 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .oval.some { --ry: 31%; --cy: 51%; --stand: 66px; --tall-man: 68px; --wide-man: 78px; }
   .oval.some .os-says { padding: 1px 7px 2px; font-size: 13px; line-height: 15px; }
   .oval.some .os-says .num { font-size: 13px; }
+  .oval.some .os { min-height: 44px; }
   /* Around the winner they sit high and low, out of reach of two raised arms. */
   .oval.over { --rx: 36%; --ry: 39%; --stand: 66px; --cy: 50%; }
   .oval.many { --rx: 35.5%; --ry: 37%; --cy: 50%; --stand: 54px; }
