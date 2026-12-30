@@ -10,7 +10,8 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { botLeft, hasQuick, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
-import { canFightAs, cosign, fillWithHouse, houseSeats, payOut, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad, type SquadMember } from "../lib/squad";
+import { MISSING_SECOND, storedSecond } from "../lib/second-key";
+import { canFightAs, canPlayAlone, cosign, cosignSecond, needsSecond, playAlone, fillWithHouse, houseSeats, payOut, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad, type SquadMember } from "../lib/squad";
 import { useTalk } from "../lib/social";
 import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
@@ -69,6 +70,8 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
   const { hash } = useLocation();
   const [sheet, setSheet] = useState<"fight" | "vault" | null>(null);
   const member = s.members.find((x) => x.address === w.address);
+  const solo = member?.address === s.founder ? s.secondKey : undefined;
+  const here = !!solo && !!storedSecond(s.id, solo);
   const old = houseSeats(s) >= 2;
   const fightsAllowed = canFightAs(s);
   const passkeySeat = s.members.some((m) => m.credentialId);
@@ -111,6 +114,12 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
         <div className="keys-row">
           {[0, 1, 2].map((i) => {
             const x = s.members[i];
+            if (x && x.address === s.secondKey) return (
+              <m.div key={x.address} {...reveal(i)} className="key second">
+                <span className="key-tag"><b>{solo ? "Your second key" : "Second key"}</b></span>
+                <Man who={s.founder} up={false} />
+              </m.div>
+            );
             const signed = !!x && current?.status === "collecting" && current.signers.includes(x.address);
             return x ? (
               <m.div key={x.address} {...reveal(i)} className={`key ${x.address === w.address ? "you" : ""} ${signed ? "signed" : ""}`}>
@@ -145,6 +154,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
         </div>
       )}
 
+      {solo && !here && <p className="wrap hint">{MISSING_SECOND}</p>}
       {s.registerUnavailable && <div className="wrap"><ErrorBox error="Can't check house seats yet." onRetry={reload} /></div>}
       {old && (
         <div className="wrap">
@@ -188,6 +198,13 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
         </span>
       </section>
 
+      {here && member && fightsAllowed && votes.data && !votes.error && !votes.data.some((v) => v.status === "collecting") && (
+        <div className="wrap">
+          <div className="fill">
+            <Payout s={s} me={member} balance={rec.data?.balance ?? 0n} reload={() => (rec.reload(), votes.reload())} />
+          </div>
+        </div>
+      )}
       <div className="wrap">
         {fights.error ? (
           <ErrorBox error={fights.error} onRetry={fights.reload} />
@@ -237,13 +254,13 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
                 {x.name || "Fighter"}
                 {x.address === s.founder ? ", founder" : ""}
               </dt>
-              <dd>{x.credentialId ? "Passkey" : scriptedKind(x.address) === "house" ? `On ${PRODUCT}'s server` : "Plain key"}</dd>
+              <dd>{x.credentialId ? "Passkey" : x.address === s.secondKey ? "Second key" : scriptedKind(x.address) === "house" ? `On ${PRODUCT}'s server` : "Plain key"}</dd>
             </div>
           ))}
         </dl>
         <h3>The vault</h3>
         <ul className="perm">
-          {(old ? (passkeySeat ? ["Pays your seat wallet with your passkey"] : []) : ["Holds XLM the three share", "Opens and joins fights", "Earns season points"]).map((t) => (
+          {(old ? (passkeySeat ? ["Pays your seat wallet with your passkey"] : []) : ["Holds the squad’s test XLM", "Opens and joins fights", "Earns season points"]).map((t) => (
             <li key={t}>
               <span className="up" aria-hidden="true">✓</span> {t}
             </li>
@@ -266,7 +283,7 @@ function Payout({ s, me, balance, reload }: { s: Squad; me: SquadMember; balance
     setError(null);
     try {
       const done = await talk(me.address, () => payOut(s, me, balance));
-      if (done.status !== "submitted") setError(done.error ?? "The payout hasn't been sent.");
+      if (done.status !== "submitted" && !needsSecond(s, done, me.address)) setError(done.error ?? "The payout hasn't been sent.");
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -318,6 +335,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
   const spin = busy ? <span className="spinner" /> : null;
   const open = 3 - s.members.length;
   const seated = houseSeats(s) > 0;
+  const alone = canPlayAlone(s, w.address);
   if (!member)
     return (
       <div className="fill">
@@ -343,13 +361,18 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
             <button className="btn lg" onClick={() => navigator.clipboard.writeText(inviteLink(s.id, invite)).then(() => setCopied(true), () => setCopied(false))}>
               {copied ? "Invite link copied" : "Copy the invite link"}
             </button>
+            {alone && (
+              <button className="btn lg ghost" disabled={busy || !!w.busy} onClick={() => act(() => playAlone(s, w.address!, invite))}>
+                {spin} Play alone
+              </button>
+            )}
             {house?.ready && !seated && !s.registerUnavailable && (
               <button className="btn lg ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s, invite, house.bots))}>
                 {spin} Seat one house bot
               </button>
             )}
           </div>
-          <p>{seated ? "Share the link." : "Anyone with the link can sit down."}</p>
+          <p>{alone ? "Your second key stays in this browser." : seated ? "Share the link." : "Anyone with the link can sit down."}</p>
         </>
       ) : w.address === s.founder ? (
         <>
@@ -404,7 +427,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
               </b>
               {!pair!.error && (
                 <span>
-                  {pair!.done ? "Both squads are in" : pair!.yourTurn ? "Two of you sign to go in" : `Waiting for ${pair!.rival.name} to sign`}, bell in <span className="num">{clock(pair!.startTs - now)}</span>
+                  {pair!.done ? "Both squads are in" : pair!.yourTurn ? "Two keys must sign" : `Waiting for ${pair!.rival.name} to sign`}, bell in <span className="num">{clock(pair!.startTs - now)}</span>
                 </span>
               )}
               {pair!.error && <ErrorBox error={pair!.error} />}
@@ -432,8 +455,7 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
   const [stake, setStake] = useState("2");
   const [clashId, setClashId] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  // A house bot signs within seconds, but after one of two people only up to its daily limit. Two people need time to
-  // both open the page.
+  // Leave more time if another member key needs to sign.
   const quick = houseSeats(s) === 1 && (Number(stake) || 0) * 1e7 <= Number(botLeft(held, votes));
   const start = nextBoundary(JOIN_LEAD + (quick ? 75 : 600), now);
   const offer = useOffer();
@@ -502,7 +524,7 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
       <button className="btn lg block" disabled={still} onClick={() => void go()}>
         {still ? notToday(offer, sym) : mode === "rival" ? "Find a rival squad" : "Propose"}
       </button>
-      <p className="hint">Nothing moves until two members sign.</p>
+      <p className="hint">Nothing moves until two keys sign.</p>
       {err && <ErrorBox error={err} />}
     </>
   );
@@ -514,15 +536,15 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
   const talk = useTalk();
   const names = useNames();
   const me = s.members.find((x) => x.address === w.address && x.credentialId);
-  const who = (a: string) => (a === w.address ? "you" : s.members.find((x) => x.address === a)?.name || nameOf(names, a));
+  const who = (a: string) => (a === w.address ? "you" : a === s.secondKey && w.address === s.founder ? "your second key" : s.members.find((x) => x.address === a)?.name || nameOf(names, a));
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [every, setEvery] = useState(false);
-  const sign = async (pr: Proposal) => {
+  const sign = async (pr: Proposal, second = false) => {
     setErr(null);
     setBusy(pr.id);
     try {
-      const done = await talk(me!.address, () => cosign(s, pr, me!));
+      const done = await talk(me!.address, () => second ? cosignSecond(s, pr, me!.address) : cosign(s, pr, me!));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
       if (done.status === "submitted") onSent();
       reload();
@@ -554,6 +576,11 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
             {pr.error && <ErrorBox error={pr.error} />}
           </span>
           {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">failed</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}
+          {needsSecond(s, pr, w.address) && canFightAs(s) && storedSecond(s.id, s.secondKey!) && (
+            <button className="btn" disabled={!!busy} onClick={() => void sign(pr, true)}>
+              {busy === pr.id ? <span className="spinner" /> : null} Sign with second key
+            </button>
+          )}
           {pr.status === "collecting" && canFightAs(s) && me && !pr.signers.includes(me.address) && (
             <button className="btn" disabled={!!busy} onClick={() => void sign(pr)}>
               {busy === pr.id ? <span className="spinner" /> : null} Sign with my passkey

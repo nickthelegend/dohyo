@@ -9,7 +9,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useTalk, useUnlock } from "../lib/social";
-import { allSquads, canFightAs, inviteFor, loadSquad, type Proposal, type Squad } from "../lib/squad";
+import { allSquads, canFightAs, inviteFor, loadSquad, needsSecond, type Proposal, type Squad } from "../lib/squad";
 import { useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { houseName } from "../lib/demo";
@@ -105,7 +105,8 @@ export default function SquadServer() {
   const keys: SquadMate[] = (chain.data?.members ?? []).map((m) => ({ address: m.address, name: m.name, picture: "", key: true, role: m.address === chain.data!.founder ? ("captain" as const) : ("keyholder" as const), since: chain.data!.createdAt }));
   // Drawn again once it is known who is a bot: they go by today's names here too.
   useNames();
-  const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))].map((p) => ({ ...p, name: houseName(p.address) ?? p.name }));
+  const secondKey = chain.data ? chain.data.secondKey : squad?.secondKey;
+  const list = [...(mates ?? []), ...keys.filter((k) => !mates?.some((p) => p.address === k.address))].map((p) => ({ ...p, name: p.address === secondKey ? "Second key" : houseName(p.address) ?? p.name }));
   const { hash } = useLocation();
   // What a desk opens first, and keeps while people come in: the talk, or the vault while seats are open.
   const first = useRef<{ id: string; main: string }>(undefined);
@@ -126,7 +127,7 @@ export default function SquadServer() {
   // Talk is for the squad only. The same goes for a channel that was removed or never was. A friend whose passkey hasn't
   // opened the chat here yet can't be told from a stranger, so the channel asks for it first.
   if (slug && slug !== "vault" && ((known && !role && s.standing !== "locked") || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
-  const lobby = <Lobby list={list} squad={squad} captain={role === "captain"} />;
+  const lobby = <Lobby second={secondKey} list={list} squad={squad} captain={role === "captain"} />;
   // Somebody who isn't in it came to look, or to fight: one page with the three, their pot and one button.
   if (!role && !w.restoring && s.standing !== "locked" && (known || !w.address))
     return (
@@ -165,7 +166,7 @@ export default function SquadServer() {
           ) : error && !squad ? (
             <Gate id={id} slug={main} back={!desk} error={error} onRetry={reload} />
           ) : (
-            <ChannelView id={id} slug={main} name={name} channel={channel} list={list} captain={role === "captain"} back={!desk} onPeople={wide ? undefined : () => setPeople(true)} online={hereIn(s, list)} />
+            <ChannelView id={id} slug={main} name={name} channel={channel} list={list.filter((p) => p.address !== secondKey)} captain={role === "captain"} back={!desk} onPeople={wide ? undefined : () => setPeople(true)} online={hereIn(s, list)} />
           )}
         </section>
       )}
@@ -324,7 +325,7 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
   const w = useWallet();
   const me = chain?.members.find((m) => m.address === w.address);
   const votes = usePoll(() => (me && chain?.vault ? api.get<Proposal[]>(`/squads/${id}/proposals`) : Promise.resolve([])), [id, chain?.vault, me?.address], 10_000);
-  const mine = me && chain && canFightAs(chain) ? (votes.data ?? []).filter((v) => v.status === "collecting" && !v.signers.includes(me.address)).length : 0;
+  const mine = me && chain && canFightAs(chain) ? (votes.data ?? []).filter((v) => v.status === "collecting" && (!v.signers.includes(me.address) || needsSecond(chain, v, me.address))).length : 0;
   return (
     <nav className="srv-chans" aria-label="Channels">
       <Link to={`/squads/${id}/vault`} className={`chan ${on === "vault" ? "on" : ""} ${mine ? "unread" : ""}`} aria-current={on === "vault" ? "page" : undefined}>
@@ -445,12 +446,17 @@ const ORDER = { fighting: 0, watching: 1, online: 2, offline: 3 } as const;
 const DOING = { fighting: "In a fight", watching: "Watching a fight", online: "", offline: "" } as const;
 
 /** Who holds a key, and who is a friend. The first is on chain; the second lives on this server only. */
-function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; captain: boolean }) {
+function Lobby({ list, squad, captain, second }: { second?: string; list: SquadMate[]; squad?: Server; captain: boolean }) {
   const s = useStore();
   const [who, setWho] = useState<SquadMate | null>(null);
   const w = useWallet();
   const sorted = [...list].sort((a, b) => ORDER[presenceOf(s, a)] - ORDER[presenceOf(s, b)] || Number(b.role === "captain") - Number(a.role === "captain") || a.name.localeCompare(b.name));
   const row = (p: SquadMate): ReactNode => {
+    if (p.address === second) return (
+      <li key={p.address}>
+        <button disabled><Key captain={false} /> {captain ? "Your second key" : "Founder’s second key"}</button>
+      </li>
+    );
     const state = presenceOf(s, p);
     const clash = (s.presence.get(p.address) ?? p.presence)?.clash;
     return (
@@ -483,7 +489,7 @@ function Lobby({ list, squad, captain }: { list: SquadMate[]; squad?: Server; ca
   return (
     <div className="lobby">
       <h2>
-        Hold a key <span className="num">{keys.length}</span> <small>on chain</small>
+        Vault keys <span className="num">{keys.length}</span> <small>on chain</small>
       </h2>
       <ul>{keys.map(row)}</ul>
       {squad && (

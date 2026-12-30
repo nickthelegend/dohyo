@@ -15,7 +15,8 @@ import { sideOf } from "../lib/fight";
 import { isLate } from "../lib/late";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
-import { canFightAs, cosign, loadSquad, type Proposal } from "../lib/squad";
+import { canFightAs, cosign, cosignSecond, loadSquad, type Proposal } from "../lib/squad";
+import { storedSecond, MISSING_SECOND } from "../lib/second-key";
 import { useStore, useTalk } from "../lib/social";
 import { TxLink, useHouse } from "../components/common";
 import { useAct } from "../components/join";
@@ -136,8 +137,10 @@ function Vote({ v }: { v: VoteCard }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const holders = (s.mates.get(v.squad) ?? []).filter((x) => x.key);
+  const second = s.squads.get(v.squad)?.secondKey;
+  const next = second && holders.some((x) => x.role === "captain" && x.address === w.address) && v.signers.length === 1 && v.signers[0] === w.address;
   const mine = holders.some((x) => x.address === w.address) && !v.signers.includes(w.address ?? "");
-  const sign = async () => {
+  const sign = async (useSecond = false) => {
     setBusy(true);
     setErr(null);
     try {
@@ -145,7 +148,7 @@ function Vote({ v }: { v: VoteCard }) {
       const pr = votes.find((x) => x.id === v.id);
       const me = squad.members.find((x) => x.address === w.address && x.credentialId);
       if (!pr || !me || !canFightAs(squad)) throw new Error("This vote can't be signed from this browser.");
-      const done = await talk(me.address, () => cosign(squad, pr, me));
+      const done = await talk(me.address, () => useSecond ? cosignSecond(squad, pr, me.address) : cosign(squad, pr, me));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
     } catch (e) {
       setErr((e as Error).message);
@@ -164,6 +167,7 @@ function Vote({ v }: { v: VoteCard }) {
       <div className="vc-keys">
         {holders.map((x) => {
           const signed = v.signers.includes(x.address);
+          if (x.address === second) return <b key={x.address}>Second key{signed ? " ✓" : ""}</b>;
           return (
             <span key={x.address} className={signed ? "signed" : ""} title={`${x.name || "Fighter"}${signed ? " signed" : " hasn't signed"}`}>
               <Avatar address={x.address} size={36} />
@@ -174,6 +178,9 @@ function Vote({ v }: { v: VoteCard }) {
             </span>
           );
         })}
+        {v.status === "collecting" && next && (storedSecond(v.squad, second!) ? (
+          <button className="btn sm grow" disabled={busy} onClick={() => void sign(true)}>Sign with second key</button>
+        ) : <p>{MISSING_SECOND}</p>)}
         {v.status === "collecting" && mine && (
           <button className="btn sm grow" disabled={busy} onClick={() => void sign()}>
             {busy ? <span className="spinner" /> : null} Sign with my passkey
@@ -255,7 +262,7 @@ function SquadLine({ s }: { s: SquadCard }) {
       <Crest s={s} size={52} />
       <span className="grow">
         <b className="lines-1">{s.name}</b>
-        <span>Level {s.level}</span>
+        <span>Level {s.level}{s.secondKey && " · Second key"}</span>
       </span>
       <span className="num">
         <b>{s.wins} won</b>

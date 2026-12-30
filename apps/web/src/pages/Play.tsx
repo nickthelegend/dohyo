@@ -99,7 +99,7 @@ function Arena() {
       ),
     },
     { to: "/play/royale", art: ART.ring, at: "84% 50%", t: "Royale", s: "Last one standing wins", on: openRoyales ? `${openRoyales} filling up` : undefined },
-    { to: "/play/squads", art: ART.vault, at: "97% 50%", t: "Squads", s: "Three friends, one pot", on: teams > 1 ? `${teams} squads` : undefined },
+    { to: "/play/squads", art: ART.vault, at: "97% 50%", t: "Squads", s: "Three keys, one pot", on: teams > 1 ? `${teams} squads` : undefined },
   ];
   return (
     <div className="screen hub">

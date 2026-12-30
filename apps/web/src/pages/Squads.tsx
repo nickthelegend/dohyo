@@ -38,7 +38,7 @@ export default function Squads() {
   const rec = (s: Squad) => records.data?.get(s.vault);
   const wants = (s: Squad) => !!waiting.data?.some((x) => x.id === s.id);
   const mine = all.filter((s) => s.members.some((x) => x.address === w.address));
-  const people = (s: Squad) => hasPerson(s.members.map((x) => x.address));
+  const people = (s: Squad) => hasPerson(s.members.filter((x) => x.address !== s.secondKey).map((x) => x.address));
   // Yours first, then people's before our own tests, those looking for a fight, the vaults by level and wins, and the ones still looking for members.
   const ranked = [...all].sort(
     (a, b) =>
@@ -61,7 +61,7 @@ export default function Squads() {
         <Bar title="Squads" />
         <div className="vault-in">
           <h2>
-            Three friends.
+            Three keys.
             <br />
             One pot.
           </h2>
@@ -127,18 +127,19 @@ function lastOf(s: Squad, fights: Clash[] | null | undefined, all: Squad[]): Las
 function Pennant({ s, r, level, last, i, you, wants }: { s: Squad; r?: SquadRecord; level?: number; last?: Last; i: number; you: boolean; wants?: SquadWaiting }) {
   const names = useNames();
   const open = 3 - s.members.length;
-  const kind = kindOfAll(s.members.map((x) => x.address));
+  const kind = kindOfAll(s.members.filter((x) => x.address !== s.secondKey).map((x) => x.address));
   return (
     <MLink {...reveal(i)} to={`/squads/${s.id}`} className={`pennant ${you ? "you" : ""}`} aria-label={`${s.name}: ${s.members.map((x) => x.name).join(", ")}`}>
       <span className="faces" aria-hidden="true">
         {s.members.map((x) => (
-          <Avatar key={x.address} address={x.address} size={52} />
+          <Avatar key={x.address} address={x.address === s.secondKey ? s.founder : x.address} size={52} />
         ))}
         {Array.from({ length: open }, (_, k) => (
           <span key={k} className="seat" />
         ))}
       </span>
       <b className="lines-2">{s.name}</b>
+      {s.secondKey && <span className="pn-sum">Second key</span>}
       {level !== undefined && <span className="num pn-level">Level {level}</span>}
       {!s.vault ? (
         <span className="pn-sum">{open === 1 ? "1 seat open" : `${open} seats open`}</span>

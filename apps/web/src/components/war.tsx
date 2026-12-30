@@ -9,7 +9,7 @@ import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { CallPick } from "./Desk";
 import { api } from "../lib/server";
-import { canFightAs, cosign, type Proposal, type Squad } from "../lib/squad";
+import { canFightAs, cosign, cosignSecond, needsSecond, type Proposal, type Squad } from "../lib/squad";
 import { WAR_LEADS, WAR_STAKES, acceptWar, callOut, joins } from "../lib/war";
 import { social, useTalk } from "../lib/social";
 import { ErrorBox, useVaults } from "./common";
@@ -84,8 +84,9 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       await talk(w.address!, async () => {
         const { vote, told } = await callOut(me, rival, w.address!, { symbol, up, stake, lead });
         const signer = me.members.find((x) => x.address === w.address && x.credentialId);
-        if (signer) await cosign(me, vote, signer);
-        nav(`/squads/${me.id}/${told ? "wars" : "vault"}`);
+        const done = signer && await cosign(me, vote, signer);
+        const pending = done && needsSecond(me, done, w.address);
+        nav(`/squads/${me.id}/${told && !pending ? "wars" : "vault"}`);
       });
     } catch (e) {
       setErr((e as Error).message);
@@ -119,6 +120,7 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
   if (!mine) return null;
   const vote = votes.data?.find((v) => v.status !== "failed" && joins(v, c.id));
   const signed = !!vote && vote.signers.includes(w.address ?? "");
+  const second = vote && needsSecond(mine, vote, w.address);
   const go = async () => {
     setBusy(true);
     try {
@@ -126,7 +128,7 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
         const v = vote ?? (await acceptWar(mine, c, w.address!)).vote;
         const signer = mine.members.find((x) => x.address === w.address && x.credentialId);
         if (!signer) throw new Error("Your key to this vault isn't a passkey, so it can't sign here.");
-        const done = await cosign(mine, v, signer);
+        const done = second ? await cosignSecond(mine, v, signer.address) : await cosign(mine, v, signer);
         if (done.status === "failed") throw new Error(done.error ?? "The relay rejected the transaction.");
       });
     } catch (e) {
@@ -136,6 +138,7 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
       votes.reload();
     }
   };
+  if (second) return <button className={className} disabled={busy} onClick={() => void go()}>Sign with second key</button>;
   if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
   // A squad's name can have 32 letters, and the button on a card has room for about twenty.
   const put = `Put in ${stroopsToXlm(c.stake, 0)} XLM`;
@@ -152,7 +155,7 @@ export const Keys = ({ vault }: { vault?: string | null }) => {
   return s ? (
     <span className="war-keys" aria-label={s.members.map((x) => x.name).join(", ")}>
       {s.members.map((x) => (
-        <Avatar key={x.address} address={x.address} size={28} />
+        <Avatar key={x.address} address={x.address === s.secondKey ? s.founder : x.address} size={28} />
       ))}
     </span>
   ) : null;

@@ -8,7 +8,10 @@ import { hasPerson, kindOfAll } from "./demo";
 export function useSquadPeople(on: boolean) {
   const list = usePoll(async () => (on ? allSquads() : null), [on], 0).data ?? (on ? knownSquads : undefined);
   const all = useMemo(() => (list ? new Map(list.map((s) => [s.id, s])) : undefined), [list]);
-  const of = (id: string) => all?.get(id)?.members.map((x) => x.address) ?? [];
+  const of = (id: string) => {
+    const s = all?.get(id);
+    return s?.members.filter((x) => x.address !== s.secondKey).map((x) => x.address) ?? [];
+  };
   return {
     all: list ?? undefined,
     squad: (id: string): Squad | undefined => all?.get(id),

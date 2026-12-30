@@ -309,7 +309,7 @@ const MODES = [
   { to: "/play/clash", art: ART.clashScene, at: "50% 50%", name: "Fight", line: "One rival, one pot." },
   { to: "/play/rooms", art: ART.arena, at: "50% 60%", name: "Rooms", line: "The right side splits the pool." },
   { to: "/play/royale", art: ART.ring, at: "50% 50%", name: "Royale", line: "Worst coin out, every bell." },
-  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three friends, one vault." },
+  { to: "/play/squads", art: ART.vault, at: "82% 50%", name: "Squads", line: "Three keys, one vault." },
 ];
 
 function Modes() {

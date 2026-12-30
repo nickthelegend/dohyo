@@ -381,6 +381,7 @@ function SquadPodium({ pick }: { pick: ReactNode }) {
             <>
               <Crest s={s} size={32} />
               <b className="lines-1">{s.name}</b>
+              {(s.secondKey || chain.squad(s.id)?.secondKey) && <i className="chip-tag">Second key</i>}
               {chain.kind(s.id) && <i className="chip-tag">{chain.kind(s.id)}</i>}
             </>
           ),

@@ -2,8 +2,7 @@
  * Squads live in the Squads contract: members, invites, record, and the 2-of-3 vault it deploys on the third
  * join. This file reads them, makes invite links, and collects signatures.
  *
- * Signing: each member signs the vault's auth entry with their own
- * passkey, in their own browser. Partial signatures meet in the server inbox;
+ * Signing: each tap signs the vault's auth entry with one key. Partial signatures meet in the server inbox;
  * at two of three the relay submits and the OZ threshold policy checks them
  * on chain. smart-account-kit's signAuthEntryWithSigners does the digest and
  * the merge; this file supplies a WebAuthn signer for it.
@@ -12,13 +11,14 @@ import { nameFor } from "./names";
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Account, Address, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
-import { KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { REHEARSAL_SQUADS, TESTNET, hostCall, inviteMessage, patient, server, squadBot, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
+import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signerToScVal, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
+import { REHEARSAL_SQUADS, TESTNET, accountDigest, accountSignatures, credentialAddress, hostCall, inviteMessage, joinSecondKey, secondKeySeat, signedDigest, patient, server, squadBot, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { houseName } from "./demo";
 import { botsAmong } from "./register";
-import { api } from "./server";
+import { api, SERVER } from "./server";
+import { MISSING_SECOND, prepareSecond, storedSecond } from "./second-key";
 import { social } from "./social-client";
 
 export interface SquadMember {
@@ -38,6 +38,7 @@ export interface Squad {
   /** Empty until the third member joins. */
   vault: string;
   members: SquadMember[];
+  secondKey?: string;
   registerUnavailable?: boolean;
   createdAt: number;
   /** The vault's deploy transaction, for the squads taken over from v1. */
@@ -75,6 +76,7 @@ function fromChain(s: SquadOnChain): Squad {
     id: String(s.id),
     name: s.name,
     founder: s.founder,
+    secondKey: secondKeySeat(s)?.address,
     vault: s.vault ?? "",
     createdAt: Number(s.created_at) * 1000,
     deployTx: v1.squads.find((x) => x.vault === s.vault)?.deployTx,
@@ -105,6 +107,9 @@ async function checked(squads: Squad[]) {
     await botsAmong([...new Set(squads.flatMap(addresses))]);
   } catch {
     for (const s of squads) s.registerUnavailable = addresses(s).some((a) => a.startsWith("G") && !houseName(a));
+  }
+  for (const s of squads) {
+    if (s.secondKey && (houseName(s.secondKey) || houseSeats(s) !== 1)) s.secondKey = undefined;
   }
   return squads;
 }
@@ -186,7 +191,20 @@ export async function fillWithHouse(s: Squad, invite: string, bots: { address: s
   return api.fillSquad(id, { [bot.address]: hex(pass) });
 }
 
-/** The old squad's single action. Simulate the full balance to this seat and sign that exact call. */
+export function canPlayAlone(s: Squad, who?: string | null) {
+  return !s.vault && !s.registerUnavailable && who === s.founder && !!s.members[0]?.credentialId &&
+    s.members.length === 2 && houseSeats(s) === 1;
+}
+
+export async function playAlone(s: Squad, who: string, invite: string) {
+  if (!canPlayAlone(s, who)) throw new Error("Seat one house bot first.");
+  const id = BigInt(s.id);
+  const key = await prepareSecond(s.id);
+  const pass = ed25519.sign(inviteMessage(id, key.publicKey()), seedOf(invite));
+  await joinSecondKey(`${SERVER}/relay`, id, s.members[0].name, key, pass);
+}
+
+/** Simulate the full balance to this seat and sign that exact call. */
 export async function payOut(s: Squad, me: SquadMember, balance: bigint) {
   const tx = new TransactionBuilder(new Account(TESTNET.readAccount, "0"), { fee: "100", networkPassphrase: TESTNET.passphrase })
     .addOperation(Operation.invokeContractFunction({
@@ -255,8 +273,32 @@ export function propose(squad: Squad, tx: Tx<unknown>): Promise<Proposal> {
 
 /** Adds this member's passkey signature to a proposal. The server checks it, and relays at the threshold. */
 export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promise<Proposal> {
+  return signVote(squad, pr, passkeySigner(me));
+}
+
+export const needsSecond = (s: Squad, pr: Pick<Proposal, "status" | "signers">, who?: string | null) =>
+  !!s.secondKey && s.founder === who && pr.status === "collecting" && pr.signers.length === 1 && pr.signers[0] === who;
+
+/** A separate, explicit tap. Verify the founder signed this exact entry before using the stored key. */
+export async function cosignSecond(s: Squad, pr: Proposal, who: string): Promise<Proposal> {
+  const founder = s.members.find((m) => m.address === who && m.credentialId);
+  if (!founder || !needsSecond(s, pr, who) || !canFightAs(s) || pr.squad !== s.id) throw new Error("Sign with your passkey first.");
   const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
-  const signed = await signAuthEntryWithSigners(entry, [passkeySigner(me)], {
+  const c = entry.credentials;
+  const parts = c.type === "sorobanCredentialsAddress" ? c.address : c.type === "sorobanCredentialsAddressV2" ? c.addressV2 : null;
+  const signer = signerToScVal(passkeySigner(founder).signer);
+  const signature = parts && accountSignatures(parts.signature).get(signer.toXDR("base64"));
+  if (credentialAddress(entry) !== s.vault || !signature || !signedDigest(signer, accountDigest(entry, pr.expiration, pr.contextRuleIds), signature)) {
+    throw new Error("Your passkey signature doesn't match this vote.");
+  }
+  const key = storedSecond(s.id, s.secondKey!);
+  if (!key) throw new Error(MISSING_SECOND);
+  return signVote(s, pr, new Ed25519Signer(key as never, TESTNET.oz.ed25519Verifier));
+}
+
+async function signVote(squad: Squad, pr: Proposal, signer: AuthDigestSigner): Promise<Proposal> {
+  const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
+  const signed = await signAuthEntryWithSigners(entry, [signer], {
     networkPassphrase: TESTNET.passphrase,
     authDigestScheme: SCHEME,
     contextRuleIds: pr.contextRuleIds,

@@ -87,7 +87,7 @@ export default function Search() {
                       <b className="lines-1">
                         {s.name} {kind(s.id) && <i className="chip-tag">{kind(s.id)}</i>}
                       </b>
-                      <span className="num">{s.members === 1 ? "1 member" : `${s.members} members`}</span>
+                      <span className="num">{s.members === 1 ? "1 member" : `${s.members} members`}{s.secondKey && " · Second key"}</span>
                     </span>
                     <span className="num p-end">{stroopsToXlm(BigInt(s.facts.balance), 0)} XLM</span>
                   </Link>
