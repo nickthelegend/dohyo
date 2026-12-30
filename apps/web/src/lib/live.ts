@@ -186,11 +186,16 @@ export { average, trailing };
 /** The exchange's public trades, newest first, back to the moment `from` or to the trade `known`. */
 async function trades(p: string, from: number, known = 0): Promise<Trade[] | null> {
   const out: Trade[] = [];
-  let page = "";
+  let page = known ? `&before=${known}` : "";
   for (let i = 0; i < 12; i++) {
     const r = await fetch(`https://api.exchange.coinbase.com/products/${p}/trades?limit=1000${page}`);
     if (!r.ok) throw new Error(`Coinbase answered ${r.status}`);
     const rows = (await r.json()) as { trade_id: number; time: string; price: string; size: string }[];
+    // A full "before" page after a sleeping tab can omit newer trades. Restart at the latest one.
+    if (i === 0 && known && rows.length === 1_000) {
+      page = "";
+      continue;
+    }
     out.push(...rows.filter((x) => x.trade_id > known).map((x) => ({ size: Number(x.size), id: x.trade_id, t: Date.parse(x.time) / 1000, p: Number(x.price) })));
     if (rows.length < 1_000 || rows[rows.length - 1].trade_id <= known + 1 || out[out.length - 1].t < from) return out;
     page = `&after=${rows[rows.length - 1].trade_id}`;
@@ -205,7 +210,7 @@ function useTape(p: string | null, start: number, end: number, on: boolean): Tap
   const key = `${p}:${start}:${end}`;
   useEffect(() => {
     const s = () => Date.now() / 1000;
-    if (!on || !p || end - start > 900 || s() < start || s() > end + 300) return;
+    if (!on || !p || s() < start || s() > end + 300) return;
     let gone = false;
     let list: Trade[] = [];
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -214,10 +219,8 @@ function useTape(p: string | null, start: number, end: number, on: boolean): Tap
         const more = await trades(p, start - RESOLUTION, list[0]?.id);
         if (gone) return;
         if (!more) return setGot(null);
-        if (more.length) {
-          list = [...more, ...list];
-          setGot({ key, at: tape(list) });
-        }
+        if (more.length) list = [...more, ...list];
+        if (list.length) setGot({ key, at: tape(list) });
       } catch {
         if (!gone) setGot(null); // Use candles until the missed trades arrive.
       }

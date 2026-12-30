@@ -1,7 +1,7 @@
 /**
  * The bout on the page of real fights, on testnet. Without --id it looks for one that is on right now, opens it halfway
  * and stays to the end: the two have to stand where the score is at once, without an entrance, and nobody may fly before
- * Reflector's prices are out. With --id it opens finished ones: they show how it ended, without playing it again.
+ * the contract pays. With --id it opens finished ones: they show how it ended, without playing it again.
  *
  *   npx tsx e2e/fight.ts <out-dir> [--id=129,107 | --live=228] [--size=phone,low,desk] [--stay=150] [--bell [--whole]] [--way]
  */
@@ -192,7 +192,11 @@ try {
           if (x.ring === "live" && end - now() < 25) await once("dark", "3-last-minute");
           if (x.ring === "live" && end - now() < 6 && !seen.has("ten")) (await once("ten", "4-last-ten")), say(name, `middle frame ${x.s!.frame.toFixed(1)} ms, of it ${x.s!.work.toFixed(1)} ms drawing`);
           if (x.ring === "hold") await once("hold", "5-hold");
-          if (x.ring === "over" && x.clock === "Bell!") no(name, "somebody flew before there was a price");
+          if (x.ring === "over" && !seen.has("paid")) {
+            const result = await agon.clash.get(live.id);
+            if (statusOf(result.status) !== "Settled" || !result.winner) no(name, "Somebody flew before the contract paid.");
+            seen.add("paid");
+          }
           if (x.ring === "over" || x.ring === "even") {
             for (const [ms, what] of [[500, "6-throw"], [1_200, "7-land"], [1_600, "8-winner"], [2_500, "9-after"]] as const) await page.waitForTimeout(ms), await shot(what);
             say(name, `${(await look(page))!.clock}, ${(await look(page))!.way ?? "no name for it yet"}`);
