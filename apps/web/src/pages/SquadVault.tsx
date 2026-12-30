@@ -201,7 +201,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
       {here && member && fightsAllowed && votes.data && !votes.error && !votes.data.some((v) => v.status === "collecting") && (
         <div className="wrap">
           <div className="fill">
-            <Payout s={s} me={member} balance={rec.data?.balance ?? 0n} reload={() => (rec.reload(), votes.reload())} />
+            <Payout quiet s={s} me={member} balance={rec.data?.balance ?? 0n} reload={() => (rec.reload(), votes.reload())} />
           </div>
         </div>
       )}
@@ -274,7 +274,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
   );
 }
 
-function Payout({ s, me, balance, reload }: { s: Squad; me: SquadMember; balance: bigint; reload: () => void }) {
+function Payout({ s, me, balance, reload, quiet }: { s: Squad; me: SquadMember; balance: bigint; reload: () => void; quiet?: boolean }) {
   const talk = useTalk();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -293,7 +293,7 @@ function Payout({ s, me, balance, reload }: { s: Squad; me: SquadMember; balance
   };
   return (
     <>
-      <button className="btn lg" disabled={busy || balance <= 0n} onClick={() => void withdraw()}>
+      <button className={quiet ? "btn ghost" : "btn lg"} disabled={busy || balance <= 0n} onClick={() => void withdraw()}>
         {busy && <span className="spinner" />} Withdraw all test XLM
       </button>
       {error && <ErrorBox error={error} />}
