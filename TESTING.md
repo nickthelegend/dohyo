@@ -67,11 +67,11 @@ Ours, Dec 30. Both payouts landed. In the ADA bout another keeper paid before th
 | XLM vs ADA | `5fc5b0cc` | `9133082e` | `7bc09613` | `f9bf78c2` | ADA |
 | XLM vs ETH | `a1677924` | `cde52d3e` | `6ba365eb` | `ed534362` | XLM |
 
-**In Chrome.** The guest check passed on Dec 30 with the page and server local: 390 px, a reload, two paid fights with one test key, no WebAuthn prompt before payment, the direct Stellar checks and saving into a passkey account. To run it yourself you need the house and keeper ready. The fight test needs a live Clash underway. It checks the contract as the throw begins.
+**In Chrome.** The guest check passed on Dec 30 with the page and server local: 390 px, a reload, two paid fights with one test key, no WebAuthn prompt before payment, the direct Stellar checks and saving into a passkey account. To run it yourself you need the house and keeper ready. The fight test needs a live Clash underway and the development page (`DOHYO_WEB_PORT=5196 VITE_DOHYO_SERVER=http://localhost:5190/api pnpm dev`). It checks the contract as the throw begins. It passed on Dec 30 with Clash 2887, on a phone and a computer screen.
 
 ```sh
 DOHYO_SCRIPT_KEYS="$(mktemp -d /private/tmp/dohyo-browser.XXXXXX)" DOHYO_WEB=http://localhost:5190 pnpm exec tsx e2e/one-tap.ts /private/tmp/dohyo-one-tap
-DOHYO_WEB=http://localhost:5190 pnpm exec tsx e2e/fight.ts /private/tmp/dohyo-fight --size=phone,desk --stay=420
+DOHYO_WEB=http://localhost:5196 pnpm exec tsx e2e/fight.ts /private/tmp/dohyo-fight --size=phone,desk --stay=420
 ```
 
 ## What a bell's price is
