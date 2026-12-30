@@ -25,7 +25,7 @@ try {
   const withBots = page.locator(".pennant", { has: page.locator(".chip-tag", { hasText: /bots/i }) });
   // Six squads hang there at first, and people's come before the ones with bots.
   await page.locator(".pennant").first().waitFor({ timeout: 60_000 });
-  const all = page.getByRole("button", { name: "All", exact: true });
+  const all = page.getByRole("button", { name: "All squads", exact: true });
   if (await all.isVisible()) await all.click();
   await withBots.first().waitFor({ timeout: 60_000 });
   const squads = await withBots.evaluateAll((all) => all.slice(0, 3).map((a) => a.getAttribute("href")!));
@@ -33,6 +33,12 @@ try {
     await page.goto(`${WEB}${href}/vault`);
     await page.locator(".key .chip-tag.house").first().waitFor({ timeout: 60_000 });
     await page.waitForTimeout(4000);
+    // A visitor's squad page has the list behind a button.
+    if (!(await page.locator(".lobby li:visible").count())) {
+      await page.getByRole("button", { name: "Members", exact: true }).click();
+      await page.locator(".lobby li:visible").first().waitFor({ timeout: 10_000 });
+      await page.waitForTimeout(700);
+    }
     const { bots, bare } = await page.evaluate<{ bots: string[]; bare: string[] }>(`(() => {
       const name = (e) => e.querySelector("b").firstChild.textContent.trim();
       const bots = [...document.querySelectorAll(".key")].filter((k) => k.querySelector(".chip-tag.house")).map(name);
