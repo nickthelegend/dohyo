@@ -96,6 +96,8 @@ describe("a squad's vote under attack", () => {
       ["another key for the vault", vote(by(VAULT, inv(args(VAULT, "add_signer", [xdr.ScVal.scvU32(0), xdr.ScVal.scvVoid()]))))],
       ["another contract", vote(by(VAULT, inv(args(CY, "open", [at(VAULT)]))))],
       ["XLM that isn't the vault's", vote(by(VAULT, inv(transfer(CY, 5, ADA))))],
+      ["a transfer with a non-address recipient", vote(by(VAULT, inv(args(TESTNET.xlm, "transfer", [at(VAULT), xdr.ScVal.scvString(ADA), xlm(5)]))))],
+      ["a transfer for a negative amount", vote(by(VAULT, inv(transfer(ADA, -1))))],
       ["a call by another account", vote(by(BO, inv(transfer(CY, 5, BO))))],
       ["a fight for somebody else", vote(by(VAULT, inv(fight(CY), [stake])))],
       ["a fight that pays somebody on the side", vote(by(VAULT, inv(fight(VAULT), [stake, inv(transfer(CY, 50))])))],
@@ -279,9 +281,49 @@ describe("a house bot in the squad", () => {
 
   it("lets somebody alone with two bots have their XLM back", async () => {
     of = squad(PEOPLE[0], BOT, BOT2);
-    const v = await inbox.propose("1", ADA, PAYMENT);
+    const v = await inbox.propose("1", ADA, vote(by(VAULT, inv(transfer(ADA, 5)))));
     await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).resolves.toMatchObject({ status: "submitted", signers: [ADA, BOT[0]] });
     expect([botFollows("fight", [], [], false), botFollows("payment", [ADA], [], false), botFollows("payment", [ADA, BO, CY], [ADA], false), botFollows("fight", [ADA, BO], [ADA], true)]).toEqual([false, false, false, false]);
+  });
+
+  it("refuses a fight even if the vote was waiting before the change", async () => {
+    const v = await inbox.propose("1", ADA, FIGHT);
+    of = squad(PEOPLE[0], BOT, BOT2);
+    await expect(inbox.propose("1", ADA, FIGHT)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    untouched(v);
+    expect(sent).toEqual([]);
+  });
+
+  it("refuses a stranger, a bot, another destination and another proposer's old payment", async () => {
+    const back = vote(by(VAULT, inv(transfer(ADA, 5))));
+    const old = await inbox.propose("1", BO, back);
+    const away = await inbox.propose("1", ADA, PAYMENT);
+    of = squad(PEOPLE[0], BOT, BOT2);
+    for (const who of [MALLORY, BOT[0]]) await expect(inbox.propose("1", who, back)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.propose("1", ADA, PAYMENT)).rejects.toEqual(code("NOT_ALLOWED"));
+    const mine = await inbox.propose("1", ADA, back);
+    await expect(inbox.sign("1", mine.id, MALLORY, await passkey(mine, keys.ada), "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.sign("1", mine.id, ADA, await rubbish(mine, keys.ada), "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    await expect(open({ accepts: async () => false }).sign("1", mine.id, ADA, await passkey(mine, keys.ada), "ip")).rejects.toEqual(code("BAD_SIGNATURE"));
+    for (const v of [old, away]) await expect(inbox.sign("1", v.id, ADA, await passkey(v, keys.ada), "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    [old, away, mine].forEach(untouched);
+    expect(sent).toEqual([]);
+  });
+
+  it("requires a passkey even for a valid plain seat signature", async () => {
+    const key = Keypair.random();
+    of = squad([ADA, seatKey(key.rawPublicKey())], BOT, BOT2);
+    const v = await inbox.propose("1", ADA, vote(by(VAULT, inv(transfer(ADA, 1)))));
+    await expect(inbox.sign("1", v.id, ADA, await signWithKey(v, key), "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    untouched(v);
+    expect(sent).toEqual([]);
+  });
+
+  it("counts a bot from another server when deciding whether a vault can fight", async () => {
+    of = { ...squad(PEOPLE[0], PEOPLE[1], BOT), bots: new Set([BO]) };
+    await expect(inbox.propose("1", ADA, FIGHT)).rejects.toEqual(code("NOT_ALLOWED"));
+    await expect(inbox.quick(of, 1n)).resolves.toBe(false);
   });
 
   describe("goes along with one person only for a tenth of the vault a day", () => {
@@ -354,7 +396,7 @@ describe("a house bot in the squad", () => {
 
     it("not for somebody alone, or a squad without a bot, and never by guessing what a vault holds", async () => {
       of = squad(PEOPLE[0], BOT, BOT2);
-      await expect(ada(await fight(100n * XLM))).resolves.toMatchObject(alone);
+      await expect(fight(100n * XLM)).rejects.toEqual(code("NOT_ALLOWED"));
       of = squad(...PEOPLE);
       expect((await fight(100n * XLM)).needsTwo).toBeUndefined();
       of = squad(PEOPLE[0], PEOPLE[1], BOT);
@@ -365,7 +407,7 @@ describe("a house bot in the squad", () => {
     });
 
     it("and tells the pairing how long a squad needs to sign", async () => {
-      expect([await inbox.quick(of, 10n * XLM), await inbox.quick(of, 10n * XLM + 1n), await inbox.quick(squad(...PEOPLE), 1n), await inbox.quick(squad(PEOPLE[0], BOT, BOT2), 100n * XLM)]).toEqual([true, false, false, true]);
+      expect([await inbox.quick(of, 10n * XLM), await inbox.quick(of, 10n * XLM + 1n), await inbox.quick(squad(...PEOPLE), 1n), await inbox.quick(squad(PEOPLE[0], BOT, BOT2), 100n * XLM)]).toEqual([true, false, false, false]);
     });
   });
 });

@@ -6,9 +6,10 @@
  * here can move it. But a bot signs on what this file says, and people see who has signed, so a signature counts only
  * once it has been checked: made for this very call, by a key that sits in the vault.
  */
-import { Account, Address, Keypair, Operation, TransactionBuilder, nativeToScVal, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Account, Address, Keypair, Operation, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, parseSignerScVal, signAuthEntryWithSigners, signerToScVal, type AuthDigestSigner } from "smart-account-kit";
 import { Agon, TESTNET, accountDigest, accountSignatures, botLimit, credentialAddress, gameAt, holdsKey, patient, ruleIdsFor, server as testnet, signedDigest } from "@dohyo/sdk";
+import { squadBots } from "./squad-bots.ts";
 import type { Proposal } from "./store.ts";
 import { refuse } from "./social/errors.ts";
 
@@ -21,8 +22,14 @@ export interface VaultSquad {
   name: string;
   vault: string;
   members: string[];
+  /** Seats declared by this or earlier servers, including a bot key listed under another address. */
+  bots?: Set<string>;
   /** Whose key is whose, by the key as the vault names it (base64 XDR). */
   keys: Map<string, string>;
+}
+
+export function peopleIn(squad: VaultSquad, local: (address: string) => boolean) {
+  return squad.members.filter((a) => !local(a) && !squad.bots?.has(a));
 }
 
 /** The key of a seat, as the vault the contract deployed names it. */
@@ -31,10 +38,15 @@ export const seatKey = (key: Uint8Array): string =>
 
 const reads = new Agon();
 export async function findSquad(id: string): Promise<VaultSquad | null> {
-  if (!/^\d{1,9}$/.test(id)) return null;
+  if (!/^[1-9]\d{0,8}$/.test(id)) return null;
   try {
     const s = await reads.squads.get(BigInt(id));
-    return { id, name: s.name, vault: s.vault ?? "", members: s.members.map((m) => m.address), keys: new Map(s.members.map((m) => [seatKey(m.key), m.address])) };
+    return {
+      id, name: s.name, vault: s.vault ?? "",
+      members: s.members.map((m) => m.address),
+      bots: new Set((await squadBots(s.members, reads.season)).map((m) => m.address)),
+      keys: new Map(s.members.map((m) => [seatKey(m.key), m.address])),
+    };
   } catch (e) {
     if (/NoSuchSquad/.test((e as Error).message)) return null;
     throw e;
@@ -69,7 +81,11 @@ export function voteKind(func: string, entry: xdr.SorobanAuthorizationEntry, vau
     const f = xdr.HostFunction.fromXDR(func, "base64");
     if (credentialAddress(entry) !== vault || !root || f.type !== "hostFunctionTypeInvokeContract" || f.invokeContract.toXDR("base64") !== root.xdr) return null;
     const under = entry.rootInvocation.subInvocations.map(read);
-    if (root.contract === TESTNET.xlm && root.fn === "transfer") return root.args[0] === vault && !under.length ? "payment" : null;
+    if (root.contract === TESTNET.xlm && root.fn === "transfer") {
+      const [from, to, amount] = f.invokeContract.args;
+      const payment = root.args.length === 3 && from.type === "scvAddress" && to.type === "scvAddress" && amount.type === "scvI128";
+      return payment && root.args[0] === vault && typeof root.args[2] === "bigint" && root.args[2] > 0n && !under.length ? "payment" : null;
+    }
     const [stake] = under;
     if (gameAt(root.contract)?.game !== "clash" || !((root.fn === "open" && root.args[0] === vault) || (root.fn === "join" && root.args[1] === vault))) return null;
     // The stake goes to the Clash contract, and nothing else goes with it.
@@ -92,10 +108,21 @@ export function stakeOf(entry: xdr.SorobanAuthorizationEntry): bigint | null {
   return pays ? (pays.args[2] as bigint) : null;
 }
 
-/** Whether a house bot may add its key to what people have signed. A payment and a big stake want two people, where the squad has two. */
+/** For a verified payment, the exact Stellar destination in the signed invocation. */
+export function paysSeat(entry: xdr.SorobanAuthorizationEntry, who: string): boolean {
+  const f = entry.rootInvocation.function;
+  return f.type === "sorobanAuthorizedFunctionTypeContractFn" && f.contractFn.args[1]?.toXDR("base64") === new Address(who).toScVal().toXDR("base64");
+}
+
+/** The vault's signer, not the request body, determines whether this was a passkey. */
+export function isPasskey(signer: string): boolean {
+  const key = parseSignerScVal(xdr.ScVal.fromXDR(signer, "base64"));
+  return key.tag === "External" && key.values[0] === TESTNET.oz.webauthnVerifier;
+}
+
+/** A regular squad's bot can help one person with a small fight. Old payouts have a separate check. */
 export function botFollows(kind: VoteKind, people: string[], signed: string[], big: boolean): boolean {
-  const n = people.filter((a) => signed.includes(a)).length;
-  return n >= (kind === "payment" || big ? Math.min(people.length, THRESHOLD) : 1) && n > 0;
+  return people.length >= THRESHOLD && kind === "fight" && !big && people.some((a) => signed.includes(a));
 }
 /** Why a stake is too big for one person and a bot, or undefined if it isn't. `spent`: what bots followed in the last 24 hours. */
 export function tooBig(stake: bigint, held: bigint, spent: bigint): string | undefined {

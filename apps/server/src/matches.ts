@@ -8,7 +8,7 @@
  */
 import { Agon, JOIN_LEAD, closesAt, market, nextBoundary, returnOf, stroopsToXlm, vaultCall, xlmBalance, type Side, type Tx } from "@dohyo/sdk";
 import { refuse } from "./social/errors.ts";
-import type { VaultSquad } from "./squads.ts";
+import { THRESHOLD, peopleIn, type VaultSquad } from "./squads.ts";
 import type { Proposal, Vote } from "./store.ts";
 
 /** The stakes a squad can wait for. A short list, so two squads find each other. */
@@ -93,6 +93,7 @@ export class Matches {
   }
 
   async wait(squad: VaultSquad, by: string, symbol: string, up: boolean, stake: number) {
+    if (peopleIn(squad, this.isHouse).length < THRESHOLD) refuse("NOT_ALLOWED", "This old squad can pay out but cannot fight.");
     if (!STAKES.includes(stake)) refuse("BAD_INPUT", `Pick a stake of ${STAKES.join(", ")} XLM.`);
     if (this.current(squad.id)) refuse("BAD_INPUT", "Your squad already has a rival.");
     const ties = this.still(symbol, null, 1);

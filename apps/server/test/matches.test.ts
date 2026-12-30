@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { market } from "@dohyo/sdk";
-import { fits, nextPair, type Waiting } from "../src/matches.ts";
+import { Matches, fits, nextPair, type Waiting } from "../src/matches.ts";
 
 const isHouse = (a: string) => a.startsWith("bot");
 const squad = (id: string, symbol: string, up: boolean, over: Partial<Waiting> & { members?: string[] } = {}): Waiting => ({
-  squad: { id, name: id, vault: `vault-${id}`, members: over.members ?? [`${id}-1`, "bot-1", "bot-2"], keys: new Map() },
+  squad: { id, name: id, vault: `vault-${id}`, members: over.members ?? [`${id}-1`, `${id}-2`, "bot-1"], keys: new Map() },
   side: { market: { feed: market(symbol).feed, symbol }, up },
   by: `${id}-1`,
   stake: 2,
@@ -14,9 +14,16 @@ const squad = (id: string, symbol: string, up: boolean, over: Partial<Waiting> &
 });
 
 describe("squad against squad", () => {
-  it("pairs two squads with the same stake and different calls, even with the same house bots", () => {
+  it("pairs two squads with the same stake and different calls, even with the same house bot", () => {
     expect(fits(squad("a", "ETH", true), squad("b", "BTC", true), isHouse)).toBe(true);
     expect(fits(squad("a", "ETH", true), squad("b", "ETH", false), isHouse)).toBe(true);
+  });
+
+  it("refuses an old squad before queuing a rival or preparing a vote", async () => {
+    const matches = new Matches(isHouse, async () => { throw new Error("Unexpected vote."); }, () => {}, async () => false, () => null);
+    const old = squad("old", "ETH", true, { members: ["person", "bot-1", "bot-2"] });
+    await expect(matches.wait(old.squad, "person", "ETH", true, 2)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    expect(matches.list()).toEqual([]);
   });
 
   it("never pairs another stake, the same call, one squad with itself, or a person with themselves", () => {

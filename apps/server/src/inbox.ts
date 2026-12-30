@@ -8,11 +8,12 @@ import { OUTDATED, outdated } from "./bells.ts";
 import type { RelayResult } from "./relay.ts";
 import { refuse } from "./social/errors.ts";
 import { botSpent } from "@dohyo/sdk";
-import { THRESHOLD, WRONG, addedSignature, botFollows, rulesOf, signWithKey, stakeOf, tooBig, unsigned, voteKind, withSignature, type VaultSquad } from "./squads.ts";
+import { THRESHOLD, WRONG, addedSignature, botFollows, isPasskey, paysSeat, peopleIn, rulesOf, signWithKey, stakeOf, tooBig, unsigned, voteKind, withSignature, type VaultSquad } from "./squads.ts";
 import type { Proposal, Store, Vote } from "./store.ts";
 
 /** How long a vote's signatures are good for, in ledgers of 5 seconds: an hour. Afterwards the network refuses them. */
 const OPEN_FOR = 720;
+const PAYOUT_ONLY = "Two of our bots: old squad. Use your passkey to pay your seat wallet.";
 const TOO_OLD = "A vote's signatures are good for an hour, and that is over. Propose it again.";
 
 export interface InboxSetup {
@@ -61,7 +62,7 @@ export class Inbox {
   /** The squad somebody acts for. Refuses everybody without a seat. */
   async squadOf(id: string, who: string): Promise<VaultSquad> {
     const s = (await this.ask(() => this.o.squad(id))) ?? refuse("NOT_FOUND", `There is no squad #${id}.`);
-    if (!s.members.includes(who)) refuse("NOT_ALLOWED", "Only this squad's three keyholders can do that.");
+    if (!this.people(s).includes(who)) refuse("NOT_ALLOWED", "Only this squad's three keyholders can do that.");
     if (!s.vault) refuse("NOT_ALLOWED", "This squad has no vault yet. It opens with the third seat.");
     return s;
   }
@@ -75,21 +76,28 @@ export class Inbox {
   }
 
   private people(squad: VaultSquad): string[] {
-    return squad.members.filter((a) => !this.o.isHouse(a));
+    return peopleIn(squad, this.o.isHouse);
+  }
+  /** Check both at proposal and at signing, including votes saved before the one-bot limit. */
+  private payoutOnly(squad: VaultSquad, who: string, kind: string | null, entry: xdr.SorobanAuthorizationEntry): boolean {
+    const people = this.people(squad);
+    if (people.length >= THRESHOLD) return false;
+    if (people.length !== 1 || people[0] !== who || kind !== "payment" || !paysSeat(entry, who)) refuse("NOT_ALLOWED", PAYOUT_ONLY);
+    if (!this.o.bot(squad.members)) refuse("NOT_ALLOWED", "Open this squad on the server that seated its bots.");
+    return true;
   }
   /**
    * Why a bot in this squad leaves a stake to two people. It reads the vault from testnet, and what the bots followed
    * today only when it is called: between that and noting the next one nothing else may run.
    */
   private async limit(squad: VaultSquad): Promise<(stake: bigint) => string | undefined> {
-    // Without a bot there is nothing to limit, and somebody alone in a squad risks only their own.
-    if (!this.o.bot(squad.members) || this.people(squad).length < THRESHOLD) return () => undefined;
+    if (!this.o.bot(squad.members)) return () => undefined;
     const held = await this.o.balance(squad.vault);
     return (stake) => tooBig(stake, held, botSpent(this.all().filter((v) => v.squad === squad.id)));
   }
   /** Whether a bot would sign for this stake after one person. */
   async quick(squad: VaultSquad, stake: bigint): Promise<boolean> {
-    return !!this.o.bot(squad.members) && !(await this.limit(squad))(stake);
+    return this.people(squad).length >= THRESHOLD && !!this.o.bot(squad.members) && !(await this.limit(squad))(stake);
   }
 
   /** A member puts a call by the vault to the vote. Only the calls this app makes: a fight, or XLM for somebody. */
@@ -107,6 +115,7 @@ export class Inbox {
     }
     const kind = voteKind(String(vote.func), entry, squad.vault);
     if (vote.otherAuth?.length || !kind) refuse("BAD_INPUT", "A squad can vote here on fights and on sending XLM from its vault. This is something else.");
+    this.payoutOnly(squad, who, kind, entry);
     const func = xdr.HostFunction.fromXDR(String(vote.func), "base64");
     if (outdated(func)) refuse("BAD_INPUT", OUTDATED);
     const ties = kind === "fight" ? await this.ask(() => this.o.still(func)) : null;
@@ -159,6 +168,8 @@ export class Inbox {
       if (!(await this.ask(() => this.o.accepts(squad.vault, signer, digest, signature)))) refuse("BAD_SIGNATURE", WRONG);
       const entry = xdr.SorobanAuthorizationEntry.fromXDR(v.auth, "base64");
       const kind = voteKind(v.func, entry, squad.vault);
+      const payout = this.payoutOnly(squad, who, kind, entry);
+      if (payout && (v.createdBy !== who || !isPasskey(signer))) refuse("NOT_ALLOWED", PAYOUT_ONLY);
       const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
       open(); // the bell may have ended it meanwhile
       v.auth = await withSignature(v, signer, signature);
@@ -167,7 +178,7 @@ export class Inbox {
       const bot = v.signers.length < THRESHOLD ? this.o.bot(squad.members) : undefined;
       const stake = kind === "fight" ? stakeOf(entry)! : 0n;
       v.needsTwo = big?.(stake);
-      if (bot && kind && botFollows(kind, this.people(squad), v.signers, !!v.needsTwo)) {
+      if (bot && kind && (payout || botFollows(kind, this.people(squad), v.signers, !!v.needsTwo))) {
         // Counted and saved before it signs: what a bot has signed can be sent by anybody who sees it.
         if (kind === "fight") v.followed = { at: Date.now(), stake: String(stake) };
         this.o.store.save();
