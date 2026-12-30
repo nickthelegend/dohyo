@@ -14,6 +14,7 @@ import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
 import { Agon, returnOf, statusOf, xlmBalance } from "../packages/sdk/src/index.ts";
 import { fillAlone } from "./squad-seats.ts";
+import { noteScriptAccount } from "../scripts/lib.ts";
 import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
@@ -93,6 +94,7 @@ try {
   // A desk opens the vault beside the squad's channels. A phone shows the channels first, and the seats are one tap further.
   if (width < 900) await page.getByRole("link", { name: "Fill the seats" }).click();
   const squad = await fillAlone(page);
+  noteScriptAccount(squad.second, "pnpm test:browser");
   done(`squad #${squad.id} opened with one bot and the founder’s second key`);
   await page.getByRole("button", { name: "Fund vault" }).click();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
