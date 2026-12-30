@@ -1,7 +1,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
-import { cursorLedger, inviteMessage, squadBot } from "../../src/index.js";
+import { cursorLedger, inviteMessage, secondKeyName, secondKeySeat, squadBot } from "../../src/index.js";
 
 const who = "GCHMOAP5XFJUMN5YWDLAOHIWPMBYWPYDAZWRJJIFCD2IFGC7AH6FSE77";
 const REG = "CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2";
@@ -26,4 +26,22 @@ test("each squad gets a stable choice of house bot and leaves the rival free", (
   const bots = ["Iwao", "Kashi", "Sugi"];
   expect([2n, 3n, 2n].map((id) => squadBot(id, bots))).toEqual(["Kashi", "Sugi", "Kashi"]);
   expect(() => squadBot(3n, bots.slice(0, 2))).toThrow("unavailable");
+});
+
+test("a long name keeps its second-key marker within the contract's byte limit", () => {
+  expect(secondKeyName("Ada")).toBe("Ada (second key)");
+  const name = secondKeyName("あいうえおかきくけこ");
+  expect(name).toBe("あいうえおか (second key)");
+  expect(Buffer.byteLength(name)).toBeLessThanOrEqual(32);
+});
+
+test("a plain seat needs the founder's marker and a matching public key", () => {
+  const founder = { address: REG, name: "Ada", key: new Uint8Array(97) };
+  const second = Keypair.random();
+  const seat = { address: second.publicKey(), key: second.rawPublicKey(), name: secondKeyName(founder.name) };
+  const check = (third: typeof seat) => secondKeySeat({ founder: REG, members: [founder, { ...seat, address: who, name: "Bot" }, third] });
+  expect(check(seat)).toBe(seat);
+  expect(check({ ...seat, name: "Friend" })).toBeUndefined();
+  expect(check({ ...seat, name: secondKeyName("Another member") })).toBeUndefined();
+  expect(check({ ...seat, address: who })).toBeUndefined();
 });

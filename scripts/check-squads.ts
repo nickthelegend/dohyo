@@ -1,5 +1,5 @@
 /** Public, read-only testnet check. Squads stores ledger close time, not ledger number. */
-import { Agon, TESTNET, type SquadOnChain } from "../packages/sdk/src/index.ts";
+import { Agon, TESTNET, secondKeySeat, type SquadOnChain } from "../packages/sdk/src/index.ts";
 import { squadBots } from "../apps/server/src/squad-bots.ts";
 
 // Testnet ledger observed on Dec 31 2026 (IST), before changing the seating policy.
@@ -33,10 +33,12 @@ async function check() {
   let old = 0, violations = 0;
   for (const s of all.reverse()) {
     const seats = s.members.filter((m) => bots.has(m)).length;
+    const second = secondKeySeat(s);
+    const label = second && !bots.has(second) ? " | member's second key" : "";
     const violation = seats >= 2 && s.created_at > BigInt(cutoff);
     if (violation) violations++;
     else if (seats >= 2) old++;
-    console.log(`#${s.id} | ${new Date(Number(s.created_at) * 1000).toISOString().slice(0, 19)} | ${seats} | ${JSON.stringify(s.name)}${violation ? "  FAIL" : ""}`);
+    console.log(`#${s.id} | ${new Date(Number(s.created_at) * 1000).toISOString().slice(0, 19)} | ${seats} | ${JSON.stringify(s.name)}${label}${violation ? "  FAIL" : ""}`);
   }
   console.log(`${all.length} squads. Two or more house seats: ${old} at or before the cutoff, ${violations} after.`);
   if (violations) process.exitCode = 1;

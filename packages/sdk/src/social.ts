@@ -447,6 +447,8 @@ export interface MessagePage {
 export type SquadRole = "captain" | "keyholder" | "friend";
 
 export interface SquadBrief {
+  /** Address marked as the founder’s second key, if any. */
+  secondKey?: string;
   id: string;
   name: string;
   /** Pictures chosen by the captain, as ids in the app's own set. Empty until then. */
