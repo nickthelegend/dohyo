@@ -3,7 +3,7 @@
  * what has been decided, and it shows it once in fourteen seconds, as a fight.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { DEPLOYMENT, QUICKNET, QUICK_COINS, RESOLUTION, priceToNumber, statusOf, stroopsToXlm, txUrl, type QuickBout } from "@dohyo/sdk";
 import { large } from "../art";
 import { pairOf } from "../fighters";
@@ -20,7 +20,7 @@ import { usePicture } from "../lib/names";
 import { useQuote } from "../lib/prices";
 import { asFight, foughtAt, quickPull, quickRace, quickWay, sceneOf } from "../lib/quick";
 import { api } from "../lib/server";
-import { FOR_FRIEND, GIVES_UP, hasSeen, noteSeen, useDrawnMinutes, useFinish, useOpenQuick, usePayment, useQuickBout, xlmOf, type Missing } from "../lib/useQuick";
+import { quickPath, FOR_FRIEND, GIVES_UP, hasSeen, noteSeen, useDrawnMinutes, useFinish, useOpenQuick, usePayment, useQuickBout, xlmOf, type Missing } from "../lib/useQuick";
 import { useWallet } from "../lib/wallet";
 import { ContractLink, ErrorBox, Loading, bare, nameOf, useHouse, useNames } from "../components/common";
 import { CoinChips } from "../components/Desk";
@@ -73,7 +73,7 @@ function Bout({ b, reload }: { b: QuickBout; reload: () => void }) {
   const still = useMedia("(prefers-reduced-motion: reduce)");
   const st = statusOf(b.status);
   const over = st === "Won" || st === "Even";
-  const saved = b.n === 1 && w.activity.some((x) => x.quickOpener === b.a);
+  const saved = w.activity.some((x) => x.quickOpener === b.a);
   const you = w.guest === b.a || saved ? b.a : w.address;
   const yours = !!you && (you === b.a || you === b.b);
   const friend = q.has(FOR_FRIEND);
@@ -315,16 +315,22 @@ function Again({ b, you }: { b: QuickBout; you: string | null }) {
   const w = useWallet();
   const act = useAct();
   const open = useOpenQuick();
+  const nav = useNavigate();
   const yours = !!you && (you === b.a || you === b.b);
   if (w.guest === b.a)
     return (
-      <button className="btn lg save-quick" disabled={!!w.busy || w.restoring} onClick={() => void w.saveGuest().catch(w.report)}>
-        {w.busy && <span className="spinner" />}
-        <span className="two">
-          {w.address ? "Save to my account" : "Save it with a passkey"}
-          <i className="pays">Move available test XLM</i>
-        </span>
-      </button>
+      <>
+        <button className="btn lg" disabled={!!w.busy || w.restoring} onClick={() => void w.guestFight(b.a_coin, Number(b.stake) / 1e7).then((next) => nav(quickPath(next)), w.report)}>
+          Again
+        </button>
+        <button className="btn ghost save-quick" disabled={!!w.busy || w.restoring} onClick={() => void w.saveGuest().catch(w.report)}>
+          {w.busy && <span className="spinner" />}
+          <span className="two">
+            {w.address ? "Save to my account" : "Save it with a passkey"}
+            <i className="pays">Move available test XLM</i>
+          </span>
+        </button>
+      </>
     );
   if (!yours)
     return (

@@ -37,7 +37,7 @@ export function useMyQuick() {
     if (!me || !hasQuick()) return null;
     const n = await agon.quick.opened(me);
     const own = n ? await agon.quick.get(me, n) : null;
-    if (own && (me === w.guest || ["Open", "Matched"].includes(statusOf(own.status)))) return own;
+    if (own && ["Open", "Matched"].includes(statusOf(own.status))) return own;
     const joined = await api.quick().then((l) => l.running?.find((b) => b.b === me), () => undefined);
     return joined ? fromWire(joined) : null;
   }, [me, w.activity.length], 10_000);

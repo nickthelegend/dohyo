@@ -193,11 +193,11 @@ describe("one-tap Quick sponsorship", () => {
     }
     expect(submit).not.toHaveBeenCalled();
   });
-  it("shares twelve openings per rolling day per /64 across both routes and leaves take-back available", async () => {
+  it("shares thirty openings per rolling day per /64 across both routes and leaves take-back available", async () => {
     const { relay, submit } = setup();
     const time = vi.spyOn(Date, "now").mockReturnValue(1000);
     try {
-      for (let i = 0; i < 12; ++i) expect((await relay.handle(call(), ip, true)).success).toBe(true);
+      for (let i = 0; i < 30; ++i) expect((await relay.handle(call(), ip, true)).success).toBe(true);
       const same = visitorOf("2001:db8:0:11::99");
       time.mockReturnValue(86_400_999);
       for (const guest of [true, false]) expect((await relay.handle(call(), same, guest)).code).toBe("VISITOR_LIMIT");
@@ -205,7 +205,7 @@ describe("one-tap Quick sponsorship", () => {
       expect((await relay.handle(call(), "192.0.2.1", true)).success).toBe(true);
       time.mockReturnValue(86_401_000);
       expect((await relay.handle(call(), same, true)).success).toBe(true);
-      expect(submit).toHaveBeenCalledTimes(15);
+      expect(submit).toHaveBeenCalledTimes(33);
     } finally {
       time.mockRestore();
     }

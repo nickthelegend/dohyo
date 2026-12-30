@@ -107,7 +107,7 @@ export class Relay {
   /** True while the relay is getting itself more test XLM, so the app can say so. */
   toppingUp = false;
   readonly allowance = new Allowance();
-  private readonly guestOpens = new Allowance(12n);
+  private readonly guestOpens = new Allowance(30n);
   private readonly welcomed = new Set<string>();
   private queue: Promise<unknown> = Promise.resolve();
   private readonly waiting = new Map<string, number>();

@@ -57,6 +57,14 @@ try {
   await fits();
   await page.screenshot({ path: `${out}/guest-paid.png` });
   await verify();
+  // The same key fights again, still without a prompt.
+  await page.getByRole("button", { name: "Again", exact: true }).click();
+  await page.waitForURL(new RegExp(`/quick/${guest}/2$`), { timeout: 120_000 });
+  await save.waitFor({ timeout: 150_000 });
+  assert.equal(prompts, 0);
+  assert(checkBout(await readBout(`${guest}:2`)).ok);
+  await fits();
+  await page.screenshot({ path: `${out}/guest-again.png` });
   await save.click();
   await page.waitForFunction(() => !sessionStorage.getItem("dohyo:quick:test-key"), undefined, { timeout: 180_000 });
   assert(account && (await xlmBalance(account)) > 0n);
