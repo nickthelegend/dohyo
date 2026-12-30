@@ -160,9 +160,10 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const on = tabOf(pathname);
   const waiting = useWaiting();
-  // Squads and chats bring their own columns, and a small laptop has no room: the names go under the icons there.
+  // A squad and a chat bring their own columns once you have an account, and a small laptop has no room: the names go under the icons there.
   const small = useMedia("(max-width: 1179px)");
-  const rail = small || /^\/((play\/)?squads|chats)/.test(pathname);
+  const { address } = useWallet();
+  const rail = small || (!!address && /^\/(squads|chats)/.test(pathname));
   return (
     <aside className={`sidebar ${rail ? "rail" : ""}`} aria-label="Sidebar">
       <Wordmark height={rail ? 14 : 28} />

@@ -49,7 +49,7 @@ async function main() {
     const [mine, theirs] = await Promise.all([squad(kai, CALLS), squad(ivy, LONG)]);
 
     await kai.page.goto(`${WEB}/squads/${theirs}`);
-    await kai.page.getByRole("button", { name: "Call out" }).first().click({ timeout: 60_000 }).catch((e) => fail(kai, "no call-out button", e));
+    await kai.page.getByRole("button", { name: "Fight this squad" }).first().click({ timeout: 60_000 }).catch((e) => fail(kai, "no call-out button", e));
     const sheet = kai.page.locator(".sheet");
     await sheet.getByRole("button", { name: `${STAKE} XLM each`, exact: true }).click({ timeout: 20_000 }).catch((e) => fail(kai, "picking a stake", e));
     await kai.page.screenshot({ path: `${out}/callout-sheet.jpg`, type: "jpeg", quality: 85 });

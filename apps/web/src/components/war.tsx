@@ -47,15 +47,15 @@ export function CallOutButton({ rival, className }: { rival: Squad; className: s
   if (!mine.length)
     return (
       <Link className={className} to={`/play/clash?against=${rival.vault}`}>
-        Call out
+        Fight this squad
       </Link>
     );
   return (
     <>
       <button className={className} onClick={() => setOpen(true)}>
-        Call out
+        Fight this squad
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Call out ${rival.name}`}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Fight ${rival.name}`}>
         <CallOut mine={mine} rival={rival} />
       </Sheet>
     </>

@@ -3,8 +3,9 @@
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
  * inbox that passes a half-signed fight between members is off chain, and the vault checks every signature itself.
  */
-import { ART, CAST, large, pic } from "../art";
-import { useEffect, useState } from "react";
+import { ART, CAST, pairOf } from "../art";
+import { usePicture } from "../lib/names";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { botLeft, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
@@ -16,7 +17,7 @@ import { useOffer } from "../lib/prices";
 import { setSquadMatch, squadMatch } from "../lib/social-client";
 import { clock, usePoll, useNow } from "../lib/hooks";
 import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
-import { Avatar, Empty, Money, Seg } from "../components/ui";
+import { Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -28,7 +29,16 @@ import { scriptedKind } from "../lib/demo";
 import { m, reveal } from "../components/motion";
 
 /** `back`: where the arrow leads, or nothing when the squad's own list stands beside it. */
-export default function SquadVault({ back }: { back?: string }) {
+export interface Visit {
+  /** The squad's crest. */
+  crest: ReactNode;
+  level?: number;
+  /** What somebody who isn't in it can do here. */
+  acts: ReactNode;
+  onPeople: () => void;
+}
+/** `visit` is there for somebody who isn't in the squad: they get the whole page, without its channels. */
+export default function SquadVault({ back, visit }: { back?: string; visit?: Visit }) {
   const { id = "" } = useParams();
   const w = useWallet();
   const [invite] = useState(() => inviteFor(id));
@@ -43,10 +53,17 @@ export default function SquadVault({ back }: { back?: string }) {
       </div>
     );
   if (!sq.data) return <Loading label="Loading squad" />;
-  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} back={back} />;
+  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} back={back} visit={visit} />;
 }
 
-function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | null; reload: () => void; back?: string }) {
+/** One of the three, as the wrestler they are everywhere else. */
+function Man({ who, up }: { who: string; up: boolean }) {
+  const picture = usePicture(who);
+  const man = pairOf(who, null, { a: picture }).a;
+  return <img className="key-man" src={(up && man.win) || man.ready} alt="" />;
+}
+
+function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: string | null; reload: () => void; back?: string; visit?: Visit }) {
   const w = useWallet();
   const now = useNow();
   const { hash } = useLocation();
@@ -72,38 +89,58 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
   }, [hash, s.vault, member, nav, w.restoring]);
   return (
     <div className="screen squad">
-      <Bar back={back} title={back ? s.name : "The vault"} />
-      <section className="keys">
-        <img className="keys-art" {...(s.vault ? pic("escrow") : large("cheer"))} />
-        <div className="keys-in">
-          <div className="keys-row">
-            {[0, 1, 2].map((i) => {
-              const x = s.members[i];
-              const signed = !!x && current?.status === "collecting" && current.signers.includes(x.address);
-              return x ? (
-                <m.div key={x.address} {...reveal(i)} className={`key ${x.address === w.address ? "you" : ""} ${signed ? "signed" : ""}`}>
-                  <Avatar address={x.address} size={120} />
-                  <b className="lines-1">{x.address === w.address ? "You" : x.name || "Fighter"}</b>
-                  {signed ? <span className="chip-tag gold">Signed</span> : <KindTag a={x.address} />}
-                </m.div>
-              ) : (
-                <div key={i} className="key empty">
-                  <span className="seat" />
-                  <b>Open seat</b>
-                </div>
-              );
-            })}
-          </div>
-          {s.vault ? (
-            <>
-              <div className="squad-money">{rec.data ? <Money stroops={rec.data.balance} size={120} /> : rec.error ? <span>Vault unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 300, height: 120 }} />}</div>
-              <p className="keys-k">{st && st.fights > 0 ? `${st.wins} won, ${st.losses} lost` : "Any two keys move it"}</p>
-            </>
-          ) : (
-            <Fill s={s} member={!!member} invite={invite} reload={reload} />
+      <Bar back={back} title={visit ? "Squad" : back ? s.name : "Vault"} />
+      <section className="keys" aria-label={s.name}>
+        <img className="hall-bg" src={ART.arena} alt="" />
+        <div className="keys-name">
+          {visit && (
+            <h2>
+              {visit.crest} <span className="lines-2">{s.name}</span>
+            </h2>
+          )}
+          {s.vault && (
+            <p className="keys-k num">
+              {visit?.level !== undefined && <b>Level {visit.level}</b>}
+              {st && st.fights > 0 ? `${st.wins} won, ${st.losses} lost` : "No fight yet"}
+            </p>
           )}
         </div>
+        <div className="keys-row">
+          {[0, 1, 2].map((i) => {
+            const x = s.members[i];
+            const signed = !!x && current?.status === "collecting" && current.signers.includes(x.address);
+            return x ? (
+              <m.div key={x.address} {...reveal(i)} className={`key ${x.address === w.address ? "you" : ""} ${signed ? "signed" : ""}`}>
+                <Link to={x.address === w.address ? "/me" : `/u/${x.address}`}>
+                  <span className="key-tag">
+                    <b className="lines-1">{x.address === w.address ? "You" : x.name || "Fighter"}</b>
+                    {signed ? <span className="chip-tag gold">Signed</span> : <KindTag a={x.address} />}
+                  </span>
+                  <Man who={x.address} up={i === 1} />
+                </Link>
+              </m.div>
+            ) : (
+              <div key={i} className="key empty">
+                <span className="key-tag">
+                  <b>Open seat</b>
+                </span>
+                <span className="seat">?</span>
+              </div>
+            );
+          })}
+        </div>
+        {s.vault && (
+          <div className="keys-pot">
+            <img src={ART.escrow} alt="" />
+            <span className="squad-money">{rec.data ? <Money stroops={rec.data.balance} size={34} /> : rec.error ? <span>Vault unavailable</span> : <span className="skel" style={{ display: "inline-block", width: 120, height: 30 }} />}</span>
+          </div>
+        )}
       </section>
+      {!s.vault && (
+        <div className="wrap">
+          <Fill s={s} member={!!member} invite={invite} reload={reload} />
+        </div>
+      )}
 
       {/* On this squad's turn the vote below says it all, and carries the button. */}
       {match.data && !(match.data.pair?.yourTurn && current?.status === "collecting") && <Match s={s} me={member?.address} state={match.data} now={now} reload={match.reload} />}
@@ -120,10 +157,17 @@ function SquadView({ s, invite, reload, back }: { s: Squad; invite: string | nul
             )}
             <Fund s={s} />
           </>
+        ) : visit ? (
+          visit.acts
         ) : s.vault && back ? (
           <CallOutButton rival={s} className="btn lg" />
         ) : null}
         <span className="dock-end">
+          {visit && (
+            <button className="btn ghost" onClick={visit.onPeople}>
+              Members
+            </button>
+          )}
           <button className="btn ghost" onClick={() => setSheet("vault")}>
             On chain
           </button>
@@ -241,6 +285,11 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
             {spin} Join this squad
           </button>
         )}
+        {!invite && (
+          <Link className="btn lg" to="/play/squads">
+            Start your own
+          </Link>
+        )}
       </div>
     );
   return (
@@ -253,7 +302,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
               {copied ? "Invite link copied" : "Copy the invite link"}
             </button>
             {house?.ready && (
-              <button className="btn ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== CAST.rival)))}>
+              <button className="btn lg ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s.id, invite, house.bots.filter((b) => b.name !== CAST.rival)))}>
                 {spin} Seat house bots now
               </button>
             )}

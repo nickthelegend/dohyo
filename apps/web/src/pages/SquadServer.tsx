@@ -127,6 +127,20 @@ export default function SquadServer() {
   // opened the chat here yet can't be told from a stranger, so the channel asks for it first.
   if (slug && slug !== "vault" && ((known && !role && s.standing !== "locked") || (squad?.role && !channel))) return <Navigate to={`/squads/${id}${hash}`} replace />;
   const lobby = <Lobby list={list} squad={squad} captain={role === "captain"} />;
+  // Somebody who isn't in it came to look, or to fight: one page with the three, their pot and one button.
+  if (!role && !w.restoring && s.standing !== "locked" && (known || !w.address))
+    return (
+      <>
+        <SquadVault
+          key={at}
+          back="/play/squads"
+          visit={{ crest: <Crest s={brief} size={56} />, level: squad ? squadLevel(squad.facts).level : undefined, acts: <Actions big s={squad} chain={chain.data} role={role} onInvite={() => undefined} />, onPeople: () => setPeople(true) }}
+        />
+        <Sheet open={people} onClose={() => setPeople(false)} title={name ?? "Squad"}>
+          {lobby}
+        </Sheet>
+      </>
+    );
   return (
     <div className={`srv ${main ? "in" : "home"}`}>
       {(desk || !main) && <Rail on={id} looking={name ? { id, name } : undefined} />}
@@ -217,7 +231,7 @@ function Head({ s, chain, brief, name, role, list, fight }: { /** The clock of y
 }
 
 /** The one thing to do here, by who you are. */
-function Actions({ s, chain, role, onInvite }: { s?: Server; chain?: Squad; role: Server["role"]; onInvite: () => void }) {
+function Actions({ s, chain, role, onInvite, big }: { /** On the page itself, not beside the talk. */ big?: boolean; s?: Server; chain?: Squad; role: Server["role"]; onInvite: () => void }) {
   const w = useWallet();
   const act = useAct();
   const talk = useTalk();
@@ -264,15 +278,16 @@ function Actions({ s, chain, role, onInvite }: { s?: Server; chain?: Squad; role
     );
   // A friend whose chat key ran out looks like a stranger until the passkey says otherwise.
   const locked = st.standing === "locked";
+  const cls = big ? "btn lg" : "btn sm grow";
   const may = s && (s.joining === "open" || code || locked);
   return (
     <div className="srv-acts">
       {may && (
-        <button className="btn sm grow" disabled={!!w.busy} onClick={join}>
+        <button className={`${cls} ${big && chain.vault ? "ghost" : ""}`} disabled={!!w.busy} onClick={join}>
           {code || s.joining === "open" ? "Join the talk" : "Open your chat"}
         </button>
       )}
-      {chain.vault && <CallOutButton rival={chain} className={`btn sm grow ${may ? "ghost" : ""}`} />}
+      {chain.vault && <CallOutButton rival={chain} className={`${cls} ${may && !big ? "ghost" : ""}`} />}
     </div>
   );
 }

@@ -57,7 +57,11 @@ export default function Squads() {
         <img {...pic("vault")} />
         <Bar title="Squads" />
         <div className="vault-in">
-          <h2>Three keys. Two open it.</h2>
+          <h2>
+            Three friends.
+            <br />
+            One pot.
+          </h2>
           {mine.length > 0 && (
             <Link className="btn lg" to={`/squads/${mine[0].id}`}>
               <span className="lines-1">Open {mine[0].name}</span>
@@ -92,8 +96,8 @@ export default function Squads() {
           </div>
           {ranked.length > first.length && (
             <div className="wrap rows-foot">
-              <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-                {every ? "Fewer" : "All"}
+              <button className="btn ghost" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
+                {every ? "Fewer" : "All squads"}
               </button>
             </div>
           )}
@@ -138,7 +142,7 @@ function Pennant({ s, r, level, last, i, you, wants }: { s: Squad; r?: SquadReco
       ) : r ? (
         <>
           <span className="num pn-vault">
-            {stroopsToXlm(r.balance, 1)} <small>XLM</small>
+            {stroopsToXlm(r.balance, r.balance % 10_000_000n ? 1 : 0)} XLM
           </span>
           <span className="pn-sum lines-2">
             {last
@@ -175,10 +179,11 @@ function CreateSquad({ second }: { second: boolean }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (name.trim()) create();
+        else document.getElementById("start")?.focus();
       }}
     >
-      <input className="input" id="start" maxLength={32} placeholder="Iron Lotus" value={name} onChange={(e) => setName(e.target.value)} aria-label="Squad name" />
-      <button className={`btn ${second ? "ghost" : ""} lg`} disabled={!name.trim() || !!w.busy}>
+      <input className="input" id="start" maxLength={32} placeholder="Name your squad" value={name} onChange={(e) => setName(e.target.value)} aria-label="Squad name" />
+      <button className={`btn ${second ? "ghost" : ""} lg`} disabled={!!w.busy}>
         {w.busy ? <span className="spinner" /> : null} Start squad
       </button>
     </form>

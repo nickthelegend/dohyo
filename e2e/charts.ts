@@ -229,7 +229,7 @@ async function members(b: Browser) {
     await check(sam.page, name, "The vault's fight");
     if (rival) {
       await sam.page.goto(`${WEB}/squads/${rival.id}`);
-      await sam.page.getByRole("button", { name: "Call out", exact: true }).first().click({ timeout: 40_000 });
+      await sam.page.getByRole("button", { name: "Fight this squad", exact: true }).first().click({ timeout: 40_000 });
       await check(sam.page, name, "Calling a squad out");
     }
     if (!table) {

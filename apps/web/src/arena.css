@@ -448,13 +448,14 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 }
 
 /* ---------- squads ---------- */
-.vault-scene { position: relative; height: 500px; overflow: hidden; isolation: isolate; }
+.vault-scene { position: relative; height: 496px; overflow: hidden; isolation: isolate; }
 .vault-scene > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 26%; z-index: -1; }
 .vault-scene::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.82), transparent 52%), linear-gradient(transparent 80%, var(--bg)); }
-.vault-in { position: relative; display: grid; gap: 16px; justify-items: start; width: 440px; margin: 96px 28px 0; }
-.vault-in h2 { font-size: 54px; font-weight: 700; letter-spacing: -2px; line-height: 1.05; text-wrap: balance; }
-.vault-in .inline-form { width: 100%; }
-.pennants { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; padding: 0 28px; margin-top: 8px; }
+.vault-in { position: relative; display: grid; gap: 22px; justify-items: start; width: 400px; margin: 76px 28px 0; }
+.vault-in h2 { font-family: var(--display); font-size: 54px; font-weight: 700; letter-spacing: -2.6px; line-height: 1.08; }
+.vault-in .inline-form { width: 100%; max-width: 330px; flex-direction: column; }
+.vault-in .inline-form .input { flex: none; width: 100%; height: 56px; background: rgba(3, 20, 25, 0.86); }
+.pennants { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 14px; padding: 0 28px; margin-top: 8px; }
 .pennant { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 22px 12px 64px; min-height: 304px; background: var(--t-brand-line); clip-path: polygon(0 0, 100% 0, 100% 86%, 50% 100%, 0 86%); transition: background 0.2s; }
 .pennant:hover { background: #125260; }
 .pennant.you { background: var(--brand-deep); }
@@ -463,47 +464,57 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .pennant.you .faces > * { outline-color: var(--brand-deep); }
 .pennant .faces > * + * { margin-left: -14px; }
 .pennant .seat { border-color: var(--muted); background: var(--t-brand-line); }
-.pennant > b { font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
+.pennant > b { font-family: var(--display); font-size: 19px; line-height: 1.2; letter-spacing: -0.4px; margin-top: 8px; }
 .pn-level { font-size: 15px; font-weight: 600; color: var(--brand-soft); margin-top: -4px; }
-.pn-vault { font-size: 38px; font-weight: 700; letter-spacing: -1.4px; line-height: 1; margin-top: 10px; }
+.pn-vault { font-family: var(--display); font-size: 32px; font-weight: 700; letter-spacing: -1.4px; line-height: 1; margin-top: 10px; }
 .pn-vault small { font-size: 16px; font-weight: 600; letter-spacing: 0; }
 .pn-sum { font-weight: 600; font-size: 16px; line-height: 1.25; }
 .pn-sum.skel { width: 118px; height: 18px; margin: 3px 0; border-radius: 9px; }
 .pennant .chip-tag { background: rgba(0, 5, 7, 0.45); color: var(--ink); margin-top: auto; }
 .pennant .faces .seat { margin-top: 0; }
 @container (max-width: 899px) { .pennants { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* The button goes under the name here; beside it, it would sit on the owls. */
-@container (min-width: 700px) and (max-width: 1099px) {
-  .vault-in { width: 284px; margin-top: 76px; }
-  .vault-in .inline-form { flex-direction: column; }
-  .vault-in .inline-form .input { flex: none; width: 100%; }
-}
+@container (min-width: 700px) and (max-width: 1099px) { .vault-in { width: 290px; } .vault-in h2 { font-size: 40px; letter-spacing: -1.8px; } }
 @container (max-width: 699px) {
   .vault-scene { height: auto; }
   .vault-scene > img { object-position: 100% 100%; height: 350px; top: 6px; }
   .vault-scene::after { background: linear-gradient(transparent 280px, var(--bg) 354px); }
   .vault-in { width: auto; margin: 278px var(--gutter) 8px; gap: 12px; }
   .vault-in h2 { font-size: 36px; letter-spacing: -1.2px; }
-  .vault-in .inline-form { flex-wrap: wrap; }
-  .vault-in .inline-form .btn, .vault-in > .btn { flex: 1 1 100%; width: 100%; }
-  .vault-in .inline-form .input { flex: 1 1 100%; }
+  .vault-in .inline-form { max-width: none; }
+  .vault-in .inline-form .btn, .vault-in > .btn { flex: none; width: 100%; }
   .pennants { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0 var(--gutter); gap: 10px; margin-top: 16px; }
   .pennant { min-height: 264px; }
 }
-.keys { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 24px; padding: 12px 28px 36px; }
-.keys-art { width: min(460px, 100%); height: auto; justify-self: center; }
-.keys-in { display: grid; justify-items: start; }
-.keys-row { display: flex; align-items: flex-start; gap: 34px; order: 2; margin-top: 34px; }
-.key { position: relative; display: grid; justify-items: center; gap: 6px; width: 128px; text-align: center; font-size: 18px; }
-.key .av { width: 112px; height: 112px; outline: 3px solid var(--s4); outline-offset: 5px; }
-.key.you .av { outline-color: var(--brand); }
-.key.signed .av { outline-color: var(--gold); }
-.key b { margin-top: 8px; max-width: 100%; }
-.key .seat { width: 112px; height: 112px; }
+/* The three on the clay with what they share in front of them. */
+.keys { --man: clamp(148px, 29cqi, 250px); position: relative; height: calc(var(--man) + 260px); margin-top: calc(-1 * var(--bar-h, 68px)); overflow: hidden; isolation: isolate; }
+.keys::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.72), transparent 46%), linear-gradient(rgba(0, 5, 7, 0.78), transparent 36%, transparent 78%, var(--bg)); }
+.keys-name { position: absolute; z-index: 1; left: 28px; top: 84px; max-width: 40%; }
+.keys-name h2 { display: flex; align-items: center; gap: 14px; font-family: var(--display); font-size: 30px; line-height: 34px; font-weight: 700; letter-spacing: -1.2px; text-wrap: balance; }
+.keys-k { margin-top: 10px; font-size: 17px; font-weight: 600; color: #b9cdd3; }
+.keys-k b { margin-right: 12px; color: var(--brand-soft); }
+.keys-row { position: absolute; left: 0; right: 0; bottom: 26px; display: flex; justify-content: center; align-items: flex-end; }
+.key { width: min(31%, 300px); }
+.key:nth-child(2) { padding-bottom: 92px; }
+.key > a, .key.empty { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 8px; }
+.key-tag { display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 40px; padding: 0 14px; border-radius: 14px; background: #04181d; box-shadow: inset 0 0 0 2px #17353d; white-space: nowrap; }
+.key-tag b { font-family: var(--display); font-size: 18px; letter-spacing: -0.4px; }
+.key-tag .chip-tag { height: 20px; }
+.key.you .key-tag { box-shadow: inset 0 0 0 2px var(--brand); }
+.key.signed .key-tag { box-shadow: inset 0 0 0 2px var(--gold); }
+/* The broad ones give some height, so all three stand whole beside each other. */
+.key-man { height: var(--man); width: auto; max-width: 122%; object-fit: contain; object-position: 50% 100%; transition: transform 0.25s var(--ease); }
+.key:nth-child(3) .key-man { scale: -1 1; }
+.key > a:hover .key-man { transform: translateY(-6px); }
+.key .seat { display: grid; place-items: center; width: calc(var(--man) * 0.62); height: calc(var(--man) * 0.62); margin-bottom: 20px; font-family: var(--display); font-size: 44px; font-weight: 600; color: var(--muted); background: rgba(3, 20, 25, 0.6); border-color: var(--muted); }
 .key.empty b { color: var(--muted); }
-.squad-money .money { font-weight: 700; line-height: 1; }
-.keys-k { font-size: 18px; font-weight: 600; color: var(--muted); margin-top: 6px; }
-.fill { display: grid; justify-items: start; gap: 14px; }
+.keys-pot { position: absolute; z-index: 1; left: 50%; bottom: 12px; transform: translateX(-50%); display: grid; justify-items: center; }
+.keys-pot > img { width: calc(var(--man) * 0.76); height: auto; margin-bottom: -26px; }
+.squad-money { position: relative; display: flex; align-items: center; justify-content: center; min-width: 128px; height: 50px; padding: 0 22px; border-radius: 25px; background: #2c2205; box-shadow: inset 0 0 0 2px var(--gold-ink); }
+.squad-money .money, .squad-money .money * { font-family: var(--display); font-size: 25px !important; font-weight: 700; line-height: 1; letter-spacing: -0.8px; color: var(--gold-ink); }
+.srv.in:has(.squad-money) .srv-side .srv-money { display: none; }
+.squad .dock .srv-acts { margin: 0; gap: 10px; }
+.squad .dock .srv-acts .btn.lg { padding: 0 28px; }
+.fill { display: grid; justify-items: start; gap: 16px; padding: 20px 0 8px; }
 .fill h2 { font-size: 40px; font-weight: 700; letter-spacing: -1.2px; }
 .fill p { color: var(--muted); }
 .votes { border-top: 1px solid var(--line); padding: 4px 28px; }
@@ -517,20 +528,18 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .squad .dock { border-top: 1px solid var(--line); }
 .fund { display: flex; gap: 8px; }
 .fund .input { width: 84px; height: 48px; text-align: center; font-weight: 700; }
-@container (max-width: 919px) {
-  .keys-row { gap: 18px; }
-  .key { width: 104px; }
-  .key .av, .key .seat { width: 88px; height: 88px; }
-  .squad-money .money { font-size: 88px !important; }
-}
 @container (max-width: 699px) {
-  .keys { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 var(--gutter) 24px; }
-  .keys-art { width: 232px; }
-  .keys-in { justify-items: center; text-align: center; }
-  .keys-row { gap: 12px; width: 100%; margin-top: 24px; }
-  .key { width: auto; flex: 1; min-width: 0; font-size: 16px; }
-  .key .av, .key .seat { width: 80px; height: 80px; }
-  .squad-money .money { font-size: 72px !important; }
+  .keys { height: calc(var(--man) + 300px); }
+  .keys-name { left: var(--gutter); right: var(--gutter); top: 70px; max-width: none; display: grid; justify-items: center; }
+  .keys-name h2 { font-size: 24px; line-height: 28px; gap: 10px; }
+  .keys-name .crest { width: 44px !important; height: 44px !important; }
+  .keys-k { margin-top: 6px; font-size: 15px; }
+  .key { width: 33%; }
+  .key:nth-child(2) { padding-bottom: 76px; }
+  .key-tag { gap: 6px; min-height: 34px; padding: 0 9px; border-radius: 12px; }
+  .key-tag b { font-size: 15px; }
+  .keys-pot > img { margin-bottom: -20px; }
+  .squad .dock .srv-acts, .squad .dock .srv-acts .btn { flex: 1 1 100%; }
   .fill h2 { font-size: 30px; }
   .fill { justify-items: center; width: 100%; }
   .fill .pair, .fill > .btn { width: 100%; }
