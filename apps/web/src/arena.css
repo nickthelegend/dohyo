@@ -543,41 +543,27 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 }
 
 /* ---------- leaderboard ---------- */
-.board-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; padding: 6px 0 10px; }
-.board-pot { display: flex; align-items: center; gap: 12px; margin-left: auto; }
-.board-pot > span { display: grid; }
-.board-pot .money { font-weight: 700; line-height: 1.1; }
-.board-pot i { font-size: 16px; color: var(--muted); }
-@container (max-width: 919px) {
-  .board-top .seg { flex: 1 1 100%; }
-  .board-top .seg button { flex: 1; }
-}
+.board-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 28px; padding: 14px 0; }
 .twin { white-space: nowrap; font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
-.board-left { text-align: center; color: var(--muted); font-size: 17px; margin-top: 10px; }
-.board-weeks { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 4px -10px 14px; }
-.board-weeks button { min-height: 44px; padding: 0 12px; border-radius: 12px; font-size: 17px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.board-weeks { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.board-weeks button { min-height: 44px; padding: 0 14px; border-radius: 12px; font-size: 17px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .board-weeks button:hover { color: var(--ink); }
 .board-weeks [aria-pressed="true"] { color: var(--ink); background: var(--s2); }
 
-/* The sheet: a double frame, and a place is written as big as it is high. */
-.banzuke { list-style: none; margin: 0; padding: 6px 0; border-radius: 10px; background: #061216; box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 7px #061216, inset 0 0 0 8px rgba(212, 175, 55, 0.45); }
-.bz + .bz { border-top: 1px solid var(--line); }
-.bz { margin: 0 32px; }
-.bz > a { display: flex; align-items: center; gap: 20px; min-width: 0; }
-.bz > a > i { width: 1.5em; flex-shrink: 0; font-weight: 700; color: var(--gold-ink); }
-.bz-n { flex: 1; min-width: 0; display: grid; }
-.bz-n b { font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; padding-bottom: 0.06em; }
-.bz-n > span { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 16px; color: var(--muted); }
+/* Everybody from the fourth place on. */
+.banzuke { list-style: none; margin: 0; padding: 0; }
+.bz { border-top: 1px solid var(--line); }
+.bz > a { display: flex; align-items: center; gap: 18px; min-width: 0; min-height: 76px; }
+.bz > a > i { flex: 0 0 34px; font-family: var(--display); font-style: normal; font-size: 21px; font-weight: 600; color: var(--muted); }
+.bz-n { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bz-n b { font-size: 19px; line-height: 23px; font-weight: 700; letter-spacing: -0.3px; }
+.bz-n > span { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; line-height: 20px; color: var(--muted); }
+.bz-n .chip-tag { height: 20px; }
 .bz-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bz > a:hover b { color: var(--brand-soft); }
 .bz.you b, .bz.you > a > i { color: var(--brand); }
-.bz-prize { font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-.bz-pts { min-width: 2.2em; text-align: right; font-weight: 700; letter-spacing: -0.03em; }
-.z1 > a { min-height: 176px; } .z1 b { font-size: 76px; font-weight: 800; } .z1 i, .z1 .bz-pts { font-size: 52px; } .z1 .bz-prize { font-size: 34px; }
-.z2 > a { min-height: 122px; } .z2 b { font-size: 48px; } .z2 i, .z2 .bz-pts { font-size: 36px; } .z2 .bz-prize { font-size: 26px; }
-.z3 > a { min-height: 92px; } .z3 b { font-size: 32px; } .z3 i, .z3 .bz-pts { font-size: 28px; }
-.z4 > a { min-height: 72px; } .z4 b { font-size: 21px; letter-spacing: -0.01em; } .z4 i, .z4 .bz-pts { font-size: 21px; }
-.bz > a > i, .bz-pts { flex: 0 0 72px; width: 72px; }
+.bz-pts { font-family: var(--display); font-size: 24px; font-weight: 600; letter-spacing: -0.8px; white-space: nowrap; }
+.bz-pts small { font-family: var(--font); font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 /* The three best of a week or of a game, in the same hall as a royale. */
 .hall { position: relative; isolation: isolate; width: min(1040px, 100%); height: min(620px, calc(100vh - 300px)); min-height: 440px; margin: 6px auto 20px; }
 .hall::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(44% 56% at 50% 46%, transparent 10%, rgba(0, 5, 7, 0.48) 60%, rgba(0, 5, 7, 0.64) 94%), var(--wide) 50% / 100% 100%; filter: brightness(0.62) saturate(0.86); mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent); }
@@ -597,18 +583,46 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .hall-says b { min-width: 0; }
 .hall-pod.empty .hall-says { padding: 0 12px; color: var(--muted); }
 .hall-pod:hover .hall-says b { color: var(--brand-soft); }
+/* Ranks: the whole width, up to the top of the page, with the crowd behind the three. */
+.hall.wide { width: auto; height: clamp(480px, calc(100dvh - 330px), 600px); min-height: 0; margin: calc(-1 * var(--bar-h, 68px)) 0 0; overflow: hidden; }
+.hall.wide::before { background: linear-gradient(rgba(0, 5, 7, 0.78), transparent 34%, transparent 74%, var(--bg)); filter: none; mask-image: none; }
+.hall-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 74%; }
+.screen:has(> .hall.wide) > .bar { position: relative; z-index: 5; background: none; }
+.hall.wide .hall-pod { --w: 176px; --man: 178px; }
+.hall.wide .hall-pod.h1 { --w: 226px; --man: 236px; --b: 5%; }
+.hall.wide .hall-pod.h2 { --x: 26%; --b: 9%; }
+.hall.wide .hall-pod.h3 { --x: 74%; --b: 9%; }
+.hall.wide .hall-stand > b { font-family: var(--display); }
+.hall.wide .hall-stand > span { font-size: 17px; }
+.hall.wide .h1 .hall-stand > span { font-size: 21px; }
+.hall.wide .hall-says { padding: 0 14px; background: #04181d; }
+.hall.wide .hall-says .chip-tag { height: 20px; }
+.hall-pot { position: absolute; z-index: 1; left: 28px; top: 82px; margin: 0; display: grid; font-size: 20px; line-height: 26px; font-weight: 600; }
+.hall-pot b { font-family: var(--display); font-size: 58px; line-height: 62px; font-weight: 700; letter-spacing: -2.6px; color: var(--gold-ink); }
+.hall-pot i { font-style: normal; font-size: 17px; line-height: 24px; font-weight: 400; color: #b9cdd3; }
+.hall-go { position: absolute; z-index: 2; right: 28px; top: 88px; }
 .podium-0 { display: grid; justify-items: center; gap: 20px; padding: 10px 0 30px; text-align: center; }
 .podium-0 img { width: 360px; height: auto; }
 .podium-0 h2 { font-size: 40px; font-weight: 700; letter-spacing: -1.2px; }
-.ranks .rows-foot { justify-content: center; }
+.ranks .rows-foot { justify-content: flex-start; gap: 10px; }
 @container (max-width: 699px) {
-  .board-top { gap: 12px; }
-  .board-weeks { gap: 0; justify-content: space-between; }
+  .board-top .seg { flex: 1 1 100%; }
+  .board-top .seg button { flex: 1; }
+  .board-weeks { flex: 1 1 100%; justify-content: space-between; gap: 0; }
   .board-weeks button { padding: 0 10px; font-size: 15px; letter-spacing: -0.2px; }
-  .board-top .seg button { flex: 1 1 auto; padding: 0 4px; font-size: 15px; letter-spacing: -0.2px; }
-  .board-pot { margin: 0; flex: 1; }
-  .board-pot img { width: 44px; height: 44px; }
-  .board-pot .money { font-size: 30px !important; }
+  .hall.wide { height: 508px; margin-left: 0; margin-right: 0; }
+  .hall-bg { object-position: 50% 60%; }
+  .hall.wide .hall-pod { --w: 104px; --man: 112px; }
+  .hall.wide .hall-pod.h1 { --w: 138px; --man: 164px; --b: 74px; }
+  .hall.wide .hall-pod.h2 { --x: 17.5%; --b: 118px; }
+  .hall.wide .hall-pod.h3 { --x: 82.5%; --b: 118px; }
+  .hall.wide .hall-stand > span { font-size: 14px; }
+  .hall.wide .h1 .hall-stand > span { font-size: 17px; }
+  .hall.wide .hall-says { padding: 5px 10px; }
+  .hall-pot { left: 0; right: 0; top: 66px; justify-items: center; grid-template-columns: auto auto; justify-content: center; align-items: baseline; gap: 0 8px; font-size: 16px; }
+  .hall-pot b { font-size: 30px; line-height: 36px; letter-spacing: -1.3px; }
+  .hall-pot i { grid-column: 1 / -1; font-size: 14px; line-height: 18px; }
+  .hall-go { left: var(--gutter); right: var(--gutter); top: auto; bottom: 4px; }
   .hall { height: min(560px, calc(100dvh - 370px)); min-height: 400px; margin: 4px calc(var(--gutter) * -1) 16px; width: auto; }
   .hall::before { background-image: radial-gradient(56% 50% at 50% 46%, transparent 10%, rgba(0, 5, 7, 0.48) 62%, rgba(0, 5, 7, 0.64) 96%), var(--tall); mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent); }
   .hall-pod { --w: 112px; --man: 128px; gap: 5px; }
@@ -618,20 +632,13 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .hall-pod:not(.h1) .hall-stand > b { bottom: 31%; }
   .hall-says { flex-wrap: wrap; justify-content: center; gap: 2px 6px; max-width: 130px; padding: 5px 9px; font-size: 14px; line-height: 1.2; text-align: center; }
   .hall-says .crest { display: none; }
-  .bz { margin: 0 18px; }
-  .bz > a { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-content: center; gap: 2px 12px; }
-  .bz > a > i { width: 24px; }
-  .bz .bz-pts { width: auto; min-width: 0; }
-  /* The prize goes under the name, so neither pushes the other out. */
-  .bz:has(.bz-prize) :is(i, .av, .bz-pts) { grid-row: 1 / span 2; }
-  .bz .bz-pts { grid-column: 4; }
-  .bz-prize { grid-area: 2 / 3; }
-  .bz-sub { display: none; }
-  .bz-n > span { flex-wrap: wrap; gap: 4px 10px; }
-  .z1 > a { min-height: 146px; } .z1 .av { width: 88px; height: 88px; } .z1 b { font-size: 40px; } .z1 i, .z1 .bz-pts { font-size: 32px; } .z1 .bz-prize { font-size: 21px; }
-  .z2 > a { min-height: 104px; } .z2 .av { width: 60px; height: 60px; } .z2 b { font-size: 29px; } .z2 i, .z2 .bz-pts { font-size: 24px; } .z2 .bz-prize { font-size: 17px; }
-  .z3 > a { min-height: 72px; } .z3 .av { width: 44px; height: 44px; } .z3 b { font-size: 23px; } .z3 i, .z3 .bz-pts { font-size: 21px; }
-  .z4 > a { min-height: 62px; } .z4 .av { width: 36px; height: 36px; } .z4 b { font-size: 18px; } .z4 i, .z4 .bz-pts { font-size: 18px; }
+  .bz > a { gap: 12px; min-height: 68px; }
+  .bz > a > i { flex-basis: 24px; font-size: 18px; }
+  .bz > a > .av { width: 42px; height: 42px; }
+  .bz-n b { font-size: 17px; line-height: 21px; }
+  .bz-pts { font-size: 21px; }
+  .bz-n > span:has(.twin) .bz-sub { display: none; }
+  .ranks .rows-foot .btn { flex: 1; padding: 0 10px; }
 }
 
 /* ---------- profile ---------- */

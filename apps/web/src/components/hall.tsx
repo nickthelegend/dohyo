@@ -12,12 +12,16 @@ export interface OnStand {
   name: ReactNode;
   /** On the front of the stand. */
   score: string;
+  /** What this place is paid. It stands there instead, in gold. */
+  prize?: string;
 }
 
 /** `best` first: the middle, then left, then right. A stand nobody has yet says so, or is just empty. */
-export function Hall({ label, best, open }: { label: string; best: (OnStand | undefined)[]; open?: string }) {
+export function Hall({ label, best, open, wide, children }: { label: string; best: (OnStand | undefined)[]; open?: string; /** Over the whole width, up to the top of the page, with the crowd behind it. */ wide?: boolean; children?: ReactNode }) {
   return (
-    <section className="hall" aria-label={label} style={{ "--wide": `url(${ART.royaleFloor})`, "--tall": `url(${ART.royaleTall})` } as CSSProperties}>
+    <section className={`hall ${wide ? "wide" : ""}`} aria-label={label} style={wide ? undefined : { "--wide": `url(${ART.royaleFloor})`, "--tall": `url(${ART.royaleTall})` } as CSSProperties}>
+      {wide && <img className="hall-bg" src={ART.arena} alt="" />}
+      {children}
       {[0, 1, 2].map((i) => (
         <Stand key={i} i={i} s={best[i]} open={open} />
       ))}
@@ -34,7 +38,7 @@ function Stand({ i, s, open }: { i: number; s?: OnStand; open?: string }) {
       {/* All three cheer: a fighter ready to charge has feet wider than the stand. */}
       {man && <img className="hall-man" src={man.win || man.ready} alt="" />}
       {(s || open) && <b className="num">{s ? s.place : i + 1}</b>}
-      {s && <span className="num">{s.score}</span>}
+      {s && <span className={`num ${s.prize ? "gold" : ""}`}>{s.prize ?? s.score}</span>}
     </span>
   );
   const spot = `hall-pod h${i + 1}`;

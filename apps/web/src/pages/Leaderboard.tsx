@@ -1,10 +1,9 @@
 /**
- * Ranks: one sheet for all players, best on top, and the higher the place the bigger the name, as the ranking sheets of
- * sumo do it. The week's points, pot and payout are kept by the Season contract; "All time" is worked out from settled
+ * Ranks: the three best on clay stands in the hall with what each of them wins, everybody else in rows under it. The week's points, pot and payout are kept by the Season contract; "All time" is worked out from settled
  * results on the Clash and Royale contracts. Squads stand in the hall: whose vaults won most fights this week.
  */
 import { ART, pic } from "../art";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { DEPLOYMENT, seasonFor, stroopsToXlm, xlmToStroops, type SeasonStanding, type SeasonSummary } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
@@ -15,7 +14,7 @@ import { social } from "../lib/social-client";
 import { useSquadPeople } from "../lib/squad-people";
 import { Crest } from "../chat/crest";
 import { ContractLink, ErrorBox, KindTag, SignNote, useNames, nameOf } from "../components/common";
-import { Avatar, Money, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
+import { Avatar, RANKS, Seg, SkeletonRows, tierOf } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Hall } from "../components/hall";
 import { Sheet } from "../components/sheet";
@@ -96,56 +95,94 @@ export default function Leaderboard() {
   const error = view === "all" ? ever.error : (week.error ?? cur.error);
   const mine = best.find((r) => r.player === w.address);
 
+  const names = useNames();
+  // Anyone can pick any name, so two players who share one also show their address.
+  const all = (rows ?? []).map((r) => nameOf(names, r.player));
+  const twin = (a: string) => a !== w.address && all.filter((n) => n === nameOf(names, a)).length > 1;
+  const stands = (rows ?? []).slice(0, 3).map((p, i) => ({
+    to: `/u/${p.player}`,
+    who: p.player,
+    place: i + 1,
+    score: `${p.points} points`,
+    prize: p.prize ? `${stroopsToXlm(p.prize)} XLM` : undefined,
+    name: (
+      <>
+        <b className="lines-1">{p.player === w.address ? "You" : nameOf(names, p.player)}</b>
+        {twin(p.player) && <span className="twin num">{short(p.player).slice(-5)}</span>}
+        <KindTag a={p.player} />
+      </>
+    ),
+  }));
+  const pot = who === "players" && view !== "all" && d && BigInt(d.s.pot) > 0n ? d.s : null;
+  const pick = (
+    <div className="board-top">
+      <Seg
+        sm
+        label="Whose ranks"
+        value={who}
+        onChange={setWho}
+        items={[
+          { key: "players" as const, label: "Players" },
+          { key: "squads" as const, label: "Squads" },
+        ]}
+      />
+      {who === "players" && (
+        <div className="board-weeks" role="group" aria-label="Which week">
+          {WEEKS.map(([k, label]) => (
+            <button key={k} aria-pressed={k === view} onClick={() => setView(k)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div className="screen ranks">
       <Bar back="/play" title="Ranks" />
-      <div className="wrap">
-        <div className="board-top">
-          <Seg
-            sm
-            label="Whose ranks"
-            value={who}
-            onChange={setWho}
-            items={[
-              { key: "players" as const, label: "Players" },
-              { key: "squads" as const, label: "Squads" },
-            ]}
-          />
-          {who === "players" && view !== "all" && d && (
-            <p className="board-pot">
-              <img src={ART.trophy} alt="" width={52} height={52} />
-              <span>
-                <Money stroops={d.s.pot} size={40} className="gold" />
-                <i>{back ? `${day(d.s.start_ts)} to ${day(d.s.end_ts)}, ${closed ? (d.s.paid.length ? "paid" : "rolled over") : BigInt(d.s.pot) > 0n ? "closing" : "no pot"}` : `${span(Math.max(0, Number(d.s.end_ts) - now))} left`}</i>
-              </span>
-            </p>
+      {who === "squads" ? (
+        <SquadPodium pick={pick} />
+      ) : (
+        <>
+          {rows && !rows.length ? (
+            <Nobody old={back > 0} />
+          ) : (
+            <Hall key={view} wide label="The three best" best={stands} open={rows ? "Open" : undefined}>
+              {(pot || view === "all") && (
+                <p className="hall-pot">
+                  {pot ? (
+                    <>
+                      <span>{back ? "Best three won" : "Best three win"}</span>
+                      <b className="num">{stroopsToXlm(pot.pot, 0)} XLM</b>
+                      <i className="num">{back ? `${day(pot.start_ts)} to ${day(pot.end_ts)}` : `${span(Math.max(0, Number(pot.end_ts) - now))} left`}</i>
+                    </>
+                  ) : (
+                    <b>All time</b>
+                  )}
+                </p>
+              )}
+              <Link className="btn lg hall-go" to="/play/clash">
+                Fight now
+              </Link>
+            </Hall>
           )}
-          {who === "players" && view === "0" && (
-            <button className="btn" onClick={() => setSheet("pot")}>
-              Add to the pot
-            </button>
-          )}
-        </div>
-        {who === "squads" ? (
-          <SquadPodium />
-        ) : (
-          <>
-            <div className="board-weeks" role="group" aria-label="Which week">
-              {WEEKS.map(([k, label]) => (
-                <button key={k} aria-pressed={k === view} onClick={() => setView(k)}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            {error && !rows ? <ErrorBox error={error} onRetry={view === "all" ? ever.reload : week.reload} /> : !rows ? <SkeletonRows n={3} h={140} /> : <Board key={view} rows={rows} me={w.address} old={back > 0} />}
+          <div className="wrap">
+            {pick}
+            {error && !rows ? <ErrorBox error={error} onRetry={view === "all" ? ever.reload : week.reload} /> : !rows ? <SkeletonRows n={3} h={72} /> : <Board key={view} rows={rows} me={w.address} twin={twin} />}
             <div className="rows-foot">
-              <button className="more" onClick={() => setSheet("points")}>
+              <button className="btn ghost" onClick={() => setSheet("points")}>
                 Points and ranks
               </button>
+              {view === "0" && (
+                <button className="btn ghost" onClick={() => setSheet("pot")}>
+                  Add to the pot
+                </button>
+              )}
             </div>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      )}
 
       <Sheet open={sheet === "pot" && !!d} onClose={() => setSheet(null)} title="Add to the pot">
         {d && <AddToPot s={d.s} onDone={() => (week.reload(), setSheet(null))} />}
@@ -243,55 +280,50 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
   );
 }
 
-function Board({ rows, me, old }: { rows: Line[]; me: string | null; old: boolean }) {
-  const names = useNames();
+/** Nobody has a place yet: the first one is there for the taking. */
+function Nobody({ old }: { old: boolean }) {
+  return (
+    <div className="podium-0">
+      <img {...pic("podium")} />
+      <h2>{old ? "Nobody fought that week" : "The top step is free"}</h2>
+      <Link className="btn lg" to="/play/clash">
+        Take the lead
+      </Link>
+    </div>
+  );
+}
+
+/** From the fourth place on: one row each. */
+function Board({ rows, me, twin }: { rows: Line[]; me: string | null; twin: (a: string) => boolean }) {
   const [every, setEvery] = useState(false);
   const at = me ? rows.findIndex((r) => r.player === me) : -1;
-  if (!rows.length)
-    return (
-      <div className="podium-0">
-        <img {...pic("podium")} />
-        <h2>{old ? "Nobody fought that week" : "The top step is free"}</h2>
-        <Link className="btn lg" to="/play/clash">
-          Take the lead
-        </Link>
-      </div>
-    );
-  const shown = every ? rows : rows.slice(0, 12);
-  // Anyone can pick any name, so two players who share one also show their address.
-  const all = rows.map((r) => nameOf(names, r.player));
-  const twin = (a: string) => a !== me && all.filter((n) => n === nameOf(names, a)).length > 1;
+  const rest = rows.slice(3);
+  if (!rest.length) return null;
+  const shown = every ? rest : rest.slice(0, 7);
   return (
     <>
-      <ol className="banzuke">
+      <ol className="banzuke" start={4}>
         {shown.map((p, i) => (
-          <Row key={p.player} p={p} i={i} you={p.player === me} twin={twin(p.player)} />
+          <Row key={p.player} p={p} i={i + 3} you={p.player === me} twin={twin(p.player)} />
         ))}
-        {at >= 0 && !shown.includes(rows[at]) && <Row p={rows[at]} i={at} you />}
+        {at >= 3 && !shown.includes(rows[at]) && <Row p={rows[at]} i={at} you />}
       </ol>
-      {rows.length > 12 && (
-        <div className="rows-foot">
-          <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
-            {every ? "Fewer" : "All"}
-          </button>
-        </div>
+      {rest.length > 7 && (
+        <button className="more" aria-expanded={every} onClick={() => setEvery((x) => !x)}>
+          {every ? "Fewer" : "All"}
+        </button>
       )}
     </>
   );
 }
 
-/** How big a place is written: the champion, the two behind, three more, and everybody else. */
-const size = (i: number) => (i === 0 ? 1 : i < 3 ? 2 : i < 6 ? 3 : 4);
-const FACE = [0, 116, 76, 56, 44];
-
 function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boolean }) {
   const names = useNames();
-  const z = size(i);
   return (
-    <li className={`bz z${z} ${you ? "you" : ""}`}>
-      <MLink {...reveal(i)} to={`/u/${p.player}`}>
+    <li className={`bz ${you ? "you" : ""}`}>
+      <MLink {...reveal(i - 3)} to={`/u/${p.player}`}>
         <i className="num">{i + 1}</i>
-        <Avatar address={p.player} size={FACE[z]} ring={i === 0 ? "gold" : you ? "you" : undefined} />
+        <Avatar address={p.player} size={48} ring={you ? "you" : undefined} />
         <span className="bz-n">
           <b className="lines-1">{you ? "You" : nameOf(names, p.player)}</b>
           <span>
@@ -300,9 +332,8 @@ function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boo
             <span className="bz-sub">{p.sub}</span>
           </span>
         </span>
-        {p.prize !== undefined && p.prize > 0n && <span className="num gold bz-prize">{stroopsToXlm(p.prize)} XLM</span>}
         <span className="num bz-pts">
-          <CountUp value={p.points} format={(n) => String(Math.round(n))} />
+          <CountUp value={p.points} format={(n) => String(Math.round(n))} /> <small>points</small>
         </span>
       </MLink>
     </li>
@@ -310,29 +341,35 @@ function Row({ p, i, you, twin }: { p: Line; i: number; you: boolean; twin?: boo
 }
 
 /** The three squads whose vaults won most this week. Counted by the server from the contracts' own results. */
-function SquadPodium() {
+function SquadPodium({ pick }: { pick: ReactNode }) {
   const now = useNow();
   const w = useWallet();
   const top = usePoll(() => social.podium(), [], 60_000);
   const d = top.data;
   const chain = useSquadPeople(true);
   useNames();
-  if (top.error && !d) return <ErrorBox error={top.error} onRetry={top.reload} />;
-  if (!d) return <SkeletonRows n={3} h={140} />;
-  if (!d.squads.length)
+  if (!d || !d.squads.length)
     return (
-      <div className="podium-0">
-        <img {...pic("podium")} />
-        <h2>No squad has won this week</h2>
-        <Link className="btn lg" to="/play/squads">
-          Find a squad
-        </Link>
-      </div>
+      <>
+        {d && (
+          <div className="podium-0">
+            <img {...pic("podium")} />
+            <h2>The top step is free</h2>
+            <Link className="btn lg" to="/play/squads">
+              Find a squad
+            </Link>
+          </div>
+        )}
+        <div className="wrap">
+          {pick}
+          {d ? null : top.error ? <ErrorBox error={top.error} onRetry={top.reload} /> : <SkeletonRows n={3} h={72} />}
+        </div>
+      </>
     );
   return (
     <>
-      <p className="board-left num">{span(Math.max(0, d.to - now))} left</p>
       <Hall
+        wide
         label="This week's three best squads"
         open="Open"
         best={d.squads.map((s, i) => ({
@@ -348,18 +385,22 @@ function SquadPodium() {
             </>
           ),
         }))}
-      />
-      <div className="rows-foot">
+      >
+        <p className="hall-pot">
+          <span>Best squads</span>
+          <i className="num">{span(Math.max(0, d.to - now))} left</i>
+        </p>
         {chain.all?.some((s) => s.vault && s.members.some((m) => m.address === w.address)) ? (
-          <Link className="btn lg" to="/play/squads">
+          <Link className="btn lg hall-go" to="/play/squads">
             Find a rival
           </Link>
         ) : (
-          <Link className="btn lg" to="/play/squads#start">
+          <Link className="btn lg hall-go" to="/play/squads#start">
             Start squad
           </Link>
         )}
-      </div>
+      </Hall>
+      <div className="wrap">{pick}</div>
     </>
   );
 }

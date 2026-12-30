@@ -57,11 +57,11 @@ try {
   await ask(inFights(fights));
   await page.goto(`${WEB}/leaderboard`);
   await page.getByRole("button", { name: "All time" }).click();
-  await page.locator(".banzuke li").first().waitFor({ timeout: 60_000 });
+  await page.locator("a.hall-pod").first().waitFor({ timeout: 60_000 });
   const more = page.getByRole("button", { name: "All", exact: true });
   if (await more.isVisible()) await more.click();
   await page.waitForTimeout(4000);
-  const rows = await page.evaluate<[string, boolean][]>(`[...document.querySelectorAll(".banzuke li a")].map((a) => [a.getAttribute("href").split("/").pop(), !!a.querySelector(".chip-tag.house")])`);
+  const rows = await page.evaluate<[string, boolean][]>(`[...document.querySelectorAll("a.hall-pod, .banzuke li a")].map((a) => [a.getAttribute("href").split("/").pop(), !!a.querySelector(".chip-tag.house")])`);
   await ask(rows.map(([a]) => a).filter((a) => a.startsWith("G"))); // somebody may only have been in a royale
   const onBoard = rows.filter(([a]) => bots.has(a));
   const wrong = rows.filter(([a, tag]) => tag && !bots.has(a)).map(([a]) => a);
