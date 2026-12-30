@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Keypair } from "@stellar/stellar-sdk";
-import { JOIN_LEAD, type Clash } from "@dohyo/sdk";
+import { JOIN_LEAD, type Clash, type SquadMemberOnChain } from "@dohyo/sdk";
 import { HOUSE_FLOOR, HOUSE_MAX_STAKE, House, MOST_HELD, alwaysUntil, mayAsk, pickSide, restsBecause, wants } from "../src/house.ts";
 
 const side = (symbol: string, up: boolean) => ({ market: { feed: 0, symbol }, up });
@@ -153,5 +153,55 @@ describe("house fights around the clock", () => {
     expect(new House(keys).always).toBeNull();
     expect(new House(keys, Date.now() - 1).always).toMatchObject({ on: false });
     expect(new House(keys, 4_000_000_000_000).always).toEqual({ until: "2096-10-02T07:06:40.000Z", on: true, rests: null });
+  });
+});
+
+describe("one house seat per squad", () => {
+  // Unit tests of the decision and lock. No transactions are sent.
+  function forming() {
+    const h = new House({ TALOS: Keypair.random(), MILON: Keypair.random(), ATALANTA: Keypair.random() });
+    const [rival, kashi, sugi] = h.bots;
+    const members: SquadMemberOnChain[] = [{ address: "C-founder", name: "Founder", key: new Uint8Array(97) }];
+    const get = vi.spyOn(rival.agon.squads, "get").mockResolvedValue({ id: 2n, members, name: "Test", founder: members[0].address, invite: new Uint8Array(32), created_at: 0n });
+    const passes = { [kashi.address]: "ab".repeat(64), [sugi.address]: "cd".repeat(64) };
+    const join = vi.spyOn(kashi, "send").mockResolvedValue({ hash: "unit", result: undefined });
+    const other = vi.spyOn(sugi, "send").mockRejectedValue(new Error("Unexpected second join."));
+    return { h, members, get, passes, join, other, sugi, kashi, rival };
+  }
+
+  it("uses one of two passes and refuses a second bot already on the roster", async () => {
+    const { h, members, passes, join, other, sugi } = forming();
+    await expect(h.fillSquad(2n, passes)).resolves.toEqual(["unit"]);
+    members.push({ address: sugi.address, name: "Not a bot", key: sugi.kp.rawPublicKey() });
+    await expect(h.fillSquad(2n, passes)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    expect(join).toHaveBeenCalledTimes(1);
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it("locks before reading, stays locked through confirmation and releases after failure", async () => {
+    const { h, get, passes, join, other, sugi } = forming();
+    let fail!: (e: Error) => void;
+    join.mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    const first = h.fillSquad(2n, passes);
+    await expect(h.fillSquad(2n, { [sugi.address]: passes[sugi.address] })).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    await vi.waitFor(() => expect(join).toHaveBeenCalledTimes(1));
+    await expect(h.fillSquad(2n, passes)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    expect(get).toHaveBeenCalledTimes(1);
+    fail(new Error("Join failed."));
+    await expect(first).rejects.toThrow("Join failed.");
+    await expect(h.fillSquad(2n, passes)).resolves.toHaveLength(1);
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it("recognizes a bot key under a different address and checks other servers' registered bots", async () => {
+    const { h, members, passes, join, sugi, rival } = forming();
+    members[0].key = sugi.kp.rawPublicKey();
+    await expect(h.fillSquad(2n, passes)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    const other = Keypair.random();
+    members[0] = { address: other.publicKey(), key: other.rawPublicKey(), name: "Player" };
+    vi.spyOn(rival.agon.season, "houseNames").mockResolvedValueOnce(["Bot"]).mockRejectedValueOnce(new Error("Register unavailable."));
+    await expect(h.fillSquad(2n, passes)).rejects.toMatchObject({ code: "NOT_ALLOWED" });
+    await expect(h.fillSquad(2n, passes)).rejects.toThrow("Register unavailable.");
+    expect(join).not.toHaveBeenCalled();
   });
 });

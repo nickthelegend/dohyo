@@ -1,6 +1,13 @@
 /** How far a house bot goes along with one person in a squad that has two or more. */
 import { STROOPS } from "./network.js";
 
+/** The /house roster is Iwao, Kashi, Sugi. Keep Iwao free to fight. A retry must use the same key. */
+export function squadBot<T>(id: bigint, bots: readonly T[]): T {
+  const bot = bots[1 + Number(id % 2n)];
+  if (!bot) throw new Error("The house bot is unavailable.");
+  return bot;
+}
+
 /** However little a vault holds, a bot follows one person this far, so that a small squad can play. */
 export const BOT_LEAST = 2n * STROOPS;
 /** The most a bot stakes after one person's signature, in all its votes of 24 hours together: a tenth of the vault. */

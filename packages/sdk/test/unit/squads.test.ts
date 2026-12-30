@@ -1,7 +1,7 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Keypair } from "@stellar/stellar-sdk";
 import { expect, test } from "vitest";
-import { cursorLedger, inviteMessage } from "../../src/index.js";
+import { cursorLedger, inviteMessage, squadBot } from "../../src/index.js";
 
 const who = "GCHMOAP5XFJUMN5YWDLAOHIWPMBYWPYDAZWRJJIFCD2IFGC7AH6FSE77";
 const REG = "CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2";
@@ -20,4 +20,10 @@ test("an invite pass is good for one squad, one member and one registry", () => 
 test("an event cursor names its ledger, so a quiet stretch isn't mistaken for the end", () => {
   const ledger = 6_374_544;
   expect(cursorLedger(`${(BigInt(ledger) << 32n) + 4096n}-0000000001`)).toBe(ledger);
+});
+
+test("each squad gets a stable choice of house bot and leaves the rival free", () => {
+  const bots = ["Iwao", "Kashi", "Sugi"];
+  expect([2n, 3n, 2n].map((id) => squadBot(id, bots))).toEqual(["Kashi", "Sugi", "Kashi"]);
+  expect(() => squadBot(3n, bots.slice(0, 2))).toThrow("unavailable");
 });

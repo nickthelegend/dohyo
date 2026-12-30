@@ -1,6 +1,6 @@
 /**
  * The house bots: Iwao, Kashi and Sugi. Each is an ordinary testnet account with its own XLM, playing
- * through the same public contract calls as anyone else. They exist so one person can play every mode alone.
+ * through the same public contract calls as anyone else. They play against solo players and can fill one squad seat.
  *
  * - Iwao takes a clash opened through this server within seconds. With an open corner it picks a market and
  *   direction at random; otherwise it takes the side on offer. It never sees anything a player can't.
@@ -21,9 +21,11 @@
 import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
-  Agon, FIGHT_MARKETS, HOLD_UNTIL, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, statusOf, stroopsToXlm, xlmBalance,
+  Agon, FIGHT_MARKETS, HOLD_UNTIL, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, squadBot, statusOf, stroopsToXlm, xlmBalance,
   type Clash, type Handle, type QuickBout, type Royale, type Side, type Tx,
 } from "@dohyo/sdk";
+import { refuse } from "./social/errors.ts";
+import { squadBots } from "./squad-bots.ts";
 import { ensureFunded, type Keys } from "./keys.ts";
 
 const XLM = 10_000_000n;
@@ -424,24 +426,29 @@ export class House {
     );
   }
 
-  /** Takes free seats in a forming squad with the invite passes its founder's app signed for each bot. */
+  /** Reserve the squad before the first read and through confirmation, even for requests with different passes. */
   async fillSquad(id: bigint, passes: Record<string, string>) {
-    const squad = await this.iwao.agon.squads.get(id);
-    if (squad.vault) throw new Error("This squad already has its three members.");
-    const hashes: string[] = [];
-    let seats = 3 - squad.members.length;
-    // Kashi and Sugi sit in squads; Iwao stays free to be the rival.
-    for (const b of this.bots.slice(1)) {
-      if (!seats || !passes[b.address] || squad.members.some((m) => m.address === b.address)) continue;
-      const pass = Buffer.from(passes[b.address], "hex");
+    const key = `squad:${id}`;
+    if (this.doing.has(key)) refuse("NOT_ALLOWED", "A bot is already joining this squad.");
+    this.doing.add(key);
+    try {
+      const { squads, season } = this.iwao.agon;
+      const squad = await squads.get(id);
+      if (squad.vault) refuse("NOT_ALLOWED", "This squad already has its three members.");
+      if ((await squadBots(squad.members, season, (a) => this.has(a))).length) refuse("NOT_ALLOWED", "This squad already has a house bot. Invite a friend.");
+
+      // Always the same key for this id, even across retries or server processes. The contract rejects duplicate keys.
+      const b = squadBot(id, this.bots);
+      const ticket = passes[b.address];
+      if (typeof ticket !== "string" || !/^[0-9a-f]{128}$/i.test(ticket)) refuse("BAD_INPUT", "This bot needs a valid invite. Reload the squad and try again.");
       const { hash } = await b.send(b.agon.squads.h, () =>
-        b.agon.squads.join({ id, who: b.address, name: `${b.name} (house bot)`, key: b.kp.rawPublicKey(), pass }),
+        b.agon.squads.join({ id, who: b.address, name: `${b.name} (house bot)`, key: b.kp.rawPublicKey(), pass: Buffer.from(ticket, "hex") }),
       );
       this.note(b, `took a seat in squad #${id}`, hash);
-      hashes.push(hash);
-      seats--;
+      return [hash];
+    } finally {
+      this.doing.delete(key);
     }
-    return hashes;
   }
 
   /** The bot holding a seat in this vault, if any; it co-signs after a human member. */
