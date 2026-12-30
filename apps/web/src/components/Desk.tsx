@@ -10,7 +10,7 @@ import { PriceChart, Quote, type Bet } from "./PriceChart";
 import { nextBell } from "../lib/fight";
 import { CoinToken, DirPick } from "./ui";
 
-export function Desk({ symbol, onSymbol, offered, coins, chart, bet, bell, label = "Your call", children }: { symbol: string; onSymbol?: (s: string) => void; /** Which coins can be picked for this fight. */ offered?: (s: string) => boolean; /** The whole choice, where it isn't every market. */ coins?: readonly string[]; /** How the chart begins, where another line decides. */ chart?: { first: Range; decides: boolean }; bet?: Bet; /** What the clock beside the price counts down to. */ bell?: { word: string; at: number }; label?: string; children: ReactNode }) {
+export function Desk({ symbol, onSymbol, offered, coins, chart, bet, bell, label = "Your call", children }: { symbol: string; onSymbol?: (s: string) => void; /** Which coins can be picked for this fight. */ offered?: (s: string) => boolean; /** The whole choice, where it isn't every market. */ coins?: readonly string[]; /** How the chart begins, where another line decides. */ chart?: { first: Range; decides: boolean; over?: ReactNode }; bet?: Bet; /** What the clock beside the price counts down to. */ bell?: { word: string; at: number }; label?: string; children: ReactNode }) {
   const now = useNow();
   return (
     <section className={`desk ${onSymbol ? "" : "one"}`} aria-label={label}>

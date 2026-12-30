@@ -151,10 +151,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const ring = useRef<RingHandle>(null);
   const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
-  // Two bots and not a word: the ring takes the whole width until somebody writes, or presses Chat.
+  // Two bots or a fight that is over, and not a word: the ring takes the whole width until somebody writes, or presses Chat.
   const said = s.thread(clashChannel(id)).messages.length > 0;
   const [talking, setTalking] = useState(false);
-  const column = beside && (talking || said || !(ha && hb));
+  const column = beside && (talking || said || (!(ha && hb) && ph !== "won" && ph !== "draw" && ph !== "void"));
   const inDock = roomy || (beside && !column);
   const open = (what: NonNullable<typeof sheet>) => (what === "chat" && beside ? setTalking(true) : setSheet(what));
 
@@ -342,27 +342,17 @@ function Coin({ c, now, you, view, onView, fight }: { c: Clash; now: number; you
 
 /** Minutes to go: another fight, one that is already on. The clock in the top bar leads back. */
 function Meanwhile({ c, now }: { c: Clash; now: number }) {
+  const names = useNames();
   const list = useClashes();
   const on = (list.data ?? []).find((x) => x.id !== c.id && phaseOf(x, now) === "live" && clashEnd(x) - now > 20);
-  return on ? <OtherFight key={String(on.id)} on={on} same={on.creator === c.creator && on.joiner === c.joiner} now={now} /> : null;
-}
-function OtherFight({ on, same, now }: { on: Clash; /** The same two as on this page. */ same: boolean; now: number }) {
-  const names = useNames();
-  const { aNow: a, bNow: b } = useRace(on, now);
-  const [na, nb] = [on.creator, on.joiner].map((x) => bare(nameOf(names, x)));
+  if (!on) return null;
   return (
     <Link className="meanwhile" to={`/clash/${on.id}`}>
       <LiveDot />
-      <span className="grow">
-        <b className="lines-1">
-          Live now: {same ? "their last fight" : `${na} vs ${nb}`}, #{String(on.id)}
-        </b>
-        <span className="lines-1">
-          {a !== null && b !== null && a !== b ? `${a > b ? na : nb} leads, ` : ""}
-          {on.a.market.symbol} <i className={on.a.up ? "up" : "down"}>{on.a.up ? "▲" : "▼"}</i> against {on.b.market.symbol} <i className={on.b.up ? "up" : "down"}>{on.b.up ? "▲" : "▼"}</i>
-        </span>
-      </span>
-      <b className="num">{clock(clashEnd(on) - now)}</b>
+      <b className="lines-1 grow">
+        Watch {bare(nameOf(names, on.creator))} vs {bare(nameOf(names, on.joiner))}
+      </b>
+      <span className="num">{clock(clashEnd(on) - now)}</span>
     </Link>
   );
 }

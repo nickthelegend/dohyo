@@ -49,7 +49,7 @@ export const BellMark = ({ x }: { x: number }) => (
   </g>
 );
 
-export function PriceChart({ symbol, bet, small = false, h, first, decides = true }: { symbol: string; bet?: Bet; /** For a sheet: its own price line, no controls. */ small?: boolean; /** A fixed height; without it the chart takes the room it is given. */ h?: number; /** How far back it shows before anybody asks. */ first?: Range; /** False where the price of now decides nothing. */ decides?: boolean }) {
+export function PriceChart({ symbol, bet, small = false, h, first, decides = true, over }: { symbol: string; bet?: Bet; /** For a sheet: its own price line, no controls. */ small?: boolean; /** A fixed height; without it the chart takes the room it is given. */ h?: number; /** How far back it shows before anybody asks. */ first?: Range; /** False where the price of now decides nothing. */ decides?: boolean; /** Lies over the last day while that is what it shows. */ over?: ReactNode }) {
   const q = useQuote(symbol);
   const [box, W, H] = useSize();
   const [picked, setPicked] = useState<Range | null>(null);
@@ -82,6 +82,7 @@ export function PriceChart({ symbol, bet, small = false, h, first, decides = tru
         ) : (
           <span className="skel" />
         )}
+        {range === "1d" && points > 1 && over}
       </div>
       <div className="pc-foot">
         {!small && (
@@ -310,7 +311,7 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
           <g transform={`translate(${Math.max(4, Math.min(X0, zone!.x) - 186)} ${top + 6})`}>
             <rect width="180" height="28" rx="9" className="on" />
             <text x="90" y="18.5" textAnchor="middle">
-              Setting the opening price
+              Setting the start price
             </text>
           </g>
         </g>
