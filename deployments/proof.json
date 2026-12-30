@@ -1,5 +1,5 @@
 {
-  "written": "2026-12-24T04:16:51.728Z",
+  "written": "2026-12-30T16:29:25.592Z",
   "network": "testnet",
   "transactions": [
     {
@@ -3703,6 +3703,54 @@
       "hash": "032ebd580b905c8cf080d66104e03c0a0784c129b4742b293df9cacd1a9ad68c",
       "ledger": 0,
       "at": ""
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ADA · Friendbot",
+      "hash": "5fc5b0cc1a4367f2cb6663874b71a6b430916ae250bb32aea7c640b79dfc0058",
+      "ledger": 6524847,
+      "at": "2026-12-30T16:24:57Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ADA · open",
+      "hash": "9133082e40036ef621e46fe08f9d7f9f0007e712aa519ce5a7533106b5d0ffa1",
+      "ledger": 6524848,
+      "at": "2026-12-30T16:25:02Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ADA · join",
+      "hash": "7bc0961369ebcac3e1321860ce9553b320fbd5dcde3635e53875fcd7b39961a1",
+      "ledger": 6524849,
+      "at": "2026-12-30T16:25:07Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ADA · payout",
+      "hash": "f9bf78c2d1d285fc2dafcccce21094e28d2b950eb7593fdea5664d3bcf66275c",
+      "ledger": 6524852,
+      "at": "2026-12-30T16:25:22Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ETH · Friendbot",
+      "hash": "a1677924b8536b80169942e4ce698b6bb7f3d53cb159b3bf6693bfee1466ab62",
+      "ledger": 6524864,
+      "at": "2026-12-30T16:26:22Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ETH · open",
+      "hash": "cde52d3e86ca487f2754c9a220716af0ea1eae93e1fbd456ef934aada761acf6",
+      "ledger": 6524866,
+      "at": "2026-12-30T16:26:32Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ETH · join",
+      "hash": "6ba365eba5beb224d38fcd3bce77625192d1223b2186d39ee9e2d85af5885880",
+      "ledger": 6524867,
+      "at": "2026-12-30T16:26:37Z"
+    },
+    {
+      "label": "Ours · one-tap Quick XLM vs ETH · payout",
+      "hash": "ed534362caa661494c67358c5e2fd58d3639dcee92476dc341d133477bc5a165",
+      "ledger": 6524870,
+      "at": "2026-12-30T16:26:52Z"
     }
   ]
 }
