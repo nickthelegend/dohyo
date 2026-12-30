@@ -1,5 +1,5 @@
 /**
- * One account plays every mode alone against the house bots, on testnet, through the running server.
+ * One player tries each mode on testnet. A second script account joins for Squads.
  * It makes its own throwaway account from friendbot, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
@@ -89,7 +89,7 @@ const entered = await until("the house entering the royale", 40, async () => {
 });
 log(`${nameOf(entered.value.entries[1].player)} entered royale #${rid}`, undefined, entered.seconds);
 
-// --- a squad: two house seats, then a vault move signed by you and co-signed by the house ---
+// --- a squad: one friend and one house seat, then a vault move signed by you and co-signed by the house ---
 const { id: sid, vault } = await makeSquad(me, "Solo Owls", 5n, server, log);
 const vtx = await agon.clash.open({ creator: vault, a: side("ETH", true), stake: 2n * XLM, startTs: nextBoundary(JOIN_LEAD + 60), rounds: 1 });
 const client = await enter(me, SERVER);

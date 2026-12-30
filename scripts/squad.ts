@@ -1,8 +1,9 @@
-/** A squad for a script: a throwaway plain key, two house bots in the other seats, and signing its votes. */
+/** A squad for a script: two throwaway accounts and one house bot, and signing its votes. */
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Address, Contract, Keypair, authorizeEntry, nativeToScVal, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, signAuthEntryWithSigners } from "smart-account-kit";
-import { Agon, SocialClient, TESTNET, inviteMessage, memorySessions, sendWithKeypair } from "../packages/sdk/dist/index.js";
+import { Agon, SocialClient, TESTNET, inviteMessage, memorySessions, sendWithKeypair, squadBot } from "../packages/sdk/dist/index.js";
+import { ownAccount } from "./accounts.ts";
 import { submit } from "./lib.ts";
 
 const XLM = 10_000_000n;
@@ -26,7 +27,7 @@ export async function enter(me: Keypair, server: string): Promise<SocialClient> 
   return client;
 }
 
-/** Starts a squad, seats two house bots, which makes the contract deploy the vault, and puts XLM in it. */
+/** A bot waits with the founder. A second script account joins by invite and opens the vault. */
 export async function makeSquad(me: Keypair, name: string, xlm: bigint, server: Server, log: Log): Promise<{ id: string; vault: string }> {
   const who = me.publicKey();
   const agon = new Agon(who);
@@ -35,10 +36,20 @@ export async function makeSquad(me: Keypair, name: string, xlm: bigint, server: 
   const { hash, result: id } = await sendWithKeypair<bigint>(agon.squads.h, tx, me);
   log(`Started squad #${id}, ${name}`, hash);
   const { bots } = await server<{ bots: { address: string }[] }>("/house");
-  const passes = Object.fromEntries(bots.map((b) => [b.address, Buffer.from(ed25519.sign(inviteMessage(id, b.address), invite)).toString("hex")]));
+  const bot = squadBot(id, bots);
+  const pass = (address: string) => ed25519.sign(inviteMessage(id, address), invite);
+  const passes = { [bot.address]: Buffer.from(pass(bot.address)).toString("hex") };
   const { hashes } = await server<{ hashes: string[] }>(`/house/squad/${id}`, { passes });
-  hashes.forEach((h, i) => log(i === 1 ? `The third seat filled and the contract deployed the vault of squad #${id}` : `A house bot took a seat in squad #${id}`, h));
-  const vault = (await agon.squads.get(id)).vault!;
+  const waiting = await agon.squads.get(id);
+  if (hashes.length !== 1 || waiting.vault || waiting.members.length !== 2 || waiting.members[1].address !== bot.address) throw new Error("Expected one house bot and one open seat.");
+  log(`A house bot took a seat in squad #${id}`, hashes[0]);
+  const friend = await ownAccount("Squad invite script");
+  const theirs = new Agon(friend.publicKey()).squads;
+  const join = await theirs.join({ id, who: friend.publicKey(), name: "Script friend", key: friend.rawPublicKey(), pass: pass(friend.publicKey()) });
+  const joined = await sendWithKeypair(theirs.h, join, friend);
+  const vault = (await agon.squads.get(id)).vault;
+  if (!vault) throw new Error("The third seat did not open the vault.");
+  log(`The invited account joined and opened the vault of squad #${id}`, joined.hash);
 
   const paid = await submit(me, new Contract(TESTNET.xlm).call("transfer", new Address(who).toScVal(), new Address(vault).toScVal(), nativeToScVal(xlm * XLM, { type: "i128" })), "funding the vault");
   log(`Put ${xlm} XLM in the vault of squad #${id}`, paid.hash);

@@ -1,6 +1,6 @@
 /**
- * One squad calls another out, and the other accepts: two players in two browsers, each with a squad of their own and
- * two house bots in it. Every step is a tap in the real pages, and both votes go through the server's signing inbox.
+ * One squad calls another out, and the other accepts: two captains in separate browsers, each with a friend and
+ * one house bot in their squad. Every step is a tap in the real pages, and both votes go through the server's signing inbox.
  *
  *   pnpm start                        (in another terminal)
  *   npx tsx e2e/callout.ts <out-dir> [--unanswered]
@@ -13,6 +13,7 @@ import { noteScriptAccount } from "../scripts/lib.ts";
 import { DESK, WEB, fail, out, player, say, type Player } from "./players.ts";
 import { AUDIT } from "./audit.ts";
 import { bad, look } from "./look.ts";
+import { fillWithFriend } from "./squad-seats.ts";
 import { shut } from "./shut.ts";
 
 const STAKE = "2";
@@ -27,7 +28,7 @@ async function squad(p: Player, name: string): Promise<string> {
   await p.page.waitForURL(/\/squads\/\d+/, { timeout: 120_000 }).catch((e) => fail(p, "starting the squad", e));
   const id = /squads\/(\d+)/.exec(p.page.url())![1];
   await p.page.goto(`${WEB}/squads/${id}/vault`);
-  await p.page.getByRole("button", { name: "Seat house bots now" }).click({ timeout: 60_000 }).catch((e) => fail(p, "seating the bots", e));
+  await fillWithFriend(p.page, name === CALLS ? "Ren" : "Noa").catch((e) => fail(p, "seating a bot and a friend", e));
   await p.page.getByRole("button", { name: "Fund vault" }).click({ timeout: 120_000 }).catch((e) => fail(p, "no vault to fund", e));
   await p.page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 120_000 }).catch((e) => fail(p, "funding the vault", e));
   say(p.name, `squad #${id}, ${name}, with 5 XLM in its vault`);

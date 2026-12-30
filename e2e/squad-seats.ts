@@ -1,0 +1,44 @@
+/** A solo founder seats one bot. A friend with a separate passkey follows the seat link. */
+import type { Page } from "@playwright/test";
+import { Agon } from "../packages/sdk/src/index.ts";
+import { virtualAuthenticator } from "./authenticator.ts";
+import { freeName } from "./names.ts";
+import { waitText } from "./wait.ts";
+
+export async function fillWithFriend(page: Page, name: string) {
+  const web = new URL(page.url()).origin;
+  const id = /squads\/(\d+)/.exec(page.url())![1];
+  const seat = page.getByRole("button", { name: "Seat one house bot" });
+  await seat.click({ timeout: 60_000 });
+  await page.getByRole("heading", { name: "Waiting for one friend" }).waitFor({ timeout: 120_000 });
+  await page.getByRole("button", { name: "Copy the invite link" }).waitFor();
+  await page.locator('.fill a[href="/practice"]').waitFor();
+  if (await seat.count() || await page.getByRole("button", { name: "Fund vault" }).count()) throw new Error("The second bot or vault was offered before the friend joined.");
+  if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) throw new Error("The waiting page scrolls sideways.");
+  const agon = new Agon();
+  const waiting = await agon.squads.get(BigInt(id));
+  if (waiting.members.length !== 2 || waiting.vault) throw new Error("The squad should be waiting for one friend.");
+  const key = await page.evaluate((n) => localStorage.getItem(`agon:invite:${n}`), id);
+  if (!key) throw new Error("The founder has no seat link.");
+
+  const ctx = await page.context().browser()!.newContext({ viewport: { width: 1280, height: 860 } });
+  try {
+    const friend = await ctx.newPage();
+    await virtualAuthenticator(friend);
+    await friend.goto(`${web}/me`);
+    await friend.getByRole("button", { name: "Pick your name" }).click();
+    await friend.getByLabel("Fighter name").first().fill(await freeName(web, name));
+    await friend.getByRole("button", { name: /Create my passkey account/ }).first().click();
+    await waitText(friend, "Room wallet", 180_000);
+    await friend.waitForFunction("Object.values(localStorage).some((v) => /Funded /.test(v))", undefined, { timeout: 120_000 });
+    await friend.goto(`${web}/squads/${id}#k=${key}`);
+    await friend.getByRole("button", { name: "Join this squad" }).click({ timeout: 60_000 });
+    await friend.locator(".key.you").waitFor({ timeout: 120_000 });
+    await page.getByRole("button", { name: "Fund vault" }).waitFor({ timeout: 120_000 });
+    const full = await agon.squads.get(BigInt(id));
+    const bots = await agon.season.houseNames(full.members.map((m) => m.address));
+    if (!full.vault || bots.filter(Boolean).length !== 1 || full.members.filter((m) => m.key.length > 65).length !== 2) throw new Error("Expected a vault with two passkeys and one house bot.");
+  } finally {
+    await ctx.close();
+  }
+}

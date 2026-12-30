@@ -1,7 +1,7 @@
 /**
  * Squad against squad on testnet, through the running server: two squads wait for a rival, the server pairs them, each
- * signs its own vote, and the clash runs to its verdict. Both squads are this script's: a throwaway key and two house
- * bots each, so it needs no keys.
+ * signs its own vote, and the clash runs to its verdict. Both squads are this script's: two throwaway accounts and one house
+ * bot each, so it needs no keys.
  *
  *   pnpm start            (in another terminal)
  *   pnpm squads           DOHYO_SERVER=http://localhost:5190 by default

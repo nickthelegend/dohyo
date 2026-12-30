@@ -1,5 +1,5 @@
 /**
- * One person, one browser, no keys: every mode of the app played alone against the house bots, on testnet,
+ * A solo player on testnet, joined by a separate browser friend for the squad vault,
  * by clicking the real pages. The passkey is Chrome's virtual authenticator (a real P-256 key and a real
  * WebAuthn ceremony, checked on chain). Prints how long each step took and every transaction the app sent.
  *
@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
+import { fillWithFriend } from "./squad-seats.ts";
 import { shut } from "./shut.ts";
 
 const WEB = process.env.DOHYO_WEB ?? "http://localhost:5190";
@@ -69,7 +70,7 @@ try {
   done("bet a room round");
   await shot(page, "alone-room");
 
-  // 3. A squad vault with two house seats, and a fight the vault opens.
+  // 3. A squad vault with one bot and one invited friend, and a fight the vault opens.
   await go(page, "/squads");
   await page.waitForURL(`${WEB}/play/squads`, { timeout: 60_000 });
   await page.getByLabel("Squad name").fill("Night Owls");
@@ -79,9 +80,8 @@ try {
   await shot(page, "alone-squad-forming");
   // A desk opens the vault beside the squad's channels. A phone shows the channels first, and the seats are one tap further.
   if (width < 900) await page.getByRole("link", { name: "Fill the seats" }).click();
-  await page.getByRole("button", { name: "Seat house bots now" }).click({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Fund vault" }).waitFor({ timeout: 120_000 });
-  done("house bots took two seats and the contract deployed the vault");
+  await fillWithFriend(page, "Bo");
+  done("one bot waited with the founder, then a friend joined and opened the vault");
   await page.getByRole("button", { name: "Fund vault" }).click();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
   await page.locator(".srv-acts a", { hasText: /^Fight$/ }).or(page.getByRole("button", { name: "Pick a fight" })).first().click(); // in the squad's list on a desk, under the vault on a phone

@@ -47,7 +47,9 @@ try {
     })()`);
     // The contract keeps the names from when they joined; the app says today's.
     const old = (await page.locator("body").innerText()).match(/Talos|Milon|Atalanta/g) ?? [];
-    const ok = bots.length > 0 && bare.length === 0 && old.length === 0;
+    const legacy = await page.getByText("Two of our bots: old squad.", { exact: true }).count();
+    const actions = await page.locator(".squad .btn").filter({ hasText: /^(Fund vault|Pick a fight|Fight this squad|Withdraw all test XLM)$/ }).count();
+    const ok = bots.length > 0 && bare.length === 0 && old.length === 0 && (bots.length < 2 || (legacy === 1 && actions === 0));
     if (!ok) bad++;
     console.log(ok ? "ok " : "BAD", href, `bots: ${bots.join(", ") || "none"}`, bare.length ? `without a tag in the list: ${bare.join(", ")}` : "", old.length ? `old names: ${[...new Set(old)].join(", ")}` : "");
     if (out) await page.screenshot({ path: `${out}/bots-${href.split("/").pop()}.png` });
