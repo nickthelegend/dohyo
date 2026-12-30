@@ -152,19 +152,9 @@ i, em { font-style: normal; }
   position: relative;
   border-radius: 14px;
 }
-.tab img {
-  width: 31px;
-  height: 31px;
-  object-fit: contain;
-  filter: grayscale(1) brightness(0.62);
-  opacity: 0.85;
-  transition: filter 0.2s var(--ease), transform 0.2s var(--ease);
-}
-.tab.on img {
-  filter: none;
-  opacity: 1;
-  transform: scale(1.06);
-}
+.tab { color: var(--muted); transition: color 0.2s var(--ease); }
+.tab.on { color: var(--ink); }
+.tab .ico { width: 28px; height: 28px; }
 .tab.on::after {
   content: "";
   position: absolute;
@@ -186,93 +176,40 @@ i, em { font-style: normal; }
 .tab-play:active {
   transform: scale(0.92);
 }
-.tab-play img {
-  width: 34px;
-  height: 34px;
-  object-fit: contain;
-}
-
+.tab-play { color: #000304; }
+.tab-play .ico { width: 30px; height: 30px; }
 
 @media (min-width: 900px) {
-  .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; width: 236px; flex-shrink: 0; padding: 16px 14px; }
-  .sidebar.collapsed { width: 76px; padding: 16px 12px; }
+  .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; width: 212px; flex-shrink: 0; gap: 20px; padding: 16px 14px; }
+  .sidebar.rail { width: 92px; padding: 16px 10px; }
+  .sidebar > .wordmark { padding-left: 8px; }
+  .sidebar.rail > .wordmark { padding: 0; justify-content: center; }
   .main { border-left: 1px solid var(--line); min-height: 100vh; }
   .tabbar { display: none; }
 }
-.side-go { height: 48px; }
-.side-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 18px;
-  padding: 0 6px;
-}
-.sidebar.collapsed .side-head {
-  justify-content: center;
-  padding: 0;
-}
-.sidebar.collapsed .side-head .wordmark,
-.sidebar.collapsed .nav-label {
-  display: none;
-}
+.side-nav { display: flex; flex-direction: column; gap: 6px; }
 .nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  height: 44px;
+  gap: 14px;
+  height: 48px;
   border-radius: 12px;
-  padding: 0 12px;
+  padding: 0 14px;
   font-weight: 600;
-  font-size: 16px;
+  font-size: 17px;
   color: var(--muted);
-  transition: background 0.15s;
+  transition: background 0.15s, color 0.15s;
 }
-.sidebar.collapsed .nav-item {
-  justify-content: center;
-  padding: 0;
-}
-.sidebar.collapsed .nav-item { height: 48px; }
-.sidebar.collapsed .nav-item img { width: 32px; height: 32px; }
-.sidebar.collapsed .side-go { padding: 0; }
-.sidebar.collapsed .nav-item:hover img { filter: grayscale(0.2) brightness(1.1); }
-.side-go img { flex-shrink: 0; }
+.nav-item .ico { width: 24px; height: 24px; flex-shrink: 0; }
+/* narrow: the name goes under the icon, never away */
+.rail .side-nav { gap: 8px; }
+.rail .nav-item { flex-direction: column; justify-content: center; gap: 5px; height: 64px; padding: 0; font-size: 14px; }
 /* the name of a picture button, for a mouse or the Tab key */
 .tip { position: fixed; z-index: 90; transform: translateY(-50%); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #000304; font-size: 16px; font-weight: 650; white-space: nowrap; pointer-events: none; animation: tip-in 0.12s var(--ease); }
 @keyframes tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }
-.nav-item:hover {
-  background: var(--s3);
-}
-.nav-item.on {
-  background: var(--s2);
-  color: var(--brand-soft);
-}
-/* the active sidebar item carries a cyan lane marker (the gliding pill from motion.css) */
-.sidebar .m-pill {
-  box-shadow: inset 3px 0 0 var(--brand);
-}
-.nav-item img {
-  width: 26px;
-  height: 26px;
-  object-fit: contain;
-  filter: grayscale(1) brightness(1.15);
-}
-.nav-item.on img {
-  filter: none;
-}
-.nav-gap {
-  height: 10px;
-}
-.side-collapse {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  color: var(--muted);
-}
-.side-collapse:hover {
-  background: var(--s2);
-}
+.nav-item:hover { color: var(--ink); }
+.nav-item.on { color: var(--ink); }
+.nav-item.on .ico { color: var(--brand); }
 
 /* the name, drawn: under the pointer the two halves push */
 .wordmark { min-height: 44px; display: inline-flex; align-items: center; flex-shrink: 0; }
