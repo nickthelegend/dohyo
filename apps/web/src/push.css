@@ -133,8 +133,16 @@
   .throw img { width: 44px; height: 44px; }
   .bar-end:has(.your-fight) .net { display: none; }
 }
+/* The narrowest phones: both names stay whole and every button stands on one line. */
+@media (max-width: 379px) {
+  .st-fighter { gap: 6px; padding: 0 9px 0 5px; }
+  .st-fighter .coin, .st-fighter .wu-none, .st-fighter .av-ring { width: 28px !important; height: 28px !important; }
+  .st-clock { font-size: 28px; }
+  .clash-main > .dock > .btn.lg { font-size: 16px; padding: 0 4px; }
+}
 @media (max-width: 699px) and (max-height: 739px) {
   .clash .track-foot { min-height: 44px; }
+  .stage { min-height: 226px; }
   .throw { padding: 0 var(--gutter) 2px; }
   .throw button { height: 44px; }
   .throw img { width: 40px; height: 40px; }

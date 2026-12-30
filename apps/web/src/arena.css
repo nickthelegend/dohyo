@@ -186,7 +186,7 @@
 .hub .wu-tag.b { right: 19%; }
 .hub .wu-tag b { font-size: 23px; }
 .hub .wu-tag b.down { color: #ff6f63; }
-.hub-bet { position: absolute; z-index: 1; left: calc(50% - 34px); top: 40%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; }
+.hub-bet { position: absolute; z-index: 1; left: calc(50% - 46px); top: 40%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 12px; }
 .hub-bet i { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; font-style: normal; font-size: 25px; line-height: 1; }
 .hub-bet .up { background: var(--up); color: #03140a; }
 .hub-bet .down { background: var(--down-btn); color: #fff; }
@@ -197,12 +197,14 @@
 .pot-line b { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.9px; white-space: nowrap; }
 .pot-line span { color: var(--muted); }
 @container (max-width: 979px) {
+  .slants { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
   .slant:first-child .slant-t b { font-size: 54px; }
   .slant-t b { font-size: 27px; }
   .slant-t span { font-size: 15px; line-height: 20px; }
   .slant:first-child .slant-go { right: 104px; height: 54px; padding: 0 22px; font-size: 17px; }
-  .hub-bet .coin { width: 56px !important; height: 56px !important; }
-  .hub-bet i { width: 44px; height: 44px; font-size: 20px; border-radius: 14px; }
+  .hub-bet { gap: 7px; }
+  .hub-bet .coin { width: 50px !important; height: 50px !important; }
+  .hub-bet i { width: 42px; height: 42px; font-size: 19px; border-radius: 13px; }
 }
 @container (max-width: 699px) {
   /* A phone: Fight across the top, the four under it, and the two rows of links on one screen. */
@@ -227,6 +229,7 @@
   .hub .wu-tag { top: 44%; height: 40px; }
   .hub .wu-tag.a { left: 12px; }
   .hub .wu-tag.b { right: 12px; }
+  @media (max-height: 670px) { .hub .wu-tag { top: 30%; } }
   .hub .wu-tag b { font-size: 16px; line-height: 20px; }
   .hub-bet { gap: 8px; left: calc(50% - 12px); top: 38%; }
   .hub-bet .coin { width: 46px !important; height: 46px !important; }
@@ -709,3 +712,28 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 /* ---------- the race ---------- */
 .race-pulse { transform-box: fill-box; transform-origin: center; animation: race-pulse 1.6s ease-out infinite; }
 @keyframes race-pulse { from { opacity: 0.55; transform: scale(1); } to { opacity: 0; transform: scale(3); } }
+
+/* ---------- a page with nothing in it yet ---------- */
+.scene { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; min-height: min(720px, calc(100dvh - 40px)); margin-top: calc(-1 * var(--bar-h, 68px)); padding-bottom: 40px; }
+/* With a list under it, the list comes into view. */
+.scene:not(:last-child) { min-height: 0; padding-bottom: 32px; }
+.scene > .hall-bg { height: 520px; object-position: 50% 62%; }
+.scene::before { content: ""; position: absolute; inset: 0 0 auto; height: 522px; z-index: -1; background: linear-gradient(rgba(0, 5, 7, 0.74), transparent 34%, transparent 70%, var(--bg)); }
+.scene-man { position: relative; margin-top: 108px; }
+.scene-man > img { display: block; height: 350px; width: auto; }
+.scene-says { position: absolute; left: calc(100% + 2px); top: 14px; display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 22px; border-radius: 22px 22px 22px 4px; background: var(--ink); color: #03181d; font-family: var(--display); font-size: 25px; font-weight: 700; letter-spacing: -0.9px; white-space: nowrap; }
+.scene-in { display: grid; justify-items: center; gap: 20px; margin-top: 26px; padding: 0 var(--gutter); text-align: center; }
+.scene-in h2 { font-family: var(--display); font-size: 42px; line-height: 50px; font-weight: 700; letter-spacing: -1.8px; text-wrap: balance; }
+.scene-in .pair { display: flex; gap: 10px; }
+@media (max-width: 699px) {
+  .scene { min-height: 0; padding-bottom: 24px; }
+  .scene > .hall-bg { height: 400px; }
+  .scene::before { height: 402px; background: linear-gradient(rgba(0, 5, 7, 0.74), transparent 34%, transparent 62%, var(--bg) 90%); }
+  .scene-man { margin-top: 92px; right: 48px; }
+  .scene-man > img { height: 250px; }
+  .scene-says { left: calc(100% - 2px); height: 48px; padding: 0 16px; font-size: 19px; }
+  .scene-in { width: 100%; gap: 16px; margin-top: 18px; }
+  .scene-in h2 { font-size: 31px; line-height: 37px; letter-spacing: -1.2px; }
+  .scene-in > .btn, .scene-in .pair .btn { width: 100%; }
+  .scene-in .pair { display: grid; width: 100%; }
+}
