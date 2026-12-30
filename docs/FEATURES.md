@@ -13,6 +13,7 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 | `#general`, `#calls`, `#wars` and up to five more, for members only | `/squads/<id>/general` | `chat.test.ts`: "a squad's channels are closed to everybody else, in every way there is to read them" |
 | Levels from chain facts: fights and wars won, vault size | the squad's header, `/play/squads` | `posts.test.ts`: "Discover puts the best results first" |
 | Captain: invite with an end date, remove a friend, delete a message, slow mode, channels | the three dots in the squad's header | `e2e/captain.ts`; `people.test.ts`: "an invite stops working when it is used up, ended or out of time" |
+| Play alone with a second browser key and one bot | **Fill the seats** then **Seat one house bot** and **Play alone** | `e2e/alone.ts`, `pnpm solo`, `squad.test.ts` and `squads.test.ts` |
 | Who holds a key (on chain) and who is a friend (not on chain) | the members' list | `bot.test.ts`: "a seat taken and a vault opened on chain are said" |
 
 ## Chat

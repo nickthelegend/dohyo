@@ -188,7 +188,7 @@ These routes of the game server ask for the same token. In the client they are `
 
 Since Dec 31 2026 the house seats at most one bot. A squad with two old house seats cannot look for a rival or fight here. Its remaining member can propose a payout to their own seat wallet and sign with their passkey.
 
-A vote's signatures are good for an hour, then it ends. In a squad with two people and a house bot, the bot goes along with one of them for a tenth of the vault a day, or 2 XLM if that is more. A vote above that carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
+A vote's signatures are good for an hour, then it ends. In a new squad with one house bot, the bot follows a member into fights for a tenth of the vault a day, or 2 XLM if that is more. Above that limit or for a payout, two member keys sign. In a solo squad the founder posts the verified passkey signature, then explicitly adds the second key’s signature on the same vote in another request. The two seat addresses appear in `signers`. Squad summaries expose the optional `secondKey` address and exclude it from the member count. A fight above that limit carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
 
 ## The stream: `GET /social/events`
 
