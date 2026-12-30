@@ -598,7 +598,6 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .hall.wide { width: auto; height: clamp(480px, calc(100dvh - 330px), 600px); min-height: 0; margin: calc(-1 * var(--bar-h, 68px)) 0 0; overflow: hidden; }
 .hall.wide::before { background: linear-gradient(rgba(0, 5, 7, 0.78), transparent 34%, transparent 74%, var(--bg)); filter: none; mask-image: none; }
 .hall-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 50% 74%; }
-.screen:has(> .hall.wide) > .bar { position: relative; z-index: 5; background: none; }
 .hall.wide .hall-pod { --w: 176px; --man: 178px; }
 .hall.wide .hall-pod.h1 { --w: 226px; --man: 236px; --b: 5%; }
 .hall.wide .hall-pod.h2 { --x: 26%; --b: 9%; }

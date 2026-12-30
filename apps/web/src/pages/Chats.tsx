@@ -21,6 +21,8 @@ import { since } from "../components/CallCard";
 import { KindTag, nameOf, useNames } from "../components/common";
 import { houseName } from "../lib/demo";
 import { FollowButton, Face, PersonMenu, canWrite } from "../components/person";
+import { useJoin } from "../components/join";
+import { Scene } from "../components/Scene";
 import { Bar, YourFight } from "../components/shell";
 import { Avatar, BackBtn, Empty, SkeletonRows } from "../components/ui";
 
@@ -38,6 +40,8 @@ export default function Chats() {
   const first = desk && !address ? s.me?.dms.find((d) => d.state !== "request")?.with.address : undefined;
   const who = address ?? first;
   if (!desk && address) return <Talk key={address} who={address} back />;
+  // Without an account there is nothing to list: one picture and the way in.
+  if (!address && s.standing === "none" && s.settled && !s.error) return <Out />;
   return (
     <div className="srv chats">
       <div className="srv-side">
@@ -64,6 +68,26 @@ export default function Chats() {
           <Card who={who} />
         </aside>
       )}
+    </div>
+  );
+}
+
+function Out() {
+  const join = useJoin();
+  const { unlock, busy } = useUnlock();
+  return (
+    <div className="screen">
+      <Bar title="Chats" />
+      <Scene who="mimi" says="Good fight!" line="Talk to the fighters you meet">
+        <div className="pair">
+          <button className="btn lg" disabled={busy} onClick={() => void join().then((who) => who && unlock(who))}>
+            {busy && <span className="spinner" />} Pick a name
+          </button>
+          <Link className="btn lg ghost" to="/search">
+            Find a fighter
+          </Link>
+        </div>
+      </Scene>
     </div>
   );
 }
@@ -296,7 +320,7 @@ function Card({ who }: { who: string }) {
         </p>
       )}
       <Link className="btn block" to={`/play/clash?against=${who}`}>
-        Call them out
+        Fight them
       </Link>
       {p && canWrite(who) && <FollowButton p={p} onChange={change} className="btn block ghost" />}
       {!p && <span className="dim num">{short(who)}</span>}

@@ -12,6 +12,7 @@ import { useStore, useTalk } from "../lib/social";
 import { useFeed, useThreadOf } from "../lib/calls";
 import { CallPost } from "../components/CallCard";
 import { FightList, SideText } from "../components/clash-bits";
+import { Scene } from "../components/Scene";
 import { useAct, useJoin } from "../components/join";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
@@ -29,16 +30,32 @@ export default function Calls() {
   const list = useClashes(w.activity.length, 8_000);
   const on = (list.data ?? []).filter((c) => ["live", "waiting", "open"].includes(phaseOf(c, now)));
   const start = () => void join().then((a) => a && setWrite(true));
+  const none = !!f.posts && !f.posts.length && !f.error;
   return (
     <div className="screen calls">
       <Bar title="Calls" />
-      <div className="calls-cols">
+      {none && (
+        <Scene
+          who="taku"
+          says={
+            <>
+              <CoinToken sym="BTC" size={34} /> goes up!
+            </>
+          }
+          line={who === "following" ? "Nobody you follow has called yet" : "Tell everyone what you bet on"}
+        >
+          <button className="btn lg" onClick={start}>
+            Make the first one
+          </button>
+        </Scene>
+      )}
+      <div className={`calls-cols ${none ? "none" : ""}`}>
         <main>
           <div className="calls-top">
             {s.standing === "ready" ? (
               <Chips label="Whose calls" light value={who} onChange={setWho} items={[{ key: "all", label: "Everyone" }, { key: "following", label: "Following" }]} />
             ) : (
-              <h2>Calls</h2>
+              <span />
             )}
             {!!f.posts?.length && (
               <button className="btn" onClick={start}>
@@ -54,14 +71,6 @@ export default function Calls() {
           {f.error && <ErrorBox error={f.error} onRetry={f.reload} />}
           {!f.posts && !f.error && <SkeletonRows n={2} h={320} />}
           {f.posts?.map((p) => <CallPost key={p.id} p={p} />)}
-          {f.posts && !f.posts.length && !f.error && (
-            <div className="calls-none">
-              <Empty art={ART.wave}>{who === "following" ? "Nobody you follow has called yet" : "No calls yet"}</Empty>
-              <button className="btn lg" onClick={start}>
-                Make the first one
-              </button>
-            </div>
-          )}
           {f.more && (
             <button className="btn ghost block" disabled={f.loading} onClick={() => void f.older()}>
               {f.loading && <span className="spinner" />} Older calls
