@@ -181,7 +181,7 @@ async function main() {
   let royalePath = "";
   if (only.has("royale") && cy) {
     await ada.page.goto(`${WEB}/play/royale`);
-    await ada.page.getByRole("group", { name: "Seats" }).getByRole("button", { name: "3", exact: true }).click();
+    await ada.page.getByRole("group", { name: "Seats" }).getByRole("button", { name: "3 players", exact: true }).click();
     await ada.page.getByRole("button", { name: "More", exact: true }).last().click();
     await ada.page.getByRole("group", { name: "Empty seats" }).getByRole("button", { name: "Friends first" }).click();
     // Two friends still have to sit down, so leave them a full window.

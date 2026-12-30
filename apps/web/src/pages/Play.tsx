@@ -584,11 +584,11 @@ function RoyaleHost() {
         <img {...pic("ring")} />
         <Bar title="Royale" />
         <div className="ringside-in">
+          <p className="ringside-k">Last one standing wins</p>
           <p className="big-pot num">
-            {stroopsToXlm(xlmToStroops(stake) * BigInt(seats), 0)} <span>XLM pot</span>
+            {stroopsToXlm(xlmToStroops(stake) * BigInt(seats), 0)} <span>XLM</span>
           </p>
-          <p className="ringside-k">Last one standing</p>
-          <Seg label="Seats" value={max} onChange={setMax} items={[3, 4, 6, 8, 12, 16].map((n) => ({ key: n, label: n }))} />
+          <Seg label="Seats" value={max} onChange={setMax} unit="players" items={[3, 4, 6, 8, 12, 16].map((n) => ({ key: n, label: n }))} />
           <Seg label="Entry" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5].map((n) => ({ key: n, label: n }))} />
           <div className="pair">
             <button className="btn lg" disabled={!!w.busy || pool.length < 2} onClick={submit}>
