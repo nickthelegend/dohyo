@@ -255,7 +255,7 @@ async function main() {
     await ada.page.goto(`${WEB}${royalePath}`);
     if (only.size === 1) {
       // A dedicated royale run gets here before the deal. A full demo can arrive after settlement.
-      await ada.page.locator(".round-plot polyline").first().waitFor({ timeout: 21 * 60_000 });
+      await ada.page.locator(".round-plot polyline").first().waitFor({ state: "attached", timeout: 30 * 60_000 }); // hosted up to 25 minutes before the deal
       for (const width of [390, 1440]) {
         await ada.page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
         await ada.page.waitForFunction(() => {

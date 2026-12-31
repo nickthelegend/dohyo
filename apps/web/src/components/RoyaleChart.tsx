@@ -27,7 +27,7 @@ export function RoyaleChart({ lines, start, mine }: { lines: ReturnType<typeof u
                 <text x={width} y={y(v) + 5} textAnchor="end">{pct(v)}</text>
               </g>
             ))}
-            {[0, 1, 2, 3, 4, 5].map((m) => (
+            {(width > 420 ? [0, 1, 2, 3, 4, 5] : [0, 2, 3, 4, 5]).map((m) => (
               <text key={m} x={x(start + m * 60)} y={height - 4} textAnchor={m === 0 ? "start" : "middle"}>{hhmm(start + m * 60)}</text>
             ))}
             {[...lines.filter((l) => l !== selected), selected].map(({ symbol, points }) => {

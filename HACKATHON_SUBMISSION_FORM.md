@@ -31,7 +31,7 @@ Two other new projects on Stellar testnet pay for right forecasts too. We read b
 ## Proof
 - Six contracts; full IDs and links are in the README, with a table of each claim, its transaction and its line of code.
 - `pnpm verify` looks up 780 recorded transactions on Horizon: the deploys, the storage payments, four three-player runs, one-person runs against the house, two guest bouts, 158 from fights that house bots opened for each other, and a season that closed and paid its top three.
-- 720 tests: 102 contract tests against the real Reflector and beacon WASMs, 120 SDK unit, 286 server, 174 web unit, 38 live testnet. GitHub Actions ran all but the live ones at `bccde4e` on Dec 30; those ran on Dec 22 to 25.
+- 741 tests: 102 contract tests against the real Reflector and beacon WASMs, 120 SDK unit, 291 server, 190 web unit, 38 live testnet. GitHub Actions ran all but the live ones at `bccde4e` on Dec 30; those ran on Dec 22 to 25.
 
 ## Reuse disclosure
 The app's screens began as a port of an earlier project of ours, and a prepared emoji list and a few small functions for odds were copied from it; the README's disclosure names it and every part. No contracts, server code or art come from it: Dohyo's art is new (generated with ChatGPT; docs/ART.md). Lathra's drand beacon is our own separate Full Orbit deployment, credited in the README. Everything else was written since Dec 17 2026.
