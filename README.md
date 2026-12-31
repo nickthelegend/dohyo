@@ -1,5 +1,5 @@
 # Dohyo
-[![CI](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml) [![741 tests](https://img.shields.io/badge/tests-741-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-161616) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml) [![744 tests](https://img.shields.io/badge/tests-744-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-161616) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Sumo on live prices. Your coin pushes. Theirs pushes back.**
 
