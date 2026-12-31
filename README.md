@@ -38,6 +38,7 @@ Dohyo was called Agon until Dec 22. The older contracts still carry that name.
 You need Node 22.13 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second person, no real money.
 
 ```bash
+git clone https://github.com/nickthelegend/dohyo && cd dohyo
 pnpm start
 ```
 
