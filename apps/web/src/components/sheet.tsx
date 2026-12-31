@@ -23,6 +23,11 @@ export function Sheet({ open, onClose, title, children, small }: { open: boolean
   // The dialog stays mounted until its closing move is over.
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
+  // The second half of a double click on the button that opened it lands beside the sheet. It doesn't mean "close".
+  const since = useRef(0);
+  useEffect(() => {
+    if (open) since.current = performance.now();
+  }, [open]);
   useEffect(() => {
     const d = ref.current;
     if (!mounted || !d) return;
@@ -46,7 +51,7 @@ export function Sheet({ open, onClose, title, children, small }: { open: boolean
         e.preventDefault();
         onClose();
       }}
-      onPointerDown={(e) => e.target === ref.current && onClose()}
+      onPointerDown={(e) => e.target === ref.current && performance.now() - since.current > 500 && onClose()}
     >
       <AnimatePresence
         onExitComplete={() => {
