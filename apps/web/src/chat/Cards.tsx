@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * Cards inside a message: a challenge, a fight, a vault's vote, a bet, a royale, a squad, a party game. All but the
  * last say what the server read from the chain; a live fight's lead comes from the same live line as the fight's own page.
@@ -15,10 +16,10 @@ import { sideOf } from "../lib/fight";
 import { isLate } from "../lib/late";
 import { useRace, pct } from "../lib/live";
 import { api } from "../lib/server";
-import { canFightAs, cosign, cosignSecond, loadSquad, type Proposal } from "../lib/squad";
+import { voteWords, timely, canFightAs, cosign, cosignSecond, loadSquad, type Proposal } from "../lib/squad";
 import { storedSecond, MISSING_SECOND } from "../lib/second-key";
 import { useStore, useTalk } from "../lib/social";
-import { TxLink, useHouse } from "../components/common";
+import { KindTag, TxLink, useHouse } from "../components/common";
 import { useAct } from "../components/join";
 import { Avatar, CoinToken, LiveDot } from "../components/ui";
 import { pushOf } from "../components/Push";
@@ -45,7 +46,7 @@ function Corner({ s, side, war, won, lost, score }: { s: CardSide; side: "a" | "
   return (
     <span className={`cc-corner ${side} ${won ? "won" : ""} ${lost ? "lost" : ""}`}>
       {war ? <Crest s={war} size={48} /> : s.player ? <Avatar address={s.player} size={48} ring={won ? "gold" : side === "a" ? "you" : "opp"} /> : <span className="seat" style={{ width: 54, height: 54 }} />}
-      <b className="lines-1">{war?.name ?? (s.player ? s.name || "Fighter" : "Open corner")}</b>
+      <b className="lines-1">{war?.name ?? (s.player ? s.name || "Fighter" : "Open corner")} <KindTag a={s.player} /></b>
       {score !== undefined && score !== null ? <span className="cc-score num">{pct(score)}</span> : s.symbol ? <Call symbol={s.symbol} up={s.up} /> : <span className="dim">Any coin</span>}
     </span>
   );
@@ -130,7 +131,13 @@ function Clash({ c }: { c: ClashCard }) {
 }
 
 /** A vault's vote: three keys, two of them move it. */
-function Vote({ v }: { v: VoteCard }) {
+function Vote({ v: card }: { v: VoteCard }) {
+  const now = useNow();
+  const live = card.status === "collecting";
+  const check = usePoll(() => live ? api.get<Proposal>(`/squads/${card.squad}/proposals/${card.id}`) : Promise.resolve(null),
+    [card.squad, card.id, live], live ? 10_000 : 0);
+  const v = live && check.data?.id === card.id ? { ...card, ...timely(check.data, now) } : card;
+  const open = v.status === "collecting" && !!check.data && !check.error;
   const w = useWallet();
   const s = useStore();
   const talk = useTalk();
@@ -160,9 +167,9 @@ function Vote({ v }: { v: VoteCard }) {
     <div className={`card vc is-${v.status}`}>
       <header>
         <b>The vault votes</b>
-        <span className={`cc-state num ${v.status === "submitted" ? "up" : v.status === "failed" ? "down" : ""}`}>{v.status === "submitted" ? "Sent" : v.status === "failed" ? "Failed" : `${v.signers.length} of ${v.needed}`}</span>
+        <span className={`cc-state num ${v.status === "submitted" ? "up" : v.status === "failed" ? "down" : ""}`}>{v.status === "submitted" ? "Sent" : v.status === "failed" ? (v.error === "Vote expired" ? v.error : "Failed") : `${v.signers.length} of ${v.needed}`}</span>
       </header>
-      <p>{v.summary}</p>
+      <p>{voteWords(v)}</p>
       {v.status === "collecting" && v.needsTwo && <p className="hint">{v.needsTwo}</p>}
       <div className="vc-keys">
         {holders.map((x) => {
@@ -170,7 +177,7 @@ function Vote({ v }: { v: VoteCard }) {
           if (x.address === second) return <b key={x.address}>Second key{signed ? " ✓" : ""}</b>;
           return (
             <span key={x.address} className={signed ? "signed" : ""} title={`${x.name || "Fighter"}${signed ? " signed" : " hasn't signed"}`}>
-              <Avatar address={x.address} size={36} />
+              <Avatar address={x.address} size={36} /><KindTag a={x.address} />
               <i aria-hidden="true">{signed ? "✓" : ""}</i>
               <span className="sr-only">
                 {x.name || "Fighter"} {signed ? "signed" : "hasn't signed"}
@@ -178,17 +185,17 @@ function Vote({ v }: { v: VoteCard }) {
             </span>
           );
         })}
-        {v.status === "collecting" && next && (storedSecond(v.squad, second!) ? (
-          <button className="btn sm grow" disabled={busy} onClick={() => void sign(true)}>Sign with second key</button>
+        {open && next && (storedSecond(v.squad, second!) ? (
+          <button className="btn sm grow" disabled={busy} onClick={() => void actions.run(() => sign(true))}>{busy && <span className="spinner" />} Sign with second key</button>
         ) : <p>{MISSING_SECOND}</p>)}
-        {v.status === "collecting" && mine && (
-          <button className="btn sm grow" disabled={busy} onClick={() => void sign()}>
+        {open && mine && (
+          <button className="btn sm grow" disabled={busy} onClick={() => void actions.run(() => sign())}>
             {busy ? <span className="spinner" /> : null} Sign with my passkey
           </button>
         )}
         {v.hash && <TxLink hash={v.hash} />}
       </div>
-      {(err || v.error) && <p className="card-err">{err ?? v.error}</p>}
+      {(err || (v.error && v.error !== "Vote expired")) && <p className="card-err">{err ?? v.error}</p>}
     </div>
   );
 }
@@ -242,7 +249,7 @@ function Party({ p }: { p: PartyCard }) {
         {table.map((q) => (
           <li key={q.address}>
             <Avatar address={q.address} size={40} ring={p.winners.includes(q.address) ? "gold" : undefined} />
-            <b className="lines-1">{q.name || "Fighter"}</b>
+            <b className="lines-1">{q.name || "Fighter"} <KindTag a={q.address} /></b>
             {p.state !== "lobby" && <span className="num">{q.points}</span>}
           </li>
         ))}

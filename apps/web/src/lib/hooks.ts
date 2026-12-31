@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { connectionError } from "./connection";
 import { onReturn } from "./wake";
 
 /** Wall clock in seconds, ticking every second. */
@@ -38,7 +39,8 @@ export function usePoll<T>(fn: () => Promise<T>, deps: unknown[], everyMs = 0): 
       },
       (e: unknown) => {
         if (me !== seq.current) return;
-        setError(e instanceof Error ? e.message : String(e));
+        const text = e instanceof Error ? e.message : String(e);
+        setError(connectionError(text, !navigator.onLine) ?? text);
         setLoading(false);
       },
     );
@@ -46,7 +48,10 @@ export function usePoll<T>(fn: () => Promise<T>, deps: unknown[], everyMs = 0): 
   }, deps);
   useEffect(() => {
     run();
-    if (!everyMs) return;
+    if (!everyMs) {
+      window.addEventListener("online", run);
+      return () => window.removeEventListener("online", run);
+    }
     const t = setInterval(run, everyMs);
     const off = onReturn(run);
     return () => (clearInterval(t), off());
@@ -65,8 +70,9 @@ export function clock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function utc(ts: number | bigint): string {
-  return new Date(Number(ts) * 1000).toISOString().slice(11, 16) + " UTC";
+/** Hours and minutes on the viewer's own clock. */
+export function hhmm(ts: number | bigint): string {
+  return new Date(Number(ts) * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 /** An element's own width, kept up to date. Pass the ref to the element; it may mount later. */

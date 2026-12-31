@@ -187,7 +187,7 @@ async function main() {
     // Two friends still have to sit down, so leave them a full window.
     await ada.page.getByRole("group", { name: "Joining closes" }).getByRole("button", { name: "+10 min" }).click();
     await ada.page.getByRole("button", { name: "Done" }).click();
-    await ada.page.getByRole("button", { name: "Host for 1 XLM" }).first().click();
+    await ada.page.getByRole("button", { name: "Host for 1 XLM" }).first().dblclick();
     await opened(ada, /\/royale\/\d+/);
     royalePath = new URL(ada.page.url()).pathname;
     log("Ada", "started royale", royalePath);
@@ -253,6 +253,19 @@ async function main() {
   }
   if (royalePath) {
     await ada.page.goto(`${WEB}${royalePath}`);
+    if (only.size === 1) {
+      // A dedicated royale run gets here before the deal. A full demo can arrive after settlement.
+      await ada.page.locator(".round-plot polyline").first().waitFor({ timeout: 21 * 60_000 });
+      for (const width of [390, 1440]) {
+        await ada.page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+        await ada.page.waitForFunction(() => {
+          const box = document.querySelector(".round-plot svg")?.getBoundingClientRect();
+          return box && box.width > innerWidth / 2 && box.width <= innerWidth && box.height >= 200 && document.documentElement.scrollWidth <= innerWidth;
+        });
+        await ada.page.screenshot({ path: outFile.replace(".json", `-royale-${width}.jpg`), fullPage: true });
+      }
+    }
+    if ((await activity(ada)).filter((a) => a.label.startsWith("Started royale #")).length !== 1) throw Error("A double press should host one royale.");
     await waitText(ada.page, /You win|\w wins\b|Every entry went back/, 20 * 60_000);
     log("Ada", "royale finished", (await ada.page.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 300));
   }

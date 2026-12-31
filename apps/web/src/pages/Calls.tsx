@@ -1,7 +1,7 @@
 /** Calls: what people put XLM on, newest first, each with its fight. And one call with its answers. */
 import { ART } from "../art";
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { SOCIAL_LIMITS, type CardRef, type Post } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
@@ -17,7 +17,7 @@ import { useAct, useJoin } from "../components/join";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { Avatar, Chips, CoinToken, Empty, SkeletonRows } from "../components/ui";
-import { ErrorBox, nameOf, useNames } from "../components/common";
+import { ErrorBox, KindTag, nameOf, useNames } from "../components/common";
 
 export default function Calls() {
   const w = useWallet();
@@ -137,7 +137,7 @@ export function NewCall({ onDone, clash }: { onDone: () => void; clash?: string 
                 <b>
                   <SideText s={you} />
                 </b>
-                <span className="lines-1">{foe ? `vs ${nameOf(names, foe)}` : "Open corner"}</span>
+                <span className="lines-1">{foe ? `vs ${nameOf(names, foe)}` : "Open corner"} <KindTag a={foe} /></span>
               </span>
               <span className="num">{ph === "won" ? (c.winner === w.address ? "Won" : "Lost") : ph === "settling" && isLate(clashEnd(c), now) ? "Late" : ph === "live" || ph === "settling" ? "Live" : ph === "open" || ph === "waiting" ? "Soon" : "Over"}</span>
             </button>
@@ -153,7 +153,6 @@ export function NewCall({ onDone, clash }: { onDone: () => void; clash?: string 
 
 export function CallPage() {
   const { id = "" } = useParams();
-  if (!/^\d{1,15}$/.test(id)) return <Navigate to="/calls" replace />;
   return <OneCall key={id} id={Number(id)} />;
 }
 

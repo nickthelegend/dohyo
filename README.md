@@ -62,7 +62,7 @@ A push never ends a bout early, and neither does the ring's edge: they show who 
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each: pick a free one, or let drand deal you one | Checks the drand signature on chain, then knocks out the worst coin at every bell |
 | **Squads** | Three seats share a vault. Invite friends or play alone with a second key and one house bot | Deploys the vault when the third member joins. Two of three keys must sign |
-| **Tournament** (the week's season) | Climb the banzuke, sumo's name for the ranking; add XLM to the pot if you like | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
+| **Tournament** (the week's season) | Climb the banzuke, sumo’s ranking. We fund the weekly prize. Anyone can add test XLM. | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
 
 On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
 
@@ -180,6 +180,7 @@ Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad,
 | The AI coach | `ANTHROPIC_API_KEY=… COACH_DAILY_USD=0.50 pnpm start`. It is for signed-in players and stops at that amount each day, at $4 at the latest |
 | No house bots | `DOHYO_HOUSE=off pnpm start` |
 | House bots that fight each other with nobody watching, through a day in UTC | `DOHYO_HOUSE_ALWAYS_UNTIL=2027-01-31 pnpm start` |
+| Weekly testnet prize | Our keeper adds a fixed `DOHYO_WEEKLY_XLM` (default 100 test XLM, 0 disables it) once if the running pot is below that amount. It checks the Season pot and sponsor list every five minutes and at rollover. Keep the same keeper account across restarts and replicas. |
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `DOHYO_SERVER_PORT=8797 pnpm run server` and `DOHYO_WEB_PORT=5191 VITE_DOHYO_SERVER=http://localhost:8797 pnpm dev` |
 | Three browsers playing each other | `pnpm demo`, with Dohyo running |

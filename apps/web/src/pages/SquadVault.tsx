@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * One squad: the amount the three of them share in the middle, the three keys around it, and the vote that moves it.
  * Members, record and vault are read from the Squads contract; the vault is an OpenZeppelin smart account. Only the
@@ -11,7 +12,7 @@ import { botLeft, hasQuick, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, 
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { MISSING_SECOND, storedSecond } from "../lib/second-key";
-import { canFightAs, canPlayAlone, cosign, cosignSecond, needsSecond, playAlone, fillWithHouse, houseSeats, payOut, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad, type SquadMember } from "../lib/squad";
+import { voteWords, timely, canFightAs, canPlayAlone, cosign, cosignSecond, needsSecond, playAlone, fillWithHouse, houseSeats, payOut, inviteFor, inviteLink, joinSquad, loadSquad, myMember, propose, renewInvite, type Proposal, type Squad, type SquadMember } from "../lib/squad";
 import { useTalk } from "../lib/social";
 import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
@@ -80,7 +81,8 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
   const votes = usePoll(() => (s.vault ? api.get<Proposal[]>(`/squads/${s.id}/proposals`) : Promise.resolve([])), [s.id, s.vault], 5_000);
   const match = usePoll(() => (fightsAllowed ? squadMatch(s.id) : Promise.resolve<SquadMatch>({})), [s.id, fightsAllowed, member?.address, votes.data?.[0]?.status], 5_000);
   const others = usePoll(async () => (fightsAllowed && member ? (await api.waitingSquads()).filter((x) => x.id !== s.id) : []), [s.id, fightsAllowed, member?.address], 8_000);
-  const current = votes.data?.find((v) => v.status === "collecting") ?? votes.data?.[0];
+  const list = votes.data?.map((v) => timely(v, now));
+  const current = list?.find((v) => v.status === "collecting") ?? list?.[0];
   const st = rec.data?.stats;
   // A war has a squad's vault in both corners.
   const names = useNames();
@@ -107,7 +109,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
           {s.vault && (
             <p className="keys-k num">
               {visit?.level !== undefined && <b>Level {visit.level}</b>}
-              {st && st.fights > 0 ? `${st.wins} won, ${st.losses} lost` : "No fight yet"}
+              {st && st.fights > 0 ? `${st.wins} won, ${st.losses} lost` : fights.data?.length ? `${fights.data.length} ${fights.data.length === 1 ? "fight" : "fights"}` : null}
             </p>
           )}
         </div>
@@ -126,7 +128,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
                 <Link to={x.address === w.address ? "/me" : `/u/${x.address}`}>
                   <span className="key-tag">
                     <b className="lines-1">{x.address === w.address ? "You" : x.name || "Fighter"}</b>
-                    {signed ? <span className="chip-tag gold">Signed</span> : <KindTag a={x.address} />}
+                    {signed && <span className="chip-tag gold">Signed</span>} <KindTag a={x.address} />
                   </span>
                   <Man who={x.address} up={i === 1} />
                 </Link>
@@ -148,7 +150,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
           </div>
         )}
       </section>
-      {!s.vault && (
+      {!s.vault && !w.restoring && (
         <div className="wrap">
           <Fill s={s} member={!!member} invite={invite} reload={reload} />
         </div>
@@ -168,7 +170,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
 
       {/* On this squad's turn the vote below says it all, and carries the button. */}
       {fightsAllowed && match.data && !(match.data.pair?.yourTurn && current?.status === "collecting") && <Match s={s} me={member?.address} state={match.data} now={now} reload={match.reload} />}
-      {s.vault && <Vote s={s} list={votes.data ?? []} error={votes.error} reload={votes.reload} onSent={() => (fights.reload(), rec.reload())} />}
+      {s.vault && <Vote s={s} list={list ?? []} error={votes.error} reload={votes.reload} onSent={() => (fights.reload(), rec.reload())} />}
 
       {/* Beside the squad's own list, that list has the button to fight. */}
       <section className="dock" aria-label="What you can do">
@@ -198,7 +200,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
         </span>
       </section>
 
-      {here && member && fightsAllowed && votes.data && !votes.error && !votes.data.some((v) => v.status === "collecting") && (
+      {here && member && fightsAllowed && list && !votes.error && !list.some((v) => v.status === "collecting") && (
         <div className="wrap">
           <div className="fill">
             <Payout quiet s={s} me={member} balance={rec.data?.balance ?? 0n} reload={() => (rec.reload(), votes.reload())} />
@@ -244,7 +246,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
             </>
           )}
           <dt>Started</dt>
-          <dd>{new Date(s.createdAt).toISOString().slice(0, 10)}</dd>
+          <dd>{new Date(s.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</dd>
         </dl>
         <h3>Keys</h3>
         <dl className="kv big">
@@ -252,7 +254,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
             <div key={x.address} style={{ display: "contents" }}>
               <dt>
                 {x.name || "Fighter"}
-                {x.address === s.founder ? ", founder" : ""}
+                {x.address === s.founder ? ", founder" : ""} <KindTag a={x.address} />
               </dt>
               <dd>{x.credentialId ? "Passkey" : x.address === s.secondKey ? "Second key" : scriptedKind(x.address) === "house" ? `On ${PRODUCT}'s server` : "Plain key"}</dd>
             </div>
@@ -293,7 +295,7 @@ function Payout({ s, me, balance, reload, quiet }: { s: Squad; me: SquadMember; 
   };
   return (
     <>
-      <button className={quiet ? "btn ghost" : "btn lg"} disabled={busy || balance <= 0n} onClick={() => void withdraw()}>
+      <button className={quiet ? "btn ghost" : "btn lg"} disabled={busy || balance <= 0n} onClick={() => void actions.run(withdraw)}>
         {busy && <span className="spinner" />} Withdraw all test XLM
       </button>
       {error && <ErrorBox error={error} />}
@@ -307,8 +309,8 @@ function Fund({ s }: { s: Squad }) {
   return (
     <span className="fund">
       <input className="input" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} aria-label="XLM to send to the vault" />
-      <button className="btn ghost" disabled={!!w.busy} onClick={() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`).catch(w.report)}>
-        Fund vault
+      <button className="btn ghost" disabled={!!w.busy} onClick={() => actions.run(() => w.transfer(s.vault, Number(amt), `Sent ${amt} XLM to squad ${s.name}'s vault`)).catch(w.report)}>
+        {w.busy && <span className="spinner" />} Fund vault
       </button>
     </span>
   );
@@ -362,12 +364,12 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
               {copied ? "Invite link copied" : "Copy the invite link"}
             </button>
             {alone && (
-              <button className="btn lg ghost" disabled={busy || !!w.busy} onClick={() => act(() => playAlone(s, w.address!, invite))}>
+              <button className="btn lg ghost" disabled={busy || !!w.busy} onClick={() => actions.run(() => act(() => playAlone(s, w.address!, invite)))}>
                 {spin} Play alone
               </button>
             )}
             {house?.ready && !seated && !s.registerUnavailable && (
-              <button className="btn lg ghost" disabled={busy} onClick={() => act(() => fillWithHouse(s, invite, house.bots))}>
+              <button className="btn lg ghost" disabled={busy} onClick={() => actions.run(() => act(() => fillWithHouse(s, invite, house.bots)))}>
                 {spin} Seat one house bot
               </button>
             )}
@@ -376,7 +378,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
         </>
       ) : w.address === s.founder ? (
         <>
-          <button className="btn lg" disabled={busy || !!w.busy} onClick={() => act(() => renewInvite(s.id, w.send))}>
+          <button className="btn lg" disabled={busy || !!w.busy} onClick={() => actions.run(() => act(() => renewInvite(s.id, w.send)))}>
             {spin} Make a new link
           </button>
           <p>The old link stops working.</p>
@@ -414,7 +416,7 @@ function Match({ s, me, state, now, reload }: { s: Squad; me?: string; state: Sq
               </span>
             </span>
             {me && (
-              <button className="btn ghost" onClick={() => void leave()}>
+              <button className="btn ghost" onClick={() => void actions.run(leave)}>
                 Stop looking
               </button>
             )}
@@ -521,8 +523,8 @@ function SquadClash({ s, others, held, votes, onDone }: { s: Squad; others: Squa
           <input className="input" inputMode="decimal" value={stake} onChange={(e) => setStake(e.target.value)} aria-label="Stake in XLM" />
         </>
       )}
-      <button className="btn lg block" disabled={still} onClick={() => void go()}>
-        {still ? notToday(offer, sym) : mode === "rival" ? "Find a rival squad" : "Propose"}
+      <button className="btn lg block" disabled={still || !!w.busy} onClick={() => void actions.run(go)}>
+        {w.busy && <span className="spinner" />} {still ? notToday(offer, sym) : mode === "rival" ? "Find a rival squad" : "Propose"}
       </button>
       <p className="hint">Nothing moves until two keys sign.</p>
       {err && <ErrorBox error={err} />}
@@ -562,7 +564,7 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
       {(every ? sorted : sorted.slice(0, 1)).map((pr) => (
         <div key={pr.id} className={`vote is-${pr.status}`}>
           <span className="grow">
-            <b>{pr.summary}</b>
+            <b>{voteWords(pr)}</b>
             <span>
               {pr.signers.length ? `Signed by ${pr.signers.map(who).join(" and ")}` : `Proposed by ${who(pr.createdBy)}`}
               {pr.hash && (
@@ -573,16 +575,16 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
               )}
             </span>
             {pr.status === "collecting" && pr.needsTwo && <span>{pr.needsTwo}</span>}
-            {pr.error && <ErrorBox error={pr.error} />}
+            {pr.error && pr.error !== "Vote expired" && <ErrorBox error={pr.error} />}
           </span>
-          {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">failed</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}
+          {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">{pr.error === "Vote expired" ? pr.error : "failed"}</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}
           {needsSecond(s, pr, w.address) && canFightAs(s) && storedSecond(s.id, s.secondKey!) && (
-            <button className="btn" disabled={!!busy} onClick={() => void sign(pr, true)}>
+            <button className="btn" disabled={!!busy} onClick={() => void actions.run(() => sign(pr, true))}>
               {busy === pr.id ? <span className="spinner" /> : null} Sign with second key
             </button>
           )}
           {pr.status === "collecting" && canFightAs(s) && me && !pr.signers.includes(me.address) && (
-            <button className="btn" disabled={!!busy} onClick={() => void sign(pr)}>
+            <button className="btn" disabled={!!busy} onClick={() => void actions.run(() => sign(pr))}>
               {busy === pr.id ? <span className="spinner" /> : null} Sign with my passkey
             </button>
           )}

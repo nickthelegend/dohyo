@@ -91,6 +91,7 @@ export function BalancePill() {
   const w = useWallet();
   const join = useJoin();
   // Until the saved account is back, "Sign in" would be wrong for somebody who has one.
+  if (w.remembered) return <span className="pill num" aria-label="Reconnecting your account">{w.remembered.slice(0, 4)}…{w.remembered.slice(-4)}</span>;
   if (!w.address && w.restoring) return <span className="pill skel" aria-hidden="true" style={{ width: 84 }} />;
   if (!w.address)
     return (

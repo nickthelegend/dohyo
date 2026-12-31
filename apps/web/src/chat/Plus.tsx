@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /** What the + in a chat can add: a challenge anybody here can take, or a fight of yours that is already on chain. */
 import { ART } from "../art";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { sideOf, useOpenClash } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { social, store } from "../lib/social";
-import { ErrorBox, nameOf, useNames } from "../components/common";
+import { ErrorBox, KindTag, nameOf, useNames } from "../components/common";
 import { CoinToken, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { CallPick } from "../components/Desk";
@@ -63,7 +64,7 @@ function Challenge({ onDone, rival }: { onDone: (c: CardRef) => void; rival?: st
     <>
       <CallPick symbol={sym} onSymbol={setSym} up={up} onUp={setUp} label="Your coin" />
       <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={[1, 2, 5, 10].map((n) => ({ key: n, label: n }))} />
-      <button className="btn lg block" disabled={!!w.busy || still} onClick={() => void go().catch(w.report)}>
+      <button className="btn lg block" disabled={!!w.busy || still} onClick={() => void actions.run(() => go()).catch(w.report)}>
         {w.busy ? <span className="spinner" /> : null} {still ? notToday(offer, sym) : rival ? `Challenge ${nameOf(names, rival)}` : "Challenge everyone here"}
       </button>
     </>
@@ -87,7 +88,7 @@ function Mine({ onPick }: { onPick: (c: CardRef) => void }) {
           <button key={String(c.id)} onClick={() => onPick({ kind: "clash", id: String(c.id) })}>
             <CoinToken sym={c.a.market.symbol} size={40} />
             <span className="grow">
-              <b className="lines-1">{foe ? nameOf(names, foe) : "Open corner"}</b>
+              <b className="lines-1">{foe ? nameOf(names, foe) : "Open corner"} <KindTag a={foe} /></b>
               <span>{ph === "won" ? (c.winner === w.address ? "You won" : "You lost") : ph === "live" ? "Live" : ph === "open" || ph === "waiting" ? "Soon" : "Over"}</span>
             </span>
             <span className="num">{stroopsToXlm(c.stake * 2n, 0)} XLM pot</span>

@@ -1,7 +1,9 @@
+import { OFFLINE, useOffline } from "./lib/connection";
 import { pic } from "./art";
 import { hasQuick } from "@dohyo/sdk";
-import { BrowserRouter, Link, Navigate, Route, Routes, useLocation, useOutlet } from "react-router-dom";
-import { useEffect } from "react";
+import { BrowserRouter, Link, Navigate, Route, Routes, useParams, useLocation, useOutlet } from "react-router-dom";
+import { Component, Fragment, useEffect, type ReactNode } from "react";
+import { validNumber, type NumberedPage } from "./lib/routes";
 import { WalletProvider, useWallet } from "./lib/wallet";
 import { NamesProvider } from "./components/common";
 import { Bar, Sidebar, TabBar } from "./components/shell";
@@ -45,11 +47,12 @@ function ScrollTop() {
 function Notice() {
   const w = useWallet();
   const still = useReducedMotion();
+  const offline = useOffline();
   // It comes in from the edge it stands at: the top one on a phone, where it covers no price and no button.
   const from = still ? 0 : matchMedia("(min-width: 900px)").matches ? 16 : -16;
   return (
     <AnimatePresence>
-      {(w.error || w.fee || w.more) && (
+      {(offline || w.retrying || w.error || w.fee || w.more) && (
         <m.div
           key="toast"
           className="toast"
@@ -58,11 +61,31 @@ function Notice() {
           animate={{ opacity: 1, x: "-50%", y: 0, transition: SPRING }}
           exit={{ opacity: 0, x: "-50%", y: from, transition: { duration: 0.16 } }}
         >
-          {w.error ? <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" /> : w.more ? <MoreLine /> : w.fee && <FeeLine xlm={w.fee} />}
+          {offline || w.retrying ? <div className="err" role="status">{offline ? OFFLINE : "Stellar isn’t answering. Retrying…"}</div> : w.error ? <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" /> : w.more ? <MoreLine /> : w.fee && <FeeLine xlm={w.fee} />}
         </m.div>
       )}
     </AnimatePresence>
   );
+}
+
+function Numbered({ page, children }: { page: NumberedPage; children: ReactNode }) {
+  const { id, n } = useParams();
+  return validNumber(page, id ?? n ?? "") ? <Fragment key={id ?? n}>{children}</Fragment> : <NotFound />;
+}
+
+class Recovery extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed ? (
+      <div className="screen nowhere">
+        <div>
+          <h1>Something went wrong.</h1>
+          <a className="btn lg" href="/home">Back to the ring</a>
+        </div>
+      </div>
+    ) : this.props.children;
+  }
 }
 
 function NotFound() {
@@ -101,6 +124,7 @@ function Shell() {
 
 export default function App() {
   return (
+    <Recovery>
     <MotionRoot>
     <BrowserRouter>
       <WalletProvider>
@@ -118,17 +142,17 @@ export default function App() {
               <Route path="/play" element={<Play />} />
               <Route path="/play/squads" element={<SquadsHome />} />
               <Route path="/play/:tab" element={<Play />} />
-              <Route path="/clash/:id" element={<ClashPage />} />
-              {hasQuick() && <Route path="/quick/:opener/:n" element={<QuickPage />} />}
-              <Route path="/rooms/:id" element={<RoomPage />} />
-              <Route path="/royale/:id" element={<RoyalePage />} />
-              <Route path="/squads/:id" element={<SquadServer />} />
-              <Route path="/squads/:id/:slug" element={<SquadServer />} />
+              <Route path="/clash/:id" element={<Numbered page="clash"><ClashPage /></Numbered>} />
+              {hasQuick() && <Route path="/quick/:opener/:n" element={<Numbered page="quick"><QuickPage /></Numbered>} />}
+              <Route path="/rooms/:id" element={<Numbered page="rooms"><RoomPage /></Numbered>} />
+              <Route path="/royale/:id" element={<Numbered page="royale"><RoyalePage /></Numbered>} />
+              <Route path="/squads/:id" element={<Numbered page="squads"><SquadServer /></Numbered>} />
+              <Route path="/squads/:id/:slug" element={<Numbered page="squads"><SquadServer /></Numbered>} />
               <Route path="/calls" element={<Calls />} />
               <Route path="/practice" element={<Practice />} />
               <Route path="/practice/:game" element={<Practice />} />
-              <Route path="/calls/:id" element={<CallPage />} />
-              <Route path="/party/:id" element={<PartyPage />} />
+              <Route path="/calls/:id" element={<Numbered page="calls"><CallPage /></Numbered>} />
+              <Route path="/party/:id" element={<Numbered page="party"><PartyPage /></Numbered>} />
               <Route path="/chats" element={<Chats />} />
               <Route path="/chats/:address" element={<Chats />} />
               <Route path="/notices" element={<Notices />} />
@@ -150,5 +174,6 @@ export default function App() {
       </WalletProvider>
     </BrowserRouter>
     </MotionRoot>
+    </Recovery>
   );
 }

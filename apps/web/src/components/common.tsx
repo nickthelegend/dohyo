@@ -4,8 +4,8 @@ import { api, type House } from "../lib/server";
 import { usePoll, short } from "../lib/hooks";
 import { useKnownNames, want } from "../lib/names";
 import { agon } from "../lib/arena";
-import { SCRIPTED, houseName, noteHouse, noteSquad, scriptedKind } from "../lib/demo";
-import { useLearned, wantKind } from "../lib/register";
+import { SCRIPTED, houseName, noteSquad, scriptedKind } from "../lib/demo";
+import { learnHouse, useLearned, wantKind } from "../lib/register";
 import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
 import { useWallet } from "../lib/wallet";
 import { useOffer } from "../lib/prices";
@@ -80,7 +80,7 @@ export function NamesProvider({ children }: { children: ReactNode }) {
   usePoll(async () => squads.data && askAhead(squads.data.squads), [squads.data]);
   const house = usePoll(async () => {
     const h = await api.house();
-    for (const b of h.bots) noteHouse(b.address, b.name);
+    for (const b of h.bots) learnHouse(b.address, b.name);
     return h;
   }, [], 10_000);
   // eslint-disable-next-line react-hooks/exhaustive-deps

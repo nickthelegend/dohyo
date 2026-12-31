@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /** XLM that stayed in the room wallet of an earlier Rooms contract, and the one way out: back to its player. */
 import { stroopsToXlm } from "@dohyo/sdk";
 import { agon } from "../lib/arena";
@@ -16,7 +17,7 @@ export function OldWallet() {
         <b className="num">{stroopsToXlm(left.data)} XLM</b>
         <span>in the old room wallet</span>
       </span>
-      <button className="btn sm" disabled={!!w.busy} onClick={() => void back().catch(w.report)}>
+      <button className="btn sm" disabled={!!w.busy} onClick={() => void actions.run(() => back()).catch(w.report)}>
         {w.busy ? <span className="spinner" /> : null} Back to my account
       </button>
     </div>

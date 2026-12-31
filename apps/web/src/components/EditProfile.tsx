@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /** Your face, name and a few words. Signed by the chat key, so nobody else can set them. */
 import { useState } from "react";
 import { SOCIAL_LIMITS, cleanName, cleanText } from "@dohyo/sdk";
@@ -43,7 +44,7 @@ export function EditProfile({ address, onDone }: { address: string; onDone: () =
     }
   };
   return (
-    <form className="edit" onSubmit={(e) => (e.preventDefault(), void save())}>
+    <form className="edit" onSubmit={(e) => (e.preventDefault(), void actions.run(save))}>
       <figure className="edit-man">
         <img src={asDrawn(picture).ready} alt="" />
         <figcaption>{PLAYABLE[Number(face[1]) - 1][1]}</figcaption>

@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * One quick bout, from the open corner to the payment. Everything on it comes from the contract: the page only shows
  * what has been decided, and it shows it once in fourteen seconds, as a fight.
@@ -262,7 +263,7 @@ function Join({ b, coin, onDone }: { b: QuickBout; coin: string; onDone: () => v
   const stake = xlmOf(b.stake);
   if (w.balance !== null && w.balance < b.stake)
     return (
-      <button className="btn lg" disabled={!!w.busy} onClick={() => void w.topUp().catch(() => undefined)}>
+      <button className="btn lg" disabled={!!w.busy} onClick={() => void actions.run(() => w.topUp()).catch(() => undefined)}>
         {w.busy ? <span className="spinner" /> : null}
         <span className="two">
           Get test XLM
@@ -289,7 +290,7 @@ function Join({ b, coin, onDone }: { b: QuickBout; coin: string; onDone: () => v
 function TakeBack({ b, friend, onDone }: { b: QuickBout; friend: boolean; onDone: () => void }) {
   const w = useWallet();
   const act = useAct();
-  const back = b.a === w.guest ? () => void w.reclaimGuest().then(onDone, w.report) : act(async (who) => {
+  const back = b.a === w.guest ? () => void actions.run(() => w.reclaimGuest().then(onDone, w.report)) : act(async (who) => {
     await w.send(await agon.quick.takeBack(who), `Took back ${xlmOf(b.stake)} XLM`);
     onDone();
   });
@@ -320,10 +321,10 @@ function Again({ b, you }: { b: QuickBout; you: string | null }) {
   if (w.guest === b.a)
     return (
       <>
-        <button className="btn lg" disabled={!!w.busy || w.restoring} onClick={() => void w.guestFight(b.a_coin, Number(b.stake) / 1e7).then((next) => nav(quickPath(next)), w.report)}>
-          Again
+        <button className="btn lg" disabled={!!w.busy || w.restoring} onClick={() => void actions.run(() => w.guestFight(b.a_coin, Number(b.stake) / 1e7).then((next) => nav(quickPath(next)), w.report))}>
+          {w.busy === "Test key in this browser" && <span className="spinner" />} Again
         </button>
-        <button className="btn ghost save-quick" disabled={!!w.busy || w.restoring} onClick={() => void w.saveGuest().catch(w.report)}>
+        <button className="btn ghost save-quick" disabled={!!w.busy || w.restoring} onClick={() => void actions.run(() => w.saveGuest()).catch(w.report)}>
           {w.busy && <span className="spinner" />}
           <span className="two">
             {w.address ? "Save to my account" : "Save it with a passkey"}

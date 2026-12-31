@@ -362,7 +362,7 @@
 .ringside::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 5, 7, 0.86) 0, rgba(0, 5, 7, 0.55) 34%, transparent 56%), linear-gradient(transparent 84%, var(--bg)); }
 .ringside-in { position: relative; display: grid; gap: 14px; width: 336px; margin: 84px 28px 40px; }
 .big-pot { font-family: var(--display); font-size: 96px; font-weight: 700; letter-spacing: -5px; word-spacing: -0.16em; line-height: 1; color: var(--gold-ink); }
-.big-pot span { font-size: 0.32em; letter-spacing: -0.5px; margin-left: 0.1em; }
+.big-pot span { word-spacing: normal; white-space: nowrap; font-size: max(13px, 0.32em); letter-spacing: -0.5px; margin-left: 0.1em; }
 .sheet .big-pot { font-size: 64px; letter-spacing: -3px; color: var(--ink); }
 .ringside-k { font-size: 21px; font-weight: 600; letter-spacing: -0.4px; margin-bottom: -10px; }
 .ringside-in .seg:first-of-type { margin-top: 8px; }
@@ -760,3 +760,28 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .bout-check:not(:empty) { margin-top: 10px; }
 .bout-check[data-check="true"] > :last-child { color: var(--gold); }
 .bout-check[data-check="false"] > :last-child { color: var(--down); }
+
+/* Keep the live round and the ring together. */
+.oval.trading { width: min(100%, 1060px); aspect-ratio: auto; height: 410px; min-height: 410px; --stand: 90px; --tall-man: 90px; --wide-man: 108px; }
+.oval.trading .oval-cup { width: 116px; height: 116px; }
+.oval.trading .big-pot { font-size: 56px; }
+.round-chart { max-width: 1060px; margin: 0 auto 18px; padding-inline: var(--gutter); }
+.round-title, .round-coins, .round-coins button { display: flex; align-items: center; gap: 8px; }
+.round-title { justify-content: space-between; font-size: 15px; color: var(--muted); }
+.round-title b { color: var(--ink); }
+.round-plot { height: clamp(215px, 29vh, 320px); margin: 6px 0 12px; }
+.round-plot text { fill: var(--muted); font-size: 13px; }
+.round-coins { flex-wrap: wrap; }
+.round-coins button { min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); font-size: 15px; }
+.round-coins [aria-pressed=true] { border-color: var(--brand); color: var(--brand); }
+@container (max-width: 699px) {
+  .oval.trading { --stand: 64px; --tall-man: 65px; --wide-man: 76px; height: 330px; min-height: 330px; }
+  .oval.trading:is(.some, .many) { height: 550px; min-height: 550px; }
+  .oval.trading.many { --stand: 54px; }
+  .oval.trading .oval-cup { width: 76px; height: 76px; }
+  .oval.trading .big-pot { font-size: 44px; }
+  .oval-mid:not(.won) { width: 116px; }
+  .oval-mid:not(.won) .big-pot span { display: block; margin: 3px 0 0; }
+  .round-title, .round-coins button { font-size: 13px; gap: 5px; }
+  .round-coins button { padding: 0 6px; }
+}

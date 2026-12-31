@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * One clash. The two real lines are the picture, with the ring as a strip above them; before the bell it is the coin's
  * chart with your line on it. The row under it holds the one thing you can do right now, and Share. Prices, steps,
@@ -11,7 +12,7 @@ import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, pe
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useMedia, useNow, utc, clock, short } from "../lib/hooks";
+import { usePoll, useMedia, useNow, hhmm, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { botComes, missed } from "../lib/corner";
@@ -21,7 +22,7 @@ import { useVerdict } from "../lib/useVerdict";
 import { pct, useRace, type Race as RaceData } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { did } from "../lib/goals";
-import { ContractLink, ErrorBox, Loading, SignNote, bare, useHouse, useNames, nameOf } from "../components/common";
+import { ContractLink, ErrorBox, Loading, SignNote, KindTag, bare, useHouse, useNames, nameOf } from "../components/common";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
@@ -60,17 +61,17 @@ export default function ClashPage() {
   const c = usePoll(() => agon.clash.get(BigInt(id)), [id, w.activity.length], hot ? 2_500 : 8_000);
   const ph = c.data ? phaseOf(c.data, now) : null;
   useEffect(() => setHot(ph === "settling" || ph === "open"), [ph]);
-  if (!/^\d{1,12}$/.test(id) || (c.error && !c.data))
+  if (c.error && !c.data)
     return (
       <div className="screen">
         <Bar back="/play/clash" />
         <div className="wrap">
-          <ErrorBox error={!c.error || /NotFound/.test(c.error) ? `There is no fight #${id}.` : c.error} onRetry={c.reload} />
+          <ErrorBox error={/NotFound/.test(c.error) ? `There is no fight #${id}.` : c.error} onRetry={c.reload} />
         </div>
       </div>
     );
   if (!c.data) return <Loading label={`Loading fight #${id}`} />;
-  return <Fight key={id} c={c.data} ph={ph!} now={now} reload={c.reload} />;
+  return <>{c.error && navigator.onLine && <div className="wrap" role="status">Stellar isn’t answering. Retrying…</div>}<Fight key={id} c={c.data} ph={ph!} now={now} reload={c.reload} /></>;
 }
 
 /** Reflector's prices at the two bells, straight from the oracle: what the contract will read, or has read. */
@@ -132,7 +133,8 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const isWar = [c.creator, c.joiner ?? c.invited].every((a) => !!a && / \(squad\)$/.test(names[a] ?? ""));
   const war = usePoll(() => (isWar ? social.card({ kind: "clash", id }) : Promise.resolve(undefined)), [isWar, id], 0);
   const sides = war.data?.kind === "clash" ? war.data.war : undefined;
-  const blocked = useQuote(c.a.market.symbol).down;
+  const quote = useQuote(c.a.market.symbol);
+  const blocked = quote.down || quote.old;
   // The same two as everywhere on this page, in the belts of this bout.
   const [pa, pb] = [usePicture(c.creator), usePicture(c.joiner)];
   // The house's wrestlers are known once the Season contract's register has been read, a moment after the page opens.
@@ -191,7 +193,7 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
               ]}
               foot={
                 <div className="track-foot">
-                  {changed ? <span role="status">Too close: the final price decided</span> : <Decides lines final={race.final || oracle} />}
+                  {quote.old && !done ? <span className="gold" role="status">Old price</span> : changed ? <span role="status">Too close: the final price decided</span> : <Decides lines final={race.final || oracle} />}
                   {!changed && <Watching c={c} live={ph === "live"} names={names} war={sides} faces={[pair.a.face, pair.b?.face]} yours={yours} onCheer={cheered} />}
                 </div>
               }
@@ -292,7 +294,7 @@ function Picture({ c, now, ph, race, feed, begun, priced, corners, foot, ...stag
                 </div>
               )
             )}
-            <Race race={lines} start={Number(c.start_ts)} live={past ? past.live : ph === "live"} head={running || again.can} a={corners[0]} b={corners[1]} />
+            <Race race={lines} start={Number(c.start_ts)} live={past ? past.live : feed && ph === "live"} head={running || again.can} a={corners[0]} b={corners[1]} />
             {foot}
           </>
         ) : (
@@ -353,7 +355,7 @@ function Meanwhile({ c, now }: { c: Clash; now: number }) {
     <Link className="meanwhile" to={`/clash/${on.id}`}>
       <LiveDot />
       <b className="lines-1 grow">
-        Watch {bare(nameOf(names, on.creator))} vs {bare(nameOf(names, on.joiner))}
+        Watch {bare(nameOf(names, on.creator))} <KindTag a={on.creator} /> vs {bare(nameOf(names, on.joiner))} <KindTag a={on.joiner} />
       </b>
       <span className="num">{clock(clashEnd(on) - now)}</span>
     </Link>
@@ -456,8 +458,8 @@ export function BellPrices({ c, b, bells, start, end, times, am, bm, names }: { 
       <div className="bells" role="table" aria-label="Reflector prices at both bells">
         <div role="row" className="bh">
           <span role="columnheader">Corner</span>
-          <span role="columnheader">{times?.[0] ?? utc(start).slice(0, 5)}</span>
-          <span role="columnheader">{times?.[1] ?? utc(end).slice(0, 5)}</span>
+          <span role="columnheader">{times?.[0] ?? hhmm(start)}</span>
+          <span role="columnheader">{times?.[1] ?? hhmm(end)}</span>
           <span role="columnheader">Score</span>
         </div>
         {rows.map((r, i) => (
@@ -466,7 +468,7 @@ export function BellPrices({ c, b, bells, start, end, times, am, bm, names }: { 
               <CoinToken sym={r.s.market.symbol} size={28} />
               <span>
                 <b className="lines-1">{r.who}</b>
-                <i className={r.s.up ? "up" : "down"}>{r.s.up ? "▲ up" : "▼ down"}</i>
+                <i className={r.s.up ? "up" : "down"}>{r.s.up ? "▲ up" : "▼ down"}</i> <KindTag a={i ? c.joiner : c.creator} />
               </span>
             </span>
             <span role="cell" className="num">{usd(r.p[0])}</span>
@@ -491,13 +493,13 @@ function Steps({ c, ph, now }: { c: Clash; ph: Phase; now: number }) {
   const steps: { t: string; s: string; on: "done" | "now" | "next" }[] = unfought
     ? [
         { t: "Stake locked", s: `${stroopsToXlm(c.stake)} XLM from ${nameOf(names, c.creator)}`, on: "done" },
-        { t: "No rival", s: `Closed at ${utc(closesAt(start))}`, on: "done" },
-        { t: "Stake returned", s: ph === "expired" ? `The keeper sends it back after ${utc(start)}` : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
+        { t: "No rival", s: `Closed at ${hhmm(closesAt(start))}`, on: "done" },
+        { t: "Stake returned", s: ph === "expired" ? `The keeper sends it back after ${hhmm(start)}` : `All of it, to ${nameOf(names, c.creator)}`, on: ph === "expired" ? "now" : "done" },
       ]
     : [
-        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${utc(personUntil(start, botComes(house, c.stake, c.invited)))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
-        { t: "Opening bell", s: utc(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
-        { t: "Final bell", s: `${utc(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
+        { t: "Both stakes locked", s: c.joiner ? `${pot} XLM in the contract` : `Needs a rival before ${hhmm(personUntil(start, botComes(house, c.stake, c.invited)))}`, on: c.joiner ? "done" : ph === "open" ? "now" : "next" },
+        { t: "Opening bell", s: hhmm(start), on: ph === "waiting" ? "now" : c.joiner && now >= start ? "done" : "next" },
+        { t: "Final bell", s: `${hhmm(end)}, price about 30 s later`, on: ph === "live" ? "now" : c.joiner && now >= end ? "done" : "next" },
         { t: ph === "won" ? `${nameOf(names, c.winner)} paid` : decided ? "Both refunded" : "Winner paid", s: ph === "won" ? `${pot} XLM in one transfer` : ph === "void" ? "Reflector missed a price" : ph === "draw" ? "Dead heat" : "By the contract", on: decided ? "done" : ph === "settling" ? "now" : "next" },
       ];
   return (
@@ -678,7 +680,7 @@ function Rematch({ c, playing }: { c: Clash; playing: boolean }) {
   if (terms)
     return (
       <>
-        <button className="btn lg" disabled={!!w.busy} onClick={() => open(terms).catch(w.report)}>
+        <button className="btn lg" disabled={!!w.busy} onClick={() => actions.run(() => open(terms)).catch(w.report)}>
           {w.busy ? <span className="spinner" /> : null} Rematch
         </button>
         <Link className="btn ghost" to={`/play/clash?rematch=${c.id}`}>
@@ -742,7 +744,7 @@ function PriceCard({ side, start, end, now, stored, h = 200 }: { side: Side; sta
               : "Too old for Reflector's history."}
         </p>
       ) : (
-        <AreaChart values={vals} labels={pts.map((p) => utc(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records${idx < 0 ? "" : "; the dashed line is the start price"}`} />
+        <AreaChart values={vals} labels={pts.map((p) => hhmm(p.timestamp))} startAt={idx < 0 ? vals.length - 1 : idx} h={h} ariaLabel={`${side.market.symbol} price over ${vals.length} Reflector records${idx < 0 ? "" : "; the dashed line is the start price"}`} />
       )}
     </div>
   );
@@ -784,7 +786,7 @@ function Rules({ c, start, end }: { c: Clash; start: number; end: number }) {
     <details className="fold">
       <summary>How it is scored</summary>
       <p>
-        Score = the coin's % move from {utc(start)} to {utc(end)}, flipped for a down call. Both prices are Reflector's, read by the contract itself, and each is the average of the five minutes before its bell.
+        Score = the coin's % move from {hhmm(start)} to {hhmm(end)}, flipped for a down call. Both prices are Reflector's, read by the contract itself, and each is the average of the five minutes before its bell.
       </p>
       <p>Nobody can join later than four minutes before the opening bell. After that, its price starts to show.</p>
       <p>The higher score takes both stakes. A tie or a missing price returns them.</p>

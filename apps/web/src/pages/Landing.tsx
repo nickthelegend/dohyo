@@ -12,7 +12,7 @@ import { usePoll, useNow, useWidth, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes } from "../lib/arena";
 import { useNowPrices } from "../lib/prices";
 import { api } from "../lib/server";
-import { bare, useNames, nameOf } from "../components/common";
+import { KindTag, bare, useNames, nameOf } from "../components/common";
 import { FightList, SideText, ago } from "../components/clash-bits";
 import { hasPerson, kindOfAll } from "../lib/demo";
 import { isLate } from "../lib/late";
@@ -94,7 +94,7 @@ function OnNow() {
         {ph !== "waiting" && <span className="lx-score num">{pct(k === "a" ? race.aNow : race.bNow)}</span>}
         <span className="lx-who">
           <Avatar address={who} size={40} ring={k === "a" ? "you" : "opp"} />
-          <Name name={bare(nameOf(names, who))} />
+          <Name name={bare(nameOf(names, who))} />{!kind && <KindTag a={who} />}
           <SideText s={k === "a" ? c.a : c.b} />
         </span>
       </div>
@@ -470,7 +470,7 @@ function Footer() {
             stellar.expert ↗
           </a>
         </nav>
-        <span>Testnet only · MIT</span>
+        <span>Testnet only · MIT · <a className="lx-link" href="https://github.com/nickthelegend/dohyo" target="_blank" rel="noreferrer">GitHub ↗</a></span>
       </div>
     </footer>
   );

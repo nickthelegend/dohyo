@@ -7,12 +7,13 @@
  * on chain. smart-account-kit's signAuthEntryWithSigners does the digest and
  * the merge; this file supplies a WebAuthn signer for it.
  */
+import { hhmm } from "./hooks";
 import { nameFor } from "./names";
 import { p256 } from "@noble/curves/nist.js";
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { Account, Address, Operation, StrKey, TransactionBuilder, nativeToScVal, rpc, xdr } from "@stellar/stellar-sdk";
 import { Ed25519Signer, KNOWN_AUTH_DIGEST_SCHEMES, createWebAuthnSigner, signerToScVal, signAuthEntryWithSigners, type AuthDigestSigner, type SmartAccountKit } from "smart-account-kit";
-import { REHEARSAL_SQUADS, TESTNET, accountDigest, accountSignatures, credentialAddress, hostCall, inviteMessage, joinSecondKey, secondKeySeat, signedDigest, patient, server, squadBot, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
+import { JOIN_LEAD, REHEARSAL_SQUADS, TESTNET, accountDigest, accountSignatures, credentialAddress, hostCall, inviteMessage, joinSecondKey, secondKeySeat, signedDigest, patient, server, squadBot, vaultCall, type Followed, type SquadOnChain, type Tx } from "@dohyo/sdk";
 import v1 from "../../../../deployments/squads-v1.json";
 import { agon } from "./arena";
 import { houseName } from "./demo";
@@ -52,6 +53,7 @@ export interface Proposal {
   auth: string;
   contextRuleIds: number[];
   expiration: number;
+  deadline?: number;
   signers: string[];
   /** Why the squad's house bot won't sign after one person, in words. */
   needsTwo?: string;
@@ -276,6 +278,18 @@ export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promi
   return signVote(squad, pr, passkeySigner(me));
 }
 
+export function voteWords(v: { summary: string; deadline?: number }) {
+  // Server summaries are shared across time zones. Only replace the generated suffix
+  // when the verified call supplied its date (also handles daylight saving).
+  return v.deadline ? v.summary.replace(/, bell at \d\d:\d\d UTC$/, `, bell at ${hhmm(v.deadline + JOIN_LEAD)}`) : v.summary;
+}
+
+/** A page can stay open across the cutoff between inbox polls. */
+export function timely(v: Proposal, now: number): Proposal {
+  return v.status === "collecting" && v.deadline !== undefined && now >= v.deadline
+    ? { ...v, status: "failed", error: "Vote expired" } : v;
+}
+
 export const needsSecond = (s: Squad, pr: Pick<Proposal, "status" | "signers">, who?: string | null) =>
   !!s.secondKey && s.founder === who && pr.status === "collecting" && pr.signers.length === 1 && pr.signers[0] === who;
 
@@ -297,6 +311,10 @@ export async function cosignSecond(s: Squad, pr: Proposal, who: string): Promise
 }
 
 async function signVote(squad: Squad, pr: Proposal, signer: AuthDigestSigner): Promise<Proposal> {
+  // Recheck after any chat unlock and immediately before either key signs.
+  const current = await api.get<Proposal>(`/squads/${squad.id}/proposals/${pr.id}`);
+  if (timely(current, Date.now() / 1000).status !== "collecting") throw Error("Vote closed");
+  if (current.auth !== pr.auth) throw Error("The vote changed. Check signatures again.");
   const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
   const signed = await signAuthEntryWithSigners(entry, [signer], {
     networkPassphrase: TESTNET.passphrase,

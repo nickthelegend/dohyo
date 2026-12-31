@@ -6,7 +6,7 @@ import { ART } from "../art";
 import { noticeOf, pathOf } from "../lib/people";
 import { feel } from "../lib/feel";
 import { store } from "../lib/social";
-import { nameOf, useNames } from "./common";
+import { KindTag, nameOf, useNames } from "./common";
 import { AnimatePresence, m, SPRING } from "./motion";
 import { Avatar } from "./ui";
 
@@ -62,7 +62,7 @@ export function News() {
               {item.who ? <Avatar address={item.who} size={44} /> : <img src={ART.bell} alt="" width={44} height={44} />}
               <span className="grow">
                 <b className="lines-1">
-                  {item.who && (item.title || nameOf(names, item.who))} {item.says}
+                  {item.who && (item.title || nameOf(names, item.who))} <KindTag a={item.who} /> {item.says}
                 </b>
                 {item.quote && <span className="lines-1">{item.quote}</span>}
               </span>

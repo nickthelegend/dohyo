@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { virtualAuthenticator } from "./authenticator.ts";
 import { freeName } from "./names.ts";
 import { waitText } from "./wait.ts";
-import { Agon, returnOf, statusOf, xlmBalance } from "../packages/sdk/src/index.ts";
+import { Agon, TESTNET, returnOf, statusOf, xlmBalance } from "../packages/sdk/src/index.ts";
 import { fillAlone } from "./squad-seats.ts";
 import { noteScriptAccount } from "../scripts/lib.ts";
 import { shut } from "./shut.ts";
@@ -56,30 +56,59 @@ const browser = await chromium.launch({ channel: "chrome" });
 const ctx = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: width < 600 ? 2 : 1, hasTouch: width < 600 });
 const page = await ctx.newPage();
 page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 200)));
+let blockingRpc = false;
+page.on("console", (m) => {
+  if (blockingRpc && m.location().url.startsWith(TESTNET.rpcUrl)) return;
+  if (m.type() === "error") errors.push(m.text().slice(0, 200));
+});
 await virtualAuthenticator(page, "pnpm test:browser");
 try {
   // 1. The headline: from a cold page to a matched fight. The name is asked once, when the player acts.
   // Two addresses people type: /app is Home, /squads is the squads page.
   await go(page, "/app");
   await page.waitForURL(`${WEB}/home`, { timeout: 60_000 });
-  await page.getByRole("button", { name: /^Fight Iwao/ }).click({ timeout: 60_000 });
+  const fightButton = page.getByRole("button", { name: /^Fight Iwao/ });
+  await fightButton.dblclick({ timeout: 60_000 });
+  await page.getByLabel("Fighter name").waitFor();
+  await page.keyboard.press("Escape");
+  await page.getByRole("dialog").waitFor({ state: "hidden" });
+  await fightButton.click();
   await page.getByLabel("Fighter name").fill(await freeName(WEB, "Ada"));
   await shot(page, "alone-name");
   await page.getByRole("button", { name: "Create my passkey account" }).click();
   await page.waitForURL(/\/clash\/\d+/, { timeout: 180_000 });
   const fight = page.url();
+  const countWrites = (prefix: string) => page.evaluate((prefix) =>
+    Object.keys(localStorage).filter((k) => k.startsWith("agon:activity:"))
+      .flatMap((k) => JSON.parse(localStorage.getItem(k)!)).filter((a) => a.label.startsWith(prefix)).length, prefix);
   done(`a name made an account and opened ${new URL(fight).pathname}`);
   await waitText(page, /starts in|to the bell|bell/i, 60_000);
   await page.waitForFunction("document.querySelector('.stage')?.innerText.includes('Iwao')", undefined, { timeout: 60_000 });
   done("Iwao took the other corner");
+  if (await countWrites("Opened fight #") !== 1) throw Error("Expected exactly one fight.");
   await shot(page, "alone-clash");
+
+  // A lost RPC at startup must not turn a returning player into a visitor.
+  const rpc = (url: URL) => url.href.startsWith(TESTNET.rpcUrl);
+  blockingRpc = true;
+  await page.route(rpc, (route) => route.abort());
+  await go(page, "/home");
+  await page.getByText(/Stellar isn’t answering/).waitFor();
+  if (await page.getByRole("button", { name: "Sign in", exact: true }).count()) throw Error("Lost the returning player.");
+  await page.waitForTimeout(5_000);
+  await page.unroute(rpc);
+  blockingRpc = false;
+  await page.getByRole("link", { name: "Your account balance" }).first().waitFor({ timeout: 60_000 });
+  done("recovered the saved wallet after an RPC outage");
 
   // 2. A room round while the clash runs.
   await go(page, "/rooms/1");
-  await page.getByRole("button", { name: "Deposit 5 XLM" }).click({ timeout: 60_000 });
-  await page.getByRole("button", { name: "Bet 1 XLM Up" }).click({ timeout: 90_000 });
+  await page.getByRole("button", { name: "Deposit 5 XLM" }).dblclick({ timeout: 60_000 });
+  await page.getByRole("button", { name: "Bet 1 XLM Up" }).dblclick({ timeout: 90_000 });
   await waitText(page, "You're in", 90_000);
+  const roomWrites = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("agon:activity:"))
+    .flatMap((k) => JSON.parse(localStorage.getItem(k)!)).filter((a) => /^(Deposited|Bet )/.test(a.label)).length);
+  if (roomWrites !== 2) throw Error("Expected one deposit and one bet.");
   done("bet a room round");
   await shot(page, "alone-room");
 
@@ -87,16 +116,17 @@ try {
   await go(page, "/squads");
   await page.waitForURL(`${WEB}/play/squads`, { timeout: 60_000 });
   await page.getByLabel("Squad name").fill("Night Owls");
-  await page.getByRole("button", { name: "Start squad" }).click();
+  await page.getByRole("button", { name: "Start squad" }).dblclick();
   await page.waitForURL(/\/squads\/\d+/, { timeout: 90_000 });
   done("started a squad on chain");
+  if (await countWrites("Started squad #") !== 1) throw Error("Expected exactly one squad.");
   await shot(page, "alone-squad-forming");
   // A desk opens the vault beside the squad's channels. A phone shows the channels first, and the seats are one tap further.
   if (width < 900) await page.getByRole("link", { name: "Fill the seats" }).click();
   const squad = await fillAlone(page);
   noteScriptAccount(squad.second, "pnpm test:browser");
   done(`squad #${squad.id} opened with one bot and the founder’s second key`);
-  await page.getByRole("button", { name: "Fund vault" }).click();
+  await page.getByRole("button", { name: "Fund vault" }).dblclick();
   await page.waitForFunction("/5\\s*\\.00/.test(document.querySelector('.squad-money')?.innerText ?? '')", undefined, { timeout: 90_000 });
   await page.locator(".srv-acts a", { hasText: /^Fight$/ }).or(page.getByRole("button", { name: "Pick a fight" })).first().click(); // in the squad's list on a desk, under the vault on a phone
   await page.getByRole("button", { name: "Anyone", exact: true }).click();
@@ -108,11 +138,18 @@ try {
   done(`the vault opened clash #${squadFight} in ${opened.hash}`);
   await shot(page, "alone-squad");
 
+  // Leave a real opening vote unsigned. It should expire while the two fights run.
+  await page.locator(".srv-acts a", { hasText: /^Fight$/ }).or(page.getByRole("button", { name: "Pick a fight" })).first().click();
+  await page.getByRole("button", { name: "Anyone", exact: true }).click();
+  await page.getByRole("button", { name: "Propose", exact: true }).dblclick();
+  await page.getByRole("button", { name: "Sign with my passkey" }).waitFor({ timeout: 60_000 });
+
   // 4. The season pot.
   await go(page, "/leaderboard");
   await page.getByRole("button", { name: "Add to the pot" }).click({ timeout: 60_000 });
-  await page.getByRole("button", { name: /^Add \d+ XLM$/ }).click();
+  await page.getByRole("button", { name: /^Add \d+ XLM$/ }).dblclick();
   await page.waitForFunction("Object.keys(localStorage).some((k) => k.startsWith('agon:activity:') && localStorage.getItem(k).includes('tournament pot'))", undefined, { timeout: 90_000 });
+  if (await countWrites("Added ") !== 1) throw Error("Expected exactly one prize contribution.");
   done("added to the season pot");
   await shot(page, "alone-season");
 
@@ -122,8 +159,9 @@ try {
   await page.getByRole("button", { name: "Rematch" }).waitFor({ timeout: 1_080_000 });
   done("Reflector decided and the contract paid");
   await shot(page, "alone-decided");
-  await page.getByRole("button", { name: "Rematch" }).click();
+  await page.getByRole("button", { name: "Rematch" }).dblclick();
   await page.waitForURL((u) => /\/clash\/\d+/.test(u.pathname) && u.href !== fight, { timeout: 120_000 });
+  if (await countWrites("Opened fight #") !== 2) throw Error("Expected one original fight and one rematch.");
   done(`rematch open at ${new URL(page.url()).pathname}`);
   await go(page, "/me");
   await page.waitForTimeout(6000);
@@ -142,6 +180,9 @@ try {
 
   // 7. The passkey alone leaves the payout pending. Only the next tap supplies the other key.
   await page.goto(squad.url);
+  await page.locator(".vote.is-failed").getByText("Vote expired", { exact: true }).first().waitFor({ timeout: 16 * 60_000 });
+  if (await page.getByRole("button", { name: "Sign with my passkey" }).count()) throw Error("An expired vote still asks for a key.");
+  if (await page.getByText("No fight yet", { exact: true }).count()) throw Error("The vault forgot its fight.");
   const before = await xlmBalance(squad.vault);
   const pending = await tapVote(page, squad.id, "Withdraw all test XLM");
   if (!before || pending.status !== "collecting" || pending.signers.join() !== squad.founder) throw new Error("Expected one passkey signature.");

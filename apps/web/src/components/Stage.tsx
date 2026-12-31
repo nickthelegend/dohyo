@@ -158,7 +158,7 @@ export function Stage({ c, now, race, feed, you, priced, war, pair, facts, ring,
             {left > 0 ? (
               <>
                 <span className="st-say">
-                  {ph === "live" && !again && <LiveDot />} {ph === "live" && !feed ? "No live price" : ph === "open" ? (bots ? "Bot steps in" : "Closes in") : SAYS[ph]}
+                  {ph === "live" && feed && !again && <LiveDot />} {ph === "live" && !feed ? "No live price" : ph === "open" ? (bots ? "Bot steps in" : "Closes in") : SAYS[ph]}
                 </span>
                 <b className={`st-clock num ${ph === "live" && left <= 10 ? "hot" : ""}`} role="timer" aria-label={`${ph === "live" ? "Final bell in" : ph === "open" ? "Open for" : "Bell in"} ${clock(left)}`}>
                   {clock(left)}

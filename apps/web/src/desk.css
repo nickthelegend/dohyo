@@ -99,6 +99,9 @@
   /* Four stakes in half a phone: every bit of the row is a button. */
   .desk-go { grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
   .desk-go .seg { gap: 0; }
+  .desk-go .btn.lg:has(.spinner) { gap: 6px; padding-inline: 6px; }
+  .desk-go .btn .two { min-width: 0; white-space: normal; }
+  .desk-go .btn .pays { font-size: 13px; }
   .desk-go .seg button { padding: 0; }
   .desk-go .seg-unit { padding: 0 6px 0 5px; }
   .desk-more { margin-block: -3px; }

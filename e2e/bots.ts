@@ -63,6 +63,19 @@ try {
     for (let i = 0; i < who.length; i += 40) (await agon.season.houseNames(who.slice(i, i + 40))).forEach((name, n) => name && bots.add(who[i + n]));
   };
   await ask(inFights(fights));
+  const season = await agon.rooms.season();
+  for (const room of (await agon.rooms.rooms()).slice(0, 5)) {
+    const standings = await agon.rooms.leaderboard(room.id, season, 0, 50);
+    await ask(standings.map((r) => r.player).filter((a) => a.startsWith("G")));
+    const expected = standings.filter((r) => bots.has(r.player));
+    if (!expected.length) continue;
+    await page.goto(`${WEB}/rooms/${room.id}`);
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    for (const { player } of expected) {
+      await page.locator(`.standings a[href="/u/${player}"] .chip-tag.house`).waitFor({ timeout: 60_000 });
+    }
+    console.log("Room", room.id, "registered bots tagged:", expected.length);
+  }
   await page.goto(`${WEB}/leaderboard`);
   await page.getByRole("button", { name: "All time" }).click();
   await page.locator("a.hall-pod").first().waitFor({ timeout: 60_000 });

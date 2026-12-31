@@ -7,7 +7,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { PARTY, formatUsd, type Party, type PartyMove, type PartyRound } from "@dohyo/sdk";
 import { faceOf, pic } from "../art";
 import { Unlock } from "../chat/Chat";
-import { ErrorBox, nameOf, useNames } from "../components/common";
+import { ErrorBox, KindTag, nameOf, useNames } from "../components/common";
 import { Hall } from "../components/hall";
 import { MLink } from "../components/motion";
 import { BackBtn, Avatar, CoinToken, SkeletonRows } from "../components/ui";
@@ -116,7 +116,7 @@ function Lobby({ p }: { p: Party }) {
               {q ? (
                 <>
                   <Avatar address={q.address} size={72} ring={q.ready ? "you" : undefined} className={q.here ? "" : "away"} />
-                  <b className="lines-1">{q.address === me ? "You" : q.name || nameOf(names, q.address)}</b>
+                  <b className="lines-1">{q.address === me ? "You" : q.name || nameOf(names, q.address)} <KindTag a={q.address} /></b>
                 </>
               ) : (
                 <span className="seat" />
@@ -314,7 +314,7 @@ function Seats({ p, r }: { p: Party; r?: PartyRound }) {
               {!!got && <i className="num">+{got}</i>}
             </span>
             <span>
-              <b className="lines-1">{q.address === me ? "You" : q.name || nameOf(names, q.address)}</b>
+              <b className="lines-1">{q.address === me ? "You" : q.name || nameOf(names, q.address)} <KindTag a={q.address} /></b>
               <span className="num">{q.points}</span>
             </span>
           </li>
@@ -362,7 +362,7 @@ function Over({ p, back }: { p: Party; back: string }) {
               who: q.address,
               place: place(q),
               score: q.points === 1 ? "1 point" : `${q.points} points`,
-              name: <b className="lines-1">{q.address === w.address ? "You" : q.name || nameOf(names, q.address)}</b>,
+              name: <b className="lines-1">{q.address === w.address ? "You" : q.name || nameOf(names, q.address)} <KindTag a={q.address} /></b>,
             }))}
           />
           {table.length > 3 && <Seats p={{ ...p, players: table.slice(3) }} />}

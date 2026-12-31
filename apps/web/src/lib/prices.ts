@@ -5,14 +5,16 @@
  * prices decide. Gold and currencies aren't on Coinbase, and Coinbase can be down or blocked: then the chart has
  * Reflector's points and nothing drawn between them that didn't happen.
  */
-import { useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useReducer, useSyncExternalStore } from "react";
 import { RESOLUTION, market, priceToNumber, type Still } from "@dohyo/sdk";
 import { agon } from "./arena";
 import { aliveAt, average, candles, join, product, trailing, useTick, useTicks, watchedMinutes, type Candle } from "./live";
 import { useNow } from "./hooks";
 import { offerOf, type Offer } from "./offer";
 import { api } from "./server";
-import { onReturn } from "./wake";
+import { useOffline } from "./connection";
+import { offlineSince, onReturn } from "./wake";
+import { roundLine } from "./royale";
 
 export type Range = "15m" | "1h" | "1d";
 export const SPAN: Record<Range, number> = { "15m": 900, "1h": 3_600, "1d": 86_400 };
@@ -136,6 +138,7 @@ export interface Quote {
   live: boolean;
   /** It has a live line, but Coinbase isn't answering. */
   down: boolean;
+  old?: boolean;
   dots: Dot[];
   error?: string;
 }
@@ -145,6 +148,7 @@ export function useQuote(symbol: string): Quote {
   const tick = useTick(symbol);
   const rows = useShared(p ? book(p, 60) : null);
   const { dots, error } = useDots(symbol);
+  const offline = useOffline();
   return useMemo(() => {
     const row = rows.value?.[rows.value.length - 1];
     const dot = dots[dots.length - 1];
@@ -152,13 +156,18 @@ export function useQuote(symbol: string): Quote {
     const ticking = !!p && !!tick && now - aliveAt(p) < 30 && !(rows.error && !rows.value);
     // A quiet minute has no candle, so the last one can be some minutes old while the exchange is fine.
     const polled = !!row && !rows.error && now - row.t < 600;
+    if (offline || (rows.error && rows.value && !ticking)) {
+      const price = tick?.price ?? row?.c ?? dot?.p ?? null;
+      return { symbol, price, at: tick?.at ?? row?.t ?? dot?.t ?? 0, move: change(dots, price ?? undefined),
+        live: false, old: true, down: !!p && !rows.value, dots, error };
+    }
     if (ticking || polled) {
       const price = ticking ? tick.price : row!.c;
       return { symbol, price, at: ticking ? aliveAt(p!) : Math.min(now, row!.t + 60), move: change(dots, price), live: true, down: false, dots };
     }
     const lost = !!p && (!!rows.error || (!!rows.value && !polled));
     return { symbol, price: dot?.p ?? null, at: dot?.t ?? 0, move: change(dots), live: false, down: lost, dots, error };
-  }, [symbol, p, tick, rows, dots, error, now]);
+  }, [symbol, p, tick, rows, dots, error, now, offline]);
 }
 /** The candles of one range, up to the last trade. Empty without a live line. */
 export function useCandles(symbol: string, range: Range): Candle[] {
@@ -236,8 +245,7 @@ export function useDecider(symbol: string, range: Range, start?: number): Decide
   }, [p, q, rows, now, range, start]);
 }
 export const stepOf = (range: Range) => STEP[range];
-/** Hours and minutes on the viewer's own clock. */
-export const hhmm = (t: number) => new Date(t * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+export { hhmm } from "./hooks";
 
 /* ---- What may be picked (offer.ts) ---- */
 const measured = new Shared<Still | null>(async () => {
@@ -245,3 +253,27 @@ const measured = new Shared<Still | null>(async () => {
   return s && typeof s.at === "number" && Array.isArray(s.not) ? s : null;
 }, 300_000);
 export const useOffer = (): Offer => offerOf(useShared(measured).value, useNow());
+
+/** A variable number of markets, subscribed to the same minute books and socket as PriceChart. */
+export function useRoundPrices(symbols: string[], start: number, now: number) {
+  const key = [...new Set(symbols)].join();
+  const markets = useMemo(() => key ? key.split(",").map((symbol) => {
+    const p = product(symbol);
+    return { symbol, p, source: p ? book(p, 60) : null };
+  }) : [], [key]);
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    const off = markets.map(({ source }) => source?.subscribe(refresh));
+    return () => off.forEach((stop) => stop?.());
+  }, [markets]);
+  const ticks = useTicks(symbols);
+  const offline = useOffline();
+  return markets.map(({ symbol, p, source }) => {
+    const state = source?.get();
+    const rows = p && state?.value ? join(state.value, watchedMinutes(p)) : [];
+    const old = offline || (!ticks[symbol] && (!!state?.error || now - (rows.at(-1)?.t ?? now) > 120));
+    const at = offlineSince() ?? (old ? Math.min(now, (rows.at(-1)?.t ?? 0) + 60) : now);
+    const points = roundLine(rows, start, at);
+    return { symbol, points, move: points.at(-1)?.v ?? null, old };
+  });
+}

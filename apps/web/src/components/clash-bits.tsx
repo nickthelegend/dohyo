@@ -3,6 +3,7 @@ import { useState } from "react";
 import { RESOLUTION, closesAt, personUntil, statusOf, stroopsToXlm, type Clash, type Royale, type Side } from "@dohyo/sdk";
 import { clock } from "../lib/hooks";
 import { clashEnd, phaseOf } from "../lib/arena";
+import { wantKind } from "../lib/register";
 import { kindOfAll } from "../lib/demo";
 import { isLate } from "../lib/late";
 import { KindTag, bare, useHouse, useNames, nameOf } from "./common";
@@ -84,6 +85,7 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
   const names = useNames();
   const st = statusOf(r.status);
   const start = Number(r.start_ts);
+  r.entries.forEach((e) => wantKind(e.player));
   const kind = kindOfAll(r.entries.map((e) => e.player));
   const late = isLate(st === "Live" ? start + (r.round + 1) * RESOLUTION : start, now);
   const { house } = useHouse();
@@ -100,7 +102,7 @@ export function RoyaleRow({ r, now, i = 0 }: { r: Royale; now: number; i?: numbe
         <span className="fr-sub">
           {st === "Live" && !late && <LiveDot />}
           <span className="num">{st === "Live" && late ? "result is late" : st === "Open" && now < start ? (now < free ? clock(free - now) : now < closesAt(start) ? "bots sit down" : clock(start - now)) : `${r.entries.length} fighters`}</span>
-          {kind && <span className="chip-tag">{kind}</span>}
+          {kind ? <span className="chip-tag">{kind}</span> : <KindTag a={r.winner} />}
         </span>
       </span>
       <span className="fr-sum num gold">

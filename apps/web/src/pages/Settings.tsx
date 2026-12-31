@@ -7,7 +7,7 @@ import { short } from "../lib/hooks";
 import { canBuzz, feel, feelOn, setFeel } from "../lib/feel";
 import { social, store, useStore } from "../lib/social";
 import { Unlock } from "../chat/Chat";
-import { ErrorBox, nameOf, useNames } from "../components/common";
+import { ErrorBox, KindTag, nameOf, useNames } from "../components/common";
 import { Sheet } from "../components/sheet";
 import { startTour } from "../components/Tour";
 import { Bar } from "../components/shell";
@@ -68,7 +68,7 @@ export default function Settings() {
                 Close my chat on every device
               </button>
             )}
-            <button className="set-go" onClick={() => (w.disconnect(), nav("/home"))}>
+            <button className="set-go" disabled={!!w.busy} onClick={() => (w.disconnect(), nav("/home"))}>
               Sign out
             </button>
           </Block>
@@ -226,7 +226,7 @@ function Blocked() {
       {s.me!.blocked.map((p) => (
         <div key={p.address} className="set-go">
           <Avatar address={p.address} size={40} />
-          <b className="grow lines-1">{p.name || nameOf(names, p.address)}</b>
+          <b className="grow lines-1">{p.name || nameOf(names, p.address)} <KindTag a={p.address} /></b>
           <button className="btn sm ghost" onClick={() => void social.act("person.block", { who: p.address, on: false }).then(() => store.again()).catch(w.report)}>
             Unblock
           </button>

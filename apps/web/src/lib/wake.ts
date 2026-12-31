@@ -9,7 +9,13 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") left = Date.now();
   else if (Date.now() - left > 5_000) all();
 });
-window.addEventListener("online", all);
+let lostAt = navigator.onLine ? null : Date.now() / 1000;
+export const offlineSince = () => lostAt;
+window.addEventListener("offline", () => { lostAt = Date.now() / 1000; });
+window.addEventListener("online", () => {
+  lostAt = null;
+  all();
+});
 
 /** Calls `f` on every return after five seconds or more, and when the network is back. */
 export function onReturn(f: () => void): () => void {

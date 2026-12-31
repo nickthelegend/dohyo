@@ -10,7 +10,7 @@ import { unsigned } from "../../server/src/squads";
 import fixture from "../../../packages/sdk/test/fixtures/squad-open-clash-auth.json";
 import { social } from "../src/lib/social-client";
 import { prepareSecond, storedSecond } from "../src/lib/second-key";
-import { canFightAs, canPlayAlone, cosignSecond, fillWithHouse, houseSeats, needsSecond, type Proposal, type Squad } from "../src/lib/squad";
+import { timely, voteWords, canFightAs, canPlayAlone, cosignSecond, fillWithHouse, houseSeats, needsSecond, type Proposal, type Squad } from "../src/lib/squad";
 
 vi.mock("../src/lib/wake", () => ({ onReturn: () => () => {} }));
 vi.mock("../src/lib/names", () => ({ nameFor: vi.fn() }));
@@ -118,7 +118,14 @@ it("adds a second signature to the passkey's exact vote on request and sends jus
   await expect(cosignSecond(s, { ...pr, signers: [] }, s.founder)).rejects.toThrow("passkey first");
   await expect(cosignSecond(s, { ...pr, expiration: 501 }, s.founder)).rejects.toThrow("doesn't match");
   expect(post).not.toHaveBeenCalled();
+  const read = vi.spyOn(api, "get").mockResolvedValue(pr);
+  read.mockResolvedValueOnce({ ...pr, deadline: 1 });
+  await expect(cosignSecond(s, pr, s.founder)).rejects.toThrow("Vote closed");
+  read.mockResolvedValueOnce({ ...pr, auth: fixture.auth });
+  await expect(cosignSecond(s, pr, s.founder)).rejects.toThrow("vote changed");
+  expect(post).not.toHaveBeenCalled();
   await cosignSecond(s, pr, s.founder);
+  expect(read).toHaveBeenCalledWith("/squads/2/proposals/vote");
   const [method, path, body] = post.mock.calls[0];
   expect([method, path, Object.keys(body as object)]).toEqual(["POST", "/squads/2/proposals/vote", ["auth"]]);
   const entry = xdr.SorobanAuthorizationEntry.fromXDR((body as { auth: string }).auth, "base64");
@@ -130,4 +137,13 @@ it("adds a second signature to the passkey's exact vote on request and sends jus
   values.clear();
   await expect(cosignSecond(s, pr, s.founder)).rejects.toThrow("on another device");
   expect(post).toHaveBeenCalledTimes(1);
+});
+
+it("expires a fight on screen at the cutoff and shows the bell in local time", () => {
+  const vote = { status: "collecting", deadline: 3600, summary: "Open a fight, bell at 01:04 UTC" } as Proposal;
+  expect(timely(vote, 3599)).toBe(vote);
+  expect(timely(vote, 3600)).toMatchObject({ status: "failed", error: "Vote expired" });
+  expect(timely({ ...vote, status: "submitted" }, 3600).status).toBe("submitted");
+  const local = new Date(3840000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  expect(voteWords(vote)).toBe(`Open a fight, bell at ${local}`);
 });

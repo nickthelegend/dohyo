@@ -10,7 +10,7 @@ import { sideOf, useOpenClash } from "../lib/fight";
 import { plainName } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { useHouse } from "./common";
-import { useJoin } from "./join";
+import { useAct } from "./join";
 import { Desk } from "./Desk";
 import { Warmup } from "./Warmup";
 import { useMyFighter } from "../bout/cast";
@@ -28,7 +28,7 @@ export function QuickFight() {
   const nav = useNavigate();
   const w = useWallet();
   const now = useNow();
-  const join = useJoin();
+  const act = useAct();
   const { house } = useHouse();
   const open = useOpenClash();
   const [sym, setSym] = useState("XLM");
@@ -39,10 +39,9 @@ export function QuickFight() {
   const offer = useOffer();
   const me = useMyFighter();
   const still = !offer.ok(sym, null, 1);
-  const go = async () => {
-    const who = await join();
-    if (who) await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, invited: talos?.address }, who);
-  };
+  const go = act(async (who) => {
+    await open({ a: sideOf(sym, up), b: sideOf(sym, !up), stake, rounds: 1, invited: talos?.address }, who);
+  });
   // Another stake or a longer fight stands on the desk with every choice, already filled in.
   const typed = (t: Typed) => {
     const c = { sym, up, stake, rounds: 1, ...t };
@@ -64,7 +63,7 @@ export function QuickFight() {
       ) : (
         <div className="desk-go" data-tour="go">
           <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={STAKES.map((n) => ({ key: n, label: n }))} />
-          <button className="btn lg" disabled={!!w.busy || still} onClick={() => go().catch(w.report)}>
+          <button className="btn lg" disabled={!!w.busy || still} onClick={go}>
             {w.busy ? <span className="spinner" /> : null}
             {w.busy ? (
               "One moment"

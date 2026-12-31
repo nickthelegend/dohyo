@@ -11,7 +11,7 @@ import { RESOLUTION, average, coinbaseProduct, statusOf, tape, trailing, type Tr
 import { clashEnd, phaseOf } from "./arena";
 import { useNow, usePoll } from "./hooks";
 import { settleLine } from "./settle";
-import { onReturn } from "./wake";
+import { offlineSince, onReturn } from "./wake";
 
 /** Where the exchange trades a coin, or null. */
 export const product = coinbaseProduct;
@@ -44,7 +44,7 @@ let guard: ReturnType<typeof setInterval> | null = null;
 const CHANNELS = ["ticker", "heartbeat"];
 
 function open() {
-  if (ws || !listeners.size) return;
+  if (ws || !listeners.size || !navigator.onLine) return;
   ws = new WebSocket("wss://ws-feed.exchange.coinbase.com");
   ws.onopen = () => {
     retry = 0;
@@ -70,14 +70,19 @@ function open() {
 }
 // After a while away the old socket is usually dead without having said so. Saying goodbye to it takes ten seconds, so
 // nobody waits for that.
-onReturn(() => {
-  if (!ws || Date.now() - heard < 3_000) return;
+function dropSocket() {
+  if (!ws) return;
   const old = ws;
   old.onopen = old.onmessage = old.onclose = null;
   old.close();
   ws = null;
   retry = 0;
   if (guard) clearInterval(guard);
+}
+window.addEventListener("offline", dropSocket);
+onReturn(() => {
+  if (ws && Date.now() - heard < 3_000) return;
+  dropSocket();
   open();
 });
 export function listen(p: string, f: (t: Tick) => void) {
@@ -143,7 +148,7 @@ export function useTicks(symbols: readonly string[]): Record<string, number> {
   for (const s of symbols) {
     const p = product(s);
     const t = p && last.get(p);
-    if (t && Date.now() / 1000 - aliveAt(p) < 30) out[s] = t.price;
+    if (t && (!navigator.onLine || Date.now() / 1000 - aliveAt(p) < 30)) out[s] = t.price;
   }
   return out;
 }
@@ -259,7 +264,7 @@ function useLine(side: Side | undefined, start: number, end: number, live: boole
     const worth = exact ?? ((t: number) => trailing(rows, t));
     const base = worth(start);
     if (!base) return [];
-    const until = Math.min(now, end) - start;
+    const until = Math.min(now, end, offlineSince() ?? now) - start;
     const out: Pt[] = [];
     const add = (t: number) => {
       const v = worth(start + t);

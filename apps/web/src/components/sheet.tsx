@@ -5,6 +5,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useReducedMotion } from "motion/react";
+import { useOffline, OFFLINE } from "../lib/connection";
 import { useWallet } from "../lib/wallet";
 import { ErrorLine, FeeLine, MoreLine } from "./ui";
 import { AnimatePresence, EASE_OUT, m } from "./motion";
@@ -16,6 +17,7 @@ const phone = () => window.matchMedia("(max-width: 699px)").matches;
 export function Sheet({ open, onClose, title, children, small }: { open: boolean; onClose: () => void; title: string; children: ReactNode; small?: boolean }) {
   const still = useReducedMotion();
   const w = useWallet();
+  const offline = useOffline();
   const ref = useRef<HTMLDialogElement>(null);
   const head = useId();
   // The dialog stays mounted until its closing move is over.
@@ -67,7 +69,7 @@ export function Sheet({ open, onClose, title, children, small }: { open: boolean
               {children}
               {/* The page's own toast sits behind an open dialog, so the sheet repeats it. */}
               {w.more ? <MoreLine /> : w.fee && <FeeLine xlm={w.fee} />}
-              {w.error && <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" />}
+              {offline ? <ErrorLine msg={OFFLINE} /> : w.error && <ErrorLine msg={w.error} onRetry={w.clearError} retry="Dismiss" />}
             </div>
           </m.div>
         )}

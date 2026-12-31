@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * A squad as a place: the rail of squads, this one's header and channels, the talk, and who is around. On a phone the
  * rail and the channels are one screen and the talk is the next. Who holds a key and what the vault has are read from
@@ -9,8 +10,8 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from "react-route
 import { squadChannel, squadLevel, type Channel, type SquadMate, type SquadRail, type SquadServer as Server } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { social, store, presenceKnown, presenceOf, useSquadServer, useStore, useTalk, useUnlock } from "../lib/social";
-import { allSquads, canFightAs, inviteFor, loadSquad, needsSecond, type Proposal, type Squad } from "../lib/squad";
-import { useMedia, usePoll } from "../lib/hooks";
+import { timely, allSquads, canFightAs, inviteFor, loadSquad, needsSecond, type Proposal, type Squad } from "../lib/squad";
+import { useNow, useMedia, usePoll } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { api } from "../lib/server";
@@ -240,7 +241,7 @@ function Actions({ s, chain, role, onInvite, big }: { /** On the page itself, no
   const nav = useNavigate();
   const { hash } = useLocation();
   const code = /[#&]i=([\w-]+)/.exec(hash)?.[1];
-  if (!chain) return <div className="srv-acts" />;
+  if (!chain || w.restoring) return <div className="srv-acts" />;
   const join = act(async (who) => {
     await talk(who, async () => {
       if (!store.me?.squads.some((x) => x.id === chain.id)) await social.act("squad.join", { squad: chain.id, code });
@@ -282,12 +283,12 @@ function Actions({ s, chain, role, onInvite, big }: { /** On the page itself, no
   // A friend whose chat key ran out looks like a stranger until the passkey says otherwise.
   const locked = st.standing === "locked";
   const cls = big ? "btn lg" : "btn sm grow";
-  const may = s && (s.joining === "open" || code || locked);
+  const may = s && st.settled && st.standing !== "loading" && (s.joining === "open" || code || locked);
   return (
     <div className="srv-acts">
       {may && (
         <button className={`${cls} ${big && chain.vault ? "ghost" : ""}`} disabled={!!w.busy} onClick={join}>
-          {code || s.joining === "open" ? "Join the talk" : "Open your chat"}
+          {locked ? "Open your chat" : "Join the talk"}
         </button>
       )}
       {chain.vault && <CallOutButton rival={chain} className={`${cls} ${may && !big ? "ghost" : ""}`} />}
@@ -325,7 +326,8 @@ function Channels({ id, squad, on, chain, member }: { id: string; squad?: Server
   const w = useWallet();
   const me = chain?.members.find((m) => m.address === w.address);
   const votes = usePoll(() => (me && chain?.vault ? api.get<Proposal[]>(`/squads/${id}/proposals`) : Promise.resolve([])), [id, chain?.vault, me?.address], 10_000);
-  const mine = me && chain && canFightAs(chain) ? (votes.data ?? []).filter((v) => v.status === "collecting" && (!v.signers.includes(me.address) || needsSecond(chain, v, me.address))).length : 0;
+  const now = useNow();
+  const mine = me && chain && canFightAs(chain) ? (votes.data ?? []).filter((v) => timely(v, now).status === "collecting" && (!v.signers.includes(me.address) || needsSecond(chain, v, me.address))).length : 0;
   return (
     <nav className="srv-chans" aria-label="Channels">
       <Link to={`/squads/${id}/vault`} className={`chan ${on === "vault" ? "on" : ""} ${mine ? "unread" : ""}`} aria-current={on === "vault" ? "page" : undefined}>
@@ -384,7 +386,7 @@ function Gate({ id, slug, back, error, onRetry }: { id: string; slug: string; ba
           <img src={off ? ART.think : ART.wave} alt="" width={640} height={640} />
           <h3>{off ? "No chat right now" : "Open your chat"}</h3>
           <p>{off ?? refused ?? "Your passkey opens it for 7 days. It can only talk, never pay."}</p>
-          <button className={`btn lg ${off ? "ghost" : ""}`} disabled={busy} onClick={() => (off ? (onRetry ?? (() => void store.load()))() : void unlock())}>
+          <button className={`btn lg ${off ? "ghost" : ""}`} disabled={busy} onClick={() => (off ? (onRetry ?? (() => void store.load()))() : void actions.run(() => unlock()))}>
             {busy && <span className="spinner" />} {off ? "Try again" : "Use passkey"}
           </button>
         </div>

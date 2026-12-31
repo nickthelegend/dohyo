@@ -45,8 +45,15 @@ try {
   await fight.waitFor({ timeout: 90_000 });
   await page.locator("[data-chart]").first().waitFor();
   await fits();
-  await fight.click();
-  await page.getByText("Test key in this browser", { exact: true }).waitFor();
+  await fight.dblclick();
+  await fight.getByText("Test key", { exact: true }).waitFor();
+  assert(await fight.evaluate((el) => {
+    const button = el.getBoundingClientRect();
+    return [".spinner", ".two", ".pays"].every((s) => {
+      const r = el.querySelector(s)!.getBoundingClientRect();
+      return r.left >= button.left && r.right <= button.right && r.top >= button.top && r.bottom <= button.bottom;
+    });
+  }), "The Quick spinner and both lines fit inside Fight.");
   await page.waitForURL(/\/quick\/G[A-Z2-7]{55}\/1$/, { timeout: 120_000 });
   assert(page.url().endsWith(`/quick/${guest}/1`));
   await page.reload();

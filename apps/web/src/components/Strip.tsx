@@ -8,7 +8,7 @@ import { clashEnd, phaseOf } from "../lib/arena";
 import { kindOfAll } from "../lib/demo";
 import { isLate } from "../lib/late";
 import { pct, type Race } from "../lib/live";
-import { bare, nameOf, useNames } from "./common";
+import { KindTag, bare, nameOf, useNames } from "./common";
 import { SideText } from "./clash-bits";
 import { LiveDot } from "./ui";
 import { Fit, Name } from "./Fit";
@@ -36,7 +36,7 @@ export function Strip({ c, now, race }: { c: Clash; now: number; race: Race }) {
     const s = k === "a" ? c.a : c.b_open && !c.joiner ? undefined : c.b;
     return (
       <span className={`strip-who ${k}`}>
-        <Name name={it ? bare(nameOf(names, it)) : "Open corner"} />
+        <Name name={it ? bare(nameOf(names, it)) : "Open corner"} />{!kind && <KindTag a={it} />}
         {s && <SideText s={s} />}
       </span>
     );

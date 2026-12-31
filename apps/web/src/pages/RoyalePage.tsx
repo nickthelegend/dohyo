@@ -19,6 +19,9 @@ import { Bar } from "../components/shell";
 import { Name } from "../components/Fit";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
+import { RoyaleChart } from "../components/RoyaleChart";
+import { useOffline } from "../lib/connection";
+import { useRoundPrices } from "../lib/prices";
 import { PriceChart } from "../components/PriceChart";
 import { kindOfAll } from "../lib/demo";
 import { isLate } from "../lib/late";
@@ -31,7 +34,7 @@ export default function RoyalePage() {
   const w = useWallet();
   const r = usePoll(() => agon.royale.get(BigInt(id)), [id, w.activity.length], 10_000);
   if (r.loading && !r.data) return <Loading label={`Loading royale #${id}`} />;
-  if (r.error)
+  if (r.error && !r.data)
     return (
       <div className="screen">
         <Bar back="/play/royale" />
@@ -64,6 +67,10 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
   const nextKo = start + (r.round + 1) * RESOLUTION;
   const alive = r.entries.filter((e) => e.out_round === 0);
   const mine = r.entries.find((e) => e.player === w.address);
+  const live = st === "Live";
+  const offline = useOffline();
+  const roundStart = nextKo - RESOLUTION;
+  const lines = useRoundPrices(live ? alive.filter((e) => e.slot !== UNDEALT).map((e) => r.pool[e.slot].symbol) : [], roundStart, now);
   const kind = kindOfAll(r.entries.map((e) => e.player));
   const { house } = useHouse();
   const joining = st === "Open" && now < closesAt(start);
@@ -104,7 +111,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
     "Knockout due"
   ) : st === "Live" ? (
     <>
-      <LiveDot /> Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
+      {!offline && <LiveDot />} Next knockout {now < nextKo ? <b className="num">{clock(nextKo - now)}</b> : "now"}
     </>
   ) : st === "Finished" ? (
     r.winner === w.address ? "You win" : `${bare(nameOf(names, r.winner))} wins`
@@ -115,12 +122,12 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
     <div className="screen royale">
       <Bar back="/play/royale" title={`Royale #${r.id}`} />
       <section
-        className={`oval ${many ? "many" : round.length > 4 ? "some" : ""} ${winner ? "over" : ""} ${winner && round.length > 9 ? "crowd" : ""}`}
+        className={`oval ${live ? "trading" : ""} ${many ? "many" : round.length > 4 ? "some" : ""} ${winner ? "over" : ""} ${winner && round.length > 9 ? "crowd" : ""}`}
         style={{ "--wide": `url(${ART.royaleFloor})`, "--tall": `url(${ART.royaleTall})` } as CSSProperties}
         aria-label={joining ? `${r.entries.length} of ${r.max_players} seats taken` : `${alive.length} standing`}
       >
         {round.map((e, i) => (
-          <Seat key={e?.player ?? `s${i}`} e={e} r={r} you={!!e && e.player === w.address} tag={!kind} at={place(i, round.length, !!winner, phone)} many={many} />
+          <Seat key={e?.player ?? `s${i}`} e={e} r={r} move={e && lines.find((l) => l.symbol === r.pool[e.slot]?.symbol)?.move} you={!!e && e.player === w.address} tag={!kind} at={place(i, round.length, !!winner, phone)} many={many} />
         ))}
         <div className={`oval-mid ${winner ? "won" : ""}`}>
           {winner ? <Champion e={winner} /> : <img className="oval-cup" src={ART.royaleCup} alt="" />}
@@ -132,6 +139,7 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
           {kind && <span className="chip-tag">{kind}</span>}
         </div>
       </section>
+      {live && <RoyaleChart key={roundStart} start={roundStart} lines={lines} mine={mine && r.pool[mine.slot]?.symbol} />}
       {late && <Late due={due} now={now} yours={!!mine && !mine.out_round} what={st === "Open" ? "deal" : "result"} />}
 
       <section className="dock" aria-label="What you can do">
@@ -172,13 +180,14 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
         <JoinRoyale r={r} onDone={() => (setSheet(null), reload())} />
       </Sheet>
       <Sheet open={sheet === "details"} onClose={() => setSheet(null)} title={`Royale #${r.id}`}>
+        {live && <h3>Contract scores</h3>}
         <div className="standings">
           {byPlace(r).map((e, i) => (
             <Link key={e.player} to={`/u/${e.player}`} className={e.out_round ? "ko" : ""}>
               <i className="num">{joining ? "" : i + 1}</i>
               <Avatar address={e.player} size={36} />
               <span className="grow">
-                <b className="lines-1">{nameOf(names, e.player)}</b>
+                <b><span className="lines-1">{nameOf(names, e.player)}</span> <KindTag a={e.player} /></b>
                 <span>{e.slot === UNDEALT ? "To be dealt" : `${r.pool[e.slot].symbol}, ${e.picked ? "picked" : "dealt by drand"}`}</span>
               </span>
               <span className="num">{joining ? "" : e.out_round ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7)}</span>
@@ -198,6 +207,9 @@ function RoyaleView({ r, reload }: { r: Royale; reload: () => void }) {
 function place(i: number, n: number, won: boolean, phone: boolean): [x: number, y: number] {
   const left = i % 2 === 0;
   const side = left ? Math.ceil(n / 2) : Math.floor(n / 2);
+  if (phone && !won && n <= 4) {
+    return [left ? -0.94 : 0.94, side === 1 ? 0 : i < 2 ? -0.73 : 0.73];
+  }
   // The upright ring of a phone holds five to eight whole figures only one above the other, along its two long sides.
   if (phone && !won && n > 4 && n <= 8) {
     const y = -1 + (2 * (i >> 1)) / (side - 1);
@@ -216,7 +228,7 @@ function place(i: number, n: number, won: boolean, phone: boolean): [x: number, 
 }
 
 /** One stand of the ring with who is on it, their coin and how they do. */
-function Seat({ e, r, you, tag, at: [x, y], many }: { e: Entry | null; r: Royale; you: boolean; tag: boolean; at: [number, number]; many: boolean }) {
+function Seat({ e, r, move, you, tag, at: [x, y], many }: { e: Entry | null; r: Royale; move?: number | null; you: boolean; tag: boolean; at: [number, number]; many: boolean }) {
   const names = useNames();
   const picture = usePicture(e?.player);
   const style = { "--x": x.toFixed(4), "--y": y.toFixed(4), zIndex: Math.round(10 + y * 8) } as CSSProperties;
@@ -230,7 +242,7 @@ function Seat({ e, r, you, tag, at: [x, y], many }: { e: Entry | null; r: Royale
   const sym = e.slot === UNDEALT ? null : r.pool[e.slot].symbol;
   const fought = statusOf(r.status) !== "Open";
   const out = e.out_round > 0;
-  const does = out ? `Out ${e.out_round}` : pct(Number(e.score) / 1e7);
+  const does = out ? `Out ${e.out_round}` : statusOf(r.status) === "Live" ? pct(move ?? null) : pct(Number(e.score) / 1e7);
   const man = pairOf(e.player, null, { a: picture }).a;
   return (
     <Link to={`/u/${e.player}`} className={`os ${out ? "ko" : ""} ${you ? "you" : ""} ${x > 0.01 ? "r" : ""}`} style={style} aria-label={`${you ? "You" : nameOf(names, e.player)}${fought ? `, ${does}` : ""}`}>

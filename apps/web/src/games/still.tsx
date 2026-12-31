@@ -161,7 +161,7 @@ export function Rewind({ finish, goal }: GameProps) {
         {rows.length > 0 && call === null && <Goal>{goal}</Goal>}
         {over && (
           <p className="g-goal">
-            <CoinToken sym={hour.data!.symbol} size={28} /> {hour.data!.symbol}, {new Date(rows[0].t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+            <CoinToken sym={hour.data!.symbol} size={28} /> {hour.data!.symbol}, {new Date(rows[0].t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
           </p>
         )}
       </div>

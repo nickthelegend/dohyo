@@ -124,6 +124,7 @@ try {
     await lines(page, name, "before the pick");
     await page.evaluate(WATCH);
     await page.getByRole("button", { name: arg("call") === "down" ? "Down" : "Up" }).click();
+    await page.locator(".bout-hud").getByText("You", { exact: true }).waitFor({ timeout: 10_000 });
     for (const [ms, what] of [[620, "2-stamp"], [2_050, "3-salt"], [1_000, "4-line"], [1_330, "5-crash"], [350, "6-fight"]] as const) {
       await page.waitForTimeout(ms);
       await shot(what);

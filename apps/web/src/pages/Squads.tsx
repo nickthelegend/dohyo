@@ -14,7 +14,7 @@ import { social } from "../lib/social-client";
 import { hasPerson, kindOfAll } from "../lib/demo";
 import { wantKind } from "../lib/register";
 import { api, type SquadWaiting } from "../lib/server";
-import { ErrorBox, bare, nameOf, useNames } from "../components/common";
+import { ErrorBox, KindTag, bare, nameOf, useNames } from "../components/common";
 import { Avatar, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
 import { useAct } from "../components/join";
@@ -153,13 +153,15 @@ function Pennant({ s, r, level, last, i, you, wants }: { s: Squad; r?: SquadReco
               ? `${last.won === null ? "Drew with" : last.won ? "Beat" : "Lost to"} ${last.squad ?? bare(nameOf(names, last.against))}`
               : r.stats.fights
                 ? `${r.stats.wins} won${r.stats.losses ? `, ${r.stats.losses} lost` : ""}`
-                : "No fight yet"}
+                : "No wins yet"}
+            {last && <KindTag a={last.against} />}
           </span>
         </>
       ) : (
         <span className="pn-sum skel" />
       )}
-      {wants ? <span className="chip-tag gold">Wants a fight, {wants.stake} XLM each</span> : you ? <span className="chip-tag you">Yours</span> : kind && <span className="chip-tag">{kind}</span>}
+      {wants ? <span className="chip-tag gold">Wants a fight, {wants.stake} XLM each</span> : you ? <span className="chip-tag you">Yours</span> : null}
+      {kind && <span className="chip-tag">{kind}</span>}
     </MLink>
   );
 }

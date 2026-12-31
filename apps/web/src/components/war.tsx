@@ -1,7 +1,8 @@
+import { actions } from "../lib/action";
 /** Calling another squad out, and the answer. Both are votes of a vault, so both show who has signed. */
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { stroopsToXlm, type Clash } from "@dohyo/sdk";
+import { closesAt, statusOf, stroopsToXlm, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { useNow, usePoll } from "../lib/hooks";
 import { nextBell } from "../lib/fight";
@@ -101,7 +102,7 @@ function CallOut({ mine, rival }: { mine: Squad[]; rival: Squad }) {
       <CallPick symbol={symbol} onSymbol={setSymbol} up={up} onUp={setUp} bet={nextBell(now, 1, lead)} />
       <Seg label="Stake" unit="XLM each" value={stake} onChange={setStake} items={WAR_STAKES.map((x) => ({ key: x, label: x }))} />
       <Seg label="Time until it starts" value={lead} onChange={setLead} items={WAR_LEADS} />
-      <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void go()}>
+      <button className="btn lg block" disabled={busy || !!w.busy || still} onClick={() => void actions.run(go)}>
         {busy ? <span className="spinner" /> : null} {still ? notToday(offer, symbol) : <span className="lines-1">Sign for {me.name}</span>}
       </button>
       <p className="hint">Two keys must sign the challenge.</p>
@@ -117,7 +118,8 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
   const mine = useMyVaults().find((s) => s.vault === c.invited);
   const votes = usePoll(() => (mine ? api.get<Proposal[]>(`/squads/${mine.id}/proposals`) : Promise.resolve([])), [mine?.id], 5_000);
   const [busy, setBusy] = useState(false);
-  if (!mine) return null;
+  const now = useNow();
+  if (!mine || statusOf(c.status) !== "Open" || now >= closesAt(c.start_ts)) return null;
   const vote = votes.data?.find((v) => v.status !== "failed" && joins(v, c.id));
   const signed = !!vote && vote.signers.includes(w.address ?? "");
   const second = vote && needsSecond(mine, vote, w.address);
@@ -138,12 +140,12 @@ export function AcceptWar({ c, className = "btn lg" }: { c: Clash; className?: s
       votes.reload();
     }
   };
-  if (second) return <button className={className} disabled={busy} onClick={() => void go()}>Sign with second key</button>;
+  if (second) return <button className={className} disabled={busy} onClick={() => void actions.run(go)}>{busy && <span className="spinner" />} Sign with second key</button>;
   if (signed) return <span className="dock-note">{vote.status === "submitted" ? "Your squad is in" : `Signed. One more key from ${mine.name}`}</span>;
   // A squad's name can have 32 letters, and the button on a card has room for about twenty.
   const put = `Put in ${stroopsToXlm(c.stake, 0)} XLM`;
   return (
-    <button className={className} disabled={busy || !votes.data} onClick={() => void go()} aria-label={vote ? `Sign for your squad, ${mine.name}` : `${put} for ${mine.name}`}>
+    <button className={className} disabled={busy || !votes.data} onClick={() => void actions.run(go)} aria-label={vote ? `Sign for your squad, ${mine.name}` : `${put} for ${mine.name}`}>
       {busy ? <span className="spinner" /> : null} {vote ? "Sign for your squad" : put}
     </button>
   );

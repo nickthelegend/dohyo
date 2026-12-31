@@ -75,7 +75,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   const ring = useRef<RingHandle>(null);
   const mine = useMine();
   const me = useMyFighter(mine.fighter);
-  const name = PLAYABLE.find(([d]) => d === me)![1];
+  const name = "You";
   const salt = useGoals().goals?.level ?? 0;
   const rival = match?.rival ?? RIVALS[turn % RIVALS.length];
   const [stage, setStage] = useState<Stage>("pick");
@@ -207,7 +207,7 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
             <Who name={name} coin={coins.a} up={calls.a} />
             <b className={`bout-clock ${stage === "ready" ? "word" : "num"} ${live && left <= 10 ? "hot" : ""}`}>{clock}</b>
             <Who name={rival.name} coin={coins.b} up={calls.b} b />
-            <Tug lead={run && stage !== "ready" ? run.tale.lead(k) : 0} label={`How far ahead ${name} is`} />
+            <Tug lead={run && stage !== "ready" ? run.tale.lead(k) : 0} label="How far ahead you are" />
           </div>
         )}
       </Ring>

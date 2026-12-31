@@ -8,14 +8,15 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { RESOLUTION, openRound, roomChannel, roomsFor, statusOf, stroopsToXlm, xlmToStroops, type Room, type Round } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
+import { botsAmong } from "../lib/register";
 import { OldWallet } from "../components/OldWallet";
 import { mayPlay } from "../lib/limits";
 import { BET_LEAD } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { Chat } from "../chat/Chat";
-import { usePoll, useMedia, useNow, utc } from "../lib/hooks";
+import { usePoll, useMedia, useNow, hhmm } from "../lib/hooks";
 import { agon } from "../lib/arena";
-import { hhmm, useOffer } from "../lib/prices";
+import { useOffer } from "../lib/prices";
 import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
 import { Avatar, Empty, Seg, SkeletonRows } from "../components/ui";
 import { Bar } from "../components/shell";
@@ -123,7 +124,7 @@ function RoomView({ room }: { room: Room }) {
       <Sheet open={sheet === "rules"} onClose={close} title="Rules">
         <div className="fold-open">
           <p>
-            Up wins if {room.market.symbol} is higher at {utc(lockTs + period)} than at {utc(lockTs)}. Reflector's prices decide, each the average of the five minutes before.
+            Up wins if {room.market.symbol} is higher at {hhmm(lockTs + period)} than at {hhmm(lockTs)}. Reflector's prices decide, each the average of the five minutes before.
           </p>
           <p>Winners split the whole pool by what they put in. A flat price, one empty side or a missing price sends every bet back.</p>
           <p>Bets close a little over four minutes before the first of the two. An empty side gets a bet from {CAST.rival}, the house bot, when he is on.</p>
@@ -169,7 +170,7 @@ function Bet({ room, lockTs, taking, rounds, onRound, up, onUp, round, error, al
   const bet = act(async (who) => {
     await mayPlay(v);
     const tx = await agon.rooms.bet(who, room.id, lockTs, up, v);
-    const label = `Bet ${amount} XLM ${up ? "Up" : "Down"} on ${room.market.symbol} (round ${utc(lockTs)})`;
+    const label = `Bet ${amount} XLM ${up ? "Up" : "Down"} on ${room.market.symbol} (round ${hhmm(lockTs)})`;
     if (useSession) await w.sendWithSession(tx, label);
     else await w.send(tx, label);
     onDone();
@@ -270,7 +271,7 @@ function Rounds({ room, lock, open, onOpen, onClose }: { room: Room; lock: numbe
   );
   const settle = (l: number) =>
     act(async () => {
-      await w.send(await agon.rooms.settle(room.id, l), `Settled room ${room.id} round ${utc(l)}`);
+      await w.send(await agon.rooms.settle(room.id, l), `Settled room ${room.id} round ${hhmm(l)}`);
       rounds.reload();
     });
   if (rounds.error) return <ErrorBox error={rounds.error} onRetry={rounds.reload} />;
@@ -288,9 +289,9 @@ function Rounds({ room, lock, open, onOpen, onClose }: { room: Room; lock: numbe
         {[...played].reverse().map(({ l, r }) => {
           const st = statusOf(r.status);
           return (
-            <span key={l} className={st === "Settled" ? (r.outcome === 1 ? "u" : "d") : ""} title={`${utc(l)}: ${word(r, l)}`}>
+            <span key={l} className={st === "Settled" ? (r.outcome === 1 ? "u" : "d") : ""} title={`${hhmm(l)}: ${word(r, l)}`}>
               <i aria-hidden="true">{st === "Settled" ? (r.outcome === 1 ? "▲" : "▼") : st === "Refunded" ? "=" : "…"}</i>
-              <span className="num">{utc(l).slice(0, 5)}</span>
+              <span className="num">{hhmm(l)}</span>
             </span>
           );
         })}
@@ -301,7 +302,7 @@ function Rounds({ room, lock, open, onOpen, onClose }: { room: Room; lock: numbe
           {played.map(({ l, r, mine }) => (
             <div key={l}>
               <span className="grow">
-                <b className="num">{utc(l)}</b>
+                <b className="num">{hhmm(l)}</b>
                 <span className="num">
                   <i className="up">{stroopsToXlm(r.up_pool)} up</i>, <i className="down">{stroopsToXlm(r.down_pool)} down</i>
                 </span>
@@ -335,6 +336,7 @@ function Board({ room }: { room: Room }) {
   const board = usePoll(async () => {
     const season = await agon.rooms.season();
     const rows = await agon.rooms.leaderboard(room.id, season, 0, 50);
+    await botsAmong(rows.map((s) => s.player));
     return rows.slice().sort((a, b) => Number(b.stats.returned - b.stats.staked - (a.stats.returned - a.stats.staked)));
   }, [room.id, w.activity.length], 30_000);
   if (board.error) return <ErrorBox error={board.error} onRetry={board.reload} />;
@@ -349,8 +351,8 @@ function Board({ room }: { room: Room }) {
             <i className="num">{i + 1}</i>
             <Avatar address={s.player} size={40} />
             <span className="grow">
-              <b className="lines-1">
-                {s.player === w.address ? "You" : nameOf(names, s.player)} <KindTag a={s.player} />
+              <b>
+                <span className="lines-1">{s.player === w.address ? "You" : nameOf(names, s.player)}</span> <KindTag a={s.player} />
               </b>
               <span className="num">
                 {s.stats.wins} of {s.stats.rounds} won

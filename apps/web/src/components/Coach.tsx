@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 import type { CoachAnswer } from "@dohyo/sdk";
 import { useEffect, useRef, useState } from "react";
 import { ART } from "../art";
@@ -84,7 +85,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
           {!asked && (
             <div className="chips suggest">
               {suggestions.map((s) => (
-                <button key={s} disabled={busy} onClick={() => ask(s)}>
+                <button key={s} disabled={busy} onClick={() => actions.run(() => ask(s))}>
                   {s}
                 </button>
               ))}
@@ -95,7 +96,7 @@ export function Coach({ context, suggestions }: { context: Record<string, unknow
             className="composer"
             onSubmit={(e) => {
               e.preventDefault();
-              if (q.trim()) void ask(q.trim());
+              if (q.trim()) void actions.run(() => ask(q.trim()));
             }}
           >
             <input className="input grow" placeholder={"room" in context ? "Ask about this room" : "Ask about this fight"} value={q} maxLength={600} onChange={(e) => setQ(e.target.value)} aria-label="Question for the coach" />

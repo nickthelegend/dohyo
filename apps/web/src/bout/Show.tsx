@@ -17,7 +17,7 @@ const HOUR: Hour = { start: REAL.start, pull: REAL.pull, a: { symbol: "BTC", bef
 const TALE = taleOf(HOUR, { a: true, b: true });
 const YOU = wrestler("hana", "");
 const THEM = wrestler("goro", "-white");
-const DAY = new Date(REAL.start * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const DAY = new Date(REAL.start * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 /** Seconds: when each part begins, and when the last one is over. */
 export const BEATS = [

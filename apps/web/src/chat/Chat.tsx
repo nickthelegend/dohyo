@@ -9,7 +9,7 @@ import { QUICK_REACTIONS, type Person, type SquadMate } from "@dohyo/sdk";
 import { social, store, useStore, useThread, useUnlock, type Shown } from "../lib/social";
 import { useWallet } from "../lib/wallet";
 import { ErrorBox } from "../components/common";
-import { useJoin } from "../components/join";
+import { useAct } from "../components/join";
 import { Avatar, SkeletonRows } from "../components/ui";
 import { Sheet } from "../components/sheet";
 import { Composer, type Plus } from "./Composer";
@@ -267,7 +267,7 @@ const Quiet = () => (
 export function Unlock() {
   const s = useStore();
   const w = useWallet();
-  const join = useJoin();
+  const act = useAct();
   const { unlock, busy, error } = useUnlock();
   if (s.error)
     return (
@@ -284,7 +284,7 @@ export function Unlock() {
           <b>{s.standing === "none" ? "Join the talk" : "Open your chat"}</b>
           {(error || s.standing !== "none") && <span>{error ?? "Lasts 7 days. It can only talk, never pay."}</span>}
         </span>
-        <button className="btn sm" disabled={busy} onClick={() => void join().then((who) => who && unlock(who))}>
+        <button className="btn sm" disabled={busy} onClick={act((who) => unlock(who))}>
           {busy ? <span className="spinner" /> : null} {s.standing === "none" ? "Pick a name" : "Use passkey"}
         </button>
       </span>

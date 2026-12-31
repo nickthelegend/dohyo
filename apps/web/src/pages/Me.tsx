@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * Profile: the fighter in the middle of their trophies, with what they won, what they hold and what they made around
  * them. Room wallet, session key, name and transactions each open in a sheet. /u/:address shows the public part for
@@ -10,12 +11,12 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { contractUrl, statusOf, stroopsToXlm, xlmBalance, xlmToStroops } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { OldWallet } from "../components/OldWallet";
-import { usePoll, useNow, short, utc } from "../lib/hooks";
+import { usePoll, useNow, short, hhmm } from "../lib/hooks";
 import { useStore } from "../lib/social";
 import { TournamentCard, Ways } from "../bout/Card";
 import { Goals } from "../bout/Goals";
 import { agon, pastFights, useRoyales } from "../lib/arena";
-import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
+import { ErrorBox, KindTag, Loading, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { CallPost } from "../components/CallCard";
 import { FollowButton, PeopleList, PersonMenu, canWrite } from "../components/person";
@@ -34,6 +35,7 @@ import { Ladder } from "./Leaderboard";
 export default function Me() {
   const w = useWallet();
   if (w.address) return <Profile address={w.address} own />;
+  if (w.restoring) return <Loading label="Connecting your account" />;
   return <SignedOut />;
 }
 
@@ -106,7 +108,7 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const settled = (history.data ?? []).filter((c) => statusOf(c.status) === "Settled" || statusOf(c.status) === "Refunded").sort((a, b) => Number(a.settled_at) - Number(b.settled_at));
   let run = 0;
   const pnl = [0, ...settled.map((c) => (run += c.winner ? ((c.winner === address ? 1 : -1) * Number(c.stake)) / 1e7 : 0))];
-  const pnlLabels = ["start", ...settled.map((c) => `#${c.id} · ${utc(Number(c.settled_at))}`)];
+  const pnlLabels = ["start", ...settled.map((c) => `#${c.id} · ${hhmm(Number(c.settled_at))}`)];
   const error = clash.error ?? history.error;
   const close = () => setPanel(null);
   const vault = useVaults().get(address);
@@ -334,11 +336,11 @@ function RoomWallet({ address }: { address: string }) {
         <i>XLM</i>
       </label>
       <div className="pair">
-        <button className="btn lg" disabled={!!w.busy} onClick={() => move("deposit").catch(w.report)}>
+        <button className="btn lg" disabled={!!w.busy} onClick={() => actions.run(() => move("deposit")).catch(w.report)}>
           {w.busy ? <span className="spinner" /> : null} Deposit
         </button>
-        <button className="btn ghost lg" disabled={!!w.busy || !room.data} onClick={() => move("withdraw").catch(w.report)}>
-          Withdraw
+        <button className="btn ghost lg" disabled={!!w.busy || !room.data} onClick={() => actions.run(() => move("withdraw")).catch(w.report)}>
+          {w.busy && <span className="spinner" />} Withdraw
         </button>
       </div>
       <SignNote />
@@ -374,14 +376,14 @@ function SessionKey() {
             <dt>Ends at ledger</dt>
             <dd className="num">{w.session.validUntil}</dd>
           </dl>
-          <button className="btn ghost lg block" onClick={w.endSession}>
+          <button className="btn ghost lg block" disabled={!!w.busy} onClick={w.endSession}>
             Forget this key
           </button>
         </>
       ) : (
         <>
           {w.sessionMoved && <p className="hint">Rooms moved to a new contract, so your old key ended.</p>}
-          <button className="btn lg block" disabled={!!w.busy} onClick={() => w.startSession(2).catch(w.report)}>
+          <button className="btn lg block" disabled={!!w.busy} onClick={() => actions.run(() => w.startSession(2)).catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
           </button>
         </>

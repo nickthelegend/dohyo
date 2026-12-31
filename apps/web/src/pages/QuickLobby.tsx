@@ -1,3 +1,4 @@
+import { actions } from "../lib/action";
 /**
  * The way into a quick bout: a coin with its chart, a stake, one button. There is no up or down to pick: the number
  * that draws the minutes draws that as well (docs/QUICK.md).
@@ -55,7 +56,7 @@ export default function QuickLobby() {
   const myself = useMyFighter();
   useEffect(() => warmUp(w.address ? pairOf(w.address, null, { a: picture }).a : undefined), [w.address, picture]);
   const fight = (friend: boolean) => !friend && !w.address
-    ? () => void w.guestFight(coin, stake).then((bout) => nav(quickPath(bout)), w.report)
+    ? () => void actions.run(() => w.guestFight(coin, stake).then((bout) => nav(quickPath(bout)), w.report))
     : act((who) => open({ coin, stake, friend }, who));
   const spin = w.busy ? <span className="spinner" /> : null;
   return (
@@ -75,7 +76,7 @@ export default function QuickLobby() {
             <div className="desk-go">
               <Seg label="Stake" value={stake} onChange={setStake} unit="XLM each" items={STAKES.map((s) => ({ key: s, label: s }))} />
               {short ? (
-                <button className="btn lg" disabled={!!w.busy} onClick={() => void w.topUp().catch(() => undefined)}>
+                <button className="btn lg" disabled={!!w.busy} onClick={() => void actions.run(() => w.topUp()).catch(() => undefined)}>
                   {spin}
                   <span className="two">
                     Get test XLM
@@ -87,7 +88,7 @@ export default function QuickLobby() {
                   {spin}
                   <span className="two">
                     {alone ? "Challenge a friend" : "Fight"}
-                    <i className="pays num">{w.busy === "Test key in this browser" ? w.busy : `Winner gets ${stake * 2} XLM`}</i>
+                    <i className="pays num">{w.busy === "Test key in this browser" ? "Test key" : `Winner gets ${stake * 2} XLM`}</i>
                   </span>
                 </button>
               )}

@@ -101,7 +101,7 @@ export function PriceChart({ symbol, bet, small = false, h, first, decides = tru
             )}
           </span>
         )}
-        {decides && <Decides from={live || !q.at ? undefined : q.at} down={q.down} />}
+        {q.old && q.price !== null ? <span className="gold" role="status">Old price</span> : decides && <Decides from={live || !q.at ? undefined : q.at} down={q.down} />}
       </div>
     </section>
   );

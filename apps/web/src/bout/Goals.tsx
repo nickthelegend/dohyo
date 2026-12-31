@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { useInView, useReducedMotion } from "motion/react";
 import { GOAL_LEVELS, goalDay, goalLevel, goalsOf, type Clash, type GoalId, type GoalLevel } from "@dohyo/sdk";
 import { pic } from "../art";
-import { useJoin } from "../components/join";
+import { useAct } from "../components/join";
 import { Sheet } from "../components/sheet";
 import { wrestler } from "../fighters";
 import { phaseOf } from "../lib/arena";
@@ -104,10 +104,10 @@ const Down = () => (
 
 /** For whoever isn't signed in, or whose chat isn't open here: the server has nobody to count for. */
 function Count() {
-  const join = useJoin();
+  const act = useAct();
   const { unlock, busy, error } = useUnlock();
   return (
-    <button className="more" disabled={busy} title={error ?? undefined} onClick={() => void join().then((who) => who && unlock(who))}>
+    <button className="more" disabled={busy} title={error ?? undefined} onClick={act((who) => unlock(who))}>
       {busy ? <span className="spinner" /> : null} {error ? "Try again" : "Start counting"}
     </button>
   );

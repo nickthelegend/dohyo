@@ -5,8 +5,10 @@
  * session key: an Ed25519 key held by this browser, added to the account as a
  * context rule that only covers calls to the Rooms contract and expires.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Keypair, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
+import { connectionError, OFFLINE } from "./connection";
+import { actions, timeoutNotice } from "./action";
+import { useSyncExternalStore, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Address, Keypair, rpc, xdr, type Transaction } from "@stellar/stellar-sdk";
 import {
   SmartAccountKit,
   LocalStorageAdapter,
@@ -47,7 +49,10 @@ interface WalletState {
   name: string;
   balance: bigint | null;
   restoring: boolean;
+  remembered: string | null;
+  retrying: boolean;
   busy: string | null;
+  signing: string | null;
   /** What the network asks for the call being signed, in XLM, from its simulation. The relay pays it. */
   fee: string | null;
   /** The relay is getting itself more test XLM before it can pay for this call. */
@@ -89,7 +94,26 @@ const LEDGER_SECONDS = 5;
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
-function makeKit() {
+// The kit can turn a failed RPC into "not found" and invalidate the session. Keep
+// its verification intact, but decide separately when a silent restore may erase it.
+class WalletStorage extends LocalStorageAdapter {
+  restoring = true;
+  override async clearSession() {
+    if (!this.restoring) await super.clearSession();
+  }
+}
+
+async function missing(address: string) {
+  const key = xdr.LedgerKey.contractData(new xdr.LedgerKeyContractData({
+    contract: new Address(address).toScAddress(),
+    key: xdr.ScVal.scvLedgerKeyContractInstance(),
+    durability: xdr.ContractDataDurability.persistent,
+  }));
+  const { entries } = await rpcServer.getLedgerEntries(key);
+  return entries.length === 0;
+}
+
+function makeKit(storage: WalletStorage) {
   const kit = new SmartAccountKit({
     rpcUrl: TESTNET.rpcUrl,
     networkPassphrase: TESTNET.passphrase,
@@ -98,7 +122,7 @@ function makeKit() {
     ed25519VerifierAddress: TESTNET.oz.ed25519Verifier,
     relayerUrl: `${SERVER}/relay`,
     rpName: PRODUCT,
-    storage: new LocalStorageAdapter(),
+    storage,
     timeoutInSeconds: 60,
   });
   // Signing in on a new device: the account is looked up on the ledger, not in the kit's indexer (see birth.ts).
@@ -154,12 +178,16 @@ function message(e: unknown): string {
   const text = String(any?.error?.message ?? any?.message ?? e);
   if (/NotAllowedError|The operation either timed out or was not allowed/.test(text)) return "The passkey prompt was cancelled or timed out.";
   // What browsers and the Stellar SDK say when nothing answered. A call that was on its way may still have arrived, so this doesn't claim otherwise.
-  if (/^(TypeError: )?(Failed to fetch|Load failed|NetworkError|Network Error|fetch failed)/i.test(text)) return "No connection to Dohyo's server or to Stellar. Try again in a minute.";
+  const lost = connectionError(text, !navigator.onLine);
+  if (lost) return lost;
   return text.length > 400 ? text.slice(0, 400) + "…" : text;
 }
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const kit = useMemo(makeKit, []);
+  const storage = useMemo(() => new WalletStorage(), []);
+  const kit = useMemo(() => makeKit(storage), [storage]);
+  const [remembered, setRemembered] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   if (import.meta.env.DEV) (window as unknown as { __agonKit: SmartAccountKit }).__agonKit = kit;
   const [guest, setGuest] = useState(() => guestKey()?.publicKey() ?? null);
   const [address, setAddress] = useState<string | null>(null);
@@ -170,13 +198,23 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [fee, setFee] = useState<string | null>(null);
   const [more, setMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState(timeoutNotice);
+  const acting = useSyncExternalStore(actions.subscribe, actions.busy);
+  useEffect(() => {
+    try { sessionStorage.removeItem("dohyo:action-timeout"); } catch { /* optional */ }
+  }, []);
+  useEffect(() => {
+    const online = () => setError((e) => e === OFFLINE ? null : e);
+    window.addEventListener("online", online);
+    return () => window.removeEventListener("online", online);
+  }, []);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [held, setSession] = useState<Session | null>(null);
   const session = held && (held.rooms ?? roomsFor(0)) === DEPLOYMENT.rooms ? held : null;
   const addrRef = useRef<string | null>(null);
 
   const adopt = useCallback((contractId: string, cred: string) => {
+    if (addrRef.current !== contractId) setBalance(null);
     addrRef.current = contractId;
     setAddress(contractId);
     setCredentialId(cred);
@@ -187,21 +225,62 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(() => {
     const a = addrRef.current;
     if (!a) return;
-    xlmBalance(a).then(setBalance, () => setBalance(null));
+    void xlmBalance(a).then((amount) => {
+      if (a === addrRef.current) setBalance(amount);
+    }, () => { /* Retain the last known balance during a network loss. */ });
   }, []);
 
   useEffect(() => {
-    void kit
-      .connectWallet()
-      .then((r) => r && adopt(r.contractId, r.credentialId))
-      .catch(() => undefined)
-      .finally(() => setRestoring(false));
-  }, [kit, adopt]);
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    let delay = 1500;
+    const finish = () => {
+      storage.restoring = false;
+      setRetrying(false);
+      setRemembered(null);
+      setRestoring(false);
+    };
+    const restore = async () => {
+      const saved = await storage.getSession().catch(() => null);
+      if (gone) return;
+      if (!saved) return finish();
+      setRemembered(saved.contractId);
+      // An expired kit session needs a new passkey approval. Keep the credential.
+      if (saved.expiresAt && saved.expiresAt < Date.now()) return finish();
+      const slow = setTimeout(() => { if (!gone) setRetrying(true); }, 2500);
+      const connected = await kit.connectWallet().catch(() => null).finally(() => clearTimeout(slow));
+      if (gone) return;
+      if (connected) {
+        adopt(connected.contractId, connected.credentialId);
+        return finish();
+      }
+      setRetrying(true);
+      const absent = await missing(saved.contractId).catch(() => false);
+      if (gone) return;
+      if (absent) {
+        const current = await storage.getSession();
+        if (gone) return;
+        if (current?.contractId === saved.contractId && current.credentialId === saved.credentialId) {
+          storage.restoring = false;
+          await storage.clearSession();
+        }
+        return finish();
+      }
+      timer = setTimeout(restore, delay);
+      delay = Math.min(15_000, delay * 2);
+    };
+    void restore();
+    return () => { gone = true; clearTimeout(timer); };
+  }, [kit, storage, adopt]);
 
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, 15_000);
-    return () => clearInterval(t);
+    window.addEventListener("online", refresh);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", refresh);
+    };
   }, [address, refresh]);
 
   const record = useCallback((a: Activity) => {
@@ -464,8 +543,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     credentialId,
     name,
     balance,
-    restoring,
-    busy,
+    restoring, remembered, retrying,
+    busy: busy ?? (restoring ? "Connecting" : acting ? "One moment" : null),
+    signing: busy,
     fee,
     more,
     error,

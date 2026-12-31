@@ -10,7 +10,7 @@ import { FIGHT_MARKETS, FRIEND_LEAD, RESOLUTION, canFight, closesAt, formatUsd, 
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
-import { usePoll, useNow, utc, clock } from "../lib/hooks";
+import { usePoll, useNow, hhmm, clock } from "../lib/hooks";
 import { agon, phaseOf, useClashes, useRoyales } from "../lib/arena";
 import { CoinPicker, ErrorBox, Move, SignNote, useHouse, useNames, nameOf } from "../components/common";
 import { FightList, RoyaleRow } from "../components/clash-bits";
@@ -135,7 +135,7 @@ function Arena() {
         <Link to="/leaderboard" data-tour="pot" className="pot-line">
           <img src={ART.trophy} alt="" width={52} height={52} />
           <b className="num gold">{pot.data !== undefined ? `${stroopsToXlm(pot.data, 0)} XLM` : pot.error ? "—" : "…"}</b>
-          <span>This week's prize</span>
+          <span>Weekly prize · We chip in</span>
         </Link>
         <Link to="/practice" data-tour="practice" className="pot-line">
           <img src={ART.mascot} alt="" width={52} height={52} />
@@ -339,7 +339,7 @@ function ClashLobby() {
         <dl className="kv big">
           <dt>Bells</dt>
           <dd>
-            {utc(start).slice(0, 5)} and {utc(start + rounds * RESOLUTION)}
+            {hhmm(start)} and {hhmm(start + rounds * RESOLUTION)}
           </dd>
           <dt>Winner takes</dt>
           <dd className="gold">{stroopsToXlm(xlmToStroops(stake) * 2n)} XLM</dd>

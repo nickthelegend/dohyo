@@ -42,7 +42,7 @@ const span = (s: number) => {
   const mi = Math.floor((s % 3600) / 60);
   return d ? `${d}d ${h}h` : h ? `${h}h ${mi}m` : `${mi}m ${s % 60}s`;
 };
-const day = (ts: bigint) => new Date(Number(ts) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const day = (ts: bigint) => new Date(Number(ts) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 type View = "0" | "1" | "2" | "all";
 const WEEKS: [View, string][] = [
@@ -252,6 +252,7 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
   return (
     <>
       <img className="sheet-art" {...pic("pot")} />
+      <p className="hint">We fund the weekly test XLM prize.</p>
       <Seg label="Amount" value={xlm} onChange={setXlm} unit="XLM" items={[1, 5, 25].map((n) => ({ key: n, label: n }))} />
       <button className="btn lg block" disabled={!!w.busy} onClick={add}>
         {w.busy ? <span className="spinner" /> : null} Add {xlm} XLM
@@ -266,8 +267,8 @@ function AddToPot({ s, onDone }: { s: SeasonSummary; onDone: () => void }) {
               <Link key={x.who} to={`/u/${x.who}`}>
                 <Avatar address={x.who} size={36} />
                 <span className="grow">
-                  <b className="lines-1">
-                    {x.who === w.address ? "You" : nameOf(names, x.who)} <KindTag a={x.who} />
+                  <b>
+                    <span className="lines-1">{x.who === w.address ? "You" : nameOf(names, x.who)}</span> <KindTag a={x.who} />
                   </b>
                 </span>
                 <span className="num gold">{stroopsToXlm(x.amount, 0)} XLM</span>
