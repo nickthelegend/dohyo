@@ -1,5 +1,6 @@
 /** Public, read-only testnet check. Squads stores ledger close time, not ledger number. */
-import { Agon, TESTNET, secondKeySeat, type SquadOnChain } from "../packages/sdk/src/index.ts";
+import { Agon, TESTNET, secondKeySeat, xlmBalance, type SquadOnChain } from "../packages/sdk/src/index.ts";
+import { scripted } from "../apps/server/src/scripted.ts";
 import { squadBots } from "../apps/server/src/squad-bots.ts";
 
 // Testnet ledger observed on Dec 31 2026 (IST), before changing the seating policy.
@@ -30,17 +31,29 @@ async function check() {
   console.log(`Testnet Squads ${squads.h.id}`);
   console.log(`Checking squads created after ledger ${sequence} (${closed_at}).`);
   console.log("Squad | Created (UTC) | House seats | Name");
-  let old = 0, violations = 0;
+  let old = 0, violations = 0, strangers = 0;
+  // Two house seats can move a vault without its member, so show what those vaults hold and whose seat is left.
+  const risky = all.filter((s) => s.members.filter((m) => bots.has(m)).length >= 2);
+  const held = new Map<bigint, bigint>();
+  for (let i = 0; i < risky.length; i += 10)
+    await Promise.all(risky.slice(i, i + 10).map(async (s) => held.set(s.id, s.vault ? await xlmBalance(s.vault) : 0n)));
   for (const s of all.reverse()) {
     const seats = s.members.filter((m) => bots.has(m)).length;
     const second = secondKeySeat(s);
-    const label = second && !bots.has(second) ? " | member's second key" : "";
+    let label = second && !bots.has(second) ? " | member's second key" : "";
+    if (held.has(s.id)) {
+      const others = s.members.filter((m) => !bots.has(m)).map((m) => scripted(m.address) ?? "outside account");
+      if (others.includes("outside account")) strangers++;
+      label += ` | vault ${Number(held.get(s.id)) / 1e7} test XLM | other seat: ${others.join(", ") || "none"}`;
+    }
     const violation = seats >= 2 && s.created_at > BigInt(cutoff);
     if (violation) violations++;
     else if (seats >= 2) old++;
     console.log(`#${s.id} | ${new Date(Number(s.created_at) * 1000).toISOString().slice(0, 19)} | ${seats} | ${JSON.stringify(s.name)}${label}${violation ? "  FAIL" : ""}`);
   }
   console.log(`${all.length} squads. Two or more house seats: ${old} at or before the cutoff, ${violations} after.`);
+  const sum = [...held.values()].reduce((a, b) => a + b, 0n);
+  console.log(`Those vaults hold ${Number(sum) / 1e7} test XLM. In ${strangers} of them the other seat isn't in deployments/script-accounts.json, our own list of test and demo players.`);
   if (violations) process.exitCode = 1;
 }
 
