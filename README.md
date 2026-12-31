@@ -20,9 +20,18 @@ Dohyo was called Agon until Dec 22. The older contracts still carry that name.
 | Working tests | [741 cases](TESTING.md) include 102 contract, 601 unit and 38 live tests. Run `pnpm test` for the unit suites or see [all commands](#tests) and [CI](.github/workflows/ci.yml). |
 | Proof | Run `pnpm verify` to check every entry in the [proof list](#proof) for success on Horizon. |
 | Innovation | [Quick](docs/QUICK.md) draws a past five-minute interval and decides whether rises or falls win. Knowing the price history gives neither coin an advantage if the draw stays unpredictable. |
-| Who needs it | Players who want a short price contest can [fight a house bot](#try-it) without finding a rival. |
+| Who needs it | Friends and group chats who argue about which coin does better. A [house bot](#try-it) takes the fight when nobody is there. [What players do today](#who-needs-it). |
 | Not real yet | [Dohyo uses test XLM and has had no security audit](#whats-real-and-whats-not). We know of no outside players yet. |
 | Built since December 14 | The [first commit](https://github.com/nickthelegend/dohyo/commit/bf680a29171cd894bc6eff61909ed56e376978a6) dates to Dec 17, 2026, with 893 commits through `ccf13bb`. [Reuse](#what-is-reused-and-from-where-disclosure) includes Clashy screens and formulas, Lathra’s beacon and OpenZeppelin accounts. |
+
+## Who needs it
+
+- **People like this bet.** Up-or-down markets on coin prices matched $1.12 billion on Polymarket in March 2026 alone, says [Bitquery's count of the ledger](https://www.bitquery.io/investigations/polymarket-five-minute-casino).
+- **And they leave.** By the same count, 3.6% of February's players were still betting in August. There you bet against a crowd you never see.
+- **Our idea.** People come back for people. So here you have one rival with a name, a chat, a squad that shares a vault, and a weekly ranking nobody can edit. We haven't proven that it keeps players.
+- **Who.** Friends and group chats who already argue about which coin does better.
+- **How it could earn.** A small part of each pot. Today the contracts take nothing. Betting with real money needs a licence in most places, so that question comes before a mainnet.
+- **Where it stands.** On testnet, with house bots and our own test players. We know of no outside players yet.
 
 ## Try it
 
