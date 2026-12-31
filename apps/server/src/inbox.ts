@@ -4,7 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { xdr, type Keypair } from "@stellar/stellar-sdk";
-import { OUTDATED, outdated } from "./bells.ts";
+import { OUTDATED, outdated, voteDeadline } from "./bells.ts";
 import type { RelayResult } from "./relay.ts";
 import { refuse } from "./social/errors.ts";
 import { botSpent } from "@dohyo/sdk";
@@ -14,7 +14,7 @@ import type { Proposal, Store, Vote } from "./store.ts";
 /** How long a vote's signatures are good for, in ledgers of 5 seconds: an hour. Afterwards the network refuses them. */
 const OPEN_FOR = 720;
 const PAYOUT_ONLY = "Two of our bots: old squad. Use your passkey to pay your seat wallet.";
-const TOO_OLD = "A vote's signatures are good for an hour, and that is over. Propose it again.";
+const TOO_OLD = "Vote expired";
 
 export interface InboxSetup {
   store: Store;
@@ -22,6 +22,7 @@ export interface InboxSetup {
   squad(id: string): Promise<VaultSquad | null>;
   accepts(vault: string, signer: string, digest: Uint8Array, signature: Uint8Array): Promise<boolean>;
   ledger(): Promise<number>;
+  deadline?: typeof voteDeadline;
   /** What a vault holds, in stroops. */
   balance(vault: string): Promise<bigint>;
   /** What the call does, in words. */
@@ -48,6 +49,19 @@ export class Inbox {
   }
   private all() {
     return this.o.store.data.proposals;
+  }
+
+  /** Also review old votes from disk and single votes opened directly from chat. */
+  async review(v: Proposal) {
+    if (v.status !== "collecting") return v;
+    if (v.deadline !== undefined && Date.now() / 1000 >= v.deadline) {
+      this.drop(v.id, TOO_OLD);
+      return v;
+    }
+    const func = xdr.HostFunction.fromXDR(v.func, "base64");
+    v.deadline = await this.ask(() => (this.o.deadline ?? voteDeadline)(func));
+    if ((v.deadline !== undefined && Date.now() / 1000 >= v.deadline) || Date.now() - v.createdAt > OPEN_FOR * 5_000) this.drop(v.id, TOO_OLD);
+    return v;
   }
 
   /** A squad's votes, newest first. */
@@ -138,6 +152,11 @@ export class Inbox {
       createdBy: who,
       createdAt: Date.now(),
     };
+    if (kind === "fight") pr.deadline = await this.ask(() => (this.o.deadline ?? voteDeadline)(func));
+    if (pr.deadline !== undefined && Date.now() / 1000 >= pr.deadline) {
+      pr.status = "failed";
+      pr.error = TOO_OLD;
+    }
     this.all().push(pr);
     this.o.store.save();
     return pr;
@@ -162,6 +181,8 @@ export class Inbox {
       // By the ledger, which has the last word. Nobody's signature is taken, and no bot signs, for what can't be sent.
       if ((await this.ask(() => this.o.ledger())) + 2 >= v.expiration) this.drop(v.id, TOO_OLD);
       open();
+      await this.review(v);
+      open();
       const { signer, signature, digest } = addedSignature(v, sent);
       const owner = squad.keys.get(signer) ?? refuse("NOT_ALLOWED", "That key has no seat in this squad.");
       if (owner === squad.second?.address) {
@@ -179,6 +200,7 @@ export class Inbox {
       const payout = this.payoutOnly(squad, who, kind, entry);
       if (payout && (v.createdBy !== who || !isPasskey(signer))) refuse("NOT_ALLOWED", PAYOUT_ONLY);
       const big = kind === "fight" ? await this.ask(() => this.limit(squad)) : null;
+      await this.review(v);
       open(); // the bell may have ended it meanwhile
       v.auth = await withSignature(v, signer, signature);
       v.signers.push(owner);

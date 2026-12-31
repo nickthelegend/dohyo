@@ -35,6 +35,7 @@ export interface Proposal {
   auth: string;
   contextRuleIds: number[];
   expiration: number;
+  deadline?: number;
   /** Whose signatures are in it. Each was checked before it was put in. */
   signers: string[];
   /** Why the squad's house bot leaves this vote to two member keys, in words. */

@@ -68,6 +68,7 @@ const open = (over: Partial<InboxSetup> = {}) =>
     squad: async (id) => (id === "1" ? of : null),
     accepts: async (vault, signer) => vault === VAULT && of.keys.has(signer),
     ledger: async () => 1_000,
+    deadline: async () => undefined, // historical fixture, independently tested below
     balance: async () => held,
     still: async () => null,
     describe: () => "what the call does",
@@ -87,6 +88,18 @@ beforeEach(() => {
 const untouched = (v: Proposal) => expect(inbox.get("1", v.id)).toMatchObject({ status: "collecting", signers: [] });
 
 describe("a squad's vote under attack", () => {
+  it("retires the historical opening vote before taking a signature, leaving payments open", async () => {
+    const live = open({ deadline: undefined });
+    const fight = await live.propose("1", ADA, FIGHT);
+    expect(fight.status).toBe("failed");
+    // Also cover an outstanding proposal saved before the server knew deadlines.
+    Object.assign(fight, { status: "collecting", deadline: undefined, error: undefined });
+    await expect(live.sign("1", fight.id, ADA, "", "ip")).rejects.toEqual(code("NOT_ALLOWED"));
+    expect(fight).toMatchObject({ status: "failed", error: "Vote expired", signers: [] });
+    const payment = await live.propose("1", ADA, PAYMENT);
+    expect(await live.review(payment)).toMatchObject({ status: "collecting" });
+  });
+
   it("can't be started by a stranger, or for a call this app doesn't make", async () => {
     await expect(inbox.propose("1", MALLORY, PAYMENT)).rejects.toEqual(code("NOT_ALLOWED"));
     await expect(inbox.propose("2", ADA, PAYMENT)).rejects.toEqual(code("NOT_FOUND"));
@@ -183,7 +196,7 @@ describe("a squad's vote under attack", () => {
     of = squad(PEOPLE[0], PEOPLE[1], BOT);
     let ledger = 1_000;
     inbox = open({ ledger: async () => ledger });
-    const over = expect.objectContaining({ code: "NOT_ALLOWED", message: "This vote is over: A vote's signatures are good for an hour, and that is over. Propose it again." });
+    const over = expect.objectContaining({ code: "NOT_ALLOWED", message: "This vote is over: Vote expired" });
     const pay = await inbox.propose("1", ADA, PAYMENT);
     const fight = await inbox.propose("1", ADA, FIGHT);
     await inbox.sign("1", pay.id, ADA, await passkey(pay, keys.ada), "ip");
@@ -196,7 +209,7 @@ describe("a squad's vote under attack", () => {
     // One nobody touches ends by the clock, so the page doesn't ask for a signature.
     const left = await inbox.propose("1", ADA, FIGHT);
     left.createdAt -= 3_600_001;
-    expect(inbox.list("1")[0]).toMatchObject({ id: left.id, status: "failed", error: "A vote's signatures are good for an hour, and that is over. Propose it again." });
+    expect(inbox.list("1")[0]).toMatchObject({ id: left.id, status: "failed", error: "Vote expired" });
   });
 
   it("ends when it was open before signatures were checked", async () => {

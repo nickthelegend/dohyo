@@ -3,7 +3,7 @@
  * nobody may open, join, bet or pick once four of them are left (JOIN_LEAD).
  */
 import { Address, rpc, scValToNative, type xdr } from "@stellar/stellar-sdk";
-import { Agon, AgonError, JOIN_LEAD, currentSet, gameAt, roundSet, seasonSet, server } from "@dohyo/sdk";
+import { Agon, AgonError, closesAt, statusOf, JOIN_LEAD, currentSet, gameAt, roundSet, seasonSet, server } from "@dohyo/sdk";
 
 /** What a call goes into: its opening bell, or the number of the fight that has it. `forBot`: a new fight that a bot is to answer. */
 export type Entry = { bell: number; forBot?: boolean } | { kind: "clash" | "royale"; id: bigint };
@@ -71,4 +71,20 @@ export const NO_ANSWER = "Too close to the bell: a bot couldn't answer before th
 export function tooClose({ bell, forBot }: { bell: number; forBot?: boolean }, now: number): string | null {
   const left = bell - now;
   return left < JOIN_LEAD ? TOO_CLOSE : forBot && left < JOIN_LEAD + ANSWER ? NO_ANSWER : null;
+}
+
+
+/** Read the actual call. A join can become impossible even before its cutoff if the seat is taken. */
+export async function voteDeadline(func: xdr.HostFunction, agon = new Agon()): Promise<number | undefined> {
+  const entry = entryOf(func);
+  if (!entry) return;
+  if ("bell" in entry) return closesAt(entry.bell);
+  if (entry.kind !== "clash") return;
+  try {
+    const c = await agon.clash.get(entry.id);
+    return statusOf(c.status) === "Open" ? closesAt(c.start_ts) : 0;
+  } catch (e) {
+    if (e instanceof AgonError && e.name_ === "NotFound") return 0;
+    throw e;
+  }
 }

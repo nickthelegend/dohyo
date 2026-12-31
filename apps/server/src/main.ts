@@ -337,7 +337,7 @@ const server = createServer(async (req, res) => {
     const sq = /^\/squads\/([\w-]+)\/proposals(?:\/([\w-]+))?$/.exec(p);
     if (sq) {
       const [, squad, vote] = sq;
-      if (!post) return send(res, 200, vote ? inbox.get(squad, vote) : inbox.list(squad));
+      if (!post) return send(res, 200, vote ? await inbox.review(inbox.get(squad, vote)) : await Promise.all(inbox.list(squad).map((v) => inbox.review(v))));
       const who = social.mustBe(req);
       if (!vote) return send(res, 200, await inbox.propose(squad, who, await body(req)));
       return send(res, 200, await inbox.sign(squad, vote, who, String((await body<{ auth?: string }>(req)).auth), visitor(req)));

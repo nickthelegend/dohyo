@@ -178,7 +178,7 @@ export class Matches {
     for (const p of this.pairs) {
       if (p.done || p.error || now / 1000 < closesAt(p.startTs)) continue;
       p.error = `${(p.clash ? p.b : p.a).squad.name} didn't sign in time.${p.clash ? " The stake goes back at the bell." : ""}`;
-      if (p.vote) this.drop(p.vote, "Two keys didn't sign in time.");
+      if (p.vote) this.drop(p.vote, "Vote expired");
       p.vote = undefined;
     }
   }
