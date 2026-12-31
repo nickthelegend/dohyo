@@ -84,7 +84,8 @@ export function Show({ children }: { children: ReactNode }) {
       const dt = Math.min(0.1, (now - was) / 1000);
       was = now;
       const seen = shown ? ring.current?.see() : null;
-      if (!seen?.a || !seen.b) return;
+      const floor = root.querySelector<HTMLElement>(".ring");
+      if (!seen?.a || !seen.b || !floor) return;
       if (!still) t.current = t.current + dt >= END ? 0 : t.current + dt;
       const s = t.current;
       const part = beatOf(s);
@@ -122,12 +123,13 @@ export function Show({ children }: { children: ReactNode }) {
 
       /* ---- the money: two stakes make a pot, and the pot goes to one of them ---- */
       const potX = wide / 2 - pot.offsetWidth / 2;
-      const potY = root.querySelector<HTMLElement>(".ring")!.clientHeight - pot.offsetHeight - 14;
+      const potY = floor.clientHeight - pot.offsetHeight - 14;
       const fly = still ? 1 : ease((s - STAKE) / FLY);
       const arc = Math.sin(fly * Math.PI) * 46;
-      const stake = (e: HTMLElement, x: number, w: number, on: number) => put(e, x + w - 54 + (wide / 2 - 34 - (x + w - 54)) * fly, over - 18 + (potY + 12 - over + 18) * fly - arc, fly >= 1 ? 0 : clamp((s - on - 0.35) / 0.2));
-      stake(ca, xa, wa, MINE);
-      stake(cb, xb, wb, THEIRS);
+      // They land side by side, where the pot appears: two stakes, never one on the other.
+      const stake = (e: HTMLElement, x: number, w: number, on: number, to: number) => put(e, x + w - 54 + (to - (x + w - 54)) * fly, over - 18 + (potY + 12 - over + 18) * fly - arc, fly >= 1 ? 0 : clamp((s - on - 0.35) / 0.2));
+      stake(ca, xa, wa, MINE, wide / 2 - ca.offsetWidth - 2);
+      stake(cb, xb, wb, THEIRS, wide / 2 + 2);
       const paid = part === 2 ? (still ? 1 : ease((s - PAID) / FLY)) : 0;
       const pop = still ? 1 : 1 + 0.22 * Math.sin(clamp((s - STAKE - FLY + 0.1) / 0.35) * Math.PI);
       put(pot, potX + (xa + wa / 2 - pot.offsetWidth / 2 - potX) * paid, potY + (over - potY) * paid, clamp((s - STAKE - FLY + 0.1) / 0.12) * (paid >= 1 ? 0 : 1), pop);

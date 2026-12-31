@@ -180,6 +180,10 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
     line: true,
   };
   const pair = { a: wrestler(me, ""), b: wrestler(rival.drawing, "-white") };
+  // Their faces ride on the lines from the first second, so they are fetched while somebody is still choosing.
+  useEffect(() => {
+    for (const src of [pair.a.face, pair.b.face]) new Image().src = src;
+  }, [pair.a.face, pair.b.face]);
   const won = winner === "a";
   // While somebody still flies the clock stands at nothing; the words come with the result.
   const clock = stage === "ready" ? (count ? String(count) : "Ready") : `0:${String(left).padStart(2, "0")}`;

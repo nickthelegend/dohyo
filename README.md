@@ -18,8 +18,14 @@ You need Node 22.13 or newer, pnpm 10 and Chrome. No keys, no `.env`, no second 
 pnpm start
 ```
 
-1. Open the address it prints (`http://localhost:5190`, or the next free port).
-2. Press **Open app**. A short look around starts; **Skip** closes it. Press **Fight Iwao (bot)**, pick a name and approve the passkey prompts. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
+Open the address it prints (`http://localhost:5190`, or the next free port).
+
+**One minute, no account:** open `/play/quick` and press **Fight**. A house bot answers, a public random number draws five real minutes of the last day, and Stellar pays the winner.
+
+**The real fight, about 13 minutes:**
+
+1. Press **Open app**. A short look around starts; **Skip** closes it.
+2. Press **Fight Iwao (bot)**, pick a name and approve the passkey prompts. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
 3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
@@ -85,7 +91,7 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 780 recorded transac
 | Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened fight #84 for the other only, [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
 | An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |
 | Royale's deal comes from drand, checked on chain | [`9fa821eb…`](https://stellar.expert/explorer/testnet/tx/9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b) drand round 34906014 verified before dealing royale #2 | [`contracts/royale/src/lib.rs:435`](contracts/royale/src/lib.rs#L435) |
-| A session key can call only the Rooms contract | [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444) a bet with no passkey prompt | [`apps/web/src/lib/wallet.tsx:398`](apps/web/src/lib/wallet.tsx#L398) |
+| A session key can call only the Rooms contract | [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444) a bet with no passkey prompt | [`apps/web/src/lib/wallet.tsx:477`](apps/web/src/lib/wallet.tsx#L477) |
 
 ## Contracts on testnet
 
@@ -170,7 +176,7 @@ pnpm solo            # CLI run with one passkey, one second key and one bot
 
 Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad, including rehearsals, the [published bot accounts](deployments/server-accounts.json) and both Season registers. It compares the squad’s creation time with the ledger’s close time. A “member's second key” label comes from the seat name and matching public key. It adds nothing to the house count. Exit 1 means a later squad has at least two house seats. Exit 2 means the check could not finish.
 
-[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). It passed on Dec 30 at `bccde4e`: 102 contract and 580 unit tests. The testnet replays are [here](TESTING.md#replaying-the-bells-and-checking-results).
+[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). It passed on Dec 31 at [`f9ab0ce`](https://github.com/nickthelegend/dohyo/actions/runs/52877359470): 102 contract and 601 unit tests. The testnet replays are [here](TESTING.md#replaying-the-bells-and-checking-results).
 
 ## Running it other ways
 
