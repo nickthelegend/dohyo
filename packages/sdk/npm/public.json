@@ -1,0 +1,7 @@
+{
+  "name": "dohyo-sdk",
+  "description": "Read, check and play Dohyo's fights on Stellar testnet: two coins, one stake each, settled by a contract on Reflector prices.",
+  "keywords": ["stellar", "soroban", "game", "prediction", "reflector", "drand", "testnet"],
+  "homepage": "https://dohyo-stellar.vercel.app",
+  "repository": { "type": "git", "url": "git+https://github.com/nickthelegend/dohyo.git", "directory": "packages/sdk" }
+}

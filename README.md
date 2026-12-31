@@ -216,6 +216,16 @@ Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad 
 
 [JUDGES.md](JUDGES.md) gives a short tour. [CI passed on Dec 31 at `f9ab0ce`](https://github.com/nickthelegend/dohyo/actions/runs/52877359470). See the [testnet replays](TESTING.md#replaying-the-bells-and-checking-results).
 
+## Play from your own code
+
+```bash
+npm install dohyo-sdk @stellar/stellar-sdk
+node node_modules/dohyo-sdk/example.mjs         # works out Clash 1 again from Stellar
+node node_modules/dohyo-sdk/example.mjs play    # plays a Quick bout with a new test wallet, about a minute
+```
+
+[`dohyo-sdk`](https://www.npmjs.com/package/dohyo-sdk) is this repository's [`packages/sdk`](packages/sdk/npm/README.md): every mode's client, drand rounds, passkey accounts and the check of a finished fight.
+
 ## Run it your way, or host it
 
 [docs/RUNNING.md](docs/RUNNING.md): fixed ports, the AI coach, no house bots, your own relay, rebuilding the contracts, Docker, and how our page and server go online.

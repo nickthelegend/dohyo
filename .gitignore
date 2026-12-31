@@ -22,3 +22,4 @@ social-keys.json
 *.db
 *.db-wal
 *.db-shm
+packages/sdk/npm/out/
