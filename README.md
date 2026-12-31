@@ -1,5 +1,5 @@
 # Dohyo
-[![CI](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml) [![741 tests](https://img.shields.io/badge/tests-741-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-161616) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![CI](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml) [![Security scan](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/codeql.yml) [![741 tests](https://img.shields.io/badge/tests-741-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-161616) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Sumo on live prices. Your coin pushes. Theirs pushes back.**
 
@@ -127,6 +127,8 @@ After `pnpm start` has installed dependencies and built the SDK, run these from 
 | Server on testnet | 22 | `DOHYO_FOUND_SQUAD=1 pnpm --filter @dohyo/server run test:testnet` | Sign-in, squad votes and live game updates |
 
 On every push to main and on pull requests, [CI](.github/workflows/ci.yml) runs contract and unit tests, typechecks, builds the SDK and web app, and builds and checks the Docker image. The live suites run separately.
+
+On every push to main, and once a week, a [security scan](.github/workflows/codeql.yml) (GitHub's CodeQL) reads the TypeScript, the Rust, the Python and the workflows. A serious finding fails it until somebody has read it and [written down why it is fine](.github/scan/reviewed.json). It is a scanner, not an audit.
 
 ## Contracts on testnet
 

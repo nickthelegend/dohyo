@@ -1,0 +1,68 @@
+[
+  {
+    "rule": "js/clear-text-storage-of-sensitive-data",
+    "file": "apps/web/src/lib/second-key.ts",
+    "count": 1,
+    "why": "A squad's second key, kept in this browser on purpose for people who play alone, on testnet. README and SECURITY.md say what it can do and what happens if it is lost."
+  },
+  {
+    "rule": "js/clear-text-storage-of-sensitive-data",
+    "file": "apps/web/src/lib/wallet.tsx",
+    "count": 2,
+    "why": "A throwaway testnet key, made in this browser and kept there on purpose, so that a visitor can try the app without a wallet. It never holds real money and is never sent anywhere."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "apps/server/src/keys.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "apps/server/src/social/sign-in.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/accounts.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/deploy-rehearsal.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/extend-storage.ts",
+    "count": 2,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/file-system-race",
+    "file": "scripts/record-proof.ts",
+    "count": 1,
+    "why": "It looks whether its own file is there and then reads or writes it. The path is fixed, no visitor chooses it, and only the account that runs the program writes in that folder. This one is a script we start by hand."
+  },
+  {
+    "rule": "js/polynomial-redos",
+    "file": "apps/server/src/relay.ts",
+    "count": 1,
+    "why": "A visitor's address as our own proxy or the network card reports it, never longer than an address."
+  },
+  {
+    "rule": "js/polynomial-redos",
+    "file": "packages/sdk/src/check.ts",
+    "count": 1,
+    "why": "Digits of a price from the chain, 39 at most."
+  },
+  {
+    "rule": "js/regex-injection",
+    "file": "scripts/name-docs.ts",
+    "count": 1,
+    "why": "A script we start by hand. The word it looks for is typed by us."
+  }
+]
