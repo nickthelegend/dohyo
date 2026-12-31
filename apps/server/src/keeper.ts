@@ -3,9 +3,10 @@
  * entry points when their time has come. It has no special rights; anyone can
  * make these calls, and the result depends only on Reflector and drand data.
  */
+import { WeeklyPrize } from "./prize.ts";
 import { Keypair, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
 import {
-  Agon, Handle, LOST_RACE, SEASON, TESTNET, fetchRound, fightSet, seasonSet, sendWithKeypair, statusOf, uncompressG1, AgonError, type GameSet, type Royale, type Tx,
+  Agon, Handle, INCLUSION_FEE, networkFee, withMargin, spendable, LOST_RACE, SEASON, TESTNET, fetchRound, fightSet, seasonSet, sendWithKeypair, statusOf, uncompressG1, AgonError, type GameSet, type Royale, type Tx,
 } from "@dohyo/sdk";
 
 export interface KeeperLog {
@@ -43,6 +44,7 @@ export class Keeper {
   readonly log: KeeperLog[] = [];
   private server = new rpc.Server(TESTNET.rpcUrl);
   private busy = false;
+  private readonly prize = new WeeklyPrize();
   private readonly watches: Watch[];
 
   /** `isHouse` spares a transaction: a fight between two house bots never scores. */
@@ -182,6 +184,27 @@ export class Keeper {
   private async season(w: Watch) {
     const api = w.agon.season;
     const week = await api.season();
+    if (seasonSet(week) === w.set) {
+      const payer = this.kp.publicKey();
+      const label = `Sponsor season ${week} with test XLM`;
+      try {
+        const sent = await this.prize.check(week, this.now(), payer, process.env.DOHYO_WEEKLY_XLM,
+          () => api.summary(week), async (amount, check) => {
+            const enough = async (fee: bigint) => {
+              if (await spendable(this.server, payer) < amount + fee) throw Error("The keeper needs more test XLM for the weekly prize.");
+            };
+            await enough(0n);
+            const tx = await api.sponsor(payer, week, amount);
+            return sendWithKeypair(api.h, tx, this.kp, async (built) => {
+              await enough(INCLUSION_FEE + withMargin(networkFee(built)));
+              await check();
+            });
+          });
+        if (sent) this.note(label, sent.hash);
+      } catch (e) {
+        this.note(label, undefined, e instanceof Error ? e.message.slice(0, 180) : "Could not fund the weekly prize.");
+      }
+    }
     const reads = async (end: number) => {
       const n = BigInt(Math.floor(end / SEASON));
       return n >= week - 1n && (seasonSet(n) === w.set || (await this.pot(w, n)) > 0n);

@@ -156,7 +156,7 @@ function bare(built: Transaction): Transaction {
 }
 
 /** Signs and sends with a Stellar keypair that is the tx source (keeper, house bots, scripts). */
-export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promise<Sent<T>> {
+export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair, beforeSign?: (built: Tx) => Promise<void>): Promise<Sent<T>> {
   if (h.source !== kp.publicKey()) throw new AgonError("the handle's source must be the signing keypair");
   let next: Tx | null = tx;
   let t = tx;
@@ -166,6 +166,7 @@ export async function sendWithKeypair<T>(h: Handle, tx: Tx, kp: Keypair): Promis
     next = null;
     if (t.isReadCall) throw new AgonError("this call changes nothing, so it wasn't sent"); // throws what simulation said, if it failed
     if (t.needsNonInvokerSigningBy().length) throw new AgonError("this call needs somebody else's signature too");
+    await beforeSign?.(t);
     return { tx: bare(t.built!), sim: t.simulation as rpc.Api.SimulateTransactionSuccessResponse };
   };
   try {
