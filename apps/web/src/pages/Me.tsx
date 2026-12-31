@@ -373,8 +373,8 @@ function SessionKey() {
             <dd>{w.session.publicKey.slice(0, 8)}… in this browser</dd>
             <dt>Context rule</dt>
             <dd>#{w.session.ruleId}, Rooms only</dd>
-            <dt>Ends at ledger</dt>
-            <dd className="num">{w.session.validUntil}</dd>
+            <dt>Ends</dt>
+            <dd className="num">{w.sessionEnds ? `about ${new Date(w.sessionEnds).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : `at ledger ${w.session.validUntil}`}</dd>
           </dl>
           <button className="btn ghost lg block" disabled={!!w.busy} onClick={w.endSession}>
             Forget this key
@@ -383,6 +383,7 @@ function SessionKey() {
       ) : (
         <>
           {w.sessionMoved && <p className="hint">Rooms moved to a new contract, so your old key ended.</p>}
+          {w.sessionOver && <p className="hint">Your last key has ended.</p>}
           <button className="btn lg block" disabled={!!w.busy} onClick={() => actions.run(() => w.startSession(2)).catch(w.report)}>
             {w.busy ? <span className="spinner" /> : null} Start a 2-hour session
           </button>

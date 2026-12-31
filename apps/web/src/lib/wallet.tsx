@@ -22,6 +22,7 @@ import {
 } from "smart-account-kit";
 import { DEPLOYMENT, NOT_ENOUGH, PRODUCT, TESTNET, birthOf, credentialAddress, fundFromFriendbot, fundFromKey, openGuest, takeBackGuest, networkFee, resultOf, returnOf, roomsFor, ruleIdsFor, hostCall, relay, stroopsToXlm, xlmBalance, xlmToStroops, type Tx } from "@dohyo/sdk";
 import { SERVER, api } from "./server";
+import { LEDGER_SECONDS, endsAt, keyState, nextLook } from "./session-key";
 import { arrived, carriedBy, carry, nameNo, pick, unsigned, useMyName } from "./names";
 
 export interface Activity {
@@ -62,6 +63,10 @@ interface WalletState {
   session: Session | null;
   /** This browser has a session key, but for a Rooms contract that is no longer in use. A new one takes one passkey tap. */
   sessionMoved: boolean;
+  /** This browser's session key has reached its last ledger. */
+  sessionOver: boolean;
+  /** When the session key ends, about, in this clock's milliseconds; null while the chain hasn't answered. */
+  sessionEnds: number | null;
   /** Makes the account and returns its address. */
   create(name: string): Promise<string>;
   guest: string | null;
@@ -90,7 +95,6 @@ interface WalletState {
 }
 
 const Ctx = createContext<WalletState | null>(null);
-const LEDGER_SECONDS = 5;
 const SCHEME = KNOWN_AUTH_DIGEST_SCHEMES[TESTNET.oz.accountWasmHash];
 const rpcServer = new rpc.Server(TESTNET.rpcUrl);
 
@@ -210,7 +214,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, []);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [held, setSession] = useState<Session | null>(null);
-  const session = held && (held.rooms ?? roomsFor(0)) === DEPLOYMENT.rooms ? held : null;
+  const [seen, setSeen] = useState<{ key: string; ledger: number; at: number } | null>(null);
+  const look = held && seen?.key === held.publicKey ? seen : null;
+  const keyIs = keyState(held, DEPLOYMENT.rooms, look?.ledger ?? null, roomsFor(0));
+  const session = keyIs === "on" ? held : null;
+  // The key ends at a ledger. Without this look the page went on offering one that had ended days ago.
+  useEffect(() => {
+    if (!held) return;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const ask = () => rpcServer.getLatestLedger().then(
+      ({ sequence }) => {
+        if (!live) return;
+        setSeen({ key: held.publicKey, ledger: sequence, at: Date.now() });
+        if (sequence < held.validUntil) timer = setTimeout(ask, nextLook(held.validUntil, sequence));
+      },
+      () => { if (live) timer = setTimeout(ask, 15_000); },
+    );
+    void ask();
+    return () => { live = false; clearTimeout(timer); };
+  }, [held]);
   const addrRef = useRef<string | null>(null);
 
   const adopt = useCallback((contractId: string, cred: string) => {
@@ -551,7 +574,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     error,
     activity,
     session,
-    sessionMoved: !!held && !session,
+    sessionMoved: keyIs === "moved",
+    sessionOver: keyIs === "over",
+    sessionEnds: session && look ? endsAt(session.validUntil, look.ledger, look.at) : null,
     create,
     guest, guestFight, reclaimGuest, saveGuest,
     topUp,
