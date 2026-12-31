@@ -1,7 +1,7 @@
 # Dohyo's art
 
 A dohyo is the ring sumo is fought in: raised clay inside straw rope. Since Dec 23, 2026 the game looks like its name.
-Every picture was drawn for Dohyo with ChatGPT's image model, one at a time, and looked at in full size before it went
+The sumo artwork was drawn for Dohyo with ChatGPT's image model, one at a time, and looked at in full size before it went
 in. No reference pictures were uploaded, and nothing is taken from other games or from real wrestlers.
 
 ## The style
@@ -52,7 +52,7 @@ The server draws the picture of each shared fight, squad and room itself. [`scri
 makes small copies for that from the files above, and the letters as outlines, in `apps/server/art/`. Run it again when one of
 them is drawn anew.
 
-[`apps/web/src/art.ts`](../apps/web/src/art.ts) lists every place a picture can stand and the file that stands there.
+[`apps/web/src/art.ts`](../apps/web/src/art.ts) lists the main illustrations. [Coin marks](../apps/web/public/coins/CREDITS.md) have separate credits.
 No other file in the app names a picture, except the page's head ([`head.ts`](../apps/web/src/head.ts)).
 
 ## Before Dec 23

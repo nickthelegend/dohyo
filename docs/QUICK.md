@@ -2,7 +2,7 @@
 
 Pick a coin. Somebody else, or a house bot, puts in the same stake on another coin. Only then does a public random number draw five real minutes of the last day, and whether the bigger **rise** or the bigger **fall** wins them. Both coins' prices come from Reflector, and the winner is paid in the same call.
 
-It is luck, 50:50. It counts for no season, no rank and no streak. The contract is [`contracts/quick`](../contracts/quick/src/lib.rs).
+It is luck, 50:50, and ties refund both stakes. Quick counts for no season, no rank and no streak. The contract is [`contracts/quick`](../contracts/quick/src/lib.rs).
 
 ## A guest bout
 
@@ -26,13 +26,13 @@ The past day is public. If only the minutes were drawn, whoever studies yesterda
 | Picks hidden, against a random one | 53.3% | 56.1% |
 | **Coin against coin, the number draws rise or fall as well** | **50%** | **50%** |
 
-The last row isn't a measurement, it follows from the rule: turning "rise" into "fall" turns the sign of both scores, so the same five minutes are won once by each player. Knowing the prices doesn't help. A test runs all 240 pieces of a real day in both directions, for every pair of four coins, and each player wins each piece exactly once.
+The last row isn't a measurement, it follows from the rule: turning "rise" into "fall" turns the sign of both scores, so the same five minutes are won once by each player unless the moves tie. Knowing the prices doesn't help. A test runs all 240 pieces of a real day in both directions, for every pair of four coins, and checks that the winner reverses or both outcomes tie.
 
 ## Which number, and which bits of it
 
-- `join` fixes the drand round, from the ledger's own time and never from the caller: the fourth after the current one, which drand publishes 10 to 12 seconds later. `join` also fixes the day: the 240 pieces of five minutes up to the bell before the last one.
+- `join` fixes the drand round, from the ledger's own time and never from the caller: the fourth after the current one, which drand publishes 10 to 12 seconds later. `join` also fixes the 20-hour window of the 240 pieces of five minutes up to the bell before the last one.
 - The round goes through [Lathra's beacon](https://stellar.expert/explorer/testnet/contract/CDZBPWVZRELKP7FWRLJAD7G7XQXWTVUVPYEFRIFI4RSJWWXUSOOU3ZD7), which checks drand's signature on chain and keeps the result. A round that is there already is used as it is.
-- The bout's number is `sha256("dohyo-quick" ‖ this contract ‖ who opened it ‖ that player's count ‖ the round's randomness)`, so two bouts on the same round are drawn differently.
+- The bout's number is `sha256("dohyo-quick" ‖ this contract ‖ who opened it ‖ that player's count ‖ the round's randomness)`, so bouts sharing a round have separate inputs. They can still draw the same interval and direction.
 - Bytes 0 to 7 choose the piece (modulo 240). The lowest bit of byte 31 chooses rise or fall. They share no bit.
 - 2^64 isn't a multiple of 240, so each of the 16 newest pieces has one number more than each of the others, one in 7 · 10^16. That can't favour a player, because in every single piece the direction decides between the two.
 

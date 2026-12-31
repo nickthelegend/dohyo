@@ -1,6 +1,6 @@
-# Every recorded transaction
+# Three-player demo transactions
 
-`deployments/` holds the full list, most of it in `proof.json`. The three-player demo runs from Dec 17, 18 and 24 are below, step by step.
+These tables cover Dec 17, 18 and 24. The [Horizon verifier](../scripts/verify-horizon.ts) checks the [proof entries](../README.md#proof). The Dec 18 account creations, session rule and vault deposit below are separate explorer links.
 
 <details>
 <summary>The three-player demo runs, transaction by transaction</summary>
@@ -8,7 +8,7 @@
 
 `pnpm demo` drives three real browser contexts (Ada, Bo, Cy). Each has its own virtual WebAuthn authenticator and passkey smart account, funded by Friendbot. They play a full Clash, a Rooms round (Ada bets with a session key, Bo with his passkey), a 3-fighter Royale, and a squad that deploys a 2-of-3 vault, funds it and opens a clash from it with two passkey signatures. Dohyo's keeper (`apps/server/src/keeper.ts`) then makes the permissionless settle/start/advance calls on time.
 
-Demo run: Dec 17 2026, 15:22 to 15:40 UTC. Players in the second run: Ada `CB63TYEG…ER6U6`, Bo `CAMMWIPI…LE7`, Cy `CBWTIDNA…NSAC`. `pnpm proof` lists every Dohyo contract event's transaction, and `pnpm verify` checks each hash on Horizon: **43/43 successful**.
+Demo run: Dec 17 2026, 15:22 to 15:40 UTC. The [Iron Lotus seats](../deployments/squads-v1.json) were Ada `CB63TYEG…ER6U6`, Bo `CAMMWIPI…LE7` and Cy `CBWTIDNA…WSAC`. [Clash #4](../apps/server/test/social/testnet.json) used different demo accounts, `CAJUZ44M…EHKVY` and `CCVJB6J2…6M3FW`. The Dec 17 check reported **43/43 successful**. `pnpm proof` appends recent RPC events and selected extra transactions to the game records.
 
 | # | What | Tx | Note |
 |---|---|---|---|

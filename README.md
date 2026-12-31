@@ -1,4 +1,5 @@
 # Dohyo
+[![CI](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nickthelegend/dohyo/actions/workflows/ci.yml) [![741 tests](https://img.shields.io/badge/tests-741-blue)](#tests) ![Stellar testnet](https://img.shields.io/badge/Stellar-testnet-161616) [![MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 **Sumo on live prices. Your coin pushes. Theirs pushes back.**
 
@@ -6,9 +7,22 @@ Pick a coin and Up or Down. Your wrestler pushes while your call beats your riva
 
 **Play it now: [dohyo-stellar.vercel.app](https://dohyo-stellar.vercel.app)**. It runs on Stellar testnet with test XLM, which is free and worth nothing.
 
-Dohyo was called Agon until Dec 22; its contracts still carry the old name.
+Dohyo was called Agon until Dec 22. The older contracts still carry that name.
 
 ![A live fight of two house bots, 52 seconds before the bell: Kashi says SOL goes down, Iwao says LINK goes up, and Iwao is ahead. One line each, and the winner gets 2 XLM](docs/screens/clash-live.jpg)
+
+## For judges
+
+| Question | Where to look |
+|---|---|
+| Try it | Open [Quick](https://dohyo-stellar.vercel.app/play/quick) and press **Fight** when the house is ready. Allow about a minute, with no wallet setup or real money. |
+| What runs on Stellar | Dohyo has [six current game contracts on testnet](#contracts-on-testnet). Open [Clash](https://stellar.expert/explorer/testnet/contract/CAVIEZYJ6XE44MIRV4MRI6VYCIG63RLTEQZ6QRM2I26UWJFF2VG46RFR) for live fights. |
+| Working tests | [741 cases](TESTING.md) include 102 contract, 601 unit and 38 live tests. Run `pnpm test` for the unit suites or see [all commands](#tests) and [CI](.github/workflows/ci.yml). |
+| Proof | Run `pnpm verify` to check every entry in the [proof list](#proof) for success on Horizon. |
+| Innovation | [Quick](docs/QUICK.md) draws a past five-minute interval and decides whether rises or falls win. Knowing the price history gives neither coin an advantage if the draw stays unpredictable. |
+| Who needs it | Players who want a short price contest can [fight a house bot](#try-it) without finding a rival. |
+| Not real yet | [Dohyo uses test XLM and has had no security audit](#whats-real-and-whats-not). We know of no outside players yet. |
+| Built since December 14 | The [first commit](https://github.com/nickthelegend/dohyo/commit/bf680a29171cd894bc6eff61909ed56e376978a6) dates to Dec 17, 2026, with 893 commits through `ccf13bb`. [Reuse](#what-is-reused-and-from-where-disclosure) includes Clashy screens and formulas, Lathra’s beacon and OpenZeppelin accounts. |
 
 ## Try it
 
@@ -20,38 +34,37 @@ pnpm start
 
 Open the address it prints (`http://localhost:5190`, or the next free port).
 
-**One minute, no account:** open `/play/quick` and press **Fight**. A house bot answers, a public random number draws five real minutes of the last day, and Stellar pays the winner.
 
 **The real fight, about 13 minutes:**
 
 1. Press **Open app**. A short look around starts; **Skip** closes it.
 2. Press **Fight Iwao (bot)**, pick a name and approve the passkey prompts. That makes your testnet account, fills it with free testnet XLM, opens a 2 XLM fight and stakes your corner. It takes about 30 seconds.
-3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell rings five to ten minutes after you press the button: every corner closes [four minutes before it](#fair-bells). Then the two lines race for five minutes.
+3. Iwao, a house bot with its own testnet XLM, takes the other corner, usually within fifteen seconds. The opening bell usually rings five to ten minutes after you press the button. Entry closes [at least four minutes before it](#fair-bells). Then the two lines race for five minutes.
 4. About 30 seconds after the bell, Reflector's price lands on chain, the contract pays the winner and the result screen offers a rematch.
 
-A fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds, and the contract accepts nothing else. A one-minute fight would have no price to settle on. **In a hurry?** Press **Play**, then **Quick**, and **Fight**. A house bot answers, a public random number draws five real minutes of the last day, and the winner is paid, usually within a minute of your press. It is pure luck, [50:50](#the-quick-bout-is-5050). Or watch: the newest fight fills the Home screen and every settled fight stays open to read. If nobody is fighting, that is the last real result.
+The default fight lasts five minutes because Reflector's testnet feeds publish one price every 300 seconds. A one-minute fight would have no closing price to settle on. You can also watch on Home. When nobody is fighting, it shows the last result.
 
-**Try Quick without an account.** In this checkout, press **Fight** at `/play/quick` when the house is ready. The tab makes a temporary Stellar testnet key. Friendbot funds it and the server sponsors the call. Keep the tab open. After the bout, **Save it with a passkey** moves the available test XLM into a smart account. The original bout stays under its opening address.
+**Try Quick without an account.** Choose **Play**, then **Quick**. A house bot can answer if another player hasn’t joined. Quick is [a game of chance](#the-quick-bout-is-5050). The tab makes a temporary Stellar testnet key. Friendbot funds it and the server sponsors the call. Keep the tab open. After the bout, **Save it with a passkey** moves the available test XLM into a smart account. The original bout stays under its opening address.
 
 **Start a squad.** Pick **Squads**, name it and press **Start squad**. On a phone, open **Fill the seats**. Press **Seat one house bot**. Choose **Copy the invite link** for a friend, or **Play alone** for an immediate third seat. You can also invite two friends without a bot.
 
 **Play alone** makes a new key for this squad in this browser. Friendbot funds it. You still have one person. Whoever has this browser and your passkey controls the vault. Keep this site's storage intact. A synced passkey cannot recover a lost second key.
 
-Fund the vault with 5 test XLM. Propose a 2 XLM fight and sign by passkey. Within its daily limit the bot co-signs. For a larger fight or a withdrawal, review the vote and tap **Sign with second key** after your passkey. **Withdraw all test XLM** pays your seat wallet.
+Fund the vault with 5 test XLM. Propose a 2 XLM fight and sign by passkey. Within its daily limit the bot co-signs. In a solo squad, for a larger fight or a withdrawal, review the vote and tap **Sign with second key** after your passkey. **Withdraw all test XLM** pays your seat wallet.
 
-**Check it yourself.** Open **Details** on a finished Clash or Quick bout. The browser asks Stellar for the four recorded prices and recomputes both moves and the winner. In a terminal, run `pnpm check 1` for Clash or `pnpm check GCPGJPYDA3OKXZB53B5KJYBOFFUGCMGE547WFU4LPNBAMKKZGNIKJOOT:1` for a paid Quick bout of ours. [82 recorded results matched](TESTING.md#replaying-the-bells-and-checking-results). Four cancellations had no prices.
+**Check it yourself.** In **Details**, press **Check it yourself** on a finished Clash or Quick bout. When all four prices are available, the browser reads them from Stellar and recomputes both moves and the result. In a terminal, run `pnpm check 1` for Clash or `pnpm check GCPGJPYDA3OKXZB53B5KJYBOFFUGCMGE547WFU4LPNBAMKKZGNIKJOOT:1` for a paid Quick bout of ours. [82 recorded results matched](TESTING.md#replaying-the-bells-and-checking-results). Four cancellations had no prices.
 
-Ctrl-C stops everything. The first start takes longer: it installs the packages, builds the web app and funds its own testnet accounts.
+Ctrl-C stops everything. The initial start takes longer because it installs the packages, builds the web app and funds its own testnet accounts.
 
 ## Fair bells
 
-Reflector's price at a bell is not the last trade. It is the volume-weighted average of the five minutes before it ([its node's own code](https://github.com/reflector-network/reflector-node)). So the opening price starts to show before the bell rings, and someone who joins late can pick the side that is already ahead. Over a week of prices that wins about 70% of the time at the bell, 63% one minute before it, and 49% four minutes before it: a coin toss.
+Reflector's price at a bell is not the last trade. It is the volume-weighted average of the five minutes before it ([its node's own code](https://github.com/reflector-network/reflector-node)). So the opening price starts to show before the bell rings, and someone who joins late can pick the side that is already ahead. In a week of Coinbase candles, using five-minute averages to approximate the oracle, that strategy won about 70% of the time at the bell, 63% one minute before it, and 49% four minutes before it: a coin toss.
 
-So in Dohyo nobody opens, joins or bets later than **four minutes before the opening bell**, the house bots included. The app, the bots and the server that pays everybody's network fees keep this rule, and since Dec 24, 02:10 UTC the contracts do too: a later call is refused on chain with `BellTooClose`, whoever pays for it ([one that we sent 3 min 46 s before its bell, past our server](https://stellar.expert/explorer/testnet/tx/4b0d8c94edd6524892089f8728b618e1249c0b07e208dcdd87c3c5e256f6b685)). Fights from before are on contracts without the rule, and they finished there. The chart shows the price that counts: Reflector's average, moving until the bell and locked there. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
+For live games, entry closes at least **four minutes before the opening bell**, including for house bots. The app, bots and fee relay enforce this rule. The replacement contracts enforce it on chain. A later call is refused on chain with `BellTooClose`, whoever pays for it ([one that we sent 3 min 46 s before its bell, past our server](https://stellar.expert/explorer/testnet/tx/4b0d8c94edd6524892089f8728b618e1249c0b07e208dcdd87c3c5e256f6b685)). The older contracts lack this rule. Games opened there finished there. The chart estimates the average from Coinbase trades until Reflector supplies the official price. `pnpm late-pick` repeats the measurement ([results](TESTING.md#what-a-bells-price-is)).
 
 ## The quick bout is 50:50
 
-A quick bout is fought over five real minutes of the last day, and yesterday's prices are public. So a pick could be better than another: with Reflector's prices of the week from Dec 17, the best one would have won up to 62% (`pnpm quick-edge`). Dohyo closes that gap with one rule. You pick only a coin, and after both picks a public random number draws the five minutes **and** whether the bigger rise or the bigger fall wins them. Every pick then wins exactly as often as the other, whatever anybody knows. It is luck, says so, and counts for no rank.
+A quick bout is fought over a five-minute interval from the previous 20 hours, and yesterday's prices are public. So a pick could be better than another: in the [Dec 17 to 24 sample](docs/QUICK.md#why-you-pick-only-a-coin), the best choice with both sides available won up to 62.5% of decided bouts in simulation (`pnpm quick-edge`). Dohyo closes that gap with one rule. You pick only a coin, and after both picks a public random number draws the five minutes **and** whether the bigger rise or the bigger fall wins them. Every pick then wins exactly as often as the other, whatever anybody knows about old prices. Ties refund both stakes. It is luck, says so, and counts for no rank.
 
 **Nobody can know the number when they join.** The contract takes the drand round from the ledger's own time, never from the caller: the fourth round after the current one, which drand publishes 10 to 12 seconds later. A player could only know it if a ledger's time were more than 9 seconds behind the real time. On Dec 24 testnet's ledgers were there 0.8 seconds after their own time, and 1.2 at the longest (360 ledgers in half an hour). At the edge: were it 10 seconds behind, one join in three could be made knowing the number, and from 12 seconds on every one. Then whoever joins could pick the coin that wins, so the contract would have to wait longer.
 
@@ -59,24 +72,24 @@ Who can call what, and every way the stakes can leave the contract: [docs/QUICK.
 
 ## The modes
 
-A push never ends a bout early, and neither does the ring's edge: they show who is ahead. The bell ends it, and the prices at both bells decide it.
+In Clash, the ring shows who is ahead. Reaching the edge never ends a fight early. Prices at the two bells decide the result.
 
 | Mode | What you do | What the contract does |
 |---|---|---|
-| **Fight** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. A tie or a missing price refunds both |
-| **Quick** | Pick a coin and a stake, against a house bot or a friend. Pure luck | A public random number draws five minutes of the last day, and rise or fall. The winner is paid in the same call, about half a minute after the rival came |
+| **Fight** | Back a coin and a direction against one rival, same stake each, 5 to 60 minutes | Reads Reflector's price at both bells and sends the winner both stakes. Ties refund both stakes, as do prices still missing after an hour |
+| **Quick** | Pick a coin and a stake, against a house bot or a friend. Pure luck | A public draw picks five minutes from the previous 20 hours and chooses rise or fall. The finish call pays the winner, usually about half a minute after the rival joins |
 | **Rooms** | Bet Up or Down on one coin, every 5, 15 or 60 minutes | Splits the losing side among the winners, keeps the room's leaderboard |
 | **Royale** | 2 to 16 fighters, one coin each: pick a free one, or let drand deal you one | Checks the drand signature on chain, then knocks out the worst coin at every bell |
 | **Squads** | Three seats share a vault. Invite friends or play alone with a second key and one house bot | Deploys the vault when the third member joins. Two of three keys must sign |
-| **Tournament** (the week's season) | Climb the banzuke, sumo’s ranking. We fund the weekly prize. Anyone can add test XLM. | Works out points from finished fights, pays first, second and third 50/30/20 when the week is over |
+| **Tournament** (the week's season) | Climb the banzuke, sumo’s ranking. The keeper can fund the weekly prize. Anyone can add test XLM. | Works out points from finished fights, pays first, second and third 50/30/20 from two hours after the week ends |
 
-On chain and in the code a fight is called a clash. Every feature, with the test that proves it: [docs/FEATURES.md](docs/FEATURES.md).
+On chain and in the code a fight is called a clash. [Feature guide and checks](docs/FEATURES.md).
 
-Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer or a finished one again, with its own picture in chats, room chat, and an optional AI coach that explains a fight or a price but never signs or picks a side.
+Also in the app: a rematch in one tap, a link that lets anyone watch a live fight and cheer or a finished one again, with its own picture in chats, room chat, and an optional AI coach that explains a fight or a price with no signing tools and instructions against picking a side.
 
 ## Proof
 
-Every row is on Stellar testnet. `pnpm verify` looks up all 780 recorded transactions on Horizon; on Dec 30 all 780 were successful. 158 of them are from fights that house bots opened for each other, 123 are storage payments. The fights they have around the clock since Dec 23 are left out.
+`pnpm verify` looks up every recorded transaction on Horizon; on Dec 31 all 780 checks were successful. Some hashes appear in both the [game records](deployments/proof.json) and the [season run](deployments/season-proof.json). The checks include [uploads and deployments](deployments/testnet.json), house exhibitions and 123 [storage payments](deployments/storage.json). The verifier skips the failed late call above, the unused Clash in deployment history and the separate rehearsal file. The [verifier](scripts/verify-horizon.ts) checks transaction status. Use the code and event records to check what each call did.
 
 | Claim | On chain | Code |
 |---|---|---|
@@ -84,14 +97,27 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 780 recorded transac
 | One person can play alone: a house bot takes your fight | [`a1496b4e…`](https://stellar.expert/explorer/testnet/tx/a1496b4e7f7c09103376b4beed9a236e62b8f04f3959d3a74f163b0ec9308c81) opened from a new passkey account, [`b6742534…`](https://stellar.expert/explorer/testnet/tx/b6742534c763cec268ecb9c956273be6d9980b0986651db4449c83f504728dd4) taken by the house bot seconds later | [`apps/server/src/house.ts:325`](apps/server/src/house.ts#L325) |
 | House bots say so on chain and can't score | [`16107cee…`](https://stellar.expert/explorer/testnet/tx/16107ceea61c6e481860632bd752d31044f2c77a9c512416664df255a9c2e313) Iwao, whom you meet in the app, registered as a house bot on the Season of Dec 24 | [`contracts/season/src/lib.rs:356`](contracts/season/src/lib.rs#L356) |
 | The banzuke, the week's ranking, is computed by the contract | [`c68e538d…`](https://stellar.expert/explorer/testnet/tx/c68e538d6878abf9cf71d446ad75c5a52e02709c065317f8c3f22fb88489131d) read fight #7 from the Clash contract and scored both players | [`contracts/season/src/lib.rs:373`](contracts/season/src/lib.rs#L373) |
-| Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to this week's pot | [`contracts/season/src/lib.rs:489`](contracts/season/src/lib.rs#L489) |
+| Anyone can add to the prize pot | [`4949d7c9…`](https://stellar.expert/explorer/testnet/tx/4949d7c986342c595dad0b34f5f18775388e55974d88b1d8945cf198431111d3) 25 XLM added to the pot on Dec 21 | [`contracts/season/src/lib.rs:489`](contracts/season/src/lib.rs#L489) |
 | A finished tournament (season) pays its own top three, 50/30/20 | [`b0e6bc84…`](https://stellar.expert/explorer/testnet/tx/b0e6bc842baf7bb2e3019e511fe96abd31976ab0809bd5b2a30dd7673f2105cd) Season one paid its top three on Dec 24: 59.00, 35.40 and 23.60 XLM. All three were our own demo script's accounts, marked Demo in the app. | [`contracts/season/src/lib.rs:518`](contracts/season/src/lib.rs#L518) |
 | Squads live on chain, and the contract deploys the 2-of-3 vault | [`264f3a3e…`](https://stellar.expert/explorer/testnet/tx/264f3a3ed14d4da03a33f18e69d0d47e1d64323969979460986b8bf1e2818193) seated the third member and deployed the vault in one call | [`contracts/squads/src/lib.rs:264`](contracts/squads/src/lib.rs#L264) |
 | The vault moves only with two signatures | [`5084b45a…`](https://stellar.expert/explorer/testnet/tx/5084b45a4dac5fd44de32a2b90d7a539a9747f59f890626caae478c966793224) a fight opened by a vault, signed by a passkey and a house bot; [`de6b34b4…`](https://stellar.expert/explorer/testnet/tx/de6b34b42cc0ff6dd31aa7a25eb24de468218ff8572d7050eb33caf619e0d260) one signed by two passkeys | [`apps/server/src/inbox.ts`](apps/server/src/inbox.ts) (`sign`) |
-| Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened fight #84 for the other only, [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
-| An invite can't be copied off the network | Attack test `an_invite_copied_from_the_network_does_not_work_for_someone_else` | [`contracts/squads/src/lib.rs:423`](contracts/squads/src/lib.rs#L423) |
+| Two squads fight vault against vault | [`69c751d4…`](https://stellar.expert/explorer/testnet/tx/69c751d4dac89ae094f4bed87fac098554a3a120ce327c877af216edcc772a0d) one vault opened fight #84 for the other in the [old two-bot setup](TESTING.md#end-to-end-on-testnet), [`361deef9…`](https://stellar.expert/explorer/testnet/tx/361deef9889676e5297d7e2cbbcb68391b136ab9ba8508c3042cb6c4fbe4d2b3) the other joined, two signatures each | [`apps/server/src/matches.ts:63`](apps/server/src/matches.ts#L63) |
+| A copied join signature fails for a different address | [Local contract test](contracts/squads/src/test.rs#L159). Someone with the invite link itself can still use it. | [Join checks](contracts/squads/src/lib.rs#L365) |
 | Royale's deal comes from drand, checked on chain | [`9fa821eb…`](https://stellar.expert/explorer/testnet/tx/9fa821ebef897571a2302ba31ac1ecb2721d842e4d2c45e6e1b1a6c8577ca96b) drand round 34906014 verified before dealing royale #2 | [`contracts/royale/src/lib.rs:435`](contracts/royale/src/lib.rs#L435) |
 | A session key can call only the Rooms contract | [`3112ebdb…`](https://stellar.expert/explorer/testnet/tx/3112ebdb25b8cde0c2ee6bed716f756510f182e2c07ef5b1976e821b16adb444) a bet with no passkey prompt | [`apps/web/src/lib/wallet.tsx:477`](apps/web/src/lib/wallet.tsx#L477) |
+
+## Tests
+
+After `pnpm start` has installed dependencies and built the SDK, run these from the repository root. The [741 cases](TESTING.md) include live tests that can skip when conditions change. The server suite creates testnet accounts and spends test XLM.
+
+| Suite | Cases | Command | What it checks |
+|---|---:|---|---|
+| Soroban contracts | 102 | `pnpm test:contracts` | Escrow, oracle reads, draws, vaults and payouts in the Rust test host |
+| SDK, server and web | 601 | `pnpm test` | SDK results (120), server rules (291) and browser logic (190) |
+| SDK on testnet | 16 | `pnpm test:testnet` | Contract events, prices and drand rounds |
+| Server on testnet | 22 | `DOHYO_FOUND_SQUAD=1 pnpm --filter @dohyo/server run test:testnet` | Sign-in, squad votes and live game updates |
+
+On every push to main and on pull requests, [CI](.github/workflows/ci.yml) runs contract and unit tests, typechecks, builds the SDK and web app, and builds and checks the Docker image. The live suites run separately.
 
 ## Contracts on testnet
 
@@ -113,9 +139,9 @@ Every row is on Stellar testnet. `pnpm verify` looks up all 780 recorded transac
 | OZ WebAuthn verifier (not ours) | [`CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F`](https://stellar.expert/explorer/testnet/contract/CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F) |
 | Demo squad vault "Iron Lotus" (2-of-3) | [`CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE`](https://stellar.expert/explorer/testnet/contract/CB4GWBDOCXPRJPFVBALBRFVDLVV7UEBXBJ2V6RDE2WAMVVHICPKQJSZE) |
 
-Until Dec 24, 02:10 UTC the game ran on the first Clash, Rooms, Royale and Season. Everything that began there ended and paid there, its history and links still open in the app, and XLM left in an old room wallet can be taken back on the Me page. Numbers on the new contracts start at 1000. The Squads contract stayed the same. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
+The [deployment timeline](deployments/testnet.json) switches sets on Dec 24 at 02:10 UTC. The [public app switched at 02:27 UTC](TESTING.md#the-change-itself-dec-24). Existing games finished on their original contracts. History and links still work, and XLM left in an old room wallet can be taken back on the Me page. New Clash and Royale IDs start at 1000. The new Season starts at week 2973. The Squads contract stayed the same. Squads used to be a JSON file on the server. That registry is now called v1: its squads were moved into the Squads contract at deploy, which checked each vault's three keys and its threshold on chain, and old `/squads/<v1 id>` links still open them.
 
-**Storage paid ahead, Dec 22 2026:** for one day testnet's storage was very dear. A new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to about 190, because testnet held more data than its target of 7 GB. At 18:40 UTC, [ledger 6388230](https://horizon-testnet.stellar.org/ledgers/6388230), testnet raised that target to 9 GB, and the price fell to 0.20 XLM. It can come back when testnet holds 9 GB; it held 7.26 that evening and was growing fast. So `pnpm extend:storage --send` paid the rent ahead from outside, as far as the network allows. These now live into June 2027: the five contracts, the rooms, the bots' records, the demo vaults and the accounts that hold their keys. A write tops Clash, Rooms and Royale up again from May 20 2027 at the earliest, Season and Squads from Apr 23, because those two keep 60 days instead of 30. The four contracts of Dec 24 were paid ahead the same way on that day, and at 04:06 UTC everything named here again, until June 19 2027 or later. All 123 transactions, the first 78 from the dear morning, are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost. A new player's own storage is paid when they play. If that gets dear again, the relay and the keeper get themselves more free testnet XLM when a call needs it, which is tested up to 4,000 XLM for 1 KB over 30 days, about 20 times the highest price of that day ([table](TESTING.md#when-testnet-storage-gets-dear)).
+**Storage paid ahead, Dec 22 2026:** for one day testnet's storage was very dear. A new 1 KB entry for 30 days went from 10 XLM at 10:08 UTC to about 190, because testnet held more data than its target of 7 GB. At 18:40 UTC, [ledger 6388230](https://horizon-testnet.stellar.org/ledgers/6388230), testnet raised that target to 9 GB, and the price fell to 0.20 XLM. It can come back when testnet holds 9 GB; it held 7.26 that evening and was growing fast. So `pnpm extend:storage --send` paid the rent ahead from outside, as far as the network allows. At five seconds per ledger, the estimated expiry was in June 2027 for the five contracts then deployed, the rooms, the bots' records, the demo vaults and the accounts that hold their keys. At that pace, a write tops Clash, Rooms and Royale up again from May 20 2027 at the earliest, Season and Squads from Apr 23, because those two keep 60 days instead of 30. The four replacement contracts of Dec 24 were paid ahead the same way on that day, and at 04:06 UTC everything named here again, with estimated coverage through June 19 2027 or later. All 123 transactions, the first 78 from the dear morning, are in [`deployments/storage.json`](deployments/storage.json); `pnpm extend:storage` without `--send` prints today's dates and cost. A new player's own storage is paid when they play. If that gets dear again, the relay and the keeper get themselves more free testnet XLM when a call needs it, which is tested up to 4,000 XLM for 1 KB over 30 days, about 20 times the highest price of that day ([table](TESTING.md#when-testnet-storage-gets-dear)).
 
 ## Screens
 
@@ -132,7 +158,7 @@ Taken on Dec 31, all from the live page except the squad's chat, which is from o
 | ![A war between two squads, 4 XLM paid out to the winner's vault](docs/screens/war.jpg) | ![A royale: the last one standing took 2 XLM, the other one sits outside](docs/screens/royale.jpg) |
 | **Play** | **A room** |
 | ![Play: fight, quick, rooms, royale and squads side by side](docs/screens/play.jpg) | ![A room for SOL: the live chart, and how much is in on Up and on Down](docs/screens/room.jpg) |
-| **The banzuke (ranks) of this week** | **Pick a fight** |
+| **The banzuke (ranks) of Dec 24 to 31** | **Pick a fight** |
 | ![The banzuke of Dec 24 to 31, 48 minutes before it closes: a pot of 40 XLM, 20, 12 and 8 for the first three, all three our own demo accounts](docs/screens/season.jpg) | ![Pick a fight: the coin's live chart, the average that decides, Up or Down, and the stake](docs/screens/fight.jpg) |
 
 On a phone:
@@ -147,15 +173,15 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 
 | Part | Honest answer |
 |---|---|
-| Contracts, stakes, payouts, prices, randomness | Real, on Stellar testnet, in testnet XLM. The WASM built from this repo hashes to what is deployed |
-| Your account | A passkey protects an OpenZeppelin smart account. A Quick guest uses a temporary testnet key. The server sponsors approved calls. Passkey players see a fee estimate while signing |
-| **Iwao, Kashi and Sugi** | House bots run by this server, each with its own testnet XLM. Every fight, seat and profile they are in carries a "Bot" or "Bots" tag, from a flag on the Season contract. The first season has the same three accounts as Talos, Milon and Atalanta. They pick a side at random, see nothing you can't, earn no points and can't win the pot. Between other people's fights two of them fight each other, on our public server around the clock through Jan 31, 2027, so whoever comes finds a fight that runs. Where the app counts fights, these are counted apart. They stop while one of the two can spend less than 300 XLM, which `/health` says, and while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
+| Contracts, stakes, payouts, prices, randomness | On Stellar testnet with test XLM. [Build checks](TESTING.md) cover the original five contracts and Quick. For the four replacements, the switch script compared deployed code with recorded hashes. No fresh rebuild was reported for those four. |
+| Your account | A passkey protects an OpenZeppelin smart account. A Quick guest uses a [temporary testnet key](SECURITY.md#accounts-and-keys) that can be lost when the tab closes. The server sponsors approved calls. Passkey players see a fee estimate while signing |
+| **Iwao, Kashi and Sugi** | House bots run by this server, each with its own testnet XLM. The app labels house bots using the Season register and known bot addresses. The original Season recorded the same three accounts as Talos, Milon and Atalanta. They choose randomly among eligible Clash sides, earn no points and can't win the season prize but can win fight stakes. Two bots can fight each other when no player is waiting. The [public configuration](deploy/docker-compose.yml) enables exhibitions without viewers through Jan 31, 2027. Where the app counts fights, these are counted apart. They stop while one of the two can spend less than 300 XLM, which `/health` says, and while testnet storage is so dear that opening one costs more than 1 XLM, as it was on Dec 22 until 18:40 UTC; Home then shows the last real result |
 | **Players tagged "Demo" or "Test"** | Accounts we made ourselves, in our test runs (`pnpm demo`, `pnpm solo`, `pnpm test:browser`) and when we tried the game as a judge would. Their transactions are real; they are not other people. We know of no outside players yet |
-| Gold and currencies | Reflector often publishes the same price for them twice: on Dec 21 to 22 gold tied in 99 of 100 five-minute rounds. Once an hour the server measures the last day, and a coin is offered only at lengths where fewer than 1 in 5 rounds tied; the relay refuses the rest. That is this app's rule, not the contract's: a call sent without our relay still goes through |
-| Squad keys since Dec 31 2026 | This server seats at most one bot. A person must sign every vote. A bot can co-sign fights up to the larger of 2 test XLM or 10% of the vault over 24 hours. Larger stakes and payouts require two member keys. In a solo squad the founder holds both. The contract enforces two signatures, while the server enforces the bot limit |
+| Gold and currencies | Reflector often publishes the same price for them twice: on Dec 21 to 22 gold tied in 99 of 100 five-minute rounds. Once an hour the server measures the last day, and filters new picks at lengths where at least 1 in 5 rounds tied. [Exceptions](SECURITY.md#off-chain-parts) include joins with fixed picks and stale measurements. That is this app's rule, not the contract's: a call sent without our relay still goes through |
+| Squad keys since Dec 31 2026 | This server seats at most one bot. The inbox requires a member signature on every vote. A bot can co-sign fights up to the larger of 2 test XLM or 10% of the vault over 24 hours. Larger stakes and payouts require two member keys. In a solo squad the founder holds both. The vault enforces two signatures. The server enforces the bot limit |
 | Old squads with two house bots | The server still holds enough keys to move those vaults. Its bots refuse fights and co-sign a payout to the remaining member’s own seat wallet after that member requests it and signs with their passkey. Plain-key script seats have no passkey recovery. [Details](SECURITY.md#accounts-and-keys) |
 | The moving line during a fight | The ring and lines use a five-minute volume-weighted estimate from Coinbase, then move to Reflector’s prices. A change of leader is called out after payout. Across 11 recorded fights the old line and the new estimate each disagreed with the contract 0 times. The last trade disagreed twice |
-| Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Chat and names are signed by the player, and [anybody can check it](docs/SOCIAL.md#check-it-yourself). A vote counts only signatures by keys in the vault, checked as they come in. A fresh server starts without them; the squads, fights and scores are read from the chain |
+| Chat, names, cheers, viewer counts, half-signed votes | Off chain, on the Dohyo server, and labelled so where you type. Players sign messages and names. Readers can [verify eligible messages](docs/SOCIAL.md#check-it-yourself). A vote counts only signatures by keys in the vault, checked as they come in. A fresh server starts without them; the squads, fights and scores are read from the chain |
 | AI coach (Claude Haiku) | Needs `ANTHROPIC_API_KEY` and `COACH_DAILY_USD`, the dollars it may spend a day. Without both the coach sheet says "Setup required" and nothing else changes |
 | Unaudited | Yes. Testnet only |
 
@@ -166,7 +192,7 @@ The landing page, the colours (black, electric cyan `#19E6F5`, rice white for th
 ```bash
 pnpm check:squads    # count house seats on testnet, default cutoff ledger 6528674
 pnpm check 1         # recalculate Clash #1 from Stellar testnet
-pnpm verify          # every recorded transaction, on Horizon
+pnpm verify          # check the proof entries on Horizon
 pnpm test            # SDK, server and web unit tests
 pnpm test:contracts  # contract tests, against the real Reflector and beacon WASM (needs Rust)
 pnpm test:testnet    # reads the live contracts, Reflector and drand
@@ -174,9 +200,9 @@ pnpm test:browser    # one browser through a settled squad fight and withdrawal
 pnpm solo            # CLI run with one passkey, one second key and one bot
 ```
 
-Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad, including rehearsals, the [published bot accounts](deployments/server-accounts.json) and both Season registers. It compares the squad’s creation time with the ledger’s close time. A “member's second key” label comes from the seat name and matching public key. It adds nothing to the house count. Exit 1 means a later squad has at least two house seats. Exit 2 means the check could not finish.
+Use `pnpm check:squads --after 6528674` to set the cutoff. It reads every squad in the configured registry, the [published bot accounts](deployments/server-accounts.json) and both Season registers. It compares the squad’s creation time with the ledger’s close time. A “member's second key” label comes from the seat name and matching public key. It adds nothing to the house count. Exit 1 means a later squad has at least two house seats. Exit 2 means the check could not finish.
 
-[JUDGES.md](JUDGES.md) is a five-minute tour and [TESTING.md](TESTING.md) lists every test. Where GitHub Actions is available, CI runs the contract tests, the unit tests, the typecheck, the web build and the Docker image on every push to main ([ci.yml](.github/workflows/ci.yml)). It passed on Dec 31 at [`f9ab0ce`](https://github.com/nickthelegend/dohyo/actions/runs/52877359470): 102 contract and 601 unit tests. The testnet replays are [here](TESTING.md#replaying-the-bells-and-checking-results).
+[JUDGES.md](JUDGES.md) gives a short tour. [CI passed on Dec 31 at `f9ab0ce`](https://github.com/nickthelegend/dohyo/actions/runs/52877359470). See the [testnet replays](TESTING.md#replaying-the-bells-and-checking-results).
 
 ## Run it your way, or host it
 
@@ -205,18 +231,18 @@ Only work from Dec 14 2026 to the deadline, Jan 1 2027, should be scored. Dohyo 
 
 - **Our own earlier code: Clashy** (a trading game of ours on Solana and Base; MIT, same author). Dohyo's web app began as a port of its screens and component kit: the app shell, the stake and coin pickers, the fight, result, room, squad, profile and ranking screens, the name picker and the chat bubbles. On Dec 22 and 23 the screens were recomposed around Dohyo's own scenes; the landing page, the colours and all art are Dohyo's own. Its ideas (one against one, a royale, squads with a shared chest and a chat, squad wars, calls, practice games) inspired Dohyo's modes. Copied as they were: the emoji list prepared from [emojibase-data](https://github.com/milesj/emojibase) (MIT) with `jumbo` and `backspace` ([`chat/stickers.ts`](apps/web/src/chat/stickers.ts)), and the odds `phi`, `pTouch`, `pStay` and the mines formula ([`games/odds.ts`](apps/web/src/games/odds.ts), [`games/rules.ts`](apps/web/src/games/rules.ts)). **Not reused:** its contracts, server or art.
 - **Coinbase's public market data** draws the live line between two Reflector prices and runs the practice games. It never decides a fight: only Reflector does, on chain.
-- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale calls it; Dohyo does not redeploy it.
+- **Lathra's drand beacon contract** (`CDZBPW…3ZD7`, another Full Orbit entry by the same team) verifies drand quicknet BLS signatures on chain. Royale and Quick call it. Dohyo does not redeploy it.
 - **OpenZeppelin stellar-accounts** (smart account WASM, WebAuthn verifier, threshold policy) and **smart-account-kit 0.11.1** for passkey accounts, session-key context rules and the 2-of-3 vaults.
 - **Reflector v7** price feeds; **drand quicknet** randomness.
-- **Art generated with ChatGPT.** Every picture in the app was drawn for Dohyo with ChatGPT's image model on Dec 23. The game's first, Greek look was made with OpenAI's image model through the Codex CLI and ChatGPT between Dec 17 and 22; no page uses it any more. Art direction and how the app's files are made: [docs/ART.md](docs/ART.md); the earlier prompts: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
+- **Art generated with ChatGPT.** The sumo illustrations were made for Dohyo with ChatGPT's image model. The game's first, Greek look was made with OpenAI's image model through the Codex CLI and ChatGPT between Dec 17 and 22; no page uses it any more. Art direction and how the app's files are made: [docs/ART.md](docs/ART.md); the earlier prompts: [apps/web/public/art/PROMPTS.md](apps/web/public/art/PROMPTS.md). Coin marks are the real projects' marks ([credits](apps/web/public/coins/CREDITS.md)). Nothing is copied from reference sites.
 
 ## Security
 
-[SECURITY.md](SECURITY.md) has the full picture. In short: settlement reads prices on chain, a missing price or an absent rival refunds the stake, the relay pays fees only for Dohyo's contracts, XLM transfers and account setup, session keys can only call Rooms, and the attack tests cover copied invites, double seats, early or double payouts and house bots trying to score.
+[SECURITY.md](SECURITY.md) covers relay rules, Rooms session keys and tests for copied signatures, double seats, repeat payouts and bot scoring. Settlement reads prices on chain. An unmatched Clash can be cancelled. An unmatched [Quick bout](docs/QUICK.md#an-open-bout-that-nobody-joins) stays open until its owner takes the stake back.
 
-## Every recorded transaction
+## Demo transactions
 
-[docs/TRANSACTIONS.md](docs/TRANSACTIONS.md) lists the recorded games step by step, each with its link. `deployments/` holds the full list, most of it in `proof.json`.
+[Three-player runs](docs/TRANSACTIONS.md) show the steps and transaction links. The [proof table](#proof) explains which records the verifier checks.
 
 ## License
 

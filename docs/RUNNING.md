@@ -1,6 +1,6 @@
 # Running Dohyo your way
 
-[Back to the README](../README.md). The short way is `pnpm install && pnpm start`.
+[Back to the README](../README.md). The short way is `pnpm start`, which installs dependencies.
 
 ## Running it other ways
 
@@ -14,7 +14,7 @@
 | Your own relay and keeper accounts | `stellar keys generate agon-relayer --network testnet --fund`, the same for `agon-keeper`, then `pnpm server:env`. It writes the gitignored `apps/server/.env` and prints no secrets |
 | Hot reload while you change the web app | `pnpm run server` (port 8787) and `pnpm dev` (port 5190). To move them: `DOHYO_SERVER_PORT=8797 pnpm run server` and `DOHYO_WEB_PORT=5191 VITE_DOHYO_SERVER=http://localhost:8797 pnpm dev` |
 | Three browsers playing each other | `pnpm demo`, with Dohyo running |
-| To rebuild or redeploy the contracts | Rust with the `wasm32v1-none` target and the Stellar CLI (30.1), then `pnpm build:contracts` and `pnpm deploy:testnet` |
+| To rebuild or redeploy the contracts | Rust with the `wasm32v1-none` target and the Stellar CLI (30.1), then `pnpm build:contracts`. To deploy another Clash, Rooms, Royale and Season set, use a funded `agon-deployer` identity and `pnpm deploy:testnet <name>` with an unused lowercase name. [Activation is separate](../scripts/switch-contracts.ts) |
 
 Keep the `run` in `pnpm run server`: plain `pnpm server` is a command of pnpm's own and starts nothing.
 

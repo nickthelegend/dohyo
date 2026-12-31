@@ -1,7 +1,6 @@
-# Every feature, where to see it, and which test proves it
+# Features and how to check them
 
-Start the app with `pnpm start`. Paths are the app's own addresses. Unit tests run with `pnpm test`; the browser runs
-(`e2e/*.ts`) use real Chrome against a running server and Stellar testnet, and make their own players, tagged "Demo" or "Test".
+Start the app with `pnpm start`. Paths are the app's own addresses. Run unit tests with `pnpm test`. Browser checks include Chrome and WebKit. Some use testnet accounts and others simulate responses.
 What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means somebody tried it and no test repeats it.
 
 ## Squads
@@ -21,8 +20,8 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 | Feature | Where | Proof |
 |---|---|---|
 | Replies that jump, reactions, mentions, typing, read ticks in direct messages, delete your own | any channel, `/chats` | mentions and typing: `e2e/captain.ts`; read ticks: `e2e/people.ts`; `chat.test.ts`: "a squad talks: say, answer, react, delete, and everybody sees it live" |
-| Every message signed by its author, checkable by anybody | a message's menu; `pnpm verify:message` | `chat.test.ts`: "nobody can post as somebody else, and nothing unsigned gets in"; `proof.test.ts` |
-| Emoji and sticker keyboard with search, recents and favourites; one-tap 🔥 in an empty channel | the composer | search, favourites and a big emoji: `e2e/calls.ts`; the one-tap 🔥 by hand |
+| [Signed player messages](SOCIAL.md#check-it-yourself) with a proof available to readers | Message menu or `pnpm verify:message <id>`. For private channels use a saved proof file | `chat.test.ts`: "nobody can post as somebody else, and nothing unsigned gets in"; `proof.test.ts` |
+| Emoji and sticker keyboard with search, recents and favourites; one-tap fire reaction in an empty channel | the composer | search, favourites and a big emoji: `e2e/calls.ts`; the one-tap fire reaction by hand |
 | Challenge, Sticker, Call, My fights and Closest from the + menu | the composer | Challenge: `e2e/talk.ts`; Closest: `e2e/closest.ts`; Sticker: `e2e/talk.ts`; Call and My fights by hand |
 | Cards that follow the chain: a challenge, a vault's vote, a result, a war | any channel | `bot.test.ts`: "a war is called and won in both squads' #wars, each once, and the card follows it" |
 | BOT says only what happened on chain | `#general`, `#wars` | `bot.test.ts`: "the bot tells what a vault paid and got from the transactions themselves" |
@@ -67,7 +66,7 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 
 | Feature | Where | Proof |
 |---|---|---|
-| Tap Grid, Draw the Line, Rewind, Candle Call, Path Pick, More or Less, Rocket, Safe Zone, Hot Streak, Mines, Coin Race, on Coinbase's live prices | `/practice` | `e2e/practice.ts` plays each to its end; the rules: `apps/web/test/games.test.ts` |
+| Tap Grid, Draw the Line, Rewind, Candle Call, Path Pick, More or Less, Rocket, Safe Zone, Hot Streak, Mines, Coin Race, using Coinbase price data | `/practice` | `e2e/practice.ts` plays each to its end; the rules: `apps/web/test/games.test.ts` |
 | Closest: a whole squad plays from its channel | the + menu, `/party/<id>` | `e2e/closest.ts`; `party.test.ts`: "three play five rounds, and the recorded price decides each one" |
 
 ## Around it

@@ -2,7 +2,7 @@
 
 Squads as servers, chat, people and direct messages. It is a part of `apps/server`, answers under `/social` (or `/api/social`), and keeps its data in `social.db` next to `agon.json`. The types and the client the app uses are in [`packages/sdk/src/social.ts`](../packages/sdk/src/social.ts), the server in [`apps/server/src/social/`](../apps/server/src/social).
 
-What is on chain stays there: fights, bets, vaults, and who holds a vault's key. This server holds the rest, and it can't move anything.
+What is on chain stays there: fights, bets, vaults, and who holds a vault's key. The server holds the rest: chat and votes. It can't move anything from a new squad's vault. It holds the bots' keys, so it could in the [old vaults with two bots](../SECURITY.md#accounts-and-keys).
 
 ## Who is speaking
 
@@ -67,7 +67,7 @@ What a vault paid is read from the XLM contract's own `transfer` events in the t
 
 Each question costs whoever runs the server money, so the coach is off until both `ANTHROPIC_API_KEY` and `COACH_DAILY_USD` are set, and says "Setup required" everywhere until then. `COACH_DAILY_USD` is a hard limit in dollars for a day (UTC), and more than 4 counts as 4. Before each call the server sets aside the most it can cost, and refuses it if that no longer fits. Then the tokens the API reports decide what it did cost. A call that broke off counts at its most. All of it is kept in `social.db`, so a restart doesn't start the day again. A player also has 10 questions an hour and 40 a day, a squad 80 a day, a network address 30 an hour and 120 a day, and all of them 1,000, counted when asked. The address is kept only as a keyed hash, until the next day. The limits are one server's: give the key to one.
 
-On its very first start the server reads all of testnet's squads and fights, 25 at a time, and testnet takes about half a second for each 25: 15 seconds on Dec 23, some 45 for the 2,300 or so fights at the end of December. Until then it says so instead of answering with zeros. Later starts read what it kept, and ask testnet only for what is new.
+On its very first start the server reads all of testnet's squads and fights, 25 at a time, and testnet takes about half a second for each 25: 15 seconds on Dec 23, an estimated 45 for about 2,300 fights. Until then it says so instead of answering with zeros. Later starts read what it kept, and ask testnet only for what is new.
 
 A **keyholder** has a seat on the Squads contract. A **friend** has a seat only on this server: they can read and write in the squad's channels, and have no key to the vault. The captain is the squad's founder on chain, and can invite and remove friends, but not keyholders.
 
@@ -188,7 +188,7 @@ These routes of the game server ask for the same token. In the client they are `
 
 Since Dec 31 2026 the house seats at most one bot. A squad with two old house seats cannot look for a rival or fight here. Its remaining member can propose a payout to their own seat wallet and sign with their passkey.
 
-A vote's signatures are good for an hour, then it ends. In a new squad with one house bot, the bot follows a member into fights for a tenth of the vault a day, or 2 XLM if that is more. Above that limit or for a payout, two member keys sign. In a solo squad the founder posts the verified passkey signature, then explicitly adds the second key’s signature on the same vote in another request. The two seat addresses appear in `signers`. Squad summaries expose the optional `secondKey` address and exclude it from the member count. A fight above that limit carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
+Votes expire within an hour. A fight vote can end sooner at its [entry deadline](../apps/server/src/inbox.ts#L57). In a new squad with one house bot, the bot follows a member into fights for a tenth of the vault a day, or 2 XLM if that is more. Above that limit or for a payout, two member keys sign. In a solo squad the founder posts the verified passkey signature, then explicitly adds the second key’s signature on the same vote in another request. The two seat addresses appear in `signers`. Squad summaries expose the optional `secondKey` address and exclude it from the member count. A fight above that limit carries `needsTwo`, a sentence for the screen. What is checked before one counts is in [SECURITY.md](../SECURITY.md).
 
 ## The stream: `GET /social/events`
 
@@ -205,4 +205,4 @@ One connection of server-sent events, read with `fetch` so that the token stays 
 ## Tests
 
 - `pnpm test` runs the app's client against this server over HTTP: posting as somebody else, replays, old tokens, closed channels, removed friends on an open stream, blocked DMs, flooding, script in text, a restart, and the old data. What the chain says there is a recording of testnet (`test/social/testnet.json`, `moves.json`), so these tests claim nothing about the live network.
-- `pnpm --filter @dohyo/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `DOHYO_FOUND_SQUAD=1` it also founds a squad, fills its seats and attacks its vote: a stranger proposes, rubbish instead of a signature, a member's own key for another call, somebody else's good signature. Then the vote pays 1.25 XLM out of the vault, which the bot has to tell. It takes two people for a payment, and one and a bot for a fight. That squad stays on testnet.
+- `pnpm --filter @dohyo/server run test:testnet` uses the live testnet: it starts `main.ts`, makes a real smart account, signs in with its passkey, has a message's proof checked with `pnpm verify:message` and a made-up one refused, asks for a fight that doesn't exist, and compares the podium and a profile with the contracts. With `DOHYO_FOUND_SQUAD=1` it also founds a squad, fills its seats and attacks its vote: a stranger proposes, rubbish instead of a signature, a member's own key for another call, somebody else's good signature. Then the vote pays 1.25 XLM out of the vault, which the bot has to tell. In this test, two member keys sign the payout and a member and a bot sign the fight. That squad stays on testnet.
