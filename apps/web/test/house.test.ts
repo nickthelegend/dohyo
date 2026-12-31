@@ -19,3 +19,12 @@ it("a squad of our own test account isn't counted as people, also while a bot in
   const theirs = { founder: "CSOMEBODY", members: ["GBOTOFANOTHERSERVER"] };
   expect(peoplesSquads([ours, theirs])).toEqual([theirs]);
 });
+
+it("labels all six December 31 accounts as ours", () => {
+  const accounts = Object.entries(scriptAccounts);
+  const testers = accounts.filter(([, label]) => label === "a tester, Dec 31");
+  const sponsor = accounts.filter(([, label]) => label === "we paid this week's prize in, Dec 31");
+  expect(testers).toHaveLength(5);
+  expect(sponsor).toHaveLength(1);
+  for (const [address] of [...testers, ...sponsor]) expect(scriptedKind(address)).toBe("probe");
+});
