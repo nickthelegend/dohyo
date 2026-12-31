@@ -100,7 +100,7 @@
 .fr-who { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .fr-who > b { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
 .fr-who > b i { color: var(--muted); font-weight: 400; }
-.fr-sub { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--muted); white-space: nowrap; }
+.fr-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; font-size: 15px; color: var(--muted); white-space: nowrap; }
 .fr-sum { font-size: 22px; font-weight: 700; letter-spacing: -0.6px; }
 @container (min-width: 700px) {
   /* Three across at most; one or two fights share the whole width. */
