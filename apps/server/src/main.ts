@@ -10,10 +10,12 @@ import { fileURLToPath } from "node:url";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { StrKey } from "@stellar/stellar-sdk";
-import { Agon, DEPLOYMENT, PRODUCT, botToday, hasQuick, server as testnet, xlmBalance } from "@dohyo/sdk";
+import { Agon, DEPLOYMENT, PRODUCT, TICKS_EVERY, botToday, hasLive, hasQuick, server as testnet, tickToWire, xlmBalance } from "@dohyo/sdk";
 import { Relay, visitorOf } from "./relay.ts";
 import { Keeper } from "./keeper.ts";
 import { QuickBouts, onTestnet } from "./quick.ts";
+import { LiveBouts, liveCall, onTestnet as liveOnTestnet } from "./live.ts";
+import { Prices, TickBook } from "./ticks.ts";
 import { Matches } from "./matches.ts";
 import { Stillness } from "./still.ts";
 import { Store } from "./store.ts";
@@ -67,7 +69,17 @@ const still = new Stillness();
 relay.still = (func) => still.refusal(func);
 if (house) house.moves = (a, b, rounds) => !still.why(a, b, rounds);
 const keeper = new Keeper(keeperKp, (a) => house?.has(a) ?? false);
-/** Null until the quick bout's contract is on testnet. */
+/** The signed prices of the last 70 minutes, and who gets them here. Null until the Live bout's contract is on testnet. */
+const book = new TickBook(hasLive() ? join(dirname(store.file), "ticks.jsonl") : undefined);
+const prices = hasLive() ? new Prices(DEPLOYMENT.live!, book) : null;
+const live = hasLive() ? new LiveBouts(liveOnTestnet(keys.LIVE), book, { answer: (b, picks, joined) => house?.live(b, book.lastMinute(), picks, joined), finishes: process.env.DOHYO_KEEPER !== "off" }) : null;
+/** A bout without prices would only give both stakes back after an hour, so none is started then. */
+relay.noPrices = (func) => {
+  const call = liveCall(func);
+  if (!call?.coin) return null;
+  return book.coins.includes(call.coin) ? null : book.coins.length ? `There is no live price for ${call.coin} right now. Pick another coin.` : "Live prices are down. Nothing was sent. Try again in a minute.";
+};
+/** The first quick bout (docs/LIVE.md). No page offers it any more. Its bouts, and those of older copies of our SDK, still end here. */
 const quick = hasQuick() ? new QuickBouts(onTestnet(keys.QUICK), { answer: (b, joined) => house?.quick(b, joined), finishes: process.env.DOHYO_KEEPER !== "off" }) : null;
 
 /** Squads as servers, chat and people. It keeps its own database next to agon.json, and reads that file once. */
@@ -179,6 +191,10 @@ async function boot() {
     if (keeperOn) await ensureFunded(keys.QUICK).catch((e) => console.error("[quick] the account that finishes has no test XLM yet:", (e as Error).message.slice(0, 160)));
     quick.start();
   }
+  if (live) {
+    if (keeperOn) await ensureFunded(keys.LIVE).catch((e) => console.error("[live] the account that finishes has no test XLM yet:", (e as Error).message.slice(0, 160)));
+    live.start();
+  }
   for (let attempt = 1; house && !house.ready; attempt++) {
     try {
       await house.start();
@@ -195,11 +211,13 @@ async function boot() {
   }
 }
 void boot();
+void prices?.start(() => new Agon().live.reporters());
 still.start();
 social.start();
 setInterval(() => void ensureFunded(relayKp, FLOAT).catch((e) => console.error("relay top-up failed:", (e as Error).message)), 10 * 60_000);
 setInterval(() => void ensureFunded(keeperKp, FLOAT).catch((e) => console.error("keeper top-up failed:", (e as Error).message)), 10 * 60_000);
 if (quick && keeperOn) setInterval(() => void ensureFunded(keys.QUICK).catch((e) => console.error("[quick] top-up failed:", (e as Error).message)), 10 * 60_000);
+if (live && keeperOn) setInterval(() => void ensureFunded(keys.LIVE).catch((e) => console.error("[live] top-up failed:", (e as Error).message)), 10 * 60_000);
 
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, {
@@ -244,6 +262,7 @@ const server = createServer(async (req, res) => {
         relay: relayKp.publicKey(),
         keeper: keeperKey,
         commit: process.env.DOHYO_COMMIT || null,
+        live: prices?.status() ?? null,
         house: house ? { ready: house.ready, error: house.error, always: house.always } : null,
         coach: !social.coachOff(),
         coachOff: social.coachOff(),
@@ -251,10 +270,12 @@ const server = createServer(async (req, res) => {
     }
 
     // --- relay (smart-account-kit RelayerClient protocol) ---
-    if ((p === "/relay" || p === "/relay/quick") && req.method === "POST") {
+    if ((p === "/relay" || p === "/relay/guest" || p === "/relay/quick") && req.method === "POST") {
       const why = await cantPay();
       if (why) return send(res, 503, { success: false, error: why, code: "STARTING" });
-      const r = await relay.handle(await body(req), visitor(req), p === "/relay/quick");
+      const sent = await body<{ func?: string }>(req);
+      const r = await relay.handle(sent, visitor(req), p !== "/relay");
+      if (r.success && live && sent.func && liveCall(sent.func)) live.nudge();
       console.log(`relay ${r.success ? "ok " + r.data?.hash : "refused " + r.code + ": " + String(r.error).slice(0, 4000)}`);
       return send(res, r.success ? 200 : 400, r);
     }
@@ -273,7 +294,19 @@ const server = createServer(async (req, res) => {
 
     if (p === "/keeper") return send(res, 200, { keeper: keeperKey, log: keeper.log });
 
-    // --- quick bouts (docs/QUICK.md). Without a contract on testnet the page doesn't offer any. ---
+    // --- Live bouts and the signed prices that decide them (docs/LIVE.md). ---
+    if (p === "/live" && !post) return send(res, 200, live ? { contract: DEPLOYMENT.live, coins: book.coins, ...live.list(), error: prices?.error ?? live.error } : { contract: null });
+    if (p === "/live/ticks/stream" && !post) {
+      if (!live) return send(res, 404, { error: "not found" });
+      return book.stream(res) ? undefined : send(res, 503, { error: "Too many are watching the live prices. Try again in a minute.", code: "BUSY" });
+    }
+    if (p === "/live/ticks" && !post) {
+      const [from, to] = ["from", "to"].map((k) => Number(url.searchParams.get(k) ?? NaN));
+      const at = book.newest?.at ?? 0;
+      return send(res, 200, { contract: DEPLOYMENT.live ?? null, every: TICKS_EVERY, ticks: book.between(Number.isFinite(from) ? from : at, Number.isFinite(to) ? Math.min(to, at) : at).map(tickToWire) });
+    }
+
+    // --- the first quick bout: only what older links and copies of the SDK still ask for. ---
     if (p === "/quick" && !post) return send(res, 200, quick ? { contract: DEPLOYMENT.quick, ...quick.list() } : { contract: null });
 
     // --- fights, without those of bots among themselves ---
@@ -287,9 +320,9 @@ const server = createServer(async (req, res) => {
 
     // --- house bots ---
     if (p === "/house") return send(res, 200, house ? { ...house.status(), out: reserve.out } : { ready: false, error: "House bots are switched off on this server.", bots: [], log: [] });
-    const hold = /^\/house\/hold\/(?:(clash|royale)\/(\d{1,12})|(quick)\/([CG][A-Z2-7]{55}:\d{1,9}))$/.exec(p);
+    const hold = /^\/house\/hold\/(?:(clash|royale)\/(\d{1,12})|(quick|live)\/([CG][A-Z2-7]{55}:\d{1,9}))$/.exec(p);
     if (hold && req.method === "POST") {
-      if (house && !house.hold((hold[1] ?? hold[3]) as "clash" | "royale" | "quick", hold[2] ?? hold[4], visitor(req))) return send(res, 429, { error: "You're keeping a lot of fights for friends already. Try again later." });
+      if (house && !house.hold((hold[1] ?? hold[3]) as "clash" | "royale" | "quick" | "live", hold[2] ?? hold[4], visitor(req))) return send(res, 429, { error: "You're keeping a lot of fights for friends already. Try again later." });
       return send(res, 200, { ok: true });
     }
     if (p === "/house/meet" && req.method === "POST") {
@@ -373,6 +406,7 @@ server.listen(PORT, () => {
 
 function stop() {
   // Open chat streams would otherwise hold the process; everything that matters is on chain or already saved.
+  prices?.stop();
   social.stop();
   server.closeAllConnections();
   server.close(() => process.exit(0));

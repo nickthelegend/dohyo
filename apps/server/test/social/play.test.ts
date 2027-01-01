@@ -102,18 +102,18 @@ test("only the fight a call starts itself counts, not what lies beside it for so
   expect(met).toEqual([ADA]);
 }, 60_000);
 
-test("a quick bout counts like a fight, and taking it back or finishing it doesn't", () => {
+test.each(["live", "quick"] as const)("a %s bout counts like a fight, and taking it back or finishing it doesn't", (which) => {
   const id = "CADF24FD7PDWGLKSGPVQE2GOIDC3E7CLFEMJEOR6DAZT4CXD5SXXMJE2";
   const n = nativeToScVal(3, { type: "u32" });
   const coin = xdr.ScVal.scvSymbol("BTC");
   const calls = () => [plain(id, "open", [who(ADA), coin, amount(3n * XLM)], ADA, 3n * XLM), plain(id, "join", [who(BO), n, who(ADA), coin], ADA, 2n * XLM), plain(id, "take_back", [who(ADA)], ADA), plain(id, "finish", [who(BO), n], ADA)]
     .map((s) => playsOf(...s).map((p) => [p.who, p.stake]));
-  const had = DEPLOYED.quick;
+  const had = DEPLOYED[which];
   try {
-    DEPLOYED.quick = id;
+    DEPLOYED[which] = id;
     expect(calls()).toEqual([[[ADA, 3n * XLM]], [[ADA, 2n * XLM]], [], []]);
   } finally {
-    DEPLOYED.quick = had;
+    DEPLOYED[which] = had;
   }
 });
 

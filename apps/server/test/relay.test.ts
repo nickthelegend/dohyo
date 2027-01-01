@@ -35,13 +35,13 @@ const addressAuth = (who: string, fn: xdr.HostFunction) =>
 
 const randomContract = () => StrKey.encodeContract(hash(Buffer.from(Keypair.random().publicKey())));
 
-describe("the quick bout", () => {
-  const had = DEPLOYED.quick;
-  afterEach(() => void (DEPLOYED.quick = had));
+describe.each(["quick", "live"] as const)("the %s bout", (which) => {
+  const had = DEPLOYED[which];
+  afterEach(() => void (DEPLOYED[which] = had));
   it("is paid for only on its own contract, and only when there is one", () => {
     const id = randomContract();
     expect(refusal(invoke(id, "open"), [])).toMatch(/does not sponsor calls to/);
-    DEPLOYED.quick = id;
+    DEPLOYED[which] = id;
     for (const fn of ["open", "join", "take_back", "finish"]) expect(refusal(invoke(id, fn), [])).toBeNull();
     expect(refusal(invoke(randomContract(), "open"), [])).toMatch(/does not sponsor calls to/);
   });
@@ -167,10 +167,12 @@ describe("what one visitor may cost the relay", () => {
   });
 });
 
-describe("one-tap Quick sponsorship", () => {
+// The Live bout, and the first quick bout for older copies of the SDK.
+describe.each(["live", "quick"] as const)("a test key and the %s bout", (which) => {
+  const ours = DEPLOYMENT[which]!;
   const player = Keypair.random().publicKey();
   const ip = visitorOf("2001:db8:0:11::12");
-  const call = (fn = "open", to = DEPLOYMENT.quick!, who = player, stake = 20_000_000n) => {
+  const call = (fn = "open", to = ours, who = player, stake = 20_000_000n) => {
     const args = [Address.fromString(who).toScVal()];
     if (fn === "open") args.push(xdr.ScVal.scvSymbol("XLM"), nativeToScVal(stake, { type: "i128" }));
     const func = xdr.HostFunction.hostFunctionTypeInvokeContract(new xdr.InvokeContractArgs({
@@ -178,7 +180,7 @@ describe("one-tap Quick sponsorship", () => {
     }));
     return { func: func.toXDR("base64"), auth: [addressAuth(who, func).toXDR("base64")] };
   };
-  // Stop at the submission boundary. These are admission tests, signatures are checked in scripts/one-tap.ts.
+  // Stop at the submission boundary. These are admission tests, signatures are checked in scripts/live-bout.ts.
   function setup() {
     const relay = new Relay(Keypair.random());
     const submit = vi.spyOn(relay, "sponsor").mockResolvedValue({ success: true });
@@ -187,7 +189,7 @@ describe("one-tap Quick sponsorship", () => {
   it("refuses even normally sponsored targets, other functions, unrelated credentials and non-menu stakes", async () => {
     const { relay, submit } = setup();
     for (const body of [call("transfer", TESTNET.xlm), call("open", DEPLOYMENT.clash), call("finish"), call("join"),
-      call("open", DEPLOYMENT.quick, relay.kp.publicKey()), call("open", DEPLOYMENT.quick, player, 60_000_000n),
+      call("open", ours, relay.kp.publicKey()), call("open", ours, player, 60_000_000n),
       { ...call(), auth: [] }, { ...call(), auth: call("take_back").auth }]) {
       expect(await relay.handle(body, ip, true)).toMatchObject({ success: false, code: "UNAUTHORIZED" });
     }
@@ -222,5 +224,13 @@ describe("one-tap Quick sponsorship", () => {
     relay.allowance.add(ip, WALLET_LIMIT);
     expect((await relay.handle(call(), ip, true)).code).toBe("VISITOR_LIMIT");
     expect(submit).not.toHaveBeenCalled();
+  });
+  it("sends nothing when there is no live price, before that costs the visitor anything", async () => {
+    const { relay, submit } = setup();
+    relay.noPrices = () => "Live prices are down.";
+    for (let i = 0; i < 40; i++) expect(await relay.handle(call(), ip, i % 2 > 0)).toMatchObject({ code: "NO_PRICES", error: "Live prices are down." });
+    relay.noPrices = undefined;
+    expect((await relay.handle(call(), ip, true)).success).toBe(true);
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 });

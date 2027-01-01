@@ -10,7 +10,7 @@
  * the OpenZeppelin smart-account wasm (new wallets and squad vaults).
  */
 import { Contract, Keypair, Operation, TransactionBuilder, nativeToScVal, scValToNative, rpc, xdr, Address, StrKey } from "@stellar/stellar-sdk";
-import { AgonError, DEPLOYMENT, INCLUSION_FEE, QUICK_COINS, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, usedName, xlmToStroops, type Named } from "@dohyo/sdk";
+import { AgonError, DEPLOYMENT, INCLUSION_FEE, LIVE_COINS, QUICK_COINS, SentError, TESTNET, TOO_DEAR, WALLET_LIMIT, WELCOME, allSets, credentialAddress, isNamed, namedBy, patient, pay, xlmBalance, usedName, xlmToStroops, type Named } from "@dohyo/sdk";
 import { OUTDATED, clock, entryOf, outdated, startOf, tooClose } from "./bells.ts";
 import { playersOf, type Answer } from "./social/play.ts";
 
@@ -22,7 +22,7 @@ export interface RelayResult {
 }
 
 export function allowedTargets(): Set<string> {
-  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, ...(DEPLOYMENT.quick ? [DEPLOYMENT.quick] : []), TESTNET.xlm]);
+  return new Set([...allSets().flatMap((s) => [s.clash, s.rooms, s.royale, s.season]), DEPLOYMENT.squads, ...[DEPLOYMENT.quick, DEPLOYMENT.live].filter((x) => x !== undefined), TESTNET.xlm]);
 }
 
 interface Bells {
@@ -85,12 +85,16 @@ export class Allowance {
   }
 }
 
+/** What a test key may pick on this contract. Null for every contract but the Live bout's and the first quick bout's. */
+const guestCoins = (contract: string): readonly string[] | null => (contract === DEPLOYMENT.live ? LIVE_COINS : contract === DEPLOYMENT.quick ? QUICK_COINS : null);
+
 /** The guest route never accepts a transfer, deployment, join or arbitrary contract call.
  * Check the actual invocation, not just an entry alongside it. Stellar verifies its signature. */
 function guestAction(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry[], payer: string) {
   if (func.type !== "hostFunctionTypeInvokeContract" || auth.length !== 1) return null;
   const call = func.invokeContract;
-  if (Address.fromScAddress(call.contractAddress).toString() !== DEPLOYMENT.quick) return null;
+  const coins = guestCoins(Address.fromScAddress(call.contractAddress).toString());
+  if (!coins) return null;
   const who = credentialAddress(auth[0]);
   const root = auth[0].rootInvocation.function;
   if (!who || !StrKey.isValidEd25519PublicKey(who) || who === payer ||
@@ -98,7 +102,7 @@ function guestAction(func: xdr.HostFunction, auth: xdr.SorobanAuthorizationEntry
   const [player, coin, stake] = call.args.map((a) => scValToNative(a));
   if (player !== who) return null;
   if (String(call.functionName) === "take_back" && call.args.length === 1) return "back";
-  if (String(call.functionName) === "open" && call.args.length === 3 && QUICK_COINS.some((c) => c === coin) &&
+  if (String(call.functionName) === "open" && call.args.length === 3 && coins.includes(coin as string) &&
       [1n, 2n, 5n].some((n) => n * 10_000_000n === stake)) return "open";
   return null;
 }
@@ -121,6 +125,8 @@ export class Relay {
   often?: (what: "send" | "account", visitor: string) => string | null;
   /** Why a fight on this coin would only tie, or null (still.ts). It may ask testnet, and throws when that doesn't answer. */
   still?: (func: xdr.HostFunction) => Promise<string | null>;
+  /** Why a Live bout can't be started now: without live prices nobody could win it. */
+  noPrices?: (func: xdr.HostFunction) => string | null;
   constructor(
     readonly kp: Keypair,
     readonly server = new rpc.Server(TESTNET.rpcUrl),
@@ -148,19 +154,21 @@ export class Relay {
     } catch (e) {
       return { success: false, error: `bad XDR: ${(e as Error).message}`, code: "INVALID_XDR" };
     }
-    // Apply the same new-account budget to a plain Quick opener on either HTTP route.
+    const dark = this.noPrices?.(func);
+    if (dark) return { success: false, error: dark, code: "NO_PRICES" };
+    // The same new-account budget for a plain account that opens a bout, on either HTTP route.
     const plainOpen = func.type === "hostFunctionTypeInvokeContract" &&
-      Address.fromScAddress(func.invokeContract.contractAddress).toString() === DEPLOYMENT.quick &&
+      guestCoins(Address.fromScAddress(func.invokeContract.contractAddress).toString()) !== null &&
       String(func.invokeContract.functionName) === "open" && playersOf(func).some((a) => a.startsWith("G"));
     if (guest || plainOpen) {
       const action = guestAction(func, auth, this.kp.publicKey());
       if (!action || body.named !== undefined)
-        return { success: false, code: "UNAUTHORIZED", error: "This test key can open or reclaim a Quick bout." };
+        return { success: false, code: "UNAUTHORIZED", error: "This test key can only open a bout or take it back." };
       if (action === "open") {
         const slow = this.tooMuch("account", visitor);
         if (slow) return slow;
         if (this.guestOpens.left(visitor) < 1n || this.allowance.left(visitor) <= 0n)
-          return { success: false, code: "VISITOR_LIMIT", error: "Today’s Quick allowance is spent. Try again tomorrow." };
+          return { success: false, code: "VISITOR_LIMIT", error: "Today’s free bouts are used up. Try again tomorrow." };
         this.guestOpens.add(visitor, 1n);
       }
     }

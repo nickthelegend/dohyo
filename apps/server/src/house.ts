@@ -7,8 +7,9 @@
  * - A clash opened somewhere else may be meant for a friend, and only that server knows. So this house leaves
  *   it alone until just before it closes.
  * - Like everybody, they never open, join or bet later than four minutes before an opening bell (JOIN_LEAD).
- * - They take a quick bout opened through this server at once, unless it is kept for a friend. Any coin is as good as any
- *   other there. One opened somewhere else they leave alone.
+ * - They take a Live bout opened through this server at once, unless it is kept for a friend, and pick the coin that rose
+ *   most in the last minute and isn't yours. The page says so. One opened somewhere else they leave alone.
+ * - They still take a quick bout that somebody opens with an older copy of our SDK. No page offers those any more.
  * - They bet the thinner side of a room round a player has bet on, and fill empty royale seats.
  * - With nobody fighting, Iwao and Kashi put on an exhibition each round, unless testnet storage has become so
  *   dear that a fight nobody asked for would cost more than SHOW_MAX_FEE to open. They stop once nobody has looked for
@@ -22,11 +23,12 @@ import { randomInt } from "node:crypto";
 import type { Keypair } from "@stellar/stellar-sdk";
 import {
   Agon, FIGHT_MARKETS, HOLD_UNTIL, JOIN_LEAD, QUICK_COINS, closesAt, networkFee, nextBoundary, openRound, sendWithKeypair, server, spendable, squadBot, statusOf, stroopsToXlm, xlmBalance,
-  type Clash, type Handle, type QuickBout, type Royale, type Side, type Tx,
+  type Clash, type Handle, type LiveBout, type QuickBout, type Royale, type Side, type Tx,
 } from "@dohyo/sdk";
 import { refuse } from "./social/errors.ts";
 import { squadBots } from "./squad-bots.ts";
 import { ensureFunded, type Keys } from "./keys.ts";
+import type { BotPick } from "./live.ts";
 
 const XLM = 10_000_000n;
 /** The most a house bot puts on one fight. */
@@ -87,6 +89,13 @@ export function wants(c: Clash, bots: Set<string>, now: number, held: boolean): 
 /** Whether a bot should take this quick bout now. */
 export const wantsQuick = (q: Pick<QuickBout, "a" | "status" | "stake">, bots: Set<string>, held: boolean) =>
   statusOf(q.status) === "Open" && !bots.has(q.a) && q.stake <= HOUSE_MAX_STAKE && !held;
+/** Whether a bot should take this Live bout now. */
+export const wantsLive = (b: Pick<LiveBout, "a" | "status" | "stake">, bots: Set<string>, held: boolean) =>
+  statusOf(b.status) === "Open" && !bots.has(b.a) && b.stake <= HOUSE_MAX_STAKE && !held;
+/** The coin that rose most in the last minute, but never the rival's. Null while there are no live prices. */
+export function rivalCoin(theirs: string, minute: { coin: string; move: bigint }[]): { coin: string; move: bigint } | null {
+  return minute.filter((m) => m.coin !== theirs).reduce<{ coin: string; move: bigint } | null>((best, m) => (!best || m.move > best.move ? m : best), null);
+}
 /** Any coin but the opener's. The number draws rise or fall as well, so none is better than another. */
 export function quickCoin(theirs: string, rand: (n: number) => number = randomInt): string {
   const free = QUICK_COINS.filter((c) => c !== theirs);
@@ -222,7 +231,7 @@ export class House {
    * Keeps a fight for a friend until shortly before it closes. Nobody has to sign for it, so one visitor can keep only
    * MOST_HELD of them, each for an hour from the first time it was asked. False if that is used up.
    */
-  hold(kind: "clash" | "royale" | "quick", id: string, visitor: string, now = Date.now()): boolean {
+  hold(kind: "clash" | "royale" | "quick" | "live", id: string, visitor: string, now = Date.now()): boolean {
     for (const [k, h] of this.held) if (now - h.at >= HELD_FOR) this.held.delete(k);
     const key = `${kind}:${id}`;
     if (this.held.has(key)) return true;
@@ -236,7 +245,7 @@ export class House {
     this.known.add(address);
   }
   /** Whether a fight is left for a friend until just before it closes. */
-  waits(kind: "clash" | "royale" | "quick", id: bigint | string, creator: string) {
+  waits(kind: "clash" | "royale" | "quick" | "live", id: bigint | string, creator: string) {
     const h = this.held.get(`${kind}:${id}`);
     return (!!h && Date.now() - h.at < HELD_FOR) || !this.known.has(creator);
   }
@@ -345,6 +354,22 @@ export class House {
     const coin = quickCoin(q.a_coin);
     this.once(`quick:${name}`, b, `took ${q.a.slice(0, 4)}…${q.a.slice(-4)}'s quick bout ${q.n} with ${coin}`, async () => {
       const { hash } = await b.send(b.agon.quick.h, () => b.agon.quick.join(q.a, q.n, b.address, coin));
+      joined();
+      return { hash, seconds: this.now() - Number(q.opened_at) };
+    });
+  }
+
+  /** Answers a Live bout. The three take turns, by the opener's own count. `picks` is told the coin at once, `joined` once the bot's stake is in. */
+  live(q: LiveBout, minute: { coin: string; move: bigint }[], picks: (why: BotPick) => void, joined: () => void) {
+    const name = `${q.a}:${q.n}`;
+    if (!this.ready || !wantsLive(q, this.addresses, this.waits("live", name, q.a))) return;
+    const pick = rivalCoin(q.a_coin, minute);
+    // Without prices nobody could win, and both stakes would lie there for an hour.
+    if (!pick) return;
+    const b = this.bots[(q.n - 1) % this.bots.length];
+    this.once(`live:${name}`, b, `took ${q.a.slice(0, 4)}…${q.a.slice(-4)}'s Live bout ${q.n} with ${pick.coin}`, async () => {
+      picks({ bot: b.name, coin: pick.coin, move: String(pick.move) });
+      const { hash } = await b.send(b.agon.live.h, () => b.agon.live.join(q.a, q.n, b.address, pick.coin));
       joined();
       return { hash, seconds: this.now() - Number(q.opened_at) };
     });

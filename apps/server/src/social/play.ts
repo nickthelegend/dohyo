@@ -40,8 +40,10 @@ const STARTS: Record<string, { who: number; stake?: number }> = {
   "rooms bet": { who: 0, stake: 4 },
   "quick open": { who: 0, stake: 2 },
   "quick join": { who: 2 },
+  "live open": { who: 0, stake: 2 },
+  "live join": { who: 2 },
 };
-const gameOf = (contract: string) => (contract === DEPLOYMENT.quick ? "quick" : gameAt(contract)?.game);
+const gameOf = (contract: string) => (contract === DEPLOYMENT.quick ? "quick" : contract === DEPLOYMENT.live ? "live" : gameAt(contract)?.game);
 
 function call(c: xdr.InvokeContractArgs): Call[] {
   const read = (v: xdr.ScVal): unknown => {
