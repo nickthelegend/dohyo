@@ -3751,6 +3751,204 @@
       "hash": "ed534362caa661494c67358c5e2fd58d3639dcee92476dc341d133477bc5a165",
       "ledger": 6524870,
       "at": "2026-12-30T16:26:52Z"
+    },
+    {
+      "label": "Ours · Live bout GCS4…CBPZ:1, XLM vs AVAX · open",
+      "hash": "2f06e709217fcbb7b12aac7402fed7d2d610587d4d5c192cdf0f90c623451f8c",
+      "ledger": 6559876,
+      "at": "2027-01-01T17:04:03Z"
+    },
+    {
+      "label": "Ours · Live bout GCS4…CBPZ:1, XLM vs AVAX · join",
+      "hash": "a6f2c703e2d994c91ede34f3edddc9fd70a41e496cb90d44675620399fbc159f",
+      "ledger": 6559877,
+      "at": "2027-01-01T17:04:08Z"
+    },
+    {
+      "label": "Ours · Live bout GCS4…CBPZ:1, XLM vs AVAX · payout",
+      "hash": "89e2183935101e7fdb309e1c949d268ad40bbb5d9df0beb079e9f1b102531ee1",
+      "ledger": 6559892,
+      "at": "2027-01-01T17:05:23Z"
+    },
+    {
+      "label": "Ours · Live bout GAD2…V6YT:1, XLM vs DOT · open",
+      "hash": "cbb00205b58c572796033f4bbdcea749c5ae58da4b899fd3a10da19117e58ca5",
+      "ledger": 6559891,
+      "at": "2027-01-01T17:05:18Z"
+    },
+    {
+      "label": "Ours · Live bout GAD2…V6YT:1, XLM vs DOT · join",
+      "hash": "088a730ebf3c6db62c53263c008ddc4b7a5751dbfa4afb71b440b2b4b0e3e6df",
+      "ledger": 6559892,
+      "at": "2027-01-01T17:05:23Z"
+    },
+    {
+      "label": "Ours · Live bout GAD2…V6YT:1, XLM vs DOT · payout",
+      "hash": "bdc9a39e56dbffd4802b239ee7186e3ab605bd79e44063e44f675d017e50c4cf",
+      "ledger": 6559907,
+      "at": "2027-01-01T17:06:38Z"
+    },
+    {
+      "label": "Ours · Live bout GC5J…HNH4:1, SOL vs UNI · open",
+      "hash": "5ccdd0fb4b96bc927ab7b9329e93b6f090dfa82921468311ce18b6203f3eb5b9",
+      "ledger": 6560086,
+      "at": "2027-01-01T17:21:33Z"
+    },
+    {
+      "label": "Ours · Live bout GC5J…HNH4:1, SOL vs UNI · join",
+      "hash": "f63c6df8d5ce4c4ed9ccf4ae9d68a185b24ba5e09e74897f172a653b3e402ebe",
+      "ledger": 6560087,
+      "at": "2027-01-01T17:21:38Z"
+    },
+    {
+      "label": "Ours · Live bout GC5J…HNH4:1, SOL vs UNI · payout",
+      "hash": "14d4b605346b1017f993741a8ea910c19da9cbd6231856d4b533349fc12e42c8",
+      "ledger": 6560102,
+      "at": "2027-01-01T17:22:53Z"
+    },
+    {
+      "label": "Ours · Live bout GA6K…D2OR:1, XLM vs UNI · open",
+      "hash": "53fa7e308e87c76961b9ade8e2d7da2d7a3ff9d21d19eb39dbcabca1f3704236",
+      "ledger": 6560087,
+      "at": "2027-01-01T17:21:38Z"
+    },
+    {
+      "label": "Ours · Live bout GA6K…D2OR:1, XLM vs UNI · join",
+      "hash": "afe9f1746d186bb4ef48ba32430e3060340d1fc9f2d039879322b4fe666d8570",
+      "ledger": 6560088,
+      "at": "2027-01-01T17:21:43Z"
+    },
+    {
+      "label": "Ours · Live bout GA6K…D2OR:1, XLM vs UNI · payout",
+      "hash": "066712fa18ae5e5887c93a583a75a8cd3341a567f97d72352a7ccac4a4e3460d",
+      "ledger": 6560103,
+      "at": "2027-01-01T17:22:58Z"
+    },
+    {
+      "label": "Ours · Live bout GDPG…L3RK:1, XLM vs UNI · open",
+      "hash": "4c947f99d4d530a2c99f62a49519e1f4cd49e10f8324b6ffb8b9be2898957a93",
+      "ledger": 6560128,
+      "at": "2027-01-01T17:25:03Z"
+    },
+    {
+      "label": "Ours · Live bout GDPG…L3RK:1, XLM vs UNI · join",
+      "hash": "b141f696640bb474229fa29bbeba345db929f8320c2884784a19b118d0df111a",
+      "ledger": 6560129,
+      "at": "2027-01-01T17:25:08Z"
+    },
+    {
+      "label": "Ours · Live bout GDPG…L3RK:1, XLM vs UNI · payout",
+      "hash": "37aeb8edb874e6d50d73d4d16b89156a84ba630af7c6dc4e62f8a5412c9cb08d",
+      "ledger": 6560144,
+      "at": "2027-01-01T17:26:23Z"
+    },
+    {
+      "label": "Ours · Live bout GAZL…NNK6:1, SOL vs ETH · open",
+      "hash": "d4345226e168ac47d6d2a8ed4ccd5c0a66f06b420a63d6df29112f5acbd468a5",
+      "ledger": 6560169,
+      "at": "2027-01-01T17:28:28Z"
+    },
+    {
+      "label": "Ours · Live bout GAZL…NNK6:1, SOL vs ETH · join",
+      "hash": "243aec445d7298496fc680a9edcf27a0f4aa8defa168e9474d9028a5bf9d20ab",
+      "ledger": 6560170,
+      "at": "2027-01-01T17:28:33Z"
+    },
+    {
+      "label": "Ours · Live bout GAZL…NNK6:1, SOL vs ETH · payout",
+      "hash": "25eb36ed91b8ed299f22fafea26d2867071b7737fb877132c153c70203525762",
+      "ledger": 6560185,
+      "at": "2027-01-01T17:29:48Z"
+    },
+    {
+      "label": "Ours · Live bout GA7J…GJ64:1, XLM vs ETH · open",
+      "hash": "0996d9e8b6d40939f734b3c74a4e5089cf8a0a1f34af5d1ed4735e6f3b0eb4c5",
+      "ledger": 6560170,
+      "at": "2027-01-01T17:28:33Z"
+    },
+    {
+      "label": "Ours · Live bout GA7J…GJ64:1, XLM vs ETH · join",
+      "hash": "0e798b407a53fd699fcb382cfdaef0da040b10e4672d405715013a3b255f56cc",
+      "ledger": 6560171,
+      "at": "2027-01-01T17:28:38Z"
+    },
+    {
+      "label": "Ours · Live bout GA7J…GJ64:1, XLM vs ETH · payout",
+      "hash": "f73dd334fa729d8736908454a86bf7b8e6dead281d68b6f6be869b0550eba28d",
+      "ledger": 6560186,
+      "at": "2027-01-01T17:29:53Z"
+    },
+    {
+      "label": "Ours · Live bout GC37…CVJ4:1, SOL vs XRP · open",
+      "hash": "03fae210a768bd06cc5301982fd281a3f461d08552147c6ec5fa342e00c79f39",
+      "ledger": 6560216,
+      "at": "2027-01-01T17:32:23Z"
+    },
+    {
+      "label": "Ours · Live bout GC37…CVJ4:1, SOL vs XRP · join",
+      "hash": "0b88b5f858ba3a391b3cbaacfc873d662ed4b6a2e6b3959bc314eae59cc1dc51",
+      "ledger": 6560217,
+      "at": "2027-01-01T17:32:28Z"
+    },
+    {
+      "label": "Ours · Live bout GC37…CVJ4:1, SOL vs XRP · payout",
+      "hash": "043c2e04806771f1f53bd6545b829b0314f0fa9278522a9b79757819e1f63e71",
+      "ledger": 6560232,
+      "at": "2027-01-01T17:33:43Z"
+    },
+    {
+      "label": "Ours · Live bout GC2R…D4TL:1, XLM vs SOL · open",
+      "hash": "7ac70f27a47831a6f2ccac34417814d67d629db428f106c9c1655f23094ed6b5",
+      "ledger": 6560217,
+      "at": "2027-01-01T17:32:28Z"
+    },
+    {
+      "label": "Ours · Live bout GC2R…D4TL:1, XLM vs SOL · join",
+      "hash": "ca4c28b765a6dda202a2e19be1409e575252481b36ea259837ade43b144e56e4",
+      "ledger": 6560218,
+      "at": "2027-01-01T17:32:33Z"
+    },
+    {
+      "label": "Ours · Live bout GC2R…D4TL:1, XLM vs SOL · payout",
+      "hash": "7817f53f9a0067855fa0c331abd602730f0cbedf00460aa89b400e4f06882111",
+      "ledger": 6560233,
+      "at": "2027-01-01T17:33:48Z"
+    },
+    {
+      "label": "Ours · Live bout CDYN…2EKB:1, ETH vs XRP · open",
+      "hash": "9c40d7dec09b945c94df2e21b1fc001229368fc1af0ae6b33ff5cfcb4655fb10",
+      "ledger": 6560334,
+      "at": "2027-01-01T17:42:13Z"
+    },
+    {
+      "label": "Ours · Live bout CDYN…2EKB:1, ETH vs XRP · join",
+      "hash": "807123e1f7148a48355d39c6482d780ad0d758533ceb385624e0cc4807d44fa1",
+      "ledger": 6560338,
+      "at": "2027-01-01T17:42:33Z"
+    },
+    {
+      "label": "Ours · Live bout CDYN…2EKB:1, ETH vs XRP · payout",
+      "hash": "bbe85ca9dc33ce11abae608eb609f12133fab185b4ed62148506eedb2db93bc2",
+      "ledger": 6560353,
+      "at": "2027-01-01T17:43:48Z"
+    },
+    {
+      "label": "Ours · Live bout GDBP…HUUL:1, BTC vs XRP · open",
+      "hash": "871a396acbbe6dc32e0c6712b69108bfad4de0a98fb32156e67056ce5660d6d4",
+      "ledger": 6560390,
+      "at": "2027-01-01T17:46:53Z"
+    },
+    {
+      "label": "Ours · Live bout GDBP…HUUL:1, BTC vs XRP · join",
+      "hash": "a0565763e72ed24c459f342e7549e3bc1c81c9764d6500b656e249c91289edbf",
+      "ledger": 6560391,
+      "at": "2027-01-01T17:46:58Z"
+    },
+    {
+      "label": "Ours · Live bout GDBP…HUUL:1, BTC vs XRP · payout",
+      "hash": "0e8acdfa811510335a608af4abeae1e5a93de777556f8047e9fe66d0472d7ef0",
+      "ledger": 6560406,
+      "at": "2027-01-01T17:48:13Z"
     }
   ]
 }
