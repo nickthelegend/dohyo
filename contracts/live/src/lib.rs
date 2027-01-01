@@ -4,8 +4,8 @@
 //! the race starts: 10 to 12 seconds later by the ledger's time. So both picks are written down before the opening price
 //! exists. It ends 60 seconds after that. There is no random number anywhere.
 //!
-//! The prices come from three reporters. Each of them watches one exchange and signs every two seconds what it shows
-//! (`Tick`). Nothing of that is sent to Stellar. Whoever finishes a bout brings the signed words for its first and its last
+//! The prices come from three reporters. Each of them watches one exchange and signs, at least every two seconds, what it
+//! shows (`Tick`). Nothing of that is sent to Stellar. Whoever finishes a bout brings the signed words for its first and its last
 //! second along, and the contract checks the signatures, the time and that they were made for this contract. Anybody can do
 //! that, and nobody can choose anything with it.
 //!
