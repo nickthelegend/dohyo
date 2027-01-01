@@ -414,6 +414,9 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .oval-cup { width: 176px; height: 176px; object-fit: contain; }
 .oval-line { font-family: var(--display); font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
 .oval-champ { position: relative; display: block; width: 250px; padding-top: 236px; }
+/* The corners beside the winner belong to the ones who stand there: only the picture and the stand take a finger. */
+.oval-mid .oval-champ { pointer-events: none; }
+.oval-champ img { pointer-events: auto; }
 .oval-champ .os-block { filter: none; }
 .oval-champ .oval-win { position: absolute; left: 50%; bottom: 58px; height: 290px; width: auto; max-width: none; transform: translateX(-50%); }
 .your-fighter { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
@@ -461,7 +464,7 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
   .oval-cup { width: 104px; height: 104px; }
   .oval-line { font-size: 26px; }
   .oval-mid.won { top: 52%; }
-  .oval-champ { width: 164px; padding-top: 158px; }
+  .oval-champ { width: 164px; margin-top: 52px; padding-top: 106px; }
   .oval-champ .oval-win { bottom: 38px; height: 176px; }
 }
 
