@@ -119,6 +119,26 @@ impl T {
     }
 }
 
+/// The SDK signs, and this contract checks. Both have to build the same bytes (packages/sdk/test/unit/live.test.ts).
+#[test]
+fn a_reporter_signs_exactly_what_the_sdk_writes() {
+    let raw = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/live-tick.json")).unwrap();
+    let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+    let env = Env::default();
+    let network: BytesN<32> = env.crypto().sha256(&Bytes::from_slice(&env, b"Test SDF Network ; September 2015")).into();
+    env.ledger().set_network_id(network.to_array());
+    let who = Vec::from_array(&env, core::array::from_fn::<_, 3, _>(|i| reporter(&env, NAMES[i], &SigningKey::from_bytes(&[i as u8 + 1; 32]))));
+    let id = env.register_at(&Address::from_str(&env, v["contract"].as_str().unwrap()), LiveContract, (Address::generate(&env), Vec::<Symbol>::new(&env), who));
+    let hex = |b: Bytes| b.iter().map(|x| std::format!("{x:02x}")).collect::<std::string::String>();
+    let mut prices = Map::new(&env);
+    let signs = |p: &Map<Symbol, i128>| hex(env.as_contract(&id, || message(&env, v["at"].as_u64().unwrap(), p)));
+    assert_eq!(signs(&prices), v["empty"].as_str().unwrap());
+    for (coin, p) in v["prices"].as_object().unwrap() {
+        prices.set(Symbol::new(&env, coin), p.as_str().unwrap().parse::<i128>().unwrap());
+    }
+    assert_eq!(signs(&prices), v["message"].as_str().unwrap());
+}
+
 #[test]
 fn the_coin_that_did_better_wins_both_stakes_in_the_same_call() {
     // Up against up, up against down, down against down: the better one wins, whoever picked it.
