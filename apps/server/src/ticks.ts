@@ -6,7 +6,7 @@
  * left out. Nothing is sent to Stellar. The signed prices of the last 70 minutes stay here for everybody, because the
  * contract takes a bout's two seconds for an hour after its end.
  */
-import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import type { ServerResponse } from "node:http";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,18 +20,26 @@ export type ReporterKeys = Record<LiveExchange, Keypair>;
 
 /** Makes the keys once. Says only the names and the public halves. */
 export function makeReporterKeys(file = REPORTER_KEYS()): ReporterKeys {
-  if (!existsSync(file)) {
-    mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  try {
+    // "wx" makes the file or fails: keys that are there already are never written over.
     writeFileSync(file, JSON.stringify(Object.fromEntries(LIVE_EXCHANGES.map((n) => [n, Keypair.random().secret()]))), { mode: 0o600, flag: "wx" });
-    chmodSync(file, 0o600);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
   }
   return readReporterKeys(file)!;
 }
 /** Null without the file. An unusable one throws, and the message names the file and never what is in it. */
 export function readReporterKeys(file = REPORTER_KEYS()): ReporterKeys | null {
-  if (!existsSync(file)) return null;
+  let text: string;
   try {
-    const saved = JSON.parse(readFileSync(file, "utf8")) as Record<string, string>;
+    text = readFileSync(file, "utf8");
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw new Error(`${file} can't be read.`);
+  }
+  try {
+    const saved = JSON.parse(text) as Record<string, string>;
     return Object.fromEntries(LIVE_EXCHANGES.map((n) => [n, Keypair.fromSecret(saved[n])])) as ReporterKeys;
   } catch {
     throw new Error(`${file} doesn't hold three usable reporter keys.`);

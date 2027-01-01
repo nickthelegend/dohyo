@@ -78,10 +78,11 @@ describe("the reporters", () => {
     expect(sameReporters(publicReporters(makeReporterKeys(file)), publicReporters(made))).toBe(true);
     expect(sameReporters(publicReporters(keys), publicReporters(made))).toBe(false);
     const secret = made.OKX.secret();
-    writeFileSync(file, JSON.stringify({ KRAKEN: secret, OKX: "broken" }));
-    expect(() => readReporterKeys(file)).toThrow(/three usable reporter keys/);
+    const broken = join(folder(), "broken.json");
+    writeFileSync(broken, JSON.stringify({ KRAKEN: secret, OKX: "broken" }));
+    expect(() => readReporterKeys(broken)).toThrow(/three usable reporter keys/);
     try {
-      readReporterKeys(file);
+      readReporterKeys(broken);
     } catch (e) {
       expect(String((e as Error).stack)).not.toContain(secret);
     }
