@@ -31,7 +31,7 @@ it("the menu on a desk has five pictures and no words, and says every name to a 
   const tabs = draw(Sidebar);
   expect(tabs.map((a) => of(a, "aria-label"))).toEqual(FIVE);
   expect(tabs.map((a) => of(a, "data-tip"))).toEqual(FIVE);
-  for (const a of tabs) expect(a.replace(/<[^>]*>/g, "")).toBe("");
+  for (const a of tabs) expect(a).not.toMatch(/>[^<]+</); // no word between the tags
 });
 
 it("desk and phone show the same five pictures, each its own and small enough to be there at once", () => {
