@@ -81,7 +81,8 @@ export default function Leaderboard() {
     [view === "all" || sheet === "points"],
     60_000,
   );
-  const d = week.data;
+  // Until the chosen week is here, the last answer is still another week's. Those numbers never stand under this one's name.
+  const d = week.data?.s.season === season ? week.data : undefined;
   const closed = !!d && Number(d.s.closed_at) > 0;
   const best = (ever.data ?? []).filter((p) => p.wins + p.losses + p.royales > 0);
   const rows: Line[] | null =
@@ -149,9 +150,19 @@ export default function Leaderboard() {
             <Nobody old={back > 0} />
           ) : (
             <Hall key={view} wide label="The three best" best={stands} open={rows ? "Open" : undefined}>
-              {(pot || view === "all") && (
-                <p className="hall-pot">
-                  {pot ? (
+              {(pot || view === "all" || (!d && !error)) && (
+                <p className="hall-pot" aria-busy={!rows}>
+                  {view !== "all" && !pot ? (
+                    <>
+                      <span>{back ? "Best three won" : "Best three win"}</span>
+                      <b>
+                        <span className="skel" />
+                      </b>
+                      <i>
+                        <span className="skel" />
+                      </i>
+                    </>
+                  ) : pot ? (
                     <>
                       <span>{back ? "Best three won" : "Best three win"}</span>
                       <b className="num">{stroopsToXlm(pot.pot, 0)} XLM</b>
@@ -169,7 +180,7 @@ export default function Leaderboard() {
           )}
           <div className="wrap">
             {pick}
-            {error && !rows ? <ErrorBox error={error} onRetry={view === "all" ? ever.reload : week.reload} /> : !rows ? <SkeletonRows n={3} h={72} /> : <Board key={view} rows={rows} me={w.address} twin={twin} />}
+            {error && !rows ? <ErrorBox error={error} onRetry={view === "all" ? ever.reload : week.reload} /> : !rows ? <SkeletonRows n={7} h={72} /> : <Board key={view} rows={rows} me={w.address} twin={twin} />}
             <div className="rows-foot">
               <button className="btn ghost" onClick={() => setSheet("points")}>
                 Points and ranks
