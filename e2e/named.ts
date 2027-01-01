@@ -89,10 +89,11 @@ try {
   await a.page.waitForTimeout(3_600);
   await shows(a.page, "the opener, at the end,", [emi], "4-end-phone");
   await shows(guest, "the stranger, at the end,", [haru, emi], "5-end-desk");
-  for (const [p, who, size] of [[a.page, "the opener", "phone"], [guest, "the stranger", "desk"]] as const) {
+  // On the opener's own page Haru is "You".
+  for (const [p, who, size, both] of [[a.page, "the opener", "phone", [emi]], [guest, "the stranger", "desk", [haru, emi]]] as const) {
     await p.getByRole("button", { name: "Details" }).first().click();
     await p.waitForTimeout(900);
-    await shows(p, `${who}, under Details,`, [haru, emi], `6-details-${size}`);
+    await shows(p, `${who}, under Details,`, [...both], `6-details-${size}`);
     await p.goto(`${WEB}/play/live`);
     await p.getByText("Last bouts").first().waitFor({ timeout: 30_000 });
     await p.waitForTimeout(1_500);

@@ -159,7 +159,8 @@ async function wallet(ctx: BrowserContext, size: string) {
   check((await go.isEnabled()) && p.url().endsWith("/play/live") && (await xlmBalance(w.address)) === before, `${size}: nothing was paid, and the same button is there again`);
   await shot(p, size, "refused");
   await p.evaluate("(navigator.credentials.get = window.kept, 0)");
-  await go.click();
+  // For a friend, so that no bot comes.
+  await p.getByRole("button", { name: /Challenge a friend/ }).click();
   await p.waitForURL(/\/live\/C/, { timeout: 90_000 });
   const n = Number(new URL(p.url()).pathname.split("/")[3]);
   const held = await xlmBalance(w.address);
