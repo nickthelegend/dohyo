@@ -193,12 +193,14 @@
 .pot-line > img { width: 52px; height: 52px; object-fit: contain; }
 .pot-line b { font-family: var(--display); font-size: 24px; font-weight: 700; letter-spacing: -0.9px; white-space: nowrap; }
 .pot-line span { color: var(--muted); }
-@container (max-width: 979px) {
+/* The four beside Fight need 300 px each, or Rooms loses its buttons at the edge. */
+@container (max-width: 1199px) {
   .slants { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr); }
   .slant:first-child .slant-t b { font-size: 54px; }
   .slant-t b { font-size: 27px; }
   .slant-t span { font-size: 15px; line-height: 20px; }
-  .slant:first-child .slant-go { right: 104px; height: 54px; padding: 0 22px; font-size: 17px; }
+  /* As far in as the edge leans at the foot of the tile. */
+  .slant:first-child .slant-go { right: calc(72px + var(--row) * 0.158); height: 54px; padding: 0 22px; font-size: 17px; }
   .hub .wu-tag { height: 54px; gap: 8px; padding: 0 15px 0 8px; }
   .hub .wu-tag.a { left: 150px; }
   .hub .wu-tag.b { right: 104px; }

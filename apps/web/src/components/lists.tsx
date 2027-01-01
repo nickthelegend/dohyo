@@ -326,8 +326,8 @@ function ChatLine({ d, now, on, desk }: { d: Dm; now: number; on: boolean; desk:
     <Link to={`/chats/${d.with.address}`} state={WRITE} className={`chat-row ${on ? "on" : ""} ${d.unread && !d.muted ? "unread" : ""} ${d.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
       <Face p={d.with} size={desk ? 32 : 48} />
       <span className="grow">
-        <b className="lines-1">
-          {d.with.name || nameOf(names, d.with.address)} <KindTag a={d.with.address} />
+        <b>
+          <span className="lines-1">{d.with.name || nameOf(names, d.with.address)}</span> <KindTag a={d.with.address} />
         </b>
         <span className={`lines-1 ${typing ? "typing-now" : ""}`}>{typing ? "typing" : d.last ? `${mine ? "You: " : ""}${d.last.preview}` : ""}</span>
       </span>

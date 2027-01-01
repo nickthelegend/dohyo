@@ -209,7 +209,8 @@ function Plot({ symbol, rows, dots, price, range, line, bet, decider, W, H }: { 
   }
   const zoneOff = new Date().getTimezoneOffset() * 60;
   const every = range === "1h" && X0 < 420 ? 1_800 : TICK[range];
-  for (let t = Math.ceil((from - zoneOff) / every) * every + zoneOff; t < now; t += every) if (x(t) > 18 && clocks.every((c) => Math.abs(c.x - x(t)) > 42)) clocks.push({ x: x(t), s: hhmm(t) });
+  // A time is some 36 px wide, and the first one stands clear of the edge.
+  for (let t = Math.ceil((from - zoneOff) / every) * every + zoneOff; t < now; t += every) if (x(t) > 28 && clocks.every((c) => Math.abs(c.x - x(t)) > 42)) clocks.push({ x: x(t), s: hhmm(t) });
 
   const move = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();

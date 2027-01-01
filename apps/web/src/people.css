@@ -17,6 +17,8 @@
 .chat-row.on { background: var(--s2); }
 .chat-row b { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; color: var(--ink); }
 .chat-row .grow > span { display: block; font-size: 16px; }
+.chat-row .grow > b { display: flex; align-items: center; gap: 6px; }
+.chat-row .grow > b > .chip-tag { flex-shrink: 0; }
 .chat-row.unread .grow > span { color: var(--ink); font-weight: 600; }
 .chat-row.unread b { font-weight: 700; }
 .chat-row.muted { opacity: 0.55; }

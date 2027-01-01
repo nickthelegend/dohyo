@@ -30,7 +30,8 @@
   .list-switch:hover { background: var(--s2); color: var(--ink); }
 
   /* ---------- a list ---------- */
-  .side .srv-chans, .side .chat-list { display: grid; gap: 2px; padding: 8px 8px 14px; }
+  /* One column of the list's own width: a long message ends in dots instead of pushing its row out. */
+  .side .srv-chans, .side .chat-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 8px 8px 14px; }
   .side .srv-chans + .chat-list, .side .srv-head + .srv-chans { padding-top: 0; }
   .side :is(.srv-chans h2, .chat-list h3) { padding: 16px 10px 6px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.1px; color: var(--muted); }
   .side :is(.chan, .chat-row) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 16px; color: var(--muted); transition: none; }
@@ -42,7 +43,6 @@
   .side .chan > :first-child, .side .chat-row > :first-child { width: 32px; flex-shrink: 0; display: grid; place-items: center; }
   .side .chan > img:first-child { height: 24px; }
   .side .chat-row .grow > span, .chan-sub { font-size: 14px; line-height: 18px; }
-  .side .chat-row b { display: flex; align-items: center; gap: 6px; }
   .side .chat-when { padding-top: 5px; gap: 3px; font-size: 13px; line-height: 16px; }
   .side .chip-tag { height: 18px; padding: 0 5px; border-radius: 5px; font-size: 12px; }
   .chan-sub { display: flex; align-items: center; gap: 5px; }
