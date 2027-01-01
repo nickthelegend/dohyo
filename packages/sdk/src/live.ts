@@ -2,7 +2,7 @@
  * The Live bout (contracts/live, docs/LIVE.md). Two players each pick a coin and put in the same stake. Once both picks are
  * on Stellar, the coins race for 60 seconds on live exchange prices, and the one that did better wins both stakes.
  *
- * Three reporters sign every two seconds what their exchange shows. Nobody sends that to Stellar. Whoever finishes a bout
+ * Three reporters sign every second what their exchange shows. Nobody sends that to Stellar. Whoever finishes a bout
  * brings the signed prices of its first and its last second, and the contract checks them. What moves the ring on the page
  * are the same signed prices, worked out in the same way.
  */
@@ -18,7 +18,7 @@ export const LIVE_COINS = ["BTC", "ETH", "XLM", "SOL", "XRP", "ADA", "AVAX", "DO
 /** Who signs, by the exchange each one watches, in the contract's order. */
 export const LIVE_EXCHANGES = ["KRAKEN", "OKX", "GATE"] as const;
 export type LiveExchange = (typeof LIVE_EXCHANGES)[number];
-/** The contract's own numbers, in seconds (contracts/live/src/lib.rs says why each is what it is). */
+/** The contract's own numbers, in seconds (contracts/live/src/lib.rs says why each is what it is). A race begins and ends at a `tick`. */
 export const LIVE = { length: 60, tick: 2, lead: 10, ahead: 10, allThree: 60, tooLate: 3_600 } as const;
 
 export type LiveStatus = "Open" | "Matched" | "Won" | "Even" | "NoPrice" | "TooLate" | "TakenBack";
@@ -79,6 +79,9 @@ export function liveFromWire(w: LiveWire): LiveBout {
 export const hasLive = () => !!DEPLOYMENT.live;
 
 /* ------------------------------ the signed prices ------------------------------ */
+
+/** Our reporters sign this often, in seconds. The contract asks for every second one at most: the others are for watching. */
+export const TICKS_EVERY = 1;
 
 /** Prices in dollars with 14 decimals, by coin. */
 export type Shown = Record<string, bigint>;

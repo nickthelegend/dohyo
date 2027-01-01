@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { readFileSync } from "node:fs";
 import { Keypair } from "@stellar/stellar-sdk";
 import {
-  DEPLOYMENT, LIVE, LIVE_COINS, LIVE_ERRORS, LIVE_EXCHANGES, bytesToHex, hasLive, liveFromWire, liveToWire, moveOf, priceIn, raceAt, scoresOf, seenIn,
+  DEPLOYMENT, LIVE, LIVE_COINS, LIVE_ERRORS, LIVE_EXCHANGES, TICKS_EVERY, bytesToHex, hasLive, liveFromWire, liveToWire, moveOf, priceIn, raceAt, scoresOf, seenIn,
   signReport, tickFromWire, tickIsSigned, tickMessage, tickToWire, type LiveBout, type Shown, type Tick,
 } from "../../src/index.js";
 
@@ -22,6 +22,8 @@ test("the Live bout's errors and numbers are the contract's", () => {
   expect(codes).toEqual(Object.keys(LIVE_ERRORS).map(Number));
   const numbers = Object.fromEntries([...rust.matchAll(/pub const (\w+): u64 = ([\d_]+);/g)].map((m) => [m[1], Number(m[2].replaceAll("_", ""))]));
   expect(numbers).toEqual({ TICK: LIVE.tick, LEAD: LIVE.lead, LENGTH: LIVE.length, AHEAD: LIVE.ahead, ALL_THREE: LIVE.allThree, TOO_LATE: LIVE.tooLate });
+  // Every second that a race can begin or end at is signed.
+  expect(LIVE.tick % TICKS_EVERY).toBe(0);
 });
 
 test("a reporter signs the bytes that the contract checks, in whatever order the prices come", () => {
