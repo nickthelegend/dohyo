@@ -2,15 +2,17 @@
  * The states behind a first screen, on a phone, whole (390x844) and with the browser's bars (390x664): a picture of each to look at, and
  * the words that lie on other words. A test that only opens pages never sees these.
  *
- *   pnpm run server & pnpm dev        (it puts long names and a closed week into its own page, which only the development page allows)
+ *   pnpm run server & pnpm dev        ("fights" and "closed" put long names and a closed week into the page, which only the development page allows)
  *   npx tsx e2e/inner.ts <out-dir> --keep=<file of e2e/talk.ts> [--answers=<file of ask-coach.ts>] [--only=fights,closed,channels,coach,sheets,errors]
+ *
+ * The other parts also run on a built page, the public one too: DOHYO_WEB=<page> DOHYO_SERVER=<server> npx tsx e2e/inner.ts <out-dir> --keep=<file> --only=sheets
  *
  * Nothing here is on the chain: no fight, no stake. The names, the error and the closed week exist only in this browser. The coach's
  * answer is a real one from the file, so no question is paid for.
  */
 import { chromium, type Page } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
-import "./dev-page.ts";
+import "../packages/sdk/src/old-names.ts";
 import { Agon } from "../packages/sdk/src/index.ts";
 import { bad, look, sheet as sheetOf } from "./look.ts";
 import { DESK, WEB, fail, kept, open, out, player, say, type, type Player } from "./players.ts";
@@ -21,6 +23,7 @@ const LONG = ["The Iron Lotus Society of Osaka!", "Paper Cranes of the Eastern B
 const answers = process.argv.find((a) => a.startsWith("--answers="))?.slice(10);
 /** --only=coach,sheets: some of it again, without the rest. */
 const only = process.argv.find((a) => a.startsWith("--only="))?.slice(7).split(",");
+if (!only || only.includes("fights") || only.includes("closed")) await import("./dev-page.ts");
 let stopped = 0;
 /** One part of the run. If it stops halfway the others still have their turn, and the run is red at the end. */
 async function part(name: string, does: () => Promise<unknown>) {
@@ -71,7 +74,7 @@ async function sheets(page: Page, squad: string) {
     ["fight-chat", "/clash/109", ".ring", "Chat"],
     ["fight-share", "/clash/109", ".ring", "Share"],
     ["day-off", "/settings", ".shell", /^1 day|^A day/],
-    ["squad-more", `/squads/${squad}`, ".srv-more", "More"],
+    ["squad-more", `/squads/${squad}`, ".srv-more", /^(More|Squad settings)$/],
     ["squad-chain", `/squads/${squad}/vault`, ".squad-money", "On chain"],
   ];
   for (const [name, path, ready, open] of all) {
