@@ -127,7 +127,7 @@ p {
 .money .cents { opacity: 0.6; }
 i, em { font-style: normal; }
 
-/* ---------- shell: sidebar on a desk, tab bar on a phone ---------- */
+/* ---------- shell: the frame on a desk (frame.css), tab bar on a phone ---------- */
 .shell { display: flex; min-height: 100vh; min-height: 100dvh; }
 .sidebar { display: none; }
 .main { flex: 1; min-width: 0; }
@@ -180,11 +180,7 @@ i, em { font-style: normal; }
 .tab-play .ico { width: 30px; height: 30px; }
 
 @media (min-width: 900px) {
-  .sidebar { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; width: 212px; flex-shrink: 0; gap: 20px; padding: 16px 14px; }
-  .sidebar.rail { width: 92px; padding: 16px 10px; }
-  .sidebar > .wordmark { padding-left: 8px; }
-  .sidebar.rail > .wordmark { padding: 0; justify-content: center; }
-  .main { border-left: 1px solid var(--line); min-height: 100vh; }
+  .main { min-height: 100vh; }
   .tabbar { display: none; }
 }
 .side-nav { display: flex; flex-direction: column; gap: 6px; }
@@ -201,9 +197,6 @@ i, em { font-style: normal; }
   transition: background 0.15s, color 0.15s;
 }
 .nav-item .ico { width: 24px; height: 24px; flex-shrink: 0; }
-/* narrow: the name goes under the icon, never away */
-.rail .side-nav { gap: 8px; }
-.rail .nav-item { flex-direction: column; justify-content: center; gap: 5px; height: 64px; padding: 0; font-size: 14px; }
 /* the name of a picture button, for a mouse or the Tab key */
 .tip { position: fixed; z-index: 90; transform: translateY(-50%); padding: 8px 14px; border-radius: 10px; background: var(--ink); color: #000304; font-size: 16px; font-weight: 650; white-space: nowrap; pointer-events: none; animation: tip-in 0.12s var(--ease); }
 @keyframes tip-in { from { opacity: 0; transform: translate(-4px, -50%); } }

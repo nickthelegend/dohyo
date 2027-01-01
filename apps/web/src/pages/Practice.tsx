@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { Bar } from "../components/shell";
-import { BackBtn, CoinToken } from "../components/ui";
+import { CoinToken } from "../components/ui";
 import { AnimatePresence, m, MLink, reveal, SPRING } from "../components/motion";
 import { FAST, GAMES, type Game } from "../games/catalog";
 import { useTrail } from "../games/feed";
@@ -77,18 +77,14 @@ function Table({ g }: { g: Game }) {
   const how = end && (end.best ? "best" : end.points ? "some" : "none");
   return (
     <div className="screen game">
-      <header className="bar">
-        <BackBtn to="/practice" />
-        <h1 className="bar-title lines-1">{g.name}</h1>
-        <span className="bar-end">
-          {best > 0 && (
-            <span className="g-best">
-              Best <b className="num">{best}</b>
-            </span>
-          )}
-          <span className="chip-tag">Practice</span>
-        </span>
-      </header>
+      <Bar back="/practice" title={g.name}>
+        {best > 0 && (
+          <span className="g-best">
+            Best <b className="num">{best}</b>
+          </span>
+        )}
+        <span className="chip-tag">Practice</span>
+      </Bar>
       <section ref={table} className={`g-table ${end ? "over" : ""}`} aria-label={g.name}>
         {g.live ? <Live key={symbol} g={g} symbol={symbol} onSymbol={(s) => (setSymbol(s), again())} round={round} finish={finish} /> : <Still key={round} goal={g.goal} finish={finish} />}
         <AnimatePresence>

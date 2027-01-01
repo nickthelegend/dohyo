@@ -14,11 +14,13 @@ import { mayPlay } from "../lib/limits";
 import { BET_LEAD } from "../lib/fight";
 import { notToday } from "../lib/offer";
 import { Chat } from "../chat/Chat";
-import { usePoll, useMedia, useNow, hhmm } from "../lib/hooks";
+import { usePoll, useNow, hhmm } from "../lib/hooks";
 import { agon } from "../lib/arena";
 import { useOffer } from "../lib/prices";
-import { ContractLink, ErrorBox, KindTag, Loading, useNames, nameOf } from "../components/common";
+import { ContractLink, ErrorBox, KindTag, useNames, nameOf } from "../components/common";
+import { Loading } from "../components/Loading";
 import { Avatar, Empty, Seg, SkeletonRows } from "../components/ui";
+import { Beside, useBeside } from "../components/frame";
 import { Bar } from "../components/shell";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
@@ -27,7 +29,6 @@ import { Late } from "../components/Late";
 import { isLate } from "../lib/late";
 import { Desk } from "../components/Desk";
 import { Crowd } from "../components/Warmup";
-import { useStore, useThread } from "../lib/social";
 
 export default function RoomPage() {
   const { id = "" } = useParams();
@@ -48,7 +49,7 @@ export default function RoomPage() {
 function RoomView({ room }: { room: Room }) {
   const w = useWallet();
   const now = useNow();
-  const beside = useMedia("(min-width: 1240px)");
+  const beside = useBeside();
   const [sheet, setSheet] = useState<"rounds" | "board" | "chat" | "coach" | "rules" | null>(null);
   const period = Number(room.period);
   const open = openRound(period, now, BET_LEAD);
@@ -69,10 +70,6 @@ function RoomView({ room }: { room: Room }) {
   const up = already ? already.up : pick;
   const taking = lockTs >= open;
   const close = () => setSheet(null);
-  // An empty talk takes no room from the chart: its column opens with the first message, or when somebody asks for it.
-  const said = useStore().thread(roomChannel(room.id)).messages.length > 0;
-  const [talking, setTalking] = useState(false);
-  const column = beside && (talking || said);
 
   return (
     <div className="screen room">
@@ -86,8 +83,8 @@ function RoomView({ room }: { room: Room }) {
           <div className="wrap">
             <Rounds room={room} lock={Math.floor(now / period) * period + period} open={sheet === "rounds"} onOpen={() => setSheet("rounds")} onClose={close} />
             <nav className="room-nav" aria-label="More about this room">
-              {!column && (
-                <button className="btn ghost" onClick={() => (beside ? setTalking(true) : setSheet("chat"))}>
+              {!beside && (
+                <button className="btn ghost" onClick={() => setSheet("chat")}>
                   Chat
                 </button>
               )}
@@ -103,16 +100,14 @@ function RoomView({ room }: { room: Room }) {
             </nav>
           </div>
         </div>
-        {column ? (
-          <aside className="room-chat" aria-label="Room chat">
+        {beside && (
+          <Beside title="Chat" label="Room chat" className="room-chat">
             <Chat channel={roomChannel(room.id)} label="Message the room" />
-          </aside>
-        ) : (
-          beside && <Listen channel={roomChannel(room.id)} />
+          </Beside>
         )}
       </div>
 
-      <Sheet open={sheet === "chat"} onClose={close} title="Room chat">
+      <Sheet open={sheet === "chat" && !beside} onClose={close} title="Room chat">
         <Chat channel={roomChannel(room.id)} label="Message the room" />
       </Sheet>
       <Sheet open={sheet === "board"} onClose={close} title="This week in the room">
@@ -137,12 +132,6 @@ function RoomView({ room }: { room: Room }) {
       </Sheet>
     </div>
   );
-}
-
-/** Hears a talk whose column is closed, so the first message opens it. */
-function Listen({ channel }: { channel: string }) {
-  useThread(channel);
-  return null;
 }
 
 /** Both sides with their pools and what they pay, then the round, the amount and one button. */

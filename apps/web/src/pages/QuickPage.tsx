@@ -23,7 +23,8 @@ import { asFight, foughtAt, quickPull, quickRace, quickWay, sceneOf } from "../l
 import { api } from "../lib/server";
 import { quickPath, FOR_FRIEND, GIVES_UP, hasSeen, noteSeen, useDrawnMinutes, useFinish, useOpenQuick, usePayment, useQuickBout, xlmOf, type Missing } from "../lib/useQuick";
 import { useWallet } from "../lib/wallet";
-import { ContractLink, ErrorBox, Loading, bare, nameOf, useHouse, useNames } from "../components/common";
+import { ContractLink, ErrorBox, bare, nameOf, useHouse, useNames } from "../components/common";
+import { Loading } from "../components/Loading";
 import { CoinChips } from "../components/Desk";
 import { Drum } from "../components/Drum";
 import { PriceChart, Quote } from "../components/PriceChart";

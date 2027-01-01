@@ -18,7 +18,8 @@ import { notToday } from "../lib/offer";
 import { useOffer } from "../lib/prices";
 import { setSquadMatch, squadMatch } from "../lib/social-client";
 import { clock, usePoll, useNow } from "../lib/hooks";
-import { ContractLink, ErrorBox, KindTag, Loading, TxLink, useHouse, useNames, nameOf } from "../components/common";
+import { ContractLink, ErrorBox, KindTag, TxLink, useHouse, useNames, nameOf } from "../components/common";
+import { Loading } from "../components/Loading";
 import { Empty, Money, Seg } from "../components/ui";
 import { FightList } from "../components/clash-bits";
 import { Bar } from "../components/shell";
@@ -37,10 +38,11 @@ export interface Visit {
   level?: number;
   /** What somebody who isn't in it can do here. */
   acts: ReactNode;
-  onPeople: () => void;
+  /** Where the people have no column beside the page. */
+  onPeople?: () => void;
 }
 /** `visit` is there for somebody who isn't in the squad: they get the whole page, without its channels. */
-export default function SquadVault({ back, visit }: { back?: string; visit?: Visit }) {
+export default function SquadVault({ back, visit, top }: { back?: string; visit?: Visit; /** What else stands in the top row. */ top?: ReactNode }) {
   const { id = "" } = useParams();
   const w = useWallet();
   const [invite] = useState(() => inviteFor(id));
@@ -55,7 +57,7 @@ export default function SquadVault({ back, visit }: { back?: string; visit?: Vis
       </div>
     );
   if (!sq.data) return <Loading label="Loading squad" />;
-  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} back={back} visit={visit} />;
+  return <SquadView s={sq.data} invite={invite ?? inviteFor(sq.data.id)} reload={sq.reload} back={back} visit={visit} top={top} />;
 }
 
 /** One of the three, as the wrestler they are everywhere else. */
@@ -65,7 +67,7 @@ function Man({ who, up }: { who: string; up: boolean }) {
   return <img className="key-man" src={(up && man.win) || man.ready} alt="" />;
 }
 
-function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: string | null; reload: () => void; back?: string; visit?: Visit }) {
+function SquadView({ s, invite, reload, back, visit, top }: { s: Squad; invite: string | null; reload: () => void; back?: string; visit?: Visit; top?: ReactNode }) {
   const w = useWallet();
   const now = useNow();
   const { hash } = useLocation();
@@ -97,7 +99,9 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
   }, [hash, fightsAllowed, member, nav, w.restoring]);
   return (
     <div className="screen squad">
-      <Bar back={back} title={visit ? "Squad" : back ? s.name : "Vault"} />
+      <Bar back={back} title={visit ? "Squad" : back ? s.name : "Vault"}>
+        {top}
+      </Bar>
       <section className="keys" aria-label={s.name}>
         <img className="hall-bg" src={ART.arena} alt="" />
         <div className="keys-name">
@@ -189,7 +193,7 @@ function SquadView({ s, invite, reload, back, visit }: { s: Squad; invite: strin
           <CallOutButton rival={s} className="btn lg" />
         ) : null}
         <span className="dock-end">
-          {visit && (
+          {visit?.onPeople && (
             <button className="btn ghost" onClick={visit.onPeople}>
               Members
             </button>

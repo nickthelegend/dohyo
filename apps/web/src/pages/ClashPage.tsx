@@ -12,7 +12,7 @@ import { contractFor, PRODUCT, RESOLUTION, clashChannel, closesAt, formatUsd, pe
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
 import { api, type Crowd } from "../lib/server";
-import { usePoll, useMedia, useNow, hhmm, clock, short } from "../lib/hooks";
+import { usePoll, useMedia, useNow, useSize, hhmm, clock, short } from "../lib/hooks";
 import { agon, clashEnd, phaseOf, useClashes, type Phase } from "../lib/arena";
 import { houseName } from "../lib/demo";
 import { botComes, missed } from "../lib/corner";
@@ -22,8 +22,10 @@ import { useVerdict } from "../lib/useVerdict";
 import { pct, useRace, type Race as RaceData } from "../lib/live";
 import { useQuote, useOffer } from "../lib/prices";
 import { did } from "../lib/goals";
-import { ContractLink, ErrorBox, Loading, SignNote, KindTag, bare, useHouse, useNames, nameOf } from "../components/common";
+import { ContractLink, ErrorBox, SignNote, KindTag, bare, useHouse, useNames, nameOf } from "../components/common";
+import { Loading } from "../components/Loading";
 import { AreaChart, CoinToken, LiveDot, Seg } from "../components/ui";
+import { Beside, useBeside } from "../components/frame";
 import { Bar } from "../components/shell";
 import { Coach } from "../components/Coach";
 import { Late } from "../components/Late";
@@ -48,7 +50,7 @@ import { AcceptWar, useMyVaults } from "../components/war";
 import { Chat } from "../chat/Chat";
 import { Icon } from "../chat/Message";
 import { stickerById } from "../chat/stickers";
-import { social, store, useStore, useTalk, useThread } from "../lib/social";
+import { social, store, useStore, useTalk } from "../lib/social";
 import { AnimatePresence, m } from "../components/motion";
 import { feel } from "../lib/feel";
 
@@ -112,9 +114,10 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const { shown, changed } = useVerdict(race, oracle ? [am, bm] : null);
   const begun = ph === "live" || ph === "settling" || ph === "won" || (ph === "draw" && race.final);
   const label = (who: string | null | undefined, fallback: string) => (who && who === w.address ? "You" : who ? nameOf(names, who) : fallback);
-  const beside = useMedia("(min-width: 1240px)");
-  // On a desk the stickers have room between the buttons, and the lines get their row.
-  const roomy = useMedia("(min-width: 1400px), (min-width: 1000px) and (max-width: 1239px)");
+  const beside = useBeside();
+  // Where the page is wide enough the stickers have room between the buttons, and the lines get their row.
+  const [main, wide] = useSize();
+  const inDock = wide >= (beside ? 712 : 790);
   const s = useStore();
   const id = String(c.id);
   useEffect(() => store.watch(id), [id]);
@@ -155,17 +158,11 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
   const ring = useRef<RingHandle>(null);
   const cheered = useCallback((side: "a" | "b") => ring.current?.cheer(side), []);
   const talk = <Chat channel={clashChannel(id)} label="Message the ringside" />;
-  // Two bots or a fight that is over, and not a word: the ring takes the whole width until somebody writes, or presses Chat.
-  const said = s.thread(clashChannel(id)).messages.length > 0;
-  const [talking, setTalking] = useState(false);
-  const column = beside && (talking || said || (!(ha && hb) && ph !== "won" && ph !== "draw" && ph !== "void"));
-  const inDock = roomy || (beside && !column);
-  const open = (what: NonNullable<typeof sheet>) => (what === "chat" && beside ? setTalking(true) : setSheet(what));
 
   return (
     <div className="screen clash">
       <div className="room-cols">
-      <div className="clash-main">
+      <div className="clash-main" ref={main}>
       <Bar back="/play/clash" title={`${isWar ? "War" : "Fight"} #${c.id}`} />
       {off ? (
         <CalledOff c={c} ph={ph} pair={pair}>
@@ -203,14 +200,13 @@ function Fight({ c, ph, now, reload }: { c: Clash; ph: Phase; now: number; reloa
           {ph === "live" ? !inDock && <Throw clash={id} /> : ph === "waiting" ? <Meanwhile c={c} now={now} /> : ph === "settling" ? <Late due={end} now={now} yours={yours} /> : card ? <TournamentCard t={card} fresh className="fight-card" /> : null}
         </>
       )}
-      {!off && <Dock c={c} ph={ph} now={now} open={open} reload={reload} chat={!column} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
+      {!off && <Dock c={c} ph={ph} now={now} open={setSheet} reload={reload} chat={!beside} mid={ph === "live" && inDock ? <Throw clash={id} /> : null} />}
       </div>
-      {column && (
-        <aside className="room-chat" aria-label="Ringside chat">
+      {beside && (
+        <Beside title="Ringside" label="Ringside chat" className="room-chat">
           {talk}
-        </aside>
+        </Beside>
       )}
-      {beside && !column && <Listen channel={clashChannel(id)} />}
       </div>
       <Sheet open={sheet === "chat" && !beside} onClose={() => setSheet(null)} title="Ringside">
         {talk}
@@ -648,12 +644,6 @@ const Fit = ({ desk, phone }: { desk: string; phone: string }) => (
     <span className="on-phone">{phone}</span>
   </>
 );
-/** Hears a channel whose column is closed, so the first message opens it. */
-function Listen({ channel }: { channel: string }) {
-  useThread(channel);
-  return null;
-}
-
 /** A second action: its word on a desk, its picture on a phone. */
 export const More = ({ label, d, onClick }: { label: string; d: string; onClick: () => void }) => (
   <button className="btn ghost more-btn" aria-label={label} onClick={onClick}>

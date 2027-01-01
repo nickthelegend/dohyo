@@ -6,7 +6,11 @@ import { Component, Fragment, useEffect, type ReactNode } from "react";
 import { validNumber, type NumberedPage } from "./lib/routes";
 import { WalletProvider, useWallet } from "./lib/wallet";
 import { NamesProvider } from "./components/common";
-import { Bar, Sidebar, TabBar } from "./components/shell";
+import { Bar, Sidebar, TabBar, tabOf } from "./components/shell";
+import { DESK, ListColumn, closeOver, useMember } from "./components/frame";
+import { ChatsList, HomeList, PlayList, SquadsList, YouList } from "./components/lists";
+import { Rail } from "./components/rail";
+import { useMedia } from "./lib/hooks";
 import { Tips } from "./components/tip";
 import { JoinProvider } from "./components/join";
 import { ErrorLine, FeeLine, MoreLine } from "./components/ui";
@@ -103,9 +107,36 @@ function NotFound() {
   );
 }
 
-/** The tabs' layout: sidebar and one wide column on a desk, column and tab bar on a phone. */
+/** What stands beside the page on a desk: your squads, once you have an account, and the list of where you are. */
+function Columns() {
+  const { pathname } = useLocation();
+  const w = useWallet();
+  const at = tabOf(pathname);
+  const squad = /^\/squads\/(\d+)/.exec(pathname)?.[1];
+  const member = useMember(!!(w.address || w.remembered), w.restoring);
+  useEffect(() => closeOver(), [pathname]);
+  return (
+    <>
+      {member && <Rail on={squad ?? (pathname === "/play/squads" ? "all" : undefined)} />}
+      {at === "/play" ? (
+        <ListColumn label="Play"><PlayList /></ListColumn>
+      ) : at === "/play/squads" ? (
+        <ListColumn label="Squads" paged><SquadsList /></ListColumn>
+      ) : at === "/chats" ? (
+        <ListColumn label="Chats"><ChatsList desk /></ListColumn>
+      ) : at === "/me" ? (
+        <ListColumn label="You"><YouList /></ListColumn>
+      ) : (
+        <ListColumn label="Home"><HomeList /></ListColumn>
+      )}
+    </>
+  );
+}
+
+/** The tabs' layout: the menu, your squads, a list and the page on a desk; the page and the tab bar on a phone. */
 function Shell() {
   const { pathname } = useLocation();
+  const desk = useMedia(DESK);
   // The exiting page keeps the outlet it was rendered with while it fades out.
   const outlet = useOutlet();
   // A channel on a phone fills the screen, keyboard and all.
@@ -113,6 +144,7 @@ function Shell() {
   return (
     <div className={`shell ${chat ? "chatting" : ""}`}>
       <Sidebar />
+      {desk && <Columns />}
       <main className="main">
         <RouteFade id={pathname.split("/")[1]}>{outlet}</RouteFade>
       </main>

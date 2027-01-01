@@ -1,72 +1,77 @@
 /**
- * Chats: everybody you talk with, your squads under them, and the conversation. On a desk they stand side by side with
- * the other person's card; on a phone the conversation is the whole screen.
+ * Chats: the conversation, with the other person's card beside it on a wide desk. Everybody you talk with is the
+ * frame's list there (components/lists.tsx); on a phone that list is the page and the conversation the whole screen.
  */
 import { ART } from "../art";
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { DM_NOTE, SOCIAL_LIMITS, type Dm } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
-import { short, useMedia, useNow } from "../lib/hooks";
+import { short, useMedia } from "../lib/hooks";
 import { chatWith, useProfile } from "../lib/people";
 import { presenceOf, social, store, useStore, useThread, useUnlock } from "../lib/social";
 import { agon } from "../lib/arena";
 import { usePoll } from "../lib/hooks";
-import { Crest } from "../chat/crest";
 import { Chat, Unlock } from "../chat/Chat";
-import { WRITE } from "../chat/layout";
 import { Icon } from "../chat/Message";
 import { usePlus } from "../chat/Plus";
-import { since } from "../components/CallCard";
 import { KindTag, nameOf, useNames } from "../components/common";
 import { houseName } from "../lib/demo";
-import { FollowButton, Face, PersonMenu, canWrite } from "../components/person";
+import { Beside, DESK, useBeside } from "../components/frame";
+import { ChatsList, newestChat } from "../components/lists";
+import { FollowButton, PersonMenu, canWrite } from "../components/person";
 import { useAct } from "../components/join";
 import { Scene } from "../components/Scene";
-import { Bar, YourFight } from "../components/shell";
-import { Avatar, BackBtn, Empty, SkeletonRows } from "../components/ui";
-
-const SEARCH = "M20 20l-4.200-4.200M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14z";
-const BELL = "M6 16v-5a6 6 0 1 1 12 0v5l1.500 2h-15zM10 21h4";
+import { Bar } from "../components/shell";
+import { Avatar } from "../components/ui";
 
 export default function Chats() {
   const { address } = useParams();
   const w = useWallet();
-  const desk = useMedia("(min-width: 900px)");
-  const wide = useMedia("(min-width: 1240px)");
+  const desk = useMedia(DESK);
+  const wide = useBeside();
   const s = useStore();
   if (address && (!/^[CG][A-Z2-7]{55}$/.test(address) || address === w.address)) return <Navigate to="/chats" replace />;
   // A desk opens the newest conversation by itself; a request waits until you choose it.
-  const first = desk && !address ? s.me?.dms.find((d) => d.state !== "request")?.with.address : undefined;
-  const who = address ?? first;
+  const who = address ?? (desk ? newestChat(s.me) : undefined);
   if (!desk && address) return <Talk key={address} who={address} back />;
   // Without an account there is nothing to list: one picture and the way in.
   if (!address && s.standing === "none" && s.settled && !s.error) return <Out />;
+  if (!desk)
+    return (
+      <div className="srv chats">
+        <div className="srv-side">
+          <Bar title="Chats" />
+          <ChatsList />
+        </div>
+      </div>
+    );
   return (
     <div className="srv chats">
-      <div className="srv-side">
-        {!desk && <Bar title="Chats" />}
-        <List on={who} desk={desk} />
-      </div>
-      {desk && (
-        <section className="srv-main">
-          {who ? (
-            <Talk key={who} who={who} />
-          ) : (
-            <div className="gate">
-              <img src={ART.wave} alt="" width={640} height={640} />
-              <h3>Who are you up against?</h3>
-              <Link className="btn lg" to="/search">
-                Find a fighter
-              </Link>
-            </div>
-          )}
-        </section>
-      )}
+      <section className="srv-main">
+        {who ? (
+          <Talk key={who} who={who} />
+        ) : (
+          <>
+            <Bar title="Chats" />
+            {s.standing !== "ready" ? (
+              <Locked />
+            ) : (
+              <div className="gate">
+                <img src={ART.wave} alt="" width={640} height={640} />
+                <h3>Who are you up against?</h3>
+                <Link className="btn lg" to="/search">
+                  Find a fighter
+                </Link>
+              </div>
+            )}
+          </>
+        )}
+      </section>
       {wide && who && (
-        <aside className="srv-lobby">
+        <Beside title="Profile" label="Who you write to">
           <Card who={who} />
-        </aside>
+        </Beside>
       )}
     </div>
   );
@@ -92,90 +97,6 @@ function Out() {
   );
 }
 
-/* ------------------------------ the list ------------------------------ */
-
-function List({ on, desk }: { on?: string; desk: boolean }) {
-  const s = useStore();
-  const now = useNow();
-  const me = s.me;
-  const ask = me?.dms.filter((d) => d.state === "request") ?? [];
-  const talk = me?.dms.filter((d) => d.state !== "request") ?? [];
-  return (
-    <>
-      <header className="chats-top">
-        <h2>Chats</h2>
-        <Link className="round" to="/search" aria-label="Search">
-          <Icon d={SEARCH} size={22} w={2.2} />
-        </Link>
-        <Link className="round bell-btn" to="/notices" aria-label={me?.unreadNotices ? `Notifications, ${me.unreadNotices} new` : "Notifications"}>
-          <Icon d={BELL} size={22} />
-          {!!me?.unreadNotices && <span className="badge num">{me.unreadNotices > 99 ? "99+" : me.unreadNotices}</span>}
-        </Link>
-      </header>
-      {s.standing !== "ready" ? (
-        <>
-          {/* A desk has the picture, and an open conversation the way in, beside this list. */}
-          {!desk && s.standing === "none" && <Empty art={ART.wave}>Talk to the fighters you meet</Empty>}
-          {!(desk && on) && <Unlock />}
-        </>
-      ) : !me ? (
-        <SkeletonRows n={4} h={64} />
-      ) : (
-        <nav className="chat-list" aria-label="Chats">
-          {ask.length > 0 && <h3>Wants to write to you</h3>}
-          {ask.map((d) => (
-            <Row key={d.id} d={d} now={now} on={d.with.address === on} />
-          ))}
-          {ask.length > 0 && talk.length > 0 && <h3>Chats</h3>}
-          {talk.map((d) => (
-            <Row key={d.id} d={d} now={now} on={d.with.address === on} />
-          ))}
-          {/* On a desk the picture and the way to somebody are beside this list. */}
-          {!me.dms.length && desk && <p className="chats-quiet">No chats yet</p>}
-          {!me.dms.length && !desk && (
-            <div className="chats-none">
-              <Empty art={ART.wave}>No chats yet</Empty>
-              <Link className="btn" to="/search">
-                Find a fighter
-              </Link>
-            </div>
-          )}
-          {me.squads.length > 0 && <h3>Squads</h3>}
-          {me.squads.map((q) => (
-            <Link key={q.id} to={`/squads/${q.id}`} state={WRITE} className={`chat-row ${q.unread ? "unread" : ""}`}>
-              <Crest s={q} size={48} />
-              <b className="grow lines-1">{q.name}</b>
-              {q.mentions > 0 ? <span className="badge num">{q.mentions}</span> : q.unread > 0 && <i className="new-dot" role="img" aria-label={`${q.unread} unread`} />}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </>
-  );
-}
-
-function Row({ d, now, on }: { d: Dm; now: number; on: boolean }) {
-  const names = useNames();
-  const s = useStore();
-  const typing = (s.typing.get(d.id) ?? []).some((x) => x.who === d.with.address && x.until > Date.now());
-  const mine = d.last?.author === s.account;
-  return (
-    <Link to={`/chats/${d.with.address}`} state={WRITE} className={`chat-row ${on ? "on" : ""} ${d.unread && !d.muted ? "unread" : ""} ${d.muted ? "muted" : ""}`} aria-current={on ? "page" : undefined}>
-      <Face p={d.with} />
-      <span className="grow">
-        <b className="lines-1">
-          {d.with.name || nameOf(names, d.with.address)} <KindTag a={d.with.address} />
-        </b>
-        <span className={`lines-1 ${typing ? "typing-now" : ""}`}>{typing ? "typing" : d.last ? `${mine ? "You: " : ""}${d.last.preview}` : ""}</span>
-      </span>
-      <span className="chat-when num">
-        {d.last && since(d.last.at, now)}
-        {d.unread > 0 && !d.muted && <span className="badge">{d.unread}</span>}
-      </span>
-    </Link>
-  );
-}
-
 /* ------------------------------ one conversation ------------------------------ */
 
 const DOING = { fighting: "In a fight", watching: "Watching a fight", online: "Here now", offline: "" } as const;
@@ -194,17 +115,19 @@ function Talk({ who, back }: { who: string; back?: boolean }) {
   const clash = (s.presence.get(who) ?? p?.presence)?.clash;
   return (
     <div className="talk">
-      <header className="chan-head">
-        {back && <BackBtn to="/chats" />}
-        <Link to={`/u/${who}`} className="talk-who">
-          <Avatar address={who} size={40} />
-          <span className="grow">
-            <h2 className="lines-1">{name}</h2>
-            <KindTag a={who} />
-            {DOING[state] && <span className="lines-1">{DOING[state]}</span>}
-          </span>
-        </Link>
-        <YourFight />
+      <Bar
+        back={back ? "/chats" : undefined}
+        lead={
+          <Link to={`/u/${who}`} className="talk-who">
+            <Avatar address={who} size={40} />
+            <span className="grow">
+              <h2 className="lines-1">{name}</h2>
+              <KindTag a={who} />
+              {DOING[state] && <span className="lines-1">{DOING[state]}</span>}
+            </span>
+          </Link>
+        }
+      >
         {clash && state !== "offline" && (
           <Link className="btn sm" to={`/clash/${clash}`}>
             Watch
@@ -215,7 +138,7 @@ function Talk({ who, back }: { who: string; back?: boolean }) {
             <Icon d="M5 12h.01M12 12h.01M19 12h.01" w={3.6} size={22} />
           </button>
         )}
-      </header>
+      </Bar>
       {!canWrite(who) ? (
         <div className="gate">
           <img src={ART.think} alt="" width={640} height={640} />

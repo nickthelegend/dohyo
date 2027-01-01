@@ -1,6 +1,6 @@
 /*
- * Squads as servers, and the chat every screen shares. Four columns on a wide desk: the rail of squads, this squad's
- * channels, the talk, and who is around. Cyan is you and what you can do, bone white the other corner, gold a winner.
+ * Squads as servers, and the chat every screen shares. On a desk the strip of squads, the channels and who is around
+ * stand in the frame (frame.css). Cyan is you and what you can do, bone white the other corner, gold a winner.
  */
 
 /* ---------- the columns ---------- */
@@ -26,7 +26,6 @@
 .srv-side { flex: 1; min-width: 0; overflow-y: auto; background: var(--s3); display: flex; flex-direction: column; border-radius: 20px 0 0 0; }
 .srv-main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; overflow-y: auto; }
 .srv.discover .srv-main { overflow: visible; }
-.srv-lobby { display: none; }
 
 /* ---------- a squad's header ---------- */
 .srv-head { position: relative; padding: 0 16px 14px; }
@@ -97,20 +96,17 @@
 .face .pres { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 7px; border: 3px solid var(--s3); box-sizing: border-box; }
 .face .pres.offline { background: var(--dim); box-shadow: none; }
 .key-mark { display: inline-grid; place-items: center; color: var(--brand); flex-shrink: 0; }
+.lobby li button > .key-mark { width: 40px; }
 .key-mark.captain { color: var(--gold-ink); }
 .mate { display: grid; justify-items: center; gap: 10px; text-align: center; }
 .mate p { font-size: 17px; margin: 4px 0 8px; }
 
 /* ---------- a channel ---------- */
-.chan-head { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+.chan-head { flex-shrink: 0; }
 .chan-head > i { font-size: 24px; font-weight: 500; color: var(--dim); }
-.chan-head h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.2; }
+.chan-head h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.4px; line-height: 1.2; }
 .chan-head .grow > span:not(.chip-tag) { display: block; font-size: 15px; color: var(--muted); }
-.chan-head .pill { gap: 7px; padding: 0 14px; font-size: 16px; }
-.chan-open { padding: 24px 0 20px; }
-.chan-open img { width: 148px; height: 148px; object-fit: contain; margin-left: -8px; }
-.chan-open h3 { font-size: 34px; font-weight: 700; letter-spacing: -1.2px; line-height: 1.1; margin-top: 8px; }
-.chan-open .btn { margin-top: 18px; }
+.people-pill { gap: 7px; padding: 0 14px; }
 
 .gate { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; padding: 24px 24px 60px; }
 .gate img { width: min(56vw, 230px); height: auto; }
@@ -119,14 +115,16 @@
 
 .chat { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; outline-offset: -3px; }
-.chat-in { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 20px 6px; }
-.chat-quiet { margin: auto; display: grid; justify-items: center; gap: 6px; padding: 24px 0; }
-.chat-quiet img { width: 150px; height: 150px; object-fit: contain; }
-.chat-quiet h3 { font-size: 26px; font-weight: 700; letter-spacing: -0.8px; }
+.chat-in { min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding: 0 16px 6px; }
+/* Where nothing was said yet, in a squad, at a ring or between two: one picture and two words. */
+.chan-open { margin: auto; display: grid; justify-items: center; gap: 6px; padding: 24px 0; text-align: center; }
+.chan-open img { width: 150px; height: 150px; object-fit: contain; }
+.chan-open h3 { font-size: 26px; font-weight: 700; letter-spacing: -0.8px; line-height: 1.15; }
+.chan-open p { max-width: 24em; font-size: 16px; color: var(--muted); }
+.chan-open .btn { margin-top: 12px; }
 /* Only when it takes longer than a moment. */
 .chat-wait { padding: 14px 0; animation: chat-wait 0.2s 0.35s both; }
 @keyframes chat-wait { from { opacity: 0; } }
-.room-chat .chat-in { padding: 0 14px 6px; }
 .room-chat .picker { left: 10px; right: 10px; width: auto; }
 .sheet .chat { height: min(72dvh, 640px); margin: 0 -20px calc(-1 * max(24px, env(safe-area-inset-bottom))); }
 @media (min-width: 700px) { .sheet .chat { margin: 0 -24px -28px; } }
@@ -322,8 +320,7 @@
   .shell.chatting .srv { height: 100dvh; }
   .srv.in:not(:has(.srv-side)) { height: auto; min-height: 100dvh; }
   .shell.chatting .srv.in { height: 100dvh; min-height: 0; padding-bottom: env(safe-area-inset-bottom); }
-  .srv.discover .srv-rail { display: none; }
-  .chan-head { padding: 0 12px 0 16px; min-height: 58px; gap: 8px; }
+  .chan-head { padding: 0 12px 0 16px; }
   .chan-head .back + i { margin-left: -4px; }
   .chat-in { padding: 0 14px 6px; }
   .msg { gap: 10px; -webkit-touch-callout: none; }
@@ -347,11 +344,5 @@
 @media (min-width: 900px) {
   .srv { height: 100dvh; }
   .srv-rail { border-right: 1px solid var(--line); }
-  .srv-side { flex: none; width: 268px; border-radius: 0; border-right: 1px solid var(--line); }
-  .chan { min-height: 40px; font-size: 16px; }
-  .srv.discover .srv-rail { position: sticky; top: 0; height: 100dvh; }
-}
-@media (min-width: 1240px) {
-  .srv-lobby { display: block; width: 260px; flex-shrink: 0; overflow-y: auto; background: var(--s3); border-left: 1px solid var(--line); padding-top: 4px; }
 }
 .spinner.big { width: 34px; height: 34px; border-width: 4px; }

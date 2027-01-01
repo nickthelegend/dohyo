@@ -189,8 +189,8 @@ function Bout({ match, error, retry, again, turn }: { match: Match | null; error
   const clock = stage === "ready" ? (count ? String(count) : "Ready") : `0:${String(left).padStart(2, "0")}`;
   const verdict = winner ? (won ? "You win" : `${rival.name} wins`) : "A draw";
   return (
-    <div className="screen practice-bout" data-stage={stage}>
-      {(stage === "pick" || end?.done) && <Bar back="/practice" title={end?.done ? verdict : undefined} />}
+    <div className="screen practice-bout" data-stage={stage} data-busy={stage !== "pick" && !end?.done ? "" : undefined}>
+      <Bar back="/practice" title={end?.done ? verdict : "Practice"} />
       <Ring
         ref={ring}
         a={pair.a}

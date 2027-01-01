@@ -10,7 +10,8 @@ import { Unlock } from "../chat/Chat";
 import { ErrorBox, KindTag, nameOf, useNames } from "../components/common";
 import { Hall } from "../components/hall";
 import { MLink } from "../components/motion";
-import { BackBtn, Avatar, CoinToken, SkeletonRows } from "../components/ui";
+import { Bar } from "../components/shell";
+import { Avatar, CoinToken, SkeletonRows } from "../components/ui";
 import { Board, useFrame, type Scale } from "../games/Board";
 import { useTrail } from "../games/feed";
 import { Goal, Left } from "../games/kit";
@@ -35,18 +36,14 @@ export default function PartyPage() {
   const r = p?.rounds.at(-1);
   return (
     <div className="screen game party">
-      <header className="bar">
-        <BackBtn to={back} />
-        <h1 className="bar-title lines-1">Closest</h1>
-        <span className="bar-end">
-          {p?.state === "on" && r && (
-            <span className="g-best">
-              Round <b className="num">{r.n}</b> of {p.of}
-            </span>
-          )}
-          <span className="chip-tag">Points only</span>
-        </span>
-      </header>
+      <Bar back={back} title="Closest">
+        {p?.state === "on" && r && (
+          <span className="g-best">
+            Round <b className="num">{r.n}</b> of {p.of}
+          </span>
+        )}
+        <span className="chip-tag">Points only</span>
+      </Bar>
       {p ? (
         p.state === "lobby" ? (
           <Lobby p={p} />

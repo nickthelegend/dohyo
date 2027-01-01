@@ -16,7 +16,8 @@ import { useStore } from "../lib/social";
 import { TournamentCard, Ways } from "../bout/Card";
 import { Goals } from "../bout/Goals";
 import { agon, pastFights, useRoyales } from "../lib/arena";
-import { ErrorBox, KindTag, Loading, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
+import { ErrorBox, KindTag, SignNote, TxLink, useNames, useVaults, nameOf } from "../components/common";
+import { Loading } from "../components/Loading";
 import { FightList, RoyaleRow } from "../components/clash-bits";
 import { CallPost } from "../components/CallCard";
 import { FollowButton, PeopleList, PersonMenu, canWrite } from "../components/person";
@@ -83,11 +84,11 @@ function Profile({ address, own, back }: { address: string; own: boolean; back?:
   const w = useWallet();
   const names = useNames();
   const now = useNow();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   const [panel, setPanel] = useState<Panel | null>(null);
   useEffect(() => {
-    if (own && hash === "#session") setPanel("session");
-  }, [own, hash]);
+    if (own && /^#(session|wallet|tx)$/.test(hash)) setPanel(hash.slice(1) as "session" | "wallet" | "tx");
+  }, [own, hash, key]);
   const dep = own ? w.activity.length : 0;
   const bal = usePoll(() => xlmBalance(address), [address, dep], 30_000);
   const room = usePoll(() => agon.rooms.balance(address), [address, dep], 30_000);

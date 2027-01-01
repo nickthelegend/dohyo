@@ -1,6 +1,6 @@
 /**
  * The app shell: the same five places everywhere. A flat black tab bar with the raised Play square on a phone,
- * a plain sidebar on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
+ * one narrow menu on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
 import type { ReactNode } from "react";
@@ -11,8 +11,9 @@ import { useWallet } from "../lib/wallet";
 import { Name } from "./name";
 import { BackBtn } from "./ui";
 import { useJoin } from "./join";
+import { ListSwitch } from "./frame";
 import { clashEnd, phaseOf, useClashes } from "../lib/arena";
-import { clock, useMedia, useNow } from "../lib/hooks";
+import { clock, useNow } from "../lib/hooks";
 import { Dot, Pill } from "./motion";
 import { GoalStar } from "../bout/GoalStar";
 
@@ -43,12 +44,11 @@ function useWaiting(): Partial<Record<string, number>> {
 const Badge = ({ n }: { n?: number }) => (n ? <span className="badge num">{n > 99 ? "99+" : n}</span> : null);
 
 /** Which tab a path belongs to (Play owns the arena and every game screen). */
-function tabOf(path: string) {
+export function tabOf(path: string) {
   if (/^\/(home|calls)/.test(path)) return "/home";
-  if (/^\/(chats|notices|search)/.test(path)) return "/chats";
+  if (/^\/(chats|notices|search|u)(\/|$)/.test(path)) return "/chats";
   if (path.startsWith("/play/squads") || path.startsWith("/squads")) return "/play/squads";
   if (path.startsWith("/me") || path.startsWith("/settings") || path.startsWith("/help")) return "/me";
-  if (path.startsWith("/u/")) return "";
   if (path.startsWith("/play") || path.startsWith("/clash") || path.startsWith("/quick") || path.startsWith("/royale") || path.startsWith("/rooms") || path.startsWith("/practice") || path.startsWith("/party") || path.startsWith("/leaderboard")) return "/play";
   return "";
 }
@@ -135,10 +135,11 @@ function Ticking({ me }: { me: string }) {
   );
 }
 
-/** The one row over every scene: where you are, the network, your balance. */
-export function Bar({ back, title, children }: { back?: string; title?: ReactNode; children?: ReactNode }) {
+/** The one row over every scene and every talk: where you are, the network, your balance. `lead` stands for the title. */
+export function Bar({ back, title, lead, children }: { back?: string; title?: ReactNode; lead?: ReactNode; children?: ReactNode }) {
   return (
-    <header className="bar">
+    <header className={`bar ${lead ? "chan-head" : ""}`}>
+      <ListSwitch />
       {back ? (
         <BackBtn to={back} />
       ) : (
@@ -146,6 +147,7 @@ export function Bar({ back, title, children }: { back?: string; title?: ReactNod
           <Wordmark height={26} />
         </span>
       )}
+      {lead}
       {title && <h1 className="bar-title lines-1">{title}</h1>}
       <span className="bar-end">
         {children}
@@ -161,13 +163,9 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const on = tabOf(pathname);
   const waiting = useWaiting();
-  // A squad and a chat bring their own columns once you have an account, and a small laptop has no room: the names go under the icons there.
-  const small = useMedia("(max-width: 1179px)");
-  const { address } = useWallet();
-  const rail = small || (!!address && /^\/(squads|chats)/.test(pathname));
   return (
-    <aside className={`sidebar ${rail ? "rail" : ""}`} aria-label="Sidebar">
-      <Wordmark height={rail ? 14 : 28} />
+    <aside className="sidebar" aria-label="Sidebar">
+      <Wordmark height={14} />
       <nav className="side-nav" aria-label="Main">
         {TABS.map((t) => (
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined}>

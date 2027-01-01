@@ -6,19 +6,11 @@ import { useKnownNames, want } from "../lib/names";
 import { agon } from "../lib/arena";
 import { SCRIPTED, houseName, noteSquad, scriptedKind } from "../lib/demo";
 import { learnHouse, useLearned, wantKind } from "../lib/register";
-import { Avatar, CoinToken, ErrorLine, SkeletonRows } from "./ui";
+import { Avatar, CoinToken, ErrorLine } from "./ui";
 import { useWallet } from "../lib/wallet";
 import { useOffer } from "../lib/prices";
 import { MoreCoins } from "./Desk";
 import { allSquads, type Squad } from "../lib/squad";
-
-export function Loading({ label }: { label: string }) {
-  return (
-    <div className="screen loading" role="status" aria-label={label}>
-      <SkeletonRows n={3} h={120} />
-    </div>
-  );
-}
 
 export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return <ErrorLine msg={error} onRetry={onRetry} />;

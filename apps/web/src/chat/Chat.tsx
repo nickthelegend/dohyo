@@ -257,7 +257,7 @@ export function Chat({ channel, label, people: given, opening, plus, closed, dm,
 
 /** Nobody has said anything here yet. */
 const Quiet = () => (
-  <div className="chat-quiet">
+  <div className="chan-open">
     <img {...pic("wave")} />
     <h3>Say hi</h3>
   </div>

@@ -4,11 +4,11 @@
  */
 .screen { position: relative; container-type: inline-size; min-height: 100vh; min-height: 100dvh; padding-bottom: 112px; }
 .wrap { padding: 0 var(--gutter); }
-.screen.loading { padding: 24px var(--gutter); }
+.screen.loading > .wrap { padding-top: 24px; }
 @media (min-width: 900px) {
   .screen { padding-bottom: 48px; }
   .wrap { padding: 0 28px; }
-  .screen.loading { padding: 28px; }
+  .screen.loading > .wrap { padding-top: 28px; }
 }
 
 /* ---------- the bar over a scene ---------- */
@@ -18,10 +18,7 @@
 .plain { font-size: 0.75em; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .bar-end { margin-left: auto; display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
 .net { font-size: 15px; font-weight: 600; color: var(--muted); height: 32px; padding: 0 12px; border-radius: 16px; background: rgba(0, 5, 7, 0.72); display: inline-flex; align-items: center; margin-right: -8px; }
-@media (min-width: 900px) {
-  .bar { padding: 0 28px; }
-  .bar-logo { display: none; }
-}
+@media (min-width: 900px) { .bar-logo { display: none; } }
 @media (max-width: 899px) {
   .bar-logo + .bar-title { display: none; }
   .bar-title { font-size: 19px; }
@@ -340,8 +337,6 @@
 .medals .d i { background: var(--down-btn); color: #fff; }
 .medals em { margin-left: auto; color: var(--brand-soft); font-weight: 600; }
 .room-nav { display: flex; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
-.room-chat { width: 380px; flex-shrink: 0; border-left: 1px solid var(--line); }
-.room-chat .chat { position: sticky; top: 0; height: calc(100dvh - 70px); }
 @container (max-width: 699px) {
   .pools button { min-width: 0; padding: 0 14px; border-radius: 16px; flex-direction: column; justify-content: center; gap: 2px; }
   .pools button b { font-size: 20px; }
@@ -525,7 +520,6 @@ a.os::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; heig
 .keys-pot > img { width: calc(var(--man) * 0.76); height: auto; margin-bottom: -26px; }
 .squad-money { position: relative; display: flex; align-items: center; justify-content: center; min-width: 128px; height: 50px; padding: 0 22px; border-radius: 25px; background: #2c2205; box-shadow: inset 0 0 0 2px var(--gold-ink); }
 .squad-money .money, .squad-money .money * { font-family: var(--display); font-size: 25px !important; font-weight: 700; line-height: 1; letter-spacing: -0.8px; color: var(--gold-ink); }
-.srv.in:has(.squad-money) .srv-side .srv-money { display: none; }
 .squad .dock .srv-acts { margin: 0; gap: 10px; }
 .squad .dock .srv-acts .btn.lg { padding: 0 28px; }
 .fill { display: grid; justify-items: start; gap: 16px; padding: 20px 0 28px; }

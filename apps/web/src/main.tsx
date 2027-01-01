@@ -14,6 +14,7 @@ import "./calls.css";
 import "./games.css";
 import "./people.css";
 import "./quick.css";
+import "./frame.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

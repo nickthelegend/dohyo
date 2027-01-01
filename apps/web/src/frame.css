@@ -1,0 +1,82 @@
+/*
+ * The frame on a desk, the same around every page: the menu, your squads, one list, the page, and who is beside it.
+ * Every top row is 68 px high with one hairline under it, and every list has the same rows.
+ */
+.list-switch { display: none; }
+
+@media (min-width: 900px) {
+  .sidebar, .shell > .srv-rail, .side, .beside { position: sticky; top: 0; height: 100vh; height: 100dvh; flex-shrink: 0; }
+  .sidebar { display: flex; flex-direction: column; width: 80px; padding: 0 6px; border-right: 1px solid var(--line); }
+  .sidebar > .wordmark { height: 68px; justify-content: center; margin-bottom: 4px; }
+  .side-nav { gap: 8px; }
+  .nav-item { flex-direction: column; justify-content: center; gap: 5px; height: 64px; padding: 0; font-size: 14px; }
+
+  .shell > .srv-rail { width: 68px; padding-top: 8px; }
+  .shell > .srv-rail .rail-item { width: 67px; }
+
+  .side { width: 240px; display: flex; flex-direction: column; background: var(--s3); border-right: 1px solid var(--line); }
+  .side[hidden], .side-page:empty, .side-page:not(:empty) + .side-own { display: none; }
+  .side-page, .side-own { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  .side-top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: 68px; flex-shrink: 0; padding: 0 18px; background: var(--s3); border-bottom: 1px solid var(--line); }
+  .side-top h2 { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.4px; }
+
+  .beside { width: 320px; display: flex; flex-direction: column; background: var(--s3); border-left: 1px solid var(--line); }
+  .beside-in { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; container-type: inline-size; }
+
+  /* The top row of the page: the switch for the list, the title, the network and the balance, always in these places. */
+  .bar, .chan-head { height: 68px; min-height: 0; padding: 0 28px 0 18px; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+  .bar > .back { display: none; }
+  .list-switch { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; flex-shrink: 0; color: var(--muted); transition: background 0.15s, color 0.15s; }
+  .list-switch:hover { background: var(--s2); color: var(--ink); }
+
+  /* ---------- a list ---------- */
+  .side .srv-chans, .side .chat-list { display: grid; gap: 2px; padding: 8px 8px 14px; }
+  .side .srv-chans + .chat-list, .side .srv-head + .srv-chans { padding-top: 0; }
+  .side :is(.srv-chans h2, .chat-list h3) { padding: 16px 10px 6px; font-size: 15px; line-height: 20px; font-weight: 600; letter-spacing: -0.1px; color: var(--muted); }
+  .side :is(.chan, .chat-row) { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 12px; font-size: 16px; color: var(--muted); transition: none; }
+  .side :is(.chan, .chat-row):hover { background: var(--s1); color: var(--ink); }
+  .side :is(.chan, .chat-row).on { background: var(--s2); color: var(--ink); }
+  .side :is(.chan, .chat-row) b { font-size: 16px; line-height: 20px; font-weight: 500; letter-spacing: -0.1px; color: inherit; }
+  .side :is(.chan, .chat-row):is(.on, .unread) b { font-weight: 600; color: var(--ink); }
+  /* Whatever stands first in a row takes the same place, so the words begin on one line. */
+  .side .chan > :first-child, .side .chat-row > :first-child { width: 32px; flex-shrink: 0; display: grid; place-items: center; }
+  .side .chan > img:first-child { height: 24px; }
+  .side .chat-row .grow > span, .chan-sub { font-size: 14px; line-height: 18px; }
+  .side .chat-row b { display: flex; align-items: center; gap: 6px; }
+  .side .chat-when { padding-top: 5px; gap: 3px; font-size: 13px; line-height: 16px; }
+  .side .chip-tag { height: 18px; padding: 0 5px; border-radius: 5px; font-size: 12px; }
+  .chan-sub { display: flex; align-items: center; gap: 5px; }
+  .chan-clock { font-size: 15px; font-weight: 600; color: var(--muted); }
+  .chan-clock.live { color: var(--ink); }
+
+  .field textarea { font-size: 16px; }
+
+  /* ---------- a squad in the list ---------- */
+  .side .srv-head { padding: 0 16px 14px; }
+  .side .srv-banner { height: 112px; }
+  .side .srv-id { padding-top: 52px; }
+  .side .srv-facts { margin-top: 6px; }
+  .side-top .srv-more { position: relative; right: auto; top: auto; margin-right: -12px; background: none; }
+  .side-top .srv-more:hover { background: var(--s2); }
+  .shell:has(.squad-money) .side .srv-money { display: none; }
+  .shell:has(.squad-money) .side .srv-facts:not(:has(.srv-on)) { display: none; }
+
+  /* Under the top row, as in a fight; the question stands over the smaller of the two. */
+  .practice-bout .bout-hud { padding-top: 78px; }
+  .practice-bout .bout-name { justify-items: start; padding: 82px 28px 0; font-size: 44px; }
+}
+/* No room beside the page: the list lies over it. */
+@media (min-width: 900px) and (max-width: 1087px) {
+  .side { position: fixed; left: 80px; z-index: 40; box-shadow: 24px 0 60px rgba(0, 0, 0, 0.6); }
+  .shell:has(> .srv-rail) > .side { left: 148px; }
+}
+/* A tablet has the tab bar too: a fight's buttons stand above it. */
+@media (min-width: 700px) and (max-width: 899px) { .clash-main { height: calc(100dvh - 68px - max(env(safe-area-inset-bottom), 0px)); } }
+@media (max-width: 899px) {
+  /* A talk fills a phone: its top row keeps to the one you talk with. */
+  .chan-head { height: 58px; border-bottom: 1px solid var(--line); }
+  .chan-head .net, .chan-head .net ~ .pill { display: none; }
+  .loading > .bar { display: none; }
+  /* While the bout runs a phone has no row to spare. */
+  .practice-bout[data-busy] > .bar { display: none; }
+}

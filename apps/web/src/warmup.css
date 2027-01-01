@@ -40,6 +40,13 @@
   .room-main .warmup + .desk.one { height: clamp(420px, calc(100dvh - var(--ring, 262px) - 92px), 640px); }
   .room-main .desk-ask { font-size: 24px; line-height: 30px; }
 }
+/* Between two columns the ring is narrow: the tags leave the two on it in sight. */
+@container (min-width: 860px) and (max-width: 1000px) {
+  .wu-tag:not(.team) { gap: 8px; padding: 0 12px 0 10px; border-radius: 16px; }
+  .wu-tag:not(.team) .num { min-width: 68px; font-size: 19px; letter-spacing: -0.6px; }
+  .wu-tag.a { left: 18px; }
+  .wu-tag.b { right: 18px; }
+}
 .wu-tag.team { padding: 0 24px; }
 .wu-tag.team b { font-size: 25px; line-height: 28px; letter-spacing: -0.9px; }
 /* A small laptop: a lower ring, so the last button still stands on the first screen. */
