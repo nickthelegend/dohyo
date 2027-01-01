@@ -10,7 +10,7 @@ try {
   const page = await browser.newPage();
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  for (const path of ["clash/abc", "rooms/-1", "squads/abc/vault", "royale/1e4", "calls/1.5", "party/0", `quick/${TESTNET.readAccount}/abc`]) {
+  for (const path of ["clash/abc", "rooms/-1", "squads/abc/vault", "royale/1e4", "calls/1.5", "party/0", `live/${TESTNET.readAccount}/abc`, `quick/${TESTNET.readAccount}/abc`]) {
     await page.goto(`${web}/${path}`);
     await page.getByRole("heading", { name: "Wrong tunnel" }).waitFor();
   }

@@ -1,6 +1,6 @@
 /**
  * The name a new player picks, from the sheet to everybody else's screen, with real passkeys on testnet: it goes along
- * with the signature for the first quick bout, and nobody opens the chat. Two players meet, a stranger without an
+ * with the signature for the first Live bout, and nobody opens the chat. Two players meet, a stranger without an
  * account looks on, and then one of them asks for a name that the other one has by now. Needs a page (DOHYO_WEB) and a
  * server (DOHYO_SERVER) that has never heard of the two.
  *   tsx e2e/named.ts <folder for pictures> [--keep=<file>]
@@ -9,11 +9,10 @@ import { chromium, type Page } from "@playwright/test";
 import { TransactionBuilder, xdr, type Transaction } from "@stellar/stellar-sdk";
 import { Agon, TESTNET, hostCall, isNamed, namedBy, server, statusOf } from "../packages/sdk/dist/index.js";
 import { noteScriptAccount } from "../scripts/lib.ts";
-import { clearCorner } from "./quick-parts.ts";
+import { PHONE, clearCorner, stage } from "./live-parts.ts";
 import { DESK, WEB, out, player, say, type Player } from "./players.ts";
 import { freeName } from "./names.ts";
 
-const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const agon = new Agon();
 let bad = 0;
 const check = (ok: boolean, what: string) => {
@@ -35,9 +34,8 @@ const sent = (p: Page) => p.waitForRequest((r) => r.url().endsWith("/relay") && 
 async function picks(p: Player, name: string) {
   // As the sheet leaves it: these accounts were made earlier, and this server hasn't heard of them.
   await p.page.evaluate(`localStorage.setItem("agon:name:${p.address}", ${JSON.stringify(name)})`);
-  await p.page.goto(`${WEB}/play/quick`);
+  await p.page.goto(`${WEB}/play/live`);
 }
-const stage = (p: Page, ...is: string[]) => p.locator(is.map((x) => `.stage.quick.is-${x}`).join(", ")).first();
 
 const chrome = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
 let failed: unknown;
@@ -64,7 +62,7 @@ try {
   await a.page.getByRole("button", { name: /Challenge a friend/ }).click();
   const { named } = await body;
   check(isNamed(named) && named.name === haru, `the call to the relay carries "${haru}"`);
-  await a.page.waitForURL(/\/quick\/C[A-Z2-7]{55}\/\d+/, { timeout: 90_000 });
+  await a.page.waitForURL(/\/live\/C[A-Z2-7]{55}\/\d+/, { timeout: 90_000 });
   check(a.approvals() - prompts === 1, `one passkey prompt opened the bout and gave the name (${a.approvals() - prompts})`);
   const path = new URL(a.page.url()).pathname;
   const n = Number(path.split("/")[3]);
@@ -84,8 +82,8 @@ try {
   await b.page.reload();
   await stage(b.page, "open").waitFor({ timeout: 40_000 });
   await b.page.getByRole("button", { name: /Fight for 1 XLM/ }).click({ timeout: 40_000 });
-  await stage(a.page, "drawing", "draw").waitFor({ timeout: 90_000 });
-  await shows(a.page, "the opener, while the light runs,", [emi], "2-opener-phone", 25_000);
+  await stage(a.page, "ready", "live").waitFor({ timeout: 90_000 });
+  await shows(a.page, "the opener, before the race,", [emi], "2-opener-phone", 25_000);
   await shows(guest, "a stranger without an account", [haru, emi], "3-stranger-desk", 25_000);
   for (const p of pages) await stage(p, "won", "even").waitFor({ timeout: 120_000 });
   await a.page.waitForTimeout(3_600);
@@ -95,10 +93,10 @@ try {
     await p.getByRole("button", { name: "Details" }).first().click();
     await p.waitForTimeout(900);
     await shows(p, `${who}, under Details,`, [haru, emi], `6-details-${size}`);
-    await p.goto(`${WEB}/play/quick`);
-    await p.getByText("Last quick bouts").first().waitFor({ timeout: 30_000 });
+    await p.goto(`${WEB}/play/live`);
+    await p.getByText("Last bouts").first().waitFor({ timeout: 30_000 });
     await p.waitForTimeout(1_500);
-    const last = (await main(p)).split("Last quick bouts")[1]!.split(" XLM pot")[0]!;
+    const last = (await main(p)).split("Last bouts")[1]!.split(" XLM pot")[0]!;
     check(last.includes(haru) && last.includes(emi) && !ADDRESS.test(last), `${who}, on the list of the last bouts, reads "${last.trim()}"`);
     await p.screenshot({ path: `${out}/7-list-${size}.png` });
   }
@@ -111,7 +109,7 @@ try {
   await picks(third, haru);
   await third.page.getByRole("button", { name: "1 XLM each", exact: true }).click();
   await third.page.getByRole("button", { name: /Challenge a friend/ }).click();
-  await third.page.waitForURL(/\/quick\/C[A-Z2-7]{55}\/\d+/, { timeout: 90_000 });
+  await third.page.waitForURL(/\/live\/C[A-Z2-7]{55}\/\d+/, { timeout: 90_000 });
   await third.page.locator(".toast", { hasText: "That name is taken." }).waitFor({ timeout: 15_000 }).then(() => check(true, `"${haru}" is taken, and the page says so once the stake is in`), () => check(false, "nobody said that the name is taken"));
   await third.page.screenshot({ path: `${out}/8-taken-phone.png` });
   const kept = await third.page.evaluate(`localStorage.getItem("agon:name:${third.address}")`);
@@ -122,7 +120,7 @@ try {
   check(!(await main(guest)).includes(haru), "a stranger doesn't read it there either");
   await third.page.getByRole("button", { name: "Take it back" }).click();
   await third.page.locator(".off").waitFor({ timeout: 90_000 });
-  const b1 = await agon.quick.get(a.address, n);
+  const b1 = await agon.live.get(a.address, n);
   say("all", `bout ${n}: ${statusOf(b1.status)}`);
 } catch (e) {
   failed = e;

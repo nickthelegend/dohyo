@@ -12,7 +12,7 @@
  */
 import { chromium, type Browser, type Page } from "@playwright/test";
 import { readFileSync, readdirSync } from "node:fs";
-import { Agon, closesAt, hasQuick, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
+import { Agon, closesAt, hasLive, moves, statusOf, type Still } from "../packages/sdk/src/index.ts";
 import { WEB, kept, open, out, player, say } from "./players.ts";
 import { shut } from "./shut.ts";
 
@@ -174,11 +174,11 @@ async function visitor(b: Browser) {
       await page.goto(`${WEB}/rooms/${gold.id}`);
       await check(page, name, `Room ${gold.market.symbol}`, { least: 240 });
     }
-    if (hasQuick()) {
-      await page.goto(`${WEB}/play/quick`);
-      await check(page, name, "Quick, your coin", { least: 240, picker: false });
+    if (hasLive()) {
+      await page.goto(`${WEB}/play/live`);
+      await check(page, name, "Live, your coin", { least: 240, picker: false });
       await page.getByRole("button", { name: "ETH", exact: true }).click();
-      await check(page, name, "Quick, ETH", { least: 240, picker: false });
+      await check(page, name, "Live, ETH", { least: 240, picker: false });
     }
     await page.goto(`${WEB}/play/royale`);
     await page.getByRole("button", { name: "More", exact: true }).first().click();

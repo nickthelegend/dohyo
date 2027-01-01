@@ -1,4 +1,4 @@
-/** What both tests of the quick bout need. */
+/** What the browser tests of the Live bout share. */
 import type { Page } from "@playwright/test";
 import { Agon, statusOf } from "../packages/sdk/dist/index.js";
 import { WEB, say } from "./players.ts";
@@ -12,7 +12,7 @@ export async function together(page: Page): Promise<{ ok: boolean; says: string 
   await page.evaluate("scrollTo(0, 0)");
   await page.waitForTimeout(300);
   const got = (await page.evaluate(`(() => {
-    const parts = { coins: ".desk .cchips", price: ".desk .px > b", chart: ".desk [data-chart]", stake: ".desk-go .seg", button: ".desk-go .btn.lg", odds: ".quick-odds" };
+    const parts = { coins: ".desk .cchips", price: ".desk .px > b", chart: ".desk [data-chart]", stake: ".desk-go .seg", button: ".desk-go .btn.lg" };
     return Object.entries(parts).map(([name, at]) => {
       const e = document.querySelector(at);
       if (!e) return { name, no: "missing" };
@@ -27,14 +27,19 @@ export async function together(page: Page): Promise<{ ok: boolean; says: string 
   return { ok: got.every((g) => !g.no) && tall >= 200, says: got.map((g) => `${g.name} ${g.no || `${g.from}-${g.to}`}`).join(", ") };
 }
 
-/** An earlier run that stopped in the middle can leave a quick bout open, or matched and not finished. This ends it, as its player would. */
+/** An earlier run that stopped in the middle can leave a bout open, or matched and not finished. This ends it, as its player would. */
 export async function clearCorner(page: Page, address: string) {
-  for (const b of await agon.quick.boutsOf(address)) {
+  for (const b of await agon.live.boutsOf(address)) {
     const st = statusOf(b.status);
     if (st !== "Open" && st !== "Matched") continue;
-    await page.goto(`${WEB}/quick/${b.a}/${b.n}`);
+    await page.goto(`${WEB}/live/${b.a}/${b.n}`);
     if (st === "Open") await page.getByRole("button", { name: "Take it back" }).click({ timeout: 40_000 });
-    await page.locator(".stage.quick.is-won, .stage.quick.is-even, .off").first().waitFor({ timeout: 120_000 });
+    await page.locator(".stage.duo.is-won, .stage.duo.is-even, .off").first().waitFor({ timeout: 120_000 });
     say("all", `bout ${b.n} of an earlier run was still ${st.toLowerCase()}, and is over now`);
   }
 }
+
+/** The ring in one of these states: open, picked, ready, live, paying, won or even. */
+export const stage = (page: Page, ...is: string[]) => page.locator(is.map((x) => `.stage.duo.is-${x}`).join(", ")).first();
+export const coinButton = (page: Page, c: string) => page.getByRole("group", { name: /coin$/i }).getByRole("button", { name: c, exact: true });
+export const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };

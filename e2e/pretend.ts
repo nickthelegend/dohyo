@@ -1,7 +1,7 @@
 /**
- * Shows the page a quick bout in a state that testnet can't be made to give at will: a price that is late, a number that
- * never came, a dead heat, a wallet that is nearly empty. It takes testnet's real answer and changes single fields of
- * it, in the browser of the test only. Nothing is sent. What the contract does in these cases is tested in contracts/quick.
+ * Shows the page a Live bout in a state that testnet can't be made to give at will: a price that is late, a dead heat,
+ * stakes that went back, a wallet that is nearly empty. It takes testnet's real answer and changes single fields of
+ * it, in the browser of the test only. Nothing is sent. What the contract does in these cases is tested in contracts/live.
  */
 import type { Page } from "@playwright/test";
 import { Address, TransactionBuilder, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
@@ -31,8 +31,8 @@ export async function pretend(page: Page, p: Pretence) {
   await page.route(`${TESTNET.rpcUrl}**`, async (route) => {
     const ask = route.request().postDataJSON() as { method?: string; params?: { transaction?: string } } | null;
     const call = ask?.method === "simulateTransaction" && ask.params?.transaction ? called(ask.params.transaction) : "";
-    const changes = call === "quick get" ? p.bout?.() : null;
-    const code = call === "quick finish" ? p.finish?.() : null;
+    const changes = call === "live get" ? p.bout?.() : null;
+    const code = call === "live finish" ? p.finish?.() : null;
     const holds = call === "xlm balance" ? p.balance?.() : null;
     if (changes == null && code == null && holds == null) return route.continue();
     const r = await route.fetch();
@@ -52,7 +52,7 @@ function called(tx: string): string {
   if (op?.type !== "invokeHostFunction" || op.func.type !== "hostFunctionTypeInvokeContract") return "";
   const { contractAddress, functionName } = op.func.invokeContract;
   const at = Address.fromScAddress(contractAddress).toString();
-  return `${at === DEPLOYMENT.quick ? "quick" : at === TESTNET.xlm ? "xlm" : at} ${String(functionName)}`;
+  return `${at === DEPLOYMENT.live ? "live" : at === TESTNET.xlm ? "xlm" : at} ${String(functionName)}`;
 }
 function change(answer: string, changes: Changes): string {
   const v = ScVal.fromXDR(answer, "base64");
