@@ -5,9 +5,11 @@ export function Tips() {
   const [at, setAt] = useState<{ x: number; y: number; text: string } | null>(null);
   useEffect(() => {
     const show = (e: Event) => {
-      const el = (e.target as Element | null)?.closest?.<HTMLElement>("[data-tip]");
-      // A finger has no hover, and a click with the mouse isn't keyboard focus.
-      if (!el?.dataset.tip || (e.type === "focusin" && !el.matches(":focus-visible")) || (e instanceof PointerEvent && e.pointerType === "touch")) return setAt(null);
+      // What the Tab key chose keeps its name while the page moves under a pointer that lies still. A click isn't the Tab key.
+      const chosen = document.activeElement?.closest<HTMLElement>("[data-tip]:focus-visible");
+      const el = e.type === "focusin" ? chosen : ((e.target as Element | null)?.closest?.<HTMLElement>("[data-tip]") ?? chosen);
+      // A finger has no hover.
+      if (!el?.dataset.tip || (e instanceof PointerEvent && e.pointerType === "touch")) return setAt(null);
       const r = el.getBoundingClientRect();
       setAt({ x: r.right + 8, y: r.top + r.height / 2, text: el.dataset.tip });
     };
