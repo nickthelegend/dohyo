@@ -34,6 +34,12 @@ export const QUICK_ERRORS: Record<number, string> = {
   7: "SameCoin", 8: "NotMatched", 9: "AlreadyOver", 10: "NumberPending", 11: "PricePending",
 };
 
+export const LIVE_ERRORS: Record<number, string> = {
+  1: "NoSuchBout", 2: "StakeTooSmall", 3: "UnknownCoin", 4: "AlreadyOpen", 5: "BoutTaken", 6: "CannotFightYourself",
+  7: "SameCoin", 8: "NotMatched", 9: "AlreadyOver", 10: "StillRacing", 11: "WrongTime", 12: "WrongReporter",
+  13: "MissingReports", 14: "MissingPrices", 15: "BoutTooLate", 16: "CallOffTooEarly", 17: "BadReporters",
+};
+
 /** Plain-language text for the errors a player can hit. */
 export const FRIENDLY: Record<string, string> = {
   LateJoin: "This fight already started: joins close at the start boundary.",
@@ -41,10 +47,14 @@ export const FRIENDLY: Record<string, string> = {
   TooEarly: "Not yet: the oracle round this needs has not closed.",
   OraclePending: "Reflector has not published that boundary price yet. Try again in a minute.",
   AlreadySettled: "Already settled.",
-  AlreadyOpen: "You have a quick bout open already. Take it back first, or wait for your rival.",
+  AlreadyOpen: "You have a bout open already. Take it back first, or wait for your rival.",
   BoutTaken: "Somebody was faster, or the bout was taken back.",
   SameCoin: "Your rival has that coin. Pick another one.",
   PricePending: "One price is late. It's asked again, and after an hour both stakes go back.",
+  StillRacing: "The 60 seconds aren't over yet.",
+  MissingReports: "One price is late. It's asked again, and after an hour both stakes go back.",
+  MissingPrices: "One price is late. It's asked again, and after an hour both stakes go back.",
+  BoutTooLate: "Nobody finished this for an hour. Both stakes go back.",
   NumberPending: "The random number isn't out yet. It takes about ten seconds.",
   SameSide: "You can't take the same side as your opponent.",
   InsufficientBalance: "Not enough XLM in your room wallet. Deposit first.",

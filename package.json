@@ -36,6 +36,8 @@
     "quick-edge": "tsx scripts/quick-edge.ts",
     "deploy:quick": "tsx scripts/deploy-quick.ts",
     "drill:quick": "tsx scripts/quick-drill.ts",
+    "reporter:keys": "tsx scripts/reporter-keys.ts",
+    "deploy:live": "tsx scripts/deploy-live.ts",
     "write:deployment": "tsx scripts/write-deployment.ts",
     "switch:contracts": "tsx scripts/switch-contracts.ts",
     "rehearse:deploy": "DOHYO_DEPLOYMENT=rehearsal tsx scripts/deploy-rehearsal.ts",

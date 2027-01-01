@@ -40,8 +40,8 @@ export async function submit(kp: Keypair, op: xdr.Operation, label: string): Pro
   return { hash, ledger: got.ledger, returnValue: got.returnValue };
 }
 
-/** A built contract, wherever Cargo was told to put it. The quick bout was written after the game got its new name. */
-export const wasmFile = (name: string) => `${process.env.CARGO_TARGET_DIR ?? fileURLToPath(new URL("../contracts/target", import.meta.url))}/wasm32v1-none/release/${name === "quick" ? "dohyo" : "agon"}_${name}.wasm`;
+/** A built contract, wherever Cargo was told to put it. The last two were written after the game got its new name. */
+export const wasmFile = (name: string) => `${process.env.CARGO_TARGET_DIR ?? fileURLToPath(new URL("../contracts/target", import.meta.url))}/wasm32v1-none/release/${["quick", "live"].includes(name) ? "dohyo" : "agon"}_${name}.wasm`;
 
 
 export function readDeployments(): Record<string, unknown> {

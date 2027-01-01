@@ -130,5 +130,30 @@
       "ATOM",
       "UNI"
     ]
+  },
+  "live": {
+    "contract": "CA2RVBJFW5JMJCYPMZZXN5JMQBITDAXJ2VEBJS56XGPY7OJBPCQUY3OC",
+    "wasmHash": "a51005e5ad67dde0d42d4967b603c05845392ab44483c8058c3db6bc5857f6b2",
+    "uploadTx": "e18e37b8d86ae03c3564da8c74d5d04a7f32db83b334f03c903f661c107a846c",
+    "deployTx": "2d51e536726f95014347411a405d9c2f9067cf8055804ccfbe59395ced098a9b",
+    "deployLedger": 6559842,
+    "deployedAt": "2027-01-01T17:01:14.143Z",
+    "coins": [
+      "BTC",
+      "ETH",
+      "XLM",
+      "SOL",
+      "XRP",
+      "ADA",
+      "AVAX",
+      "DOT",
+      "LINK",
+      "UNI"
+    ],
+    "reporters": {
+      "KRAKEN": "16652e1a7e279367172b9b80b4f6d0195d38b9a5560b98219676edacc8333ac4",
+      "OKX": "cd51b3fd5782ee09a3d3a96f89faeaca2a6d433b40b9e5369d97bb690867eec1",
+      "GATE": "944e3d9a604798ceef49f4370a307804c54901e173f62fb73d7a1147592a9d72"
+    }
   }
 }

@@ -1,7 +1,7 @@
 /**
  * Pay testnet storage rent for Dohyo's contracts from outside, without redeploying.
  *
- * Every write tops the contract's instance and code back up to 30 days (clash, rooms, royale, quick) or 60 (season,
+ * Every write tops the contract's instance and code back up to 30 days (clash, rooms, royale, quick, live) or 60 (season,
  * squads), so the first write after a few quiet days pays for all of them at once. When testnet rent spikes, that can
  * pass the 429 XLM a normal transaction can pay, and the write fails. This moves the expiry so far out that no write has to
  * top anything up before `--until`, or as far as the network allows (180 days), in steps that each stay under 400 XLM.
@@ -43,7 +43,7 @@ const only = arg("--only")?.split(",");
 const until = new Date(arg("--until") ?? "2027-05-20T18:00:00Z");
 if (Number.isNaN(until.getTime())) throw new Error("--until needs a date, like 2027-05-20T18:00Z");
 
-const d = readDeployments() as { deployer: string; beacon: string; squads: { contract: string }; quick?: { contract: string }; sets: Record<string, Record<"clash" | "rooms" | "royale" | "season", { contract: string }>> };
+const d = readDeployments() as { deployer: string; beacon: string; squads: { contract: string }; quick?: { contract: string }; live?: { contract: string }; sets: Record<string, Record<"clash" | "rooms" | "royale" | "season", { contract: string }>> };
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const day = (t: Date) => t.toISOString().slice(0, 16).replace("T", " ");
 const at = (ledger: number, now: number) => new Date(Date.now() + (ledger - now) * 5000);
@@ -84,6 +84,7 @@ const all: Target[] = [
   }),
   { name: "squads", id: squads, keep: 60, calls: [] },
   ...(d.quick ? [{ name: "quick bout", id: d.quick.contract, keep: 30, calls: [xlmOf(d.quick.contract)] } satisfies Target] : []),
+  ...(d.live ? [{ name: "live bout", id: d.live.contract, keep: 30, calls: [xlmOf(d.live.contract)] } satisfies Target] : []),
   { name: "passkey verifier", id: TESTNET.oz.webauthnVerifier, calls: [] },
   { name: "plain verifier", id: TESTNET.oz.ed25519Verifier, calls: [] },
   { name: "threshold policy", id: TESTNET.oz.thresholdPolicy, calls: [] },
