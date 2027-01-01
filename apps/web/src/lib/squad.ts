@@ -275,7 +275,23 @@ export function propose(squad: Squad, tx: Tx<unknown>): Promise<Proposal> {
 
 /** Adds this member's passkey signature to a proposal. The server checks it, and relays at the threshold. */
 export async function cosign(squad: Squad, pr: Proposal, me: SquadMember): Promise<Proposal> {
-  return signVote(squad, pr, passkeySigner(me));
+  const now = await latest(squad, pr);
+  // Sent, or signed by this member on another screen: there is nothing to sign, and the page shows what the vote is now.
+  return now.status === "submitted" || now.signers.includes(me.address) ? now : signVote(squad, now, passkeySigner(me));
+}
+
+const entryOf = (v: Proposal) => xdr.SorobanAuthorizationEntry.fromXDR(v.auth, "base64");
+/**
+ * The vote as the server has it now. A page asks every few seconds, so another member may have signed since, and a press
+ * has to count all the same. What a key signs covers everything but the other signatures: while that is the same, this is
+ * the vote the member was shown.
+ */
+async function latest(squad: Squad, pr: Proposal): Promise<Proposal> {
+  const now = timely(await api.get<Proposal>(`/squads/${squad.id}/proposals/${pr.id}`), Date.now() / 1000);
+  if (now.status === "failed") throw Error("Vote closed. Propose it again.");
+  const signs = (v: Proposal) => hex(accountDigest(entryOf(v), v.expiration, v.contextRuleIds));
+  if (now.func !== pr.func || signs(now) !== signs(pr)) throw Error("The vote changed. Reload the page.");
+  return now;
 }
 
 export function voteWords(v: { summary: string; deadline?: number }) {
@@ -294,10 +310,12 @@ export const needsSecond = (s: Squad, pr: Pick<Proposal, "status" | "signers">, 
   !!s.secondKey && s.founder === who && pr.status === "collecting" && pr.signers.length === 1 && pr.signers[0] === who;
 
 /** A separate, explicit tap. Verify the founder signed this exact entry before using the stored key. */
-export async function cosignSecond(s: Squad, pr: Proposal, who: string): Promise<Proposal> {
+export async function cosignSecond(s: Squad, shown: Proposal, who: string): Promise<Proposal> {
+  const pr = await latest(s, shown);
+  if (pr.status === "submitted") return pr;
   const founder = s.members.find((m) => m.address === who && m.credentialId);
   if (!founder || !needsSecond(s, pr, who) || !canFightAs(s) || pr.squad !== s.id) throw new Error("Sign with your passkey first.");
-  const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
+  const entry = entryOf(pr);
   const c = entry.credentials;
   const parts = c.type === "sorobanCredentialsAddress" ? c.address : c.type === "sorobanCredentialsAddressV2" ? c.addressV2 : null;
   const signer = signerToScVal(passkeySigner(founder).signer);
@@ -311,12 +329,7 @@ export async function cosignSecond(s: Squad, pr: Proposal, who: string): Promise
 }
 
 async function signVote(squad: Squad, pr: Proposal, signer: AuthDigestSigner): Promise<Proposal> {
-  // Recheck after any chat unlock and immediately before either key signs.
-  const current = await api.get<Proposal>(`/squads/${squad.id}/proposals/${pr.id}`);
-  if (timely(current, Date.now() / 1000).status !== "collecting") throw Error("Vote closed");
-  if (current.auth !== pr.auth) throw Error("The vote changed. Check signatures again.");
-  const entry = xdr.SorobanAuthorizationEntry.fromXDR(pr.auth, "base64");
-  const signed = await signAuthEntryWithSigners(entry, [signer], {
+  const signed = await signAuthEntryWithSigners(entryOf(pr), [signer], {
     networkPassphrase: TESTNET.passphrase,
     authDigestScheme: SCHEME,
     contextRuleIds: pr.contextRuleIds,

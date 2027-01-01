@@ -553,11 +553,11 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
       const done = await talk(me!.address, () => second ? cosignSecond(s, pr, me!.address) : cosign(s, pr, me!));
       if (done.status === "failed") setErr(done.error ?? "The relay rejected the transaction.");
       if (done.status === "submitted") onSent();
-      reload();
     } catch (e) {
       setErr((e as Error).message);
     } finally {
       setBusy(null);
+      reload();
     }
   };
   if (error) return <div className="wrap"><ErrorBox error={error} onRetry={reload} /></div>;
@@ -583,12 +583,12 @@ function Vote({ s, list, error, reload, onSent }: { s: Squad; list: Proposal[]; 
           </span>
           {pr.status === "submitted" ? <span className="chip-tag up">sent</span> : pr.status === "failed" ? <span className="chip-tag down">{pr.error === "Vote expired" ? pr.error : "failed"}</span> : <span className="chip-tag num">{pr.signers.length}/2 signed</span>}
           {needsSecond(s, pr, w.address) && canFightAs(s) && storedSecond(s.id, s.secondKey!) && (
-            <button className="btn" disabled={!!busy} onClick={() => void actions.run(() => sign(pr, true))}>
+            <button className="btn" disabled={!!busy || !!w.busy} onClick={() => void actions.run(() => sign(pr, true))}>
               {busy === pr.id ? <span className="spinner" /> : null} Sign with second key
             </button>
           )}
           {pr.status === "collecting" && canFightAs(s) && me && !pr.signers.includes(me.address) && (
-            <button className="btn" disabled={!!busy} onClick={() => void actions.run(() => sign(pr))}>
+            <button className="btn" disabled={!!busy || !!w.busy} onClick={() => void actions.run(() => sign(pr))}>
               {busy === pr.id ? <span className="spinner" /> : null} Sign with my passkey
             </button>
           )}
