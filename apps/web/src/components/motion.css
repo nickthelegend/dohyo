@@ -3,7 +3,7 @@
 .seg.has-pill button[aria-pressed="true"] { background: transparent; }
 .seg.has-pill .m-pill { background: var(--ink); border-radius: 12px; }
 .sidebar .nav-item.on { background: transparent; }
-.sidebar .m-pill { background: var(--s2); border-radius: 12px; }
+.sidebar .m-pill { background: var(--s2); border-radius: 17px; }
 .m-pill { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 /* The tab bar's live dot becomes a real element so it can glide between tabs. */
 .tabbar .tab.on::after { content: none; }

@@ -41,8 +41,6 @@
 .goal-star .goal-mark { position: absolute; right: 5px; top: 4px; width: 17px; height: 17px; fill: #fff; stroke: #fff; animation: mark-in 0.45s var(--ease) both; }
 .goal-star .goal-back { fill: var(--bg); stroke: var(--bg); }
 .goal-star .throw-salt { left: calc(100% - 14px); top: 14px; }
-.nav-item .goal-mark { right: 12px; top: 6px; width: 16px; height: 16px; }
-.nav-item .throw-salt { left: calc(100% - 12px); top: 14px; }
 
 @media (min-width: 700px) {
   .goals ul { gap: 12px; }

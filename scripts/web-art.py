@@ -26,10 +26,12 @@ SCENES = {"royale-floor": 1536, "royale-floor-tall": 1536, "ring-night": 1536, "
 KAJI = ["ready", "win", "lost", "sit", "waving", "thinking", "waiting", "searching", "cheering", "shrugging", "asleep", "sad", "storm", "refund", "setup", "rankup"]
 LARGE = {"searching", "cheering", "refund"}
 # Things on a clear ground, and the files they become: those keep the names and sizes of the first set, so a new drawing
-# changes nothing else. The largest place shows one 150 px wide, a tab 34.
+# changes nothing else. The largest place shows one 150 px wide, a tab 42.
 OBJECTS = {
     "hands": [("tile-clash", 640)],
-    "belts": [("tile-squads", 640), ("tab-squads", 160)],
+    "belts": [("tile-squads", 640)],
+    "three": [("tab-squads", 160)],
+    "bubbles": [("tab-chats", 160)],
     "ring": [("tab-play", 160), ("tab-rooms", 160)],
     "fan": [("scroll-quill", 640)],
     "house": [("tab-home", 160), ("crest", 640)],
@@ -55,6 +57,8 @@ OBJECTS = {
 }
 # Cut to its edges instead of a square: a stand on the floor of a royale, placed by its own outline.
 EDGES = {"block": 480}
+# The ring once more with a white band: on a phone it stands on the cyan Play button, where a cyan band is a hole.
+WHITE = {"ring": "tab-play-white"}
 MOST = 400_000
 
 
@@ -79,6 +83,21 @@ def thing(name):
             square.save(OUT / file, optimize=True)
         else:
             write(square, file)
+            if name in WHITE and file == "tab-play":
+                write(white(square), WHITE[name])
+
+
+def white(im):
+    """Cyan becomes rice white, as light as it was, so the ink around it stays smooth."""
+    im = im.copy()
+    at = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = at[x, y]
+            if b > r * 1.25 and g > r * 1.25:
+                k = min(1, max(g, b) / 240)
+                at[x, y] = (round(242 * k), round(238 * k), round(226 * k), a)
+    return im
 
 
 def edges(name):

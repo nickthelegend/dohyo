@@ -1,6 +1,7 @@
 /**
  * The app shell: the same five places everywhere. A flat black tab bar with the raised Play square on a phone,
- * one narrow menu on a desk. Every screen draws its own scene up to the edges and lays one `Bar` over it.
+ * one narrow menu on a desk. Both are pictures only; on a desk the name comes beside the pointer. Every screen draws its
+ * own scene up to the edges and lays one `Bar` over it.
  */
 import { ART } from "../art";
 import type { ReactNode } from "react";
@@ -18,19 +19,15 @@ import { Dot, Pill } from "./motion";
 import { GoalStar } from "../bout/GoalStar";
 
 const TABS = [
-  { to: "/home", label: "Home", d: "M4 11.2 12 4.6l8 6.6M6.2 9.6v9.6h11.6V9.6M10 19.2v-5h4v5" },
-  { to: "/play/squads", label: "Squads", d: "M9.2 11.4a3.3 3.3 0 1 0 0-6.6 3.3 3.3 0 0 0 0 6.6ZM3.4 19.2c0-3.2 2.5-5.2 5.8-5.2s5.8 2 5.8 5.2M15.6 5a3.3 3.3 0 0 1 0 6.2M17.4 14.3c2 .7 3.2 2.4 3.2 4.9" },
-  { to: "/play", label: "Play", d: "M8 7.4h8a5 5 0 0 1 0 10c-1.4 0-2-1.6-3.2-1.6h-1.6C10 15.8 9.4 17.4 8 17.4a5 5 0 0 1 0-10ZM8.2 10.7v3.2M6.6 12.3h3.2M15.6 10.9h.01M17 13.3h.01" },
-  { to: "/chats", label: "Chats", d: "M6.5 4.8h11A2.5 2.5 0 0 1 20 7.3v6.4a2.5 2.5 0 0 1-2.5 2.5h-5.3L7.8 19.8v-3.6H6.5A2.5 2.5 0 0 1 4 13.7V7.3a2.5 2.5 0 0 1 2.5-2.5Z" },
-  { to: "/me", label: "You", d: "M12 11.8a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4ZM4.8 19.6c.5-3.5 3.4-5.4 7.2-5.4s6.7 1.9 7.2 5.4" },
+  { to: "/home", label: "Home", icon: "tabHome" },
+  { to: "/play/squads", label: "Squads", icon: "tabSquads" },
+  { to: "/play", label: "Play", icon: "tabPlay" },
+  { to: "/chats", label: "Chats", icon: "tabChats" },
+  { to: "/me", label: "You", icon: "tabYou" },
 ] as const;
 
-/** One set of five, drawn with one line. It takes the colour of its row. */
-const Icon = ({ d }: { d: string }) => (
-  <svg className="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
+/** One set of five, drawn by one hand. They keep their own colours: what is chosen shows around them. */
+const Icon = ({ of }: { of: (typeof TABS)[number]["icon"] | "tabPlayWhite" }) => <img className="ico" src={ART[of]} alt="" width={160} height={160} draggable={false} />;
 
 /** What waits for you behind a tab: letters, requests and notifications under Chats, mentions under Squads. */
 function useWaiting(): Partial<Record<string, number>> {
@@ -41,6 +38,8 @@ function useWaiting(): Partial<Record<string, number>> {
     "/play/squads": me.squads.reduce((n, s) => n + s.mentions, 0),
   };
 }
+/** A tab is a picture without its name, so the name and what waits are said here. */
+const said = (label: string, n?: number) => (n ? `${label}, ${n} new` : label);
 const Badge = ({ n }: { n?: number }) => (n ? <span className="badge num">{n > 99 ? "99+" : n}</span> : null);
 
 /** Which tab a path belongs to (Play owns the arena and every game screen). */
@@ -62,12 +61,12 @@ export function TabBar() {
       {TABS.map((t) =>
         t.to === "/play" ? (
           <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className="tab-play" aria-label="Play a game" aria-current={on === t.to ? "page" : undefined}>
-            <Icon d={t.d} />
+            <Icon of="tabPlayWhite" />
           </Link>
         ) : (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={waiting[t.to] ? `${t.label}, ${waiting[t.to]} new` : t.label} aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`tab ${on === t.to ? "on" : ""}`} aria-label={said(t.label, waiting[t.to])} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Dot id="tab-dot" />}
-            <Icon d={t.d} />
+            <Icon of={t.icon} />
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
@@ -168,10 +167,9 @@ export function Sidebar() {
       <Wordmark height={14} />
       <nav className="side-nav" aria-label="Main">
         {TABS.map((t) => (
-          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-current={on === t.to ? "page" : undefined}>
+          <Link key={t.to} to={t.to} data-tour={`tab-${t.to}`} className={`nav-item ${on === t.to ? "on" : ""}`} aria-label={said(t.label, waiting[t.to])} data-tip={t.label} aria-current={on === t.to ? "page" : undefined}>
             {on === t.to && <Pill id="side-pill" tab={t.to} />}
-            <Icon d={t.d} />
-            <span className="nav-label">{t.label}</span>
+            <Icon of={t.icon} />
             <Badge n={waiting[t.to]} />
             {t.to === "/me" && <GoalStar />}
           </Link>
