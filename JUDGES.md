@@ -7,7 +7,7 @@ pnpm start
 ```
 A server of your own reads every fight from testnet once, on its first start: 25 of them take testnet about half a second, so the 2,300 or so there are at the end of December take some 45 seconds. Until then the chat and the number of fights on the front page wait; fighting doesn't.
 
-**The shortest way to see a fight from the stake to the payment:** press **Open app**, **Skip** the short look around, then **Play** (on a phone the ring in the middle of the bar at the bottom), **Quick**, and the **Fight** that says "Winner gets 4 XLM". No name and no passkey: the tab makes a test key, which gets free test XLM and stakes 2. A house bot answers, a public random number draws five real minutes of the last day, and rise or fall, and the contract pays the winner. In three runs of ours on Dec 30 the payment came 25 to 30 seconds after the key was funded; the ring shows it a little later. It is luck, 50:50, and says so. The link under the result is the payment, and **Details** (on a phone the button with three lines) has the drand round and the prices. **Save it with a passkey** moves your test XLM into a real account.
+**The shortest way to see a fight from the stake to the payment:** press **Open app**, **Skip** the short look around, then **Play** (on a phone the ring in the middle of the bar at the bottom), **Live**, and the **Fight** that says "Winner gets 4 XLM". No name and no passkey: the tab makes a test key, which gets free test XLM and stakes 2. A house bot picks another coin in front of you, both coins race for 60 seconds on live prices, and the contract pays the better one. From the press to the payment on the screen it took 92 to 101 seconds in four runs of ours. The link in the ring is the payment, and **Details** (on a phone the button with three lines) has what each exchange said. The prices are signed by three reporters, and all three are ours: [what that means](docs/LIVE.md#where-the-price-comes-from). **Save it with a passkey** moves your test XLM into a real account.
 
 **The real thing, on live prices:** press **Fight Iwao (bot)** on Home. Pick a name if you have none yet; the passkey prompts make your testnet account, fund it, open a fight and stake 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)
 
@@ -42,7 +42,7 @@ Queries Dohyo's contract events, finds the fight #4 settle call to the Clash con
 
 ## 5. Where to look in the code
 - Settlement: `contracts/clash/src/lib.rs` (`settle`), `contracts/rooms/src/lib.rs` (`settle`), `contracts/royale/src/lib.rs` (`start`, `advance`)
-- Quick bout: `contracts/quick/src/lib.rs` (`join`, `finish`)
+- Live bout: `contracts/live/src/lib.rs` (`join`, `finish`), its signed prices `apps/server/src/ticks.ts`
 - Seasons: `contracts/season/src/lib.rs` (`record_clash`, `close`)
 - Squads and vaults: `contracts/squads/src/lib.rs` (`join`, `deploy_vault`), `apps/server/src/inbox.ts` (`sign`)
 - House bots: `apps/server/src/house.ts`

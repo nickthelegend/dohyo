@@ -1,4 +1,6 @@
-# The quick bout
+# The first quick bout
+
+**Nothing offers this game any more.** From Dec 24 2026 to Jan 1 2027 it was Dohyo's short fight, decided by lot. [The Live bout](LIVE.md) on live prices took its place. Its contract is still on testnet, old links still open, and `pnpm check quick:<opener>:<number>` still works one out again. What follows describes it as it was.
 
 Pick a coin. Somebody else, or a house bot, puts in the same stake on another coin. Only then does a public random number draw five real minutes of the last day, and whether the bigger **rise** or the bigger **fall** wins them. Both coins' prices come from Reflector, and the winner is paid in the same call.
 
@@ -6,9 +8,7 @@ It is luck, 50:50, and ties refund both stakes. Quick counts for no season, no r
 
 ## A guest bout
 
-Press **Fight** when the house is ready. The tab makes a temporary testnet account, asks Friendbot for test XLM, signs the Quick call and asks the relay to pay its fee. Reloading the tab brings back the bout. Keep it open until you save. If nobody joins, you can take your stake back.
-
-After the bout, **Save it with a passkey** creates an OpenZeppelin smart account and moves the available test XLM there. Fees and a reserve stay out of the transfer. The local activity entry links back to the original bout. Its player on Stellar stays the same. **Again** starts the next bout with the same test key. A challenge for a friend uses the passkey flow.
+You pressed **Fight** when the house was ready. The tab made a temporary testnet account, asked Friendbot for test XLM, signed the Quick call and asked the relay to pay its fee. If nobody joined, you could take your stake back.
 
 In **Details**, **Check it yourself** reads the Quick contract from Stellar. A fall reverses both price moves. A tie returns both stakes. Without four prices there is no score to verify. [See the testnet runs and commands.](../TESTING.md#quick-as-a-guest)
 
@@ -74,7 +74,7 @@ Whoever calls `finish` chooses nothing: the number, the minutes, the prices and 
 
 **On testnet, with real transactions:** the winner is paid, the open bout is taken back, and a bout is finished without a signature because its round is on the beacon already. Every refusal a player can run into was asked of testnet too, finishing before the number is out among them.
 
-**Only in tests, because testnet can't be made to do it at will:** both coins moved exactly alike, the price is late and is waited for, a price never comes, the number is late, the number never comes, and nobody finishes for a day. The contract's part of each runs in its own tests, on real prices of Reflector and real rounds of drand ([`contracts/quick/src/test.rs`](../contracts/quick/src/test.rs)). For the screens, a browser test changes the contract's answer on its way to the page ([`e2e/quick-ends.ts`](../e2e/quick-ends.ts)). It changes nothing on chain.
+**Only in tests, because testnet can't be made to do it at will:** both coins moved exactly alike, the price is late and is waited for, a price never comes, the number is late, the number never comes, and nobody finishes for a day. The contract's part of each runs in its own tests, on real prices of Reflector and real rounds of drand ([`contracts/quick/src/test.rs`](../contracts/quick/src/test.rs)). For the screens, a browser test changes the contract's answer on its way to the page ([`e2e/quick-ends.ts`](https://github.com/nickthelegend/dohyo/blob/ba5f1f3/e2e/quick-ends.ts)). It changes nothing on chain.
 
 ## An open bout that nobody joins
 

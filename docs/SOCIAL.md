@@ -152,7 +152,7 @@ only, so nobody has a reason to stake for them.
 
 ## Play limits
 
-A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash or a quick bout, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.
+A player can set the most fights and the most test XLM they stake in a day (UTC), and take a break of 1, 7 or 30 days. The relay then doesn't pay for a fight above that: "This app won't start more fights today." Opening or joining a clash or a Live bout, making or joining a royale and betting in a room count. Settling, cancelling, withdrawing and sending never do, so no XLM gets stuck behind a limit.
 
 - A stricter limit counts at once. A looser one, or the end of a break, counts 24 hours after it was asked for.
 - The limits belong to the account, so a second browser meets the same ones. They outlast a restart.

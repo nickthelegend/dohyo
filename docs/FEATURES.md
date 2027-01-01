@@ -53,13 +53,14 @@ What each run did, and when, is in [TESTING.md](../TESTING.md). "By hand" means 
 |---|---|---|
 | The live chart next to every Up and Down, without scrolling | Home, Play, Rooms, Royale, a challenge in the chat | `e2e/charts.ts`, as a visitor and as a member (`--members`) |
 | Five-minute volume-weighted lines and ring, then Reflector’s prices and a winner after payout | `/clash/<id>` | `vwap.test.ts`, `settle.test.ts`, `scripts/compare-lines.ts`, `e2e/fight.ts` |
-| Check it yourself from four prices on Stellar | Finished Clash and Quick details, `pnpm check <id>` or `pnpm check <opener>:<number>` | `check.test.ts` changes each price. [82 matched, 0 mismatches](../TESTING.md#replaying-the-bells-and-checking-results) |
-| Play Quick as a guest, then save test XLM with a passkey | `/play/quick` with the house ready | `relay.test.ts`, `scripts/one-tap.ts` and [two testnet payouts](../TESTING.md#quick-as-a-guest). `e2e/one-tap.ts` plays it in Chrome on a phone screen: two fights, then the passkey |
+| Check it yourself from four prices on Stellar | Finished Clash and Live details, `pnpm check <id>` or `pnpm check <opener>:<number>` (old quick bouts: `quick:` in front) | `check.test.ts` changes each price. [82 matched, 0 mismatches](../TESTING.md#replaying-the-bells-and-checking-results) |
+| Play Live as a guest, then save test XLM with a passkey | `/play/live` with the house ready | `relay.test.ts`, `pnpm live:bout` and [the payouts on testnet](../TESTING.md#the-live-bout). `e2e/one-tap.ts` plays it in Chrome on a phone screen: two fights, then the passkey |
 | Two wrestlers who push as the prices move; the contract's result decides who is thrown | `/clash/<id>` | `apps/web/test/engine.test.ts`: "throws out whoever the caller says, not whoever the score favours" |
 | Three small goals a day; finished ones colour the salt your wrestler throws before a fight, and do nothing else | Home, `/me` | `e2e/goals.ts`; `goals.test.ts`, one for the server and one for the page |
 | A friend has at least four minutes to take the corner; whoever is late reads why and challenges back | `/play/clash`, `/clash/<id>` | `friend.test.ts`: "has its first bell at least 8:40 away and leaves the friend four whole minutes before a bot may come" |
 | Stickers as taunts, cheers, rematch, share | `/clash/<id>` | rematch: `e2e/alone.ts`; taunts: `posts.test.ts`: "a sticker flies from the thrower's corner, to those who watch, while the fight is on" |
-| The quick bout: pick, draw, the drawn minutes in the ring, the payment's link; every other end has a screen | `/play/quick`, `/quick/<account>/<number>` | `e2e/quick.ts`, `e2e/quick-ends.ts`; `quick.test.ts`: "goes from the open corner to the payment, and shows the draw before the winner" |
+| The Live bout: your pick, the rival's pick, 60 seconds on live prices in the ring, the payment's link; every other end has a screen | `/play/live`, `/live/<account>/<number>` | `e2e/live.ts`, `e2e/live-ends.ts`; `live.test.ts`: "goes from the open corner over the bot's pick to the payment, by the clock of the contract" |
+| The first quick bouts, to look up only | `/quick/<account>/<number>` | `e2e/live-ends.ts --part=past`, `quick.test.ts` |
 | Open challenges and live fights to watch | `/play` | `e2e/charts.ts` |
 
 ## Practice, for points only
