@@ -175,6 +175,11 @@
   .race-end i { font-size: 15px; line-height: 19px; max-width: 110px; }
   .throw { padding: 0 28px 6px; }
 }
+/* On a low laptop the two in the ring get some of that height back. The lines keep a third of the page. */
+@media (min-width: 900px) and (max-height: 760px) {
+  .track { flex-basis: 300px; }
+  .track:has(> .pc) { flex-basis: 344px; }
+}
 /* The quiet ones at the end of a row are pictures only: one word in the row, on the one thing to do. */
 .more-btn { width: 56px; height: 56px; padding: 0; border-radius: 16px; }
 .more-btn span { display: none; }
