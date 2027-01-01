@@ -5,6 +5,8 @@
 
 Pick a coin and Up or Down. Your wrestler pushes while your call beats your rival's, and whoever is ahead at the bell throws the other out of the ring and wins the pot, paid by a Stellar contract that reads the prices itself.
 
+**For friends and group chats who argue about which coin does better.** What's new: you meet one rival with the same stake and watch the live price push one of you out of the ring. Nobody submits the result.
+
 **Play it now: [dohyo-stellar.vercel.app](https://dohyo-stellar.vercel.app)**. It runs on Stellar testnet with test XLM, which is free and worth nothing.
 
 Dohyo was called Agon until Dec 22. The older contracts still carry that name.
@@ -19,7 +21,7 @@ Dohyo was called Agon until Dec 22. The older contracts still carry that name.
 | What runs on Stellar | Dohyo has [six current game contracts on testnet](#contracts-on-testnet). Open [Clash](https://stellar.expert/explorer/testnet/contract/CAVIEZYJ6XE44MIRV4MRI6VYCIG63RLTEQZ6QRM2I26UWJFF2VG46RFR) for live fights. |
 | Working tests | [748 cases](TESTING.md) include 102 contract, 608 unit and 38 live tests. Run `pnpm test` for the unit suites or see [all commands](#tests) and [CI](.github/workflows/ci.yml). |
 | Proof | Run `pnpm verify` to check every entry in the [proof list](#proof) for success on Horizon. |
-| Innovation | [Quick](docs/QUICK.md) draws a past five-minute interval and decides whether rises or falls win. Knowing the price history gives neither coin an advantage if the draw stays unpredictable. |
+| Innovation | A price bet as a one-against-one sumo bout. We [measured that late picks win](#fair-bells), so entry closes four minutes before the opening bell. [Quick](docs/QUICK.md) draws the five minutes and the direction by a public draw, so knowing the price history gives neither coin an advantage if the draw stays unpredictable. |
 | Who needs it | Friends and group chats who argue about which coin does better. A [house bot](#try-it) takes the fight when nobody is there. [What players do today](#who-needs-it). |
 | Not real yet | [Dohyo uses test XLM and has had no security audit](#whats-real-and-whats-not). We know of no outside players yet. |
 | Built since December 14 | The [first commit](https://github.com/nickthelegend/dohyo/commit/bf680a29171cd894bc6eff61909ed56e376978a6) dates to Dec 17, 2026, with 893 commits through `ccf13bb`. [Reuse](#what-is-reused-and-from-where-disclosure) includes Clashy screens and formulas, Lathra’s beacon and OpenZeppelin accounts. |
