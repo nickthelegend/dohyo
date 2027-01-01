@@ -17,7 +17,7 @@ import type { Phase } from "../bout/engine";
 import { Ring, type RingHandle } from "../bout/Ring";
 import { Fit } from "./Fit";
 import { Fighter } from "./Stage";
-import { bare, nameOf, useNames } from "./common";
+import { bare, nameOf, useHouse, useNames } from "./common";
 import { m } from "./motion";
 import { CoinToken } from "./ui";
 
@@ -51,6 +51,7 @@ export function BoutStage({ a, b, coins, stake, winner, scene, race, left = 0, w
   label?: string;
 }) {
   const names = useNames();
+  const { house, error } = useHouse();
   const still = useReducedMotion();
   const [hud, W] = useWidth(390);
   const wide = W >= 700;
@@ -66,13 +67,13 @@ export function BoutStage({ a, b, coins, stake, winner, scene, race, left = 0, w
   const lead = moving && running ? leadOn(moving, pull) : 0;
   const near = scene === "paying" ? 1 : scene === "live" ? Math.min(1, Math.max(0, (15 - left) / 15)) : 0;
   const secs = Math.max(0, Math.ceil(left));
-  // A plain account may be one of the house: nobody is drawn until the register has been read, a few seconds at most.
+  // A plain account may be one of the house: nobody is drawn until that is known, a few seconds at most.
   const [patient, setPatient] = useState(true);
   useEffect(() => {
     const t = setTimeout(() => setPatient(false), 5_000);
     return () => clearTimeout(t);
   }, []);
-  const cast = !patient || Object.keys(names).length > 0 || ![a, b].some((x) => x?.startsWith("G") && !houseName(x));
+  const cast = !patient || !!house || !!error || Object.keys(names).length > 0 || ![a, b].some((x) => x?.startsWith("G") && !houseName(x));
   useEffect(() => ring.current?.score(lead, near), [ring, lead, near, scene]);
 
   /* ---- what is called out ---- */

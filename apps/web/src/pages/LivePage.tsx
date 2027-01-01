@@ -112,7 +112,7 @@ function Bout({ b, reload }: { b: LiveBout; reload: () => void }) {
     return waiting && coin && last ? warmUpRace(b.a_coin, coin, before.filter((t) => t.at >= last - LIVE.length)) : null;
   }, [waiting, before, b.a_coin, coin]);
   const pull = useMemo(() => (coin && !waiting ? livePull(before, b.a_coin, coin) : null), [before, waiting, b.a_coin, coin]);
-  const dark = scene === "live" && now - start > QUIET && now - (ticks.at(-1)?.at ?? start) > QUIET;
+  const dark = scene === "live" ? now - start > QUIET && now - (ticks.at(-1)?.at ?? start) > QUIET : scene === "paying" && late;
 
   const shown = useRef(scene);
   useEffect(() => {
