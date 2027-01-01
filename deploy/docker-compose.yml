@@ -17,6 +17,8 @@ services:
       # The house bots fight each other through this day (UTC), also with nobody here, and after it only while somebody is.
       # An empty DOHYO_HOUSE_ALWAYS_UNTIL= in .env ends it sooner.
       DOHYO_HOUSE_ALWAYS_UNTIL: ${DOHYO_HOUSE_ALWAYS_UNTIL-2027-01-31}
+      # The Live bout's three reporters sign with the keys in this file (mode 600, owner 1000). Only this server may have it.
+      DOHYO_REPORTER_KEYS: /data/reporters.json
       NODE_OPTIONS: --max-old-space-size=176
     env_file:
       - path: .env
