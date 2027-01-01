@@ -1,11 +1,12 @@
-/** Recompute a paid bout from its immutable settlement record, even after Reflector rolls the bells off its feed. */
+/** Recompute a paid bout from its immutable settlement record, even after its prices are gone everywhere else. */
 import { Agon, statusOf } from "./agon.js";
+import { scoresOf, type LiveBout } from "./live.js";
 import type { QuickBout } from "./quick.js";
 import type { Clash } from "./types.js";
 
-export type FinishedBout = Clash | QuickBout;
+export type FinishedBout = Clash | LiveBout | QuickBout;
 
-function record(b: FinishedBout) {
+function record(b: Clash | QuickBout) {
   const quick = "a_coin" in b;
   const status = statusOf(b.status);
   const tie = status === (quick ? "Even" : "Refunded");
@@ -30,7 +31,9 @@ function decimal(n: bigint, places: number) {
   return (n < 0n ? "−" : "") + (digits.slice(0, -places) + "." + digits.slice(-places)).replace(/\.?0+$/, "");
 }
 
-export function checkBout(chain: FinishedBout, displayed: FinishedBout = chain) {
+export function checkBout(chain: FinishedBout, displayed: FinishedBout = chain): { ok: boolean | null; lines: string[] } {
+  if ("seen" in chain) return checkLive(chain, displayed);
+  if ("seen" in displayed) return { ok: false, lines: ["✗ Mismatch · that is another kind of bout"] };
   const r = record(chain);
   if ((!r.tie && !r.win) || r.stale || !r.b || [r.a0, r.a1, r.b0, r.b1].some((v) => v <= 0n))
     return { ok: null, lines: ["No result with four prices is available."] };
@@ -51,11 +54,28 @@ export function checkBout(chain: FinishedBout, displayed: FinishedBout = chain) 
   ] };
 }
 
+/** A Live bout: what each exchange showed at both ends, the middle one of them, and who that makes the winner. */
+function checkLive(chain: LiveBout, displayed: FinishedBout) {
+  const status = statusOf(chain.status);
+  const score = scoresOf(chain.seen);
+  if ((status !== "Won" && status !== "Even") || !chain.b || !score) return { ok: null, lines: ["No result with prices is available."] };
+  const winner = score.a === score.b ? undefined : score.a > score.b ? chain.a : chain.b;
+  const plain = (b: FinishedBout) => JSON.stringify({ ...b, status: statusOf(b.status), winner: b.winner ?? null }, (_k, v) => (typeof v === "bigint" ? String(v) : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => (x < y ? -1 : 1))) : v));
+  const ok = plain(chain) === plain(displayed) && score.a === chain.a_score && score.b === chain.b_score && (chain.winner ?? undefined) === winner && (status === "Even") === !winner;
+  const pct = (n: bigint) => `${decimal(n, 7)}%`;
+  const result = winner ? `${score.a > score.b ? "A" : "B"} wins · ${winner.slice(0, 5)}…${winner.slice(-5)}` : "Tie · stakes returned";
+  return { ok, lines: [
+    ...chain.seen.map((s) => `${s.name} · ${chain.a_coin} ${pct(bellScore(s.a_start, s.a_end, true))} · ${chain.b_coin} ${pct(bellScore(s.b_start, s.b_end, true))}`),
+    `A · ${chain.a_coin} ${pct(score.a)}  ·  B · ${chain.b_coin} ${pct(score.b)}`,
+    ok ? `✓ ${result}` : `✗ Mismatch · ${result}`,
+  ] };
+}
+
 /** A new RPC read, independent of any page, server copy or previously loaded result. */
 export async function readBout(id: string): Promise<FinishedBout> {
   const chain = new Agon();
   if (/^[1-9]\d{0,18}$/.test(id)) return chain.clash.get(BigInt(id));
-  const quick = /^([CG][A-Z2-7]{55})[:/]([1-9]\d{0,9})$/.exec(id);
-  if (quick) return chain.quick.get(quick[1], Number(quick[2]));
-  throw new Error("Give a fight number or a Quick opener:number.");
+  const bout = /^(quick:)?([CG][A-Z2-7]{55})[:/]([1-9]\d{0,9})$/.exec(id);
+  if (bout) return (bout[1] ? chain.quick : chain.live).get(bout[2], Number(bout[3]));
+  throw new Error("Give a fight number, a Live bout as opener:number, or quick:opener:number for one of the first quick bouts.");
 }

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { bellScore, checkBout, type Clash, type QuickBout } from "../../src/index.js";
+import { bellScore, checkBout, type Clash, type LiveBout, type QuickBout } from "../../src/index.js";
 
 const clash: Clash = {
   id: 1n, creator: "A", joiner: "B", stake: 1n, start_ts: 300n, rounds: 1, created_at: 0n, settled_at: 610n,
@@ -37,4 +37,19 @@ test("Quick reverses both scores when falls win", () => {
   };
   expect(checkBout(quick).lines[3]).toContain("✓ B wins");
   expect(checkBout({ ...quick, rise: true }).ok).toBe(false);
+});
+test("a Live bout is worked out again exchange by exchange, and any other number gives a cross", () => {
+  const live: LiveBout = {
+    a: "A", b: "B", n: 1, a_coin: "XLM", b_coin: "DOT", stake: 1n, status: { tag: "Won" }, winner: "B", opened_at: 0n, joined_at: 1n, start_ts: 12n, end_ts: 72n, over_at: 75n, owed: [],
+    seen: [{ name: "KRAKEN", a_start: 1000n, a_end: 1010n, b_start: 200n, b_end: 204n }, { name: "OKX", a_start: 1001n, a_end: 1001n, b_start: 201n, b_end: 207n }, { name: "GATE", a_start: 999n, a_end: 1003n, b_start: 200n, b_end: 201n }],
+    a_score: 4_004_004n, b_score: 20_000_000n,
+  };
+  const { ok, lines } = checkBout(live, { ...live, status: "Won" });
+  expect([ok, lines.length]).toEqual([true, 5]);
+  expect(lines[0]).toBe("KRAKEN · XLM 1% · DOT 2%");
+  expect(lines[4]).toContain("✓ B wins");
+  expect(checkBout(live, { ...live, a_score: 1n }).ok).toBe(false);
+  expect(checkBout({ ...live, winner: "A" }).ok).toBe(false);
+  expect(checkBout({ ...live, seen: live.seen.slice(0, 1) }).ok).toBeNull();
+  expect(checkBout({ ...live, status: "TooLate" }).ok).toBeNull();
 });
