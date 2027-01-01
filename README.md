@@ -19,7 +19,7 @@ Dohyo was called Agon until Dec 22. The older contracts still carry that name.
 |---|---|
 | Try it | Open [Quick](https://dohyo-stellar.vercel.app/play/quick) and press **Fight** when the house is ready. Allow about a minute, with no wallet setup or real money. |
 | What runs on Stellar | Dohyo has [six current game contracts on testnet](#contracts-on-testnet). Open [Clash](https://stellar.expert/explorer/testnet/contract/CAVIEZYJ6XE44MIRV4MRI6VYCIG63RLTEQZ6QRM2I26UWJFF2VG46RFR) for live fights. |
-| Working tests | [748 cases](TESTING.md) include 102 contract, 608 unit and 38 live tests. Run `pnpm test` for the unit suites or see [all commands](#tests) and [CI](.github/workflows/ci.yml). |
+| Working tests | [752 cases](TESTING.md) include 102 contract, 612 unit and 38 live tests. Run `pnpm test` for the unit suites or see [all commands](#tests) and [CI](.github/workflows/ci.yml). |
 | Proof | Run `pnpm verify` to check every entry in the [proof list](#proof) for success on Horizon. |
 | Innovation | A price bet as a one-against-one sumo bout. We [measured that late picks win](#fair-bells), so entry closes four minutes before the opening bell. [Quick](docs/QUICK.md) draws the five minutes and the direction by a public draw, so knowing the price history gives neither coin an advantage if the draw stays unpredictable. |
 | Who needs it | Friends and group chats who argue about which coin does better. A [house bot](#try-it) takes the fight when nobody is there. [What players do today](#who-needs-it). |
@@ -120,12 +120,12 @@ Also in the app: a rematch in one tap, a link that lets anyone watch a live figh
 
 ## Tests
 
-After `pnpm start` has installed dependencies and built the SDK, run these from the repository root. The [748 cases](TESTING.md) include live tests that can skip when conditions change. The server suite creates testnet accounts and spends test XLM.
+After `pnpm start` has installed dependencies and built the SDK, run these from the repository root. The [752 cases](TESTING.md) include live tests that can skip when conditions change. The server suite creates testnet accounts and spends test XLM.
 
 | Suite | Cases | Command | What it checks |
 |---|---:|---|---|
 | Soroban contracts | 102 | `pnpm test:contracts` | Escrow, oracle reads, draws, vaults and payouts in the Rust test host |
-| SDK, server and web | 608 | `pnpm test` | SDK results (120), server rules (291) and browser logic (197) |
+| SDK, server and web | 612 | `pnpm test` | SDK results (120), server rules (291) and browser logic (201) |
 | SDK on testnet | 16 | `pnpm test:testnet` | Contract events, prices and drand rounds |
 | Server on testnet | 22 | `DOHYO_FOUND_SQUAD=1 pnpm --filter @dohyo/server run test:testnet` | Sign-in, squad votes and live game updates |
 
