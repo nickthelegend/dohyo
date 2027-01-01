@@ -15,7 +15,7 @@ import { LIVE, LIVE_COINS, LIVE_EXCHANGES, TICKS_EVERY, moveOf, signReport, tick
 import { watchAll, type Watch } from "./prices.ts";
 
 /** Where the reporters' keys are: one file outside the repository that only its owner can read (scripts/reporter-keys.ts). */
-export const REPORTER_KEYS = () => process.env.DOHYO_REPORTER_KEYS ?? join(homedir(), ".dohyo", "reporters.json");
+export const REPORTER_KEYS = () => process.env.DOHYO_REPORTER_KEYS || join(homedir(), ".dohyo", "reporters.json");
 export type ReporterKeys = Record<LiveExchange, Keypair>;
 
 /** Makes the keys once. Says only the names and the public halves. */
@@ -188,7 +188,7 @@ export class Prices {
   constructor(private readonly contract: string, private readonly book: TickBook) {}
 
   /** `known`: whom the contract listens to. Reading that from testnet may fail, and then it is asked again. */
-  async start(known: () => Promise<Reporter[]>, from = process.env.DOHYO_TICKS ?? PUBLIC_TICKS) {
+  async start(known: () => Promise<Reporter[]>, from = process.env.DOHYO_TICKS || PUBLIC_TICKS) {
     for (let attempt = 1; !this.how; attempt++) {
       try {
         const who = await known();
