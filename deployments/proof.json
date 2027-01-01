@@ -3949,6 +3949,132 @@
       "hash": "0e8acdfa811510335a608af4abeae1e5a93de777556f8047e9fe66d0472d7ef0",
       "ledger": 6560406,
       "at": "2027-01-01T17:48:13Z"
+    },
+    {
+      "label": "Ours · Live bout GA7H…6INN:1, SOL vs UNI · open",
+      "hash": "693899ee198f216a71253eecfebfa244c6f923971c0c3a0629acbe925367e368",
+      "ledger": 6560929,
+      "at": "2027-01-01T18:31:48Z"
+    },
+    {
+      "label": "Ours · Live bout GA7H…6INN:1, SOL vs UNI · join",
+      "hash": "f7e2147ff93173df5b016f320940bc7d0c764783065222ccbd8a42fca40fb219",
+      "ledger": 6560930,
+      "at": "2027-01-01T18:31:53Z"
+    },
+    {
+      "label": "Ours · Live bout GA7H…6INN:1, SOL vs UNI · payout",
+      "hash": "44456a517b876ba99d07c2bb8c242f8ec6f9abbd5c2295db49621d31b709d81a",
+      "ledger": 6560945,
+      "at": "2027-01-01T18:33:08Z"
+    },
+    {
+      "label": "Ours · Live bout GBEM…J5ZV:1, XLM vs UNI · open",
+      "hash": "68a814b1c5d80b40b98eb44b63853d2e2042bbc6d08acd34316d6d91d057c154",
+      "ledger": 6560930,
+      "at": "2027-01-01T18:31:53Z"
+    },
+    {
+      "label": "Ours · Live bout GBEM…J5ZV:1, XLM vs UNI · join",
+      "hash": "475fcc6908d2ba77d5dc4e9418805fb6e68f078fbc50cb46665394ca8ca119c1",
+      "ledger": 6560931,
+      "at": "2027-01-01T18:31:58Z"
+    },
+    {
+      "label": "Ours · Live bout GBEM…J5ZV:1, XLM vs UNI · payout",
+      "hash": "5cb40aec8e0dccd0862d77047045f08103fd78b2513b81d1bb7d78da4f44708d",
+      "ledger": 6560946,
+      "at": "2027-01-01T18:33:13Z"
+    },
+    {
+      "label": "Ours · Live bout CDR6…R42V:1, SOL vs DOT · open",
+      "hash": "a9b1f467db7e4f3c0f8ff72fb1b1bd70b4ddd39d9821efcafd50c30d2e0bc5c1",
+      "ledger": 6561104,
+      "at": "2027-01-01T18:46:23Z"
+    },
+    {
+      "label": "Ours · Live bout CDR6…R42V:1, SOL vs DOT · join",
+      "hash": "15f20d5121fea02bcafa6a3b35a65b9aad3e0839555553751a52d2a7902a5f1e",
+      "ledger": 6561105,
+      "at": "2027-01-01T18:46:28Z"
+    },
+    {
+      "label": "Ours · Live bout CDR6…R42V:1, SOL vs DOT · payout",
+      "hash": "dbee5bc7968f82a92f1634b9258c5cc0df146c979a2913b64fcd4b8ff4953d3c",
+      "ledger": 6561120,
+      "at": "2027-01-01T18:47:43Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:1, XLM vs AVAX · open",
+      "hash": "e46f6c220f01baa3784720ae468cf79fa176ca75ca7996c0eaa6566e983578e0",
+      "ledger": 6561120,
+      "at": "2027-01-01T18:47:43Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:1, XLM vs AVAX · join",
+      "hash": "8286b96f95141e6c9d658506815d32d60800df583704b412e75695f3f7d80716",
+      "ledger": 6561121,
+      "at": "2027-01-01T18:47:48Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:1, XLM vs AVAX · payout",
+      "hash": "b0cc077010daf25c0234ead3c4a83b2b15fa9d25dfcc155b949608811b52c4d5",
+      "ledger": 6561136,
+      "at": "2027-01-01T18:49:03Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:2, XLM vs SOL · open",
+      "hash": "31cc9ff3a5ead4d9cdb93d2348a648fc08053d799e2f552e4751b2e2e40fde77",
+      "ledger": 6561138,
+      "at": "2027-01-01T18:49:13Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:2, XLM vs SOL · join",
+      "hash": "3844b4a2430d003a6abed51a52c55433e08840ae618f7572184f84dae517878c",
+      "ledger": 6561139,
+      "at": "2027-01-01T18:49:18Z"
+    },
+    {
+      "label": "Ours · Live bout GCZS…DVEY:2, XLM vs SOL · payout",
+      "hash": "d57de03b92bbd94e82d6e2ef42ab66406547df01a0fcebaf5fe1985b36f70615",
+      "ledger": 6561154,
+      "at": "2027-01-01T18:50:33Z"
+    },
+    {
+      "label": "Ours · Live bout CAW4…SHVI:1, XLM vs BTC · open",
+      "hash": "93d257483ed4d64c8f71120b646ae6876e0ba276b6b7a81ebec868c6510d40da",
+      "ledger": 6561170,
+      "at": "2027-01-01T18:51:53Z"
+    },
+    {
+      "label": "Ours · Live bout CAW4…SHVI:1, XLM vs BTC · join",
+      "hash": "577917f76a14a9a3fc331c44b7cc6e1864ad96083c185f61bb61586a98093ce9",
+      "ledger": 6561173,
+      "at": "2027-01-01T18:52:08Z"
+    },
+    {
+      "label": "Ours · Live bout CAW4…SHVI:1, XLM vs BTC · payout",
+      "hash": "0dba7c24133fe1d1816b0da5428feb577542d85643b22148df9e1afe79cf6431",
+      "ledger": 6561188,
+      "at": "2027-01-01T18:53:23Z"
+    },
+    {
+      "label": "Ours · Live bout CBQO…PMWK:1, XLM vs BTC · open",
+      "hash": "6a78854fa70cf86a45f6898cce1f8657049d96ca1a542ce18947028670b57826",
+      "ledger": 6561254,
+      "at": "2027-01-01T18:58:53Z"
+    },
+    {
+      "label": "Ours · Live bout CBQO…PMWK:1, XLM vs BTC · join",
+      "hash": "6f3a77288b177367bec789c3f74955ef172433873e8ebf4485fc66500f34c280",
+      "ledger": 6561256,
+      "at": "2027-01-01T18:59:03Z"
+    },
+    {
+      "label": "Ours · Live bout CBQO…PMWK:1, XLM vs BTC · payout",
+      "hash": "716065b53841f6e95c33654f9727ff197db6a5abc4ca6b653b79e00c623891c7",
+      "ledger": 6561271,
+      "at": "2027-01-01T19:00:18Z"
     }
   ]
 }
