@@ -37,6 +37,7 @@
     "deploy:quick": "tsx scripts/deploy-quick.ts",
     "drill:quick": "tsx scripts/quick-drill.ts",
     "reporter:keys": "tsx scripts/reporter-keys.ts",
+    "live:bout": "tsx scripts/live-bout.ts",
     "deploy:live": "tsx scripts/deploy-live.ts",
     "write:deployment": "tsx scripts/write-deployment.ts",
     "switch:contracts": "tsx scripts/switch-contracts.ts",
