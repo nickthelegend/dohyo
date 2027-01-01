@@ -1,6 +1,6 @@
 # The first quick bout
 
-**Nothing offers this game any more.** From Dec 24 2026 to Jan 1 2027 it was Dohyo's short fight, decided by lot. [The Live bout](LIVE.md) on live prices took its place. Its contract is still on testnet, old links still open, and `pnpm check quick:<opener>:<number>` still works one out again. What follows describes it as it was.
+**Nothing offers this game any more.** From Dec 24 2026 to Jan 2 2027 it was Dohyo's short fight, decided by lot. [The Live bout](LIVE.md) on live prices took its place. Its contract is still on testnet, old links still open, and `pnpm check quick:<opener>:<number>` still works one out again. What follows describes it as it was.
 
 Pick a coin. Somebody else, or a house bot, puts in the same stake on another coin. Only then does a public random number draw five real minutes of the last day, and whether the bigger **rise** or the bigger **fall** wins them. Both coins' prices come from Reflector, and the winner is paid in the same call.
 

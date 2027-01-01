@@ -76,6 +76,8 @@ For live games, entry closes at least **four minutes before the opening bell**, 
 
 ## The Live bout
 
+*Added after the event's deadline, on January 2, 2027. [The repo at the deadline](https://github.com/nickthelegend/dohyo/tree/ba5f1f3) has the first quick bout in its place.*
+
 Both coins race for 60 seconds on live exchange prices, and nothing in it is random. You pick a coin, and your rival, a friend or a house bot, picks another one that you see at once. Only when both picks are on Stellar does the contract set the start, 10 to 12 seconds later by the ledger's time. So nobody picks knowing the opening price.
 
 **Where the price comes from.** Reflector's testnet feed has one price every five minutes, too slow for this. Three reporters each watch one exchange (Kraken, OKX, Gate) and sign every second what it shows. Whoever finishes the bout brings the signed prices of its first and last second, and the contract checks the signatures, works out both moves on each exchange, and takes the middle one of the three. **We run all three reporters.** One wrong exchange can't decide a bout and nobody else can make up a price, but you do have to trust us. That is fit for test XLM and not for real money.
@@ -149,7 +151,7 @@ On every push to main, and once a week, a [security scan](.github/workflows/code
 | Season | [`CC7QCHO4JBSLOM2OILALKHYQTW66X2QKBLX7WFS4JQCB7RVYRIQW4RWV`](https://stellar.expert/explorer/testnet/contract/CC7QCHO4JBSLOM2OILALKHYQTW66X2QKBLX7WFS4JQCB7RVYRIQW4RWV) |
 | Season before Dec 24, 02:10 UTC | [`CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP`](https://stellar.expert/explorer/testnet/contract/CDQBEGKNXTEDDSCWWHB3CYVHQLI6QMNFBCJX5FPCSOFUOTBGWSBSZUAP) |
 | Squads (new, Dec 21) | [`CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2`](https://stellar.expert/explorer/testnet/contract/CBRMIAGFZVNCCYSUWPXVCVNPQZ64Z5CJBC7FB7GGSMDCS64AJKXRY6M2) |
-| Live bout (new, Jan 1) | [`CA2RVBJFW5JMJCYPMZZXN5JMQBITDAXJ2VEBJS56XGPY7OJBPCQUY3OC`](https://stellar.expert/explorer/testnet/contract/CA2RVBJFW5JMJCYPMZZXN5JMQBITDAXJ2VEBJS56XGPY7OJBPCQUY3OC) |
+| Live bout (new, added after the deadline) | [`CA2RVBJFW5JMJCYPMZZXN5JMQBITDAXJ2VEBJS56XGPY7OJBPCQUY3OC`](https://stellar.expert/explorer/testnet/contract/CA2RVBJFW5JMJCYPMZZXN5JMQBITDAXJ2VEBJS56XGPY7OJBPCQUY3OC) |
 | The first quick bout (Dec 24 to Jan 1, no longer offered) | [`CCNE6RDO6H6MYX3X22GM7I3XLTL75T3754SV3GNPAJG2LZSMZL6FNPEP`](https://stellar.expert/explorer/testnet/contract/CCNE6RDO6H6MYX3X22GM7I3XLTL75T3754SV3GNPAJG2LZSMZL6FNPEP) |
 | Reflector v7 CEX/DEX feed (not ours) | [`CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63`](https://stellar.expert/explorer/testnet/contract/CCYOZJCOPG34LLQQ7N24YXBM7LL62R7ONMZ3G6WZAAYPB5OYKOMJRN63) |
 | Reflector v7 FX feed (not ours) | [`CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W`](https://stellar.expert/explorer/testnet/contract/CCSSOHTBL3LEWUCBBEB5NJFC2OKFRC74OWEIJIZLRJBGAAU4VMU5NV4W) |
@@ -257,7 +259,7 @@ docs                 FEATURES.md, LIVE.md, SOCIAL.md, ART.md, screens/
 
 ## What is reused, and from where (disclosure)
 
-Only work from Dec 14 2026 to the deadline, Jan 1 2027, should be scored. Dohyo was written in this window, in this repo. What came from elsewhere:
+Only work from Dec 14 2026 to the deadline, Jan 1 2027 at 17:00 UTC, should be scored. Dohyo was written in this window, in this repo, except for one part: **the [Live bout](docs/LIVE.md) came after the deadline**, in the night to January 2. Until then its place was taken by [the first quick bout](docs/QUICK.md), which was decided by lot. [The repo as it was at the deadline](https://github.com/nickthelegend/dohyo/tree/ba5f1f3) has everything else. What came from elsewhere:
 
 - **Our own earlier code: Clashy** (a trading game of ours on Solana and Base; MIT, same author). Dohyo's web app began as a port of its screens and component kit: the app shell, the stake and coin pickers, the fight, result, room, squad, profile and ranking screens, the name picker and the chat bubbles. On Dec 22 and 23 the screens were recomposed around Dohyo's own scenes; the landing page, the colours and all art are Dohyo's own. Its ideas (one against one, a royale, squads with a shared chest and a chat, squad wars, calls, practice games) inspired Dohyo's modes. Copied as they were: the emoji list prepared from [emojibase-data](https://github.com/milesj/emojibase) (MIT) with `jumbo` and `backspace` ([`chat/stickers.ts`](apps/web/src/chat/stickers.ts)), and the odds `phi`, `pTouch`, `pStay` and the mines formula ([`games/odds.ts`](apps/web/src/games/odds.ts), [`games/rules.ts`](apps/web/src/games/rules.ts)). **Not reused:** its contracts, server or art.
 - **Public market data of Kraken, OKX and Gate** decides the Live bout, through our reporters. **Coinbase's** draws the live line between two Reflector prices and runs the practice games. Coinbase never decides anything: in a fight, a room and a royale only Reflector does, on chain.

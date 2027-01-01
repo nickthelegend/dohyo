@@ -14,7 +14,7 @@ Pick a coin and Up or Down. Your wrestler pushes while your call beats your riva
 
 Every finished fight can be watched again in 20 seconds, from the bell to the throw. Its link carries the result as a picture for WhatsApp, X and Discord.
 
-A Live bout lasts 60 seconds. You pick a coin, your rival visibly picks another one, and both race on live prices of Kraken, OKX and Gate. The contract pays the better coin both stakes, about 80 seconds after you opened it. Nothing in it is random.
+A Live bout lasts 60 seconds. You pick a coin, your rival visibly picks another one, and both race on live prices of Kraken, OKX and Gate. The contract pays the better coin both stakes, about 80 seconds after you opened it. Nothing in it is random. We added it after the event's deadline, on January 2, 2027.
 
 One person can try all of it. House bots, labelled as bots on chain and in the app, take open clashes, balance rooms and fill royales with their own testnet XLM. They earn no points and can't win the week's pot. Our server seats at most one bot in a new squad. **Play alone** fills the third seat with a second key made in your browser, so one person controls that vault: larger fights and payouts need the passkey and one more tap. In 49 squads from before, two seats are bots; there they only sign a payout to the member's own seat that a passkey asked for.
 

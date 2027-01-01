@@ -7,6 +7,8 @@ pnpm start
 ```
 A server of your own reads every fight from testnet once, on its first start: 25 of them take testnet about half a second, so the 2,300 or so there are at the end of December take some 45 seconds. Until then the chat and the number of fights on the front page wait; fighting doesn't.
 
+**The Live bout came after the deadline**, on January 2. [The repo at the deadline](https://github.com/nickthelegend/dohyo/tree/ba5f1f3) has the first quick bout in its place, and everything else below.
+
 **The shortest way to see a fight from the stake to the payment:** press **Open app**, **Skip** the short look around, then **Play** (on a phone the ring in the middle of the bar at the bottom), **Live**, and the **Fight** that says "Winner gets 4 XLM". No name and no passkey: the tab makes a test key, which gets free test XLM and stakes 2. A house bot picks another coin in front of you, both coins race for 60 seconds on live prices, and the contract pays the better one. From the press to the payment on the screen it took 92 to 101 seconds in four runs of ours. The link in the ring is the payment, and **Details** (on a phone the button with three lines) has what each exchange said. The prices are signed by three reporters, and all three are ours: [what that means](docs/LIVE.md#where-the-price-comes-from). **Save it with a passkey** moves your test XLM into a real account.
 
 **The real thing, on live prices:** press **Fight Iwao (bot)** on Home. Pick a name if you have none yet; the passkey prompts make your testnet account, fund it, open a fight and stake 2 testnet XLM. Iwao, a house bot, takes the other corner within about fifteen seconds. (**Fight now** on the front page is a practice bout instead: under a minute, no account, no money.)

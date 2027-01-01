@@ -2,6 +2,8 @@
 
 You pick a coin. Your rival, a house bot or a friend through your link, picks another one, and you see which. Then both coins race for 60 seconds on live exchange prices, and the two wrestlers push with every one of them. The coin that did better wins both stakes, paid by the contract.
 
+*Added after the event's deadline, on January 2, 2027. [The repo at the deadline](https://github.com/nickthelegend/dohyo/tree/ba5f1f3) has the first quick bout in its place.*
+
 There is no random number in it. The contract is [`contracts/live`](../contracts/live/src/lib.rs). It took the place of the first quick bout, whose five past minutes were drawn by lot. Nothing offers that one any more, and its old links still open.
 
 ## From the press to the payment
