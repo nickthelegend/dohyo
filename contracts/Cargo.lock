@@ -632,6 +632,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "dohyo-live"
+version = "0.1.0"
+dependencies = [
+ "ed25519-dalek",
+ "rand",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "dohyo-quick"
 version = "0.1.0"
 dependencies = [
