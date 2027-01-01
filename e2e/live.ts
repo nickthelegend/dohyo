@@ -127,7 +127,7 @@ async function againstBot(w: Seat, coin: string) {
   await goButton(w.page).click();
   await w.page.waitForURL(/\/live\/G[A-Z2-7]{55}\/\d+$/, { timeout: 90_000 });
   const n = Number(new URL(w.page.url()).pathname.split("/")[3]);
-  // A picture in the middle of the change from one page to the next would hold that change up in this browser.
+  // The pick is only on the screen until its stake is in, so the words come first and the picture after them.
   await stage(w.page, "open", "picked", "ready").waitFor({ timeout: 30_000 });
   const says = (await w.page.waitForFunction("[...document.querySelectorAll('.stage .st-mid')].map((x) => x.innerText).find((t) => / picks /.test(t))", undefined, { timeout: 40_000, polling: 100 }).then((h) => h.jsonValue(), () => "")) as string;
   const early = says ? statusOf((await agon.live.get(guest, n)).status) : "";
