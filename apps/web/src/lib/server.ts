@@ -1,5 +1,5 @@
 /** The Dohyo server: relay, keeper status, names, room chat, squads, coach. Off-chain parts are labelled in the UI. */
-import { PRODUCT, type Clash, type QuickWire } from "@dohyo/sdk";
+import { PRODUCT, type Clash, type LiveWire, type QuickWire, type TickWire } from "@dohyo/sdk";
 
 /** Set VITE_DOHYO_SERVER when the API lives elsewhere. Otherwise a build calls the address it was served from. */
 export const SERVER = (import.meta.env.VITE_DOHYO_SERVER || import.meta.env.VITE_AGON_SERVER || (import.meta.env.DEV ? "http://localhost:8787" : `${location.origin}/api`)).replace(/\/$/, "");
@@ -73,7 +73,21 @@ export interface FightCopy {
   stale: boolean;
   settledAt: number;
 }
-/** The quick bouts as our server follows them. Without a contract on testnet there is nothing but `contract: null`. */
+/** The Live bouts as our server follows them. Without a contract on testnet there is nothing but `contract: null`. */
+export interface LiveList {
+  contract: string | null;
+  ready?: boolean;
+  /** The coins that have a live price right now. */
+  coins?: string[];
+  error?: string;
+  open?: LiveWire[];
+  running?: LiveWire[];
+  over?: LiveWire[];
+  /** What a bot picked and went by, from the moment it did, by `opener:n`. `move`: of its coin in the last minute, 1e9 = 100%. */
+  picks?: Record<string, { bot: string; coin: string; move: string }>;
+  log?: { bout: string; what: string; hash?: string; seconds?: number }[];
+}
+/** The first quick bouts, which are only looked up any more. */
 export interface QuickList {
   contract: string | null;
   ready?: boolean;
@@ -94,9 +108,12 @@ export const api = {
   fights: (who?: string) => j<FightCopy[]>(`/fights/list${who ? `?who=${who}` : ""}`),
   /** Keeps a fresh clash or royale for a friend: the house waits until HOLD_UNTIL before it closes. */
   hold: (kind: "clash" | "royale", id: bigint) => j<{ ok: true }>(`/house/hold/${kind}/${id}`, { method: "POST", body: "{}" }),
+  live: () => j<LiveList>("/live"),
+  /** The same for a Live bout, which our bots would otherwise take at once. */
+  holdLive: (opener: string, n: number) => j<{ ok: true }>(`/house/hold/live/${opener}:${n}`, { method: "POST", body: "{}" }),
+  /** The signed prices of these seconds, ten minutes of them at most. */
+  ticks: (from: number, to: number) => j<{ ticks: TickWire[] }>(`/live/ticks?from=${from}&to=${to}`),
   quick: () => j<QuickList>("/quick"),
-  /** The same for a quick bout, which our bots would otherwise take at once. */
-  holdQuick: (opener: string, n: number) => j<{ ok: true }>(`/house/hold/quick/${opener}:${n}`, { method: "POST", body: "{}" }),
   fillSquad: (id: bigint, passes: Record<string, string>) => j<{ hashes: string[] }>(`/house/squad/${id}`, { method: "POST", body: JSON.stringify({ passes }) }),
   waitingSquads: () => j<SquadWaiting[]>("/squads/waiting"),
   watch: (id: bigint, cheer?: 0 | 1) => j<Crowd>(`/watch/${id}`, { method: "POST", body: JSON.stringify({ viewer, cheer }) }),

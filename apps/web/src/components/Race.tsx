@@ -111,7 +111,7 @@ function usePassing(to: Places | null, frame: string) {
   return { a, b };
 }
 
-export function Race({ race, start, live, head, falls, mark, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; live: boolean; /** Something stands over its top left corner. */ head?: boolean; /** The prices as they went: in a bout of falls the lines go down, and the lower one leads. */ falls?: boolean; /** Once it is over: says at the winning line that it won, and lets the other one step back. */ mark?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
+export function Race({ race, start, secs, live, head, falls, mark, a: ca, b: cb, h }: { race: RaceData; /** The opening bell. */ start: number; /** A race of a minute has seconds under it instead of two times of day: from its start, or back from now. */ secs?: "in" | "ago"; live: boolean; /** Something stands over its top left corner. */ head?: boolean; /** The prices as they went: in a bout of falls the lines go down, and the lower one leads. */ falls?: boolean; /** Once it is over: says at the winning line that it won, and lets the other one step back. */ mark?: boolean; a: Corner; b: Corner; /** A fixed height; without it the race fills its box. */ h?: number }) {
   const [box, W, H] = useSize();
   const { a, b, span, final } = race;
   const narrow = W < 560;
@@ -190,13 +190,13 @@ export function Race({ race, start, live, head, falls, mark, a: ca, b: cb, h }: 
             </g>
           ))}
           <text className="pc-t hot" x="6" y={H - 7}>
-            {hhmm(start)}
+            {secs === "ago" ? `−${span} s` : secs ? "Start" : hhmm(start)}
           </text>
           <text className="pc-t hot" x={x(span)} y={H - 7} textAnchor="middle">
-            {hhmm(start + span)}
+            {secs === "ago" ? "Now" : secs ? `${span} s` : hhmm(start + span)}
           </text>
-          <line x1={x(span)} x2={x(span)} y1="14" y2={bot} stroke="var(--ink)" strokeWidth="2" />
-          <BellMark x={x(span)} />
+          {secs !== "ago" && <line x1={x(span)} x2={x(span)} y1="14" y2={bot} stroke="var(--ink)" strokeWidth="2" />}
+          {secs !== "ago" && <BellMark x={x(span)} />}
           {leads(a, b).map((s) => (
             <path key={`${s.by}${s.pts[0].t}`} d={`${s.pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)} ${y(p.a).toFixed(1)}`).join("")}${[...s.pts].reverse().map((p) => `L${x(p.t).toFixed(1)} ${y(p.b).toFixed(1)}`).join("")}Z`} fill={COLOR[s.by]} opacity="0.24" />
           ))}

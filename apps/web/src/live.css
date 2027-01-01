@@ -1,0 +1,61 @@
+/* The Live bout: the same ring and the same race as every other fight, with what is its own between the names and under it. */
+.st-sub { grid-column: 1 / -1; justify-self: center; margin-top: 2px; }
+.bot-why { color: var(--gold-ink); }
+.st-clock.last { color: var(--gold-ink); }
+.st-paid { text-decoration: none; min-height: 28px; }
+.st-paid:hover { text-decoration: underline; text-underline-offset: 4px; }
+/* Coins fly behind the words that say where the money went. */
+.stage.duo.decided .st-paid { text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #000; }
+.stage.is-picked .st-fighter.b { animation: picks 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes picks { from { transform: scale(1.14); } }
+
+/* Where the race ends: the winning line says so, and the other one steps back. */
+.race-end.took { z-index: 2; }
+.race-end.took > :first-child { scale: 1.18; }
+.race-end .race-won { position: absolute; left: 22px; top: calc(50% + 15px); transform: translateX(-50%); z-index: 1; padding: 0 8px; border-radius: 9px; background: #ffd75a; color: #201500; font-style: normal; font-size: 13px; line-height: 18px; font-weight: 700; }
+.race-end.took b { color: #ffd75a !important; }
+.race-end.lost > :first-child { filter: grayscale(1) brightness(0.62); }
+.race-end.lost b { color: var(--muted); }
+
+.track-says { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; line-height: 20px; font-weight: 600; color: var(--muted); }
+.track-says.gold { color: var(--gold-ink); }
+.track > .cchips { margin: 0 calc(var(--gutter) * -1); padding: 4px var(--gutter) 6px; min-height: 58px; }
+.bout-page .dock-note { color: var(--ink); font-size: 18px; }
+.desk-dark { display: grid; place-items: center; min-height: 58px; padding: 0 16px; border-radius: 16px; background: var(--s1); color: var(--gold-ink); font-size: 17px; font-weight: 600; text-align: center; }
+
+/* What each exchange showed, and the middle one that decides. */
+.exchanges { display: grid; margin-bottom: 18px; font-size: 17px; }
+.exchanges [role="row"] { display: grid; grid-template-columns: minmax(0, 1.2fr) 1fr 1fr; gap: 10px; align-items: center; min-height: 48px; border-top: 1px solid var(--line); }
+.exchanges .eh { min-height: 40px; border: 0; color: var(--muted); font-size: 15px; }
+.exchanges .eh span { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.exchanges .eh > :first-child { justify-content: flex-start; }
+.exchanges [role="row"] > .num { text-align: right; }
+.exchanges .sum { color: var(--gold-ink); font-weight: 700; }
+.bot-said { margin-top: 14px; color: var(--muted); font-size: 16px; }
+
+/* Where a coin is picked, its chart gets more of a phone than the empty corner does. */
+@media (max-width: 699px) {
+  .bout-page .track:has(> .cchips) { flex-basis: clamp(280px, 100dvh - 428px, 400px); }
+  /* A sentence gets a line for itself, and both names stay whole. */
+  .stage:is(.is-picked, .is-late, .is-even, .is-open) .st-mid { grid-row: 2; grid-column: 1 / -1; margin-top: 4px; }
+  .stage:is(.is-picked, .is-late, .is-even, .is-open) .st-fighter.b { grid-column: 3; }
+  /* Two things to say or do stand in one row. */
+  .bout-page .dock:has(> .btn.ghost) { flex-wrap: nowrap; }
+  .bout-page .clash-main > .dock > .dock-note:has(+ .btn) { order: 0; flex: 1 1 auto; text-align: left; }
+  .bout-page .off .dock > .btn.lg { flex: 1 1 auto; }
+  .bout-page .off .dock > .btn.ghost { height: 56px; }
+  /* What wins is the whole rule, so a phone says it too. */
+  .desk-ask.live-ask { display: block; font-size: 18px; line-height: 22px; text-align: center; }
+}
+@media (min-width: 700px) {
+  .race-end .race-won { left: 29px; top: calc(50% + 21px); padding: 0 10px; border-radius: 11px; font-size: 15px; line-height: 22px; }
+  .track-says { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .stage.is-picked .st-fighter.b { animation: none; } }
+
+@container (max-width: 699px) {
+  .bout-page .clash-main > .dock > .save-test { font-size: 16px; min-width: 0; }
+  .bout-page .save-test .pays { white-space: normal; font-size: 13px; }
+  .bout-page .dock:has(.save-test) .dock-end { gap: 4px; }
+  .bout-page .clash-main > .dock:has(.save-test) .dock-end .btn { padding: 0 10px; }
+}

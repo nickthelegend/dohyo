@@ -8,7 +8,7 @@ import { ART, pairOf } from "../art";
 import { usePicture } from "../lib/names";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { botLeft, hasQuick, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@dohyo/sdk";
+import { botLeft, hasLive, DEPLOYMENT, JOIN_LEAD, PRODUCT, RESOLUTION, market, nextBoundary, xlmToStroops, type Clash } from "@dohyo/sdk";
 import { useWallet } from "../lib/wallet";
 import { SQUAD_STAKES, api, type SquadMatch, type SquadWaiting } from "../lib/server";
 import { MISSING_SECOND, storedSecond } from "../lib/second-key";
@@ -393,7 +393,7 @@ function Fill({ s, member, invite, reload }: { s: Squad; member: boolean; invite
       {seated && (
         <div className="pair">
           <Link className="btn ghost" to="/practice">Practice</Link>
-          {hasQuick() && <Link className="btn ghost" to="/play/quick">Quick</Link>}
+          {hasLive() && <Link className="btn ghost" to="/play/live">Live</Link>}
         </div>
       )}
     </div>

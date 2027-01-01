@@ -13,7 +13,7 @@ import "./desk.css";
 import "./calls.css";
 import "./games.css";
 import "./people.css";
-import "./quick.css";
+import "./live.css";
 import "./frame.css";
 
 createRoot(document.getElementById("root")!).render(

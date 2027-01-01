@@ -1,12 +1,12 @@
 /**
- * Play: the ways in, then the lobby of each: /play/clash, /play/quick, /play/rooms, /play/royale and /play/squads.
+ * Play: the ways in, then the lobby of each: /play/clash, /play/live, /play/rooms, /play/royale and /play/squads.
  * A lobby is one scene with one row of controls. Everything rarer is in its "More" sheet. Every list reads the
  * contracts.
  */
 import { ART, CAST, RIVAL_BOT, pic } from "../art";
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FIGHT_MARKETS, FRIEND_LEAD, RESOLUTION, canFight, closesAt, formatUsd, personUntil, hasQuick, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { FIGHT_MARKETS, FRIEND_LEAD, RESOLUTION, canFight, closesAt, formatUsd, personUntil, hasLive, market, nextBoundary, openRound, statusOf, stroopsToXlm, xlmToStroops, resultOf, type Room } from "@dohyo/sdk";
 import { api } from "../lib/server";
 import { useWallet } from "../lib/wallet";
 import { mayPlay } from "../lib/limits";
@@ -25,7 +25,7 @@ import { PriceChart } from "../components/PriceChart";
 import { Sheet } from "../components/sheet";
 import { useAct } from "../components/join";
 import Squads from "./Squads";
-import QuickLobby from "./QuickLobby";
+import LiveLobby from "./LiveLobby";
 import { hasPerson, houseName, peoplesSquads } from "../lib/demo";
 import { LEAD, botsSit, insteadOf, leadFor, missed, oneAddress } from "../lib/corner";
 import { BET_LEAD, sideOf, useOpenClash } from "../lib/fight";
@@ -35,16 +35,18 @@ import { useNowPrices, useOffer } from "../lib/prices";
 import { allSquads } from "../lib/squad";
 import { MLink, reveal } from "../components/motion";
 
-const TABS = ["clash", "quick", "rooms", "royale", "squads"] as const;
+const TABS = ["clash", "live", "rooms", "royale", "squads"] as const;
 type TabName = (typeof TABS)[number];
 
 export default function Play() {
   const { tab } = useParams();
   if (!tab) return <Arena />;
+  // Where the first quick bouts were.
+  if (tab === "quick") return <Navigate to="/play/live" replace />;
   const t = (TABS as readonly string[]).includes(tab) ? (tab as TabName) : "clash";
-  // Without its contract on testnet there is no quick bout, and nothing here speaks of one.
-  if (t === "quick" && hasQuick()) return <QuickLobby />;
-  if (t === "clash" || t === "quick") return <ClashLobby />;
+  // Without its contract on testnet there is no Live bout, and nothing here speaks of one.
+  if (t === "live" && hasLive()) return <LiveLobby />;
+  if (t === "clash" || t === "live") return <ClashLobby />;
   if (t === "rooms") return <RoomsLobby />;
   if (t === "royale") return <RoyaleHost />;
   return <Squads />;
@@ -83,7 +85,7 @@ function Arena() {
         </span>
       )),
     },
-    ...(hasQuick() ? [{ to: "/play/quick", art: ART.faceoff, at: "71% 50%", t: "Quick", s: "30 seconds, pure luck" }] : []),
+    ...(hasLive() ? [{ to: "/play/live", art: ART.faceoff, at: "71% 50%", t: "Live", s: "60 seconds, live prices" }] : []),
     {
       to: "/play/rooms",
       art: ART.arena,

@@ -30,6 +30,9 @@ export interface Activity {
   hash: string;
   at: number;
   via: "passkey" | "session" | "guest";
+  /** The test key whose Live bouts this XLM came from. */
+  liveOpener?: string;
+  /** The same from before the Live bout. */
   quickOpener?: string;
 }
 
@@ -71,7 +74,8 @@ interface WalletState {
   create(name: string): Promise<string>;
   guest: string | null;
   guestFight(coin: string, stake: number): Promise<{ a: string; n: number }>;
-  reclaimGuest(): Promise<void>;
+  /** `quick`: out of the first quick contract. */
+  reclaimGuest(quick?: boolean): Promise<void>;
   saveGuest(): Promise<void>;
   /** Fills the account with free test XLM and returns its address. */
   topUp(): Promise<string>;
@@ -366,7 +370,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [kit, guard, adopt, record, fund],
   );
 
-  const guestUrl = `${SERVER}/relay/quick`;
+  const guestUrl = `${SERVER}/relay/guest`;
   const guestFight = (coin: string, stake: number) => guard("Test key in this browser", async () => {
     const key = guestKey() ?? Keypair.random();
     try {
@@ -382,8 +386,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!key || key.publicKey() !== guest) throw new Error("This tab lost its test key.");
     return key;
   };
-  const reclaimGuest = () => guard("Taking back your stake", async () => {
-    await takeBackGuest(guestUrl, requireGuest());
+  const reclaimGuest = (quick = false) => guard("Taking back your stake", async () => {
+    await takeBackGuest(guestUrl, requireGuest(), quick);
   });
   const saveGuest = async () => {
     const key = requireGuest();
@@ -393,7 +397,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const { hash } = await fundFromKey(to, key);
       sessionStorage.removeItem(GUEST);
       setGuest(null);
-      record({ label: "Saved Quick test XLM", hash, at: Date.now(), via: "guest", quickOpener: key.publicKey() });
+      record({ label: "Saved test XLM", hash, at: Date.now(), via: "guest", liveOpener: key.publicKey() });
       refresh();
     });
   };

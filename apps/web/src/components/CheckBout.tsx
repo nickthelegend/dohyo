@@ -8,7 +8,7 @@ export function CheckBout({ bout }: { bout: FinishedBout }) {
     setBusy(true);
     setResult(undefined);
     try {
-      const id = "id" in bout ? String(bout.id) : `${bout.a}:${bout.n}`;
+      const id = "id" in bout ? String(bout.id) : `${"seen" in bout ? "" : "quick:"}${bout.a}:${bout.n}`;
       setResult(checkBout(await readBout(id), bout));
     } catch {
       setResult({ ok: null, lines: ["Stellar didn’t answer. Try again."] });

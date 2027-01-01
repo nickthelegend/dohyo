@@ -1,7 +1,7 @@
 /** What stands in the list of each section: the ways to play with the fights that are on, your chats, your pages. */
 import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { hasQuick, type Clash, type Dm, type Me } from "@dohyo/sdk";
+import { hasLive, type Clash, type Dm, type Me } from "@dohyo/sdk";
 import { ART } from "../art";
 import { Unlock } from "../chat/Chat";
 import { Crest } from "../chat/crest";
@@ -22,7 +22,7 @@ import { Avatar, CoinToken, Empty, SkeletonRows } from "./ui";
 
 const PIC = {
   fight: "M14.5 17.5 3.5 6.500v-3h3l11 11M13 19l6-6M16 16l4.500 4.500M14.500 6.500l3-3h3v3l-3 3M5 14l4 4M7 17l-3.500 3.500",
-  quick: "M13 3 5 13.500h6L10 21l9-11h-6.500z",
+  live: "M13 3 5 13.500h6L10 21l9-11h-6.500z",
   rooms: "M8 20V5M4 9l4-4 4 4M16 4v15M12 15l4 4 4-4",
   royale: "M4.500 19h15M4.500 15.500 3 6.500l5 4 4-6 4 6 5-4-1.500 9z",
   practice: "M12 20.500a8.500 8.500 0 1 0 0-17 8.500 8.500 0 0 0 0 17zM12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z",
@@ -121,9 +121,9 @@ export function PlayList() {
         <Line to="/play/clash" pic="fight" on={p === "/play/clash" || (/^\/clash\//.test(p) && !run.listed)}>
           Fight
         </Line>
-        {hasQuick() && (
-          <Line to="/play/quick" pic="quick" on={/^\/(play\/quick|quick\/)/.test(p)}>
-            Quick
+        {hasLive() && (
+          <Line to="/play/live" pic="live" on={/^\/(play\/live|live\/)/.test(p)}>
+            Live
           </Line>
         )}
         <Line to="/play/rooms" pic="rooms" on={/^\/(play\/rooms|rooms\/)/.test(p)}>

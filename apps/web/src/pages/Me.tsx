@@ -403,7 +403,7 @@ function Transactions() {
       {w.activity.map((a, i) => (
         <m.div key={a.hash + a.at} {...reveal(i)} layout={glide}>
           <span className="grow">
-            <b>{a.quickOpener ? <Link className="link" to={`/quick/${a.quickOpener}/1`}>{a.label}</Link> : a.label}</b>
+            <b>{a.liveOpener ? <Link className="link" to={`/live/${a.liveOpener}/1`}>{a.label}</Link> : a.quickOpener ? <Link className="link" to={`/quick/${a.quickOpener}/1`}>{a.label}</Link> : a.label}</b>
             <span className="num">
               {new Date(a.at).toLocaleTimeString()} · {a.via === "session" ? "session key" : a.via === "guest" ? "test key" : "passkey"}
             </span>

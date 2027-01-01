@@ -48,7 +48,7 @@ export function tabOf(path: string) {
   if (/^\/(chats|notices|search|u)(\/|$)/.test(path)) return "/chats";
   if (path.startsWith("/play/squads") || path.startsWith("/squads")) return "/play/squads";
   if (path.startsWith("/me") || path.startsWith("/settings") || path.startsWith("/help")) return "/me";
-  if (path.startsWith("/play") || path.startsWith("/clash") || path.startsWith("/quick") || path.startsWith("/royale") || path.startsWith("/rooms") || path.startsWith("/practice") || path.startsWith("/party") || path.startsWith("/leaderboard")) return "/play";
+  if (path.startsWith("/play") || path.startsWith("/clash") || path.startsWith("/live") || path.startsWith("/quick") || path.startsWith("/royale") || path.startsWith("/rooms") || path.startsWith("/practice") || path.startsWith("/party") || path.startsWith("/leaderboard")) return "/play";
   return "";
 }
 

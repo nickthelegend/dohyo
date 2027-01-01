@@ -1,6 +1,6 @@
 import { OFFLINE, useOffline } from "./lib/connection";
 import { pic } from "./art";
-import { hasQuick } from "@dohyo/sdk";
+import { hasLive, hasQuick } from "@dohyo/sdk";
 import { BrowserRouter, Link, Navigate, Route, Routes, useParams, useLocation, useOutlet } from "react-router-dom";
 import { Component, Fragment, useEffect, type ReactNode } from "react";
 import { validNumber, type NumberedPage } from "./lib/routes";
@@ -18,7 +18,8 @@ import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import Play from "./pages/Play";
 import ClashPage from "./pages/ClashPage";
-import QuickPage from "./pages/QuickPage";
+import LivePage from "./pages/LivePage";
+import OldBout from "./pages/OldBout";
 import RoomPage from "./pages/RoomPage";
 import RoyalePage from "./pages/RoyalePage";
 import SquadServer, { SquadsHome } from "./pages/SquadServer";
@@ -175,7 +176,9 @@ export default function App() {
               <Route path="/play/squads" element={<SquadsHome />} />
               <Route path="/play/:tab" element={<Play />} />
               <Route path="/clash/:id" element={<Numbered page="clash"><ClashPage /></Numbered>} />
-              {hasQuick() && <Route path="/quick/:opener/:n" element={<Numbered page="quick"><QuickPage /></Numbered>} />}
+              <Route path="/live" element={<Navigate to="/play/live" replace />} />
+              {hasLive() && <Route path="/live/:opener/:n" element={<Numbered page="live"><LivePage /></Numbered>} />}
+              {hasQuick() && <Route path="/quick/:opener/:n" element={<Numbered page="quick"><OldBout /></Numbered>} />}
               <Route path="/rooms/:id" element={<Numbered page="rooms"><RoomPage /></Numbered>} />
               <Route path="/royale/:id" element={<Numbered page="royale"><RoyalePage /></Numbered>} />
               <Route path="/squads/:id" element={<Numbered page="squads"><SquadServer /></Numbered>} />
