@@ -46,6 +46,7 @@
   .side .chat-when { padding-top: 5px; gap: 3px; font-size: 13px; line-height: 16px; }
   .side .chip-tag { height: 18px; padding: 0 5px; border-radius: 5px; font-size: 12px; }
   .chan-sub { display: flex; align-items: center; gap: 5px; }
+  .chan.two .grow > b { display: block; }
   .chan-clock { font-size: 15px; font-weight: 600; color: var(--muted); }
   .chan-clock.live { color: var(--ink); }
 
