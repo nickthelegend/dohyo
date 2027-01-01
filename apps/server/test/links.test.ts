@@ -246,12 +246,15 @@ describe("the hosted page's rules", () => {
   });
   it("come before the one that sends everything else to the app", () => {
     expect(rules.at(-1)).toMatchObject({ destination: "/index.html" });
-    const [quick, ...rest] = rules.slice(0, -1).reverse();
+    const [quick, live, ...rest] = rules.slice(0, -1).reverse();
     expect(rest.every((r) => r.destination.startsWith("https://"))).toBe(true);
-    // A quick bout has no picture of its own: a page of the site says what the link is, without who won or for how much.
+    // These bouts have no picture of their own: a page of the site says what the link is, without who won or for how much.
+    expect(live).toMatchObject({ source: "/live/:opener/:n(\\d+)", destination: "/live-link.html", has: rules.find((r) => r.has)!.has });
     expect(quick).toMatchObject({ source: "/quick/:opener/:n(\\d+)", destination: "/quick-link.html", has: rules.find((r) => r.has)!.has });
-    const said = readFileSync(file("../../web/public/quick-link.html"), "utf8");
-    expect(said).toContain('<meta property="og:title" content="Quick bout on Dohyo" />');
-    expect(said).not.toMatch(/\b(wins|won|beat)\b/);
+    for (const [page, title] of [["live", "Live bout on Dohyo"], ["quick", "Past bout on Dohyo"]]) {
+      const said = readFileSync(file(`../../web/public/${page}-link.html`), "utf8");
+      expect(said).toContain(`<meta property="og:title" content="${title}" />`);
+      expect(said).not.toMatch(/\b(won|beat|luck|random)\b/);
+    }
   });
 });

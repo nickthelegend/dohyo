@@ -8,6 +8,11 @@
       "destination": "https://dohyo-api.201-18-198-162.sslip.io/page/:kind/:id"
     },
     {
+      "source": "/live/:opener/:n(\\d+)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|Discordbot|Slackbot|LinkedInBot|redditbot|SkypeUriPreview|Bluesky Cardyb|Mastodon|Viber|vkShare|Iframely|Embedly).*" }],
+      "destination": "/live-link.html"
+    },
+    {
       "source": "/quick/:opener/:n(\\d+)",
       "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|Twitterbot|WhatsApp|TelegramBot|Discordbot|Slackbot|LinkedInBot|redditbot|SkypeUriPreview|Bluesky Cardyb|Mastodon|Viber|vkShare|Iframely|Embedly).*" }],
       "destination": "/quick-link.html"
